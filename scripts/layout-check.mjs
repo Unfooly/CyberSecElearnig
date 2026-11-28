@@ -2443,6 +2443,8 @@ try {
       { name: 'moduł 3 z okładką', query: 'module=lancuszek&start=1', cover: true },
       { name: 'moduł 4 z okładką', query: 'module=na-skroty&start=1', cover: true },
       { name: 'moduł 5 xx', query: 'module=najlatwiejsze-drzwi&start=1&pseudo=1', cover: true },
+      // Moduł 5 po angielsku (B-146 pkt 2): tytuł i podtytuł EN.
+      { name: 'moduł 5 en', query: 'module=najlatwiejsze-drzwi&start=1&locale=en', cover: true },
       { name: 'moduł 1 xx z uwagą', query: 'module=dev-modul-1&start=1&pseudo=1', cover: true, notice: true },
     ];
     const START_VIEWPORTS = [...BRIEFING_VIEWPORTS, { name: '360x740', width: 360, height: 740, isMobile: true }];
@@ -2698,6 +2700,8 @@ try {
       { name: 'moduł 3 z okładką', query: 'module=lancuszek&block=raport&completed=1&start=1', cover: true },
       { name: 'moduł 4 z okładką', query: 'module=na-skroty&block=raport&completed=1&start=1', cover: true },
       { name: 'moduł 5 xx', query: 'module=najlatwiejsze-drzwi&block=podsumowanie&completed=1&start=1&reward=1&pseudo=1', cover: true },
+      // Moduł 5 po angielsku (B-146 pkt 2): cztery zasady EN.
+      { name: 'moduł 5 en', query: 'module=najlatwiejsze-drzwi&block=podsumowanie&completed=1&start=1&reward=1&locale=en', cover: true },
     ];
     for (const viewport of [...BRIEFING_VIEWPORTS, { name: '360x740', width: 360, height: 740, isMobile: true }]) {
       const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height }, hasTouch: true, isMobile: viewport.isMobile ?? false, reducedMotion: 'reduce' });
@@ -2804,6 +2808,8 @@ try {
       { slug: 'najlatwiejsze-drzwi', block: 'cos-podpiete', illustration: true },
       // Moduł 5 po nowym filmie (D-213): pytanie o strefy sieci z kadrem z filmu.
       { slug: 'najlatwiejsze-drzwi', block: 'strefy', illustration: true },
+      // Moduł 5 po angielsku (B-146 pkt 2, `?locale=en`): wszystkie pytania z ilustracją - przed przełączeniem `locales` na ["pl", "en"].
+      ...['ktos-za-toba', 'cos-podpiete', 'gosc-prosi', 'strefy'].map((block) => ({ slug: 'najlatwiejsze-drzwi', block, illustration: true, locale: 'en' })),
       { slug: 'najlatwiejsze-drzwi', block: 'ktos-za-toba', pseudo: true },
       // Ilustracja obok pytania (D-200): na ekranie monitora - pojedynczy i wielokrotny wybór; (q7) niżej.
       { slug: 'dev-ilustracja', block: 'instalowac', illustration: true },
@@ -2824,14 +2830,21 @@ try {
         await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(quizCheckReply(quiz, body)) });
       });
       for (const testCase of MONITOR_CASES) {
-        const label = `${viewport.name} / monitor / ${testCase.slug} ${testCase.block}${testCase.pseudo ? ' xx' : ''}`;
+        const label = `${viewport.name} / monitor / ${testCase.slug} ${testCase.block}${testCase.pseudo ? ' xx' : ''}${testCase.locale ? ` ${testCase.locale}` : ''}`;
         const json = JSON.parse(readFileSync(join(moduleDir(testCase.slug), 'module.json'), 'utf8'));
         quiz = json.blocks.find((b) => b.id === testCase.block);
-        const text = (value) => (typeof value === 'string' ? value : value.pl);
+        // Zdanie po odpowiedzi w języku przypadku (`locale`, jak treść w harnessie), bez tłumaczenia - po polsku.
+        const text = (value) => (typeof value === 'string' ? value : (value[testCase.locale ?? 'pl'] ?? value.pl));
         quiz = { ...quiz, options: quiz.options.map((option) => ({ ...option, feedback: text(option.feedback ?? '') })) };
         errors.length = 0;
-        await page.goto(`${WEB}/dev/player-harness?module=${testCase.slug}&block=${testCase.block}${testCase.pseudo ? '&pseudo=1' : ''}`);
+        await page.goto(`${WEB}/dev/player-harness?module=${testCase.slug}&block=${testCase.block}${testCase.pseudo ? '&pseudo=1' : ''}${testCase.locale ? `&locale=${testCase.locale}` : ''}`);
         await page.getByTestId('monitor-screen').waitFor({ timeout: 30000 });
+        // Przypadek w innym języku: harness naprawdę pokazał pytanie w tym języku (inaczej sprawdzenie układu mierzyłoby tekst PL).
+        if (testCase.locale) {
+          const prompt = text(quiz.prompt);
+          const shown = await page.evaluate((expected) => document.querySelector('[data-testid="monitor-screen"]').textContent.includes(expected), prompt);
+          if (!shown) fail(`${label}: pytanie nie jest w języku ${testCase.locale} („${prompt}”).`);
+        }
         await page.waitForFunction(() => document.querySelector('.monitor-stage-img')?.complete === true, null, { timeout: 15000 });
         const wide = await page.evaluate(() => {
           const stage = document.querySelector('[data-testid="monitor-stage"]').getBoundingClientRect();

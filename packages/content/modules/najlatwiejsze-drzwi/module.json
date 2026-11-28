@@ -15,7 +15,8 @@
   "mandatory": true,
   "simpleMode": true,
   "locales": [
-    "pl"
+    "pl",
+    "en"
   ],
   "objectives": [
     {
@@ -42,10 +43,22 @@
   "thumbnail": "assets/najlatwiejsze-drzwi/images/miniatura.a8cf8742.webp",
   "caseNumber": 5,
   "cover": {
-    "start": "assets/najlatwiejsze-drzwi/images/start.9722f6b2.webp",
-    "end": "assets/najlatwiejsze-drzwi/images/koniec.ce51fd47.webp",
-    "startPortrait": "assets/najlatwiejsze-drzwi/images/start-pion.36ee7e6e.webp",
-    "endPortrait": "assets/najlatwiejsze-drzwi/images/koniec-pion.a085a859.webp"
+    "start": {
+      "pl": "assets/najlatwiejsze-drzwi/images/start.9722f6b2.webp",
+      "en": "assets/najlatwiejsze-drzwi/images/start.9722f6b2.webp"
+    },
+    "end": {
+      "pl": "assets/najlatwiejsze-drzwi/images/koniec.ce51fd47.webp",
+      "en": "assets/najlatwiejsze-drzwi/images/koniec.ce51fd47.webp"
+    },
+    "startPortrait": {
+      "pl": "assets/najlatwiejsze-drzwi/images/start-pion.36ee7e6e.webp",
+      "en": "assets/najlatwiejsze-drzwi/images/start-pion.36ee7e6e.webp"
+    },
+    "endPortrait": {
+      "pl": "assets/najlatwiejsze-drzwi/images/koniec-pion.a085a859.webp",
+      "en": "assets/najlatwiejsze-drzwi/images/koniec-pion.a085a859.webp"
+    }
   },
   "blocks": [
     {
@@ -149,7 +162,10 @@
         "en": "You get into the office with your own badge or through reception."
       },
       "illustration": {
-        "image": "assets/najlatwiejsze-drzwi/images/quiz-drzwi.89c27d3f.webp",
+        "image": {
+          "pl": "assets/najlatwiejsze-drzwi/images/quiz-drzwi.89c27d3f.webp",
+          "en": "assets/najlatwiejsze-drzwi/images/quiz-drzwi.89c27d3f.webp"
+        },
         "alt": {
           "pl": "Pracownik otwiera szklane drzwi biura z czytnikiem kart, a tuż za nim próbuje wejść postać w kapturze bez karty.",
           "en": "An employee opens the office's glass door with a badge reader, while a hooded figure without a badge tries to slip in right behind."
@@ -244,7 +260,10 @@
         "en": "Report what you don't recognise and what shouldn't be there."
       },
       "illustration": {
-        "image": "assets/najlatwiejsze-drzwi/images/quiz-gniazdko.e1469c91.webp",
+        "image": {
+          "pl": "assets/najlatwiejsze-drzwi/images/quiz-gniazdko.e1469c91.webp",
+          "en": "assets/najlatwiejsze-drzwi/images/quiz-gniazdko.e1469c91.webp"
+        },
         "alt": {
           "pl": "Pod stołem w pustej sali konferencyjnej nieznane urządzenie podpięte do gniazdka sieciowego, obok pendrive i czerwony znak ostrzegawczy.",
           "en": "Under the table in an empty meeting room, an unknown device plugged into a network socket, next to a USB stick and a red warning sign."
@@ -339,7 +358,10 @@
         "en": "The company has a separate network for guests."
       },
       "illustration": {
-        "image": "assets/najlatwiejsze-drzwi/images/quiz-wifi.cfe8aadf.webp",
+        "image": {
+          "pl": "assets/najlatwiejsze-drzwi/images/quiz-wifi.cfe8aadf.webp",
+          "en": "assets/najlatwiejsze-drzwi/images/quiz-wifi.cfe8aadf.webp"
+        },
         "alt": {
           "pl": "Pracowniczka wskazuje gościowi z laptopem osobny router z zielonym symbolem Wi-Fi; firmowa sieć obok jest zamknięta na kłódkę.",
           "en": "An employee points a guest with a laptop to a separate router with a green Wi-Fi symbol; the company network next to it is padlocked."
@@ -434,7 +456,10 @@
         "en": "Think about what happens once an intruder or a virus is already inside."
       },
       "illustration": {
-        "image": "assets/najlatwiejsze-drzwi/images/quiz-strefy.b22d945e.webp",
+        "image": {
+          "pl": "assets/najlatwiejsze-drzwi/images/quiz-strefy.b22d945e.webp",
+          "en": "assets/najlatwiejsze-drzwi/images/quiz-strefy.b22d945e.webp"
+        },
         "alt": {
           "pl": "Schemat firmowej sieci podzielonej na trzy strefy: biuro i serwery z zielonymi znacznikami, a zainfekowana na czerwono strefa gości odcięta tarczą na połączeniu z resztą sieci.",
           "en": "A diagram of the company network split into three zones: office and servers with green check marks, and the guest zone infected in red, cut off by a shield on its link to the rest of the network."

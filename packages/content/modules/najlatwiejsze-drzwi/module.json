@@ -1,8 +1,14 @@
 {
   "schemaVersion": 6,
   "slug": "najlatwiejsze-drzwi",
-  "title": "Bezpieczeństwo sieci",
-  "subtitle": "Przestępca nie musi łamać zabezpieczeń – szuka drzwi, które ktoś zostawił otwarte. Obejrzysz krótki film o tym, jak próbuje dostać się do firmowej sieci, a potem sprawdzisz w quizie, jak mu to utrudnić.",
+  "title": {
+    "pl": "Bezpieczeństwo sieci",
+    "en": "Network security"
+  },
+  "subtitle": {
+    "pl": "Przestępca nie musi łamać zabezpieczeń – szuka drzwi, które ktoś zostawił otwarte. Obejrzysz krótki film o tym, jak próbuje dostać się do firmowej sieci, a potem sprawdzisz w quizie, jak mu to utrudnić.",
+    "en": "A criminal doesn't have to break any security – they look for a door someone left open. Watch a short film about how a hacker tries to get into the company network, then take a quiz on how to stop them."
+  },
   "category": "IT_HYGIENE",
   "level": "basic",
   "durationMinutes": 6,
@@ -12,11 +18,26 @@
     "pl"
   ],
   "objectives": [
-    "Wiedzieć, że do firmowej sieci prowadzą drzwi fizyczne (wejście, gniazdka) i niewidoczne (Wi-Fi, logowanie).",
-    "Nie wpuszczać obcych za sobą i pytać nieznajomych, do kogo przyszli.",
-    "Nie podłączać nieznanych urządzeń ani znalezionych nośników i zgłaszać je do IT.",
-    "Gościom dawać sieć dla gości, nigdy hasło do sieci firmowej.",
-    "Chronić konto logowaniem dwuetapowym i VPN poza biurem."
+    {
+      "pl": "Wiedzieć, że do firmowej sieci prowadzą drzwi fizyczne (wejście, szafa z serwerami, gniazdka) i zdalne (Wi-Fi).",
+      "en": "Know that there are physical ways into the company network (the entrance, the server cabinet, network sockets) and remote ones (Wi-Fi)."
+    },
+    {
+      "pl": "Mieć klucze i kartę zawsze przy sobie i nie wpuszczać nikogo za sobą.",
+      "en": "Keep keys and badge with you at all times and never let anyone in behind you."
+    },
+    {
+      "pl": "Pytać nieznajomych, dokąd idą.",
+      "en": "Ask strangers where they are going."
+    },
+    {
+      "pl": "Nie podłączać znalezionych nośników ani nieznanych urządzeń i zgłaszać je do IT.",
+      "en": "Never plug in found USB sticks or unknown devices, and report them to IT."
+    },
+    {
+      "pl": "Gościom dawać wyłącznie sieć dla gości i rozumieć, po co sieć firmy dzieli się na strefy.",
+      "en": "Give guests guest Wi-Fi only and understand why the company network is split into zones."
+    }
   ],
   "thumbnail": "assets/najlatwiejsze-drzwi/images/miniatura.a8cf8742.webp",
   "caseNumber": 5,
@@ -30,218 +51,440 @@
     {
       "id": "film",
       "type": "VIDEO",
-      "title": "Bezpieczeństwo sieci",
-      "src": {
-        "pl": "assets/najlatwiejsze-drzwi/video/film.a460d876.mp4",
-        "en": "assets/najlatwiejsze-drzwi/video/film-en.cd484afc.mp4"
+      "title": {
+        "pl": "Bezpieczeństwo sieci",
+        "en": "Network security"
       },
-      "durationSeconds": 134
+      "src": {
+        "pl": "assets/najlatwiejsze-drzwi/video/film.d7af9b30.mp4",
+        "en": "assets/najlatwiejsze-drzwi/video/film-en.bb009938.mp4"
+      },
+      "durationSeconds": 117
     },
     {
       "id": "ktos-za-toba",
       "type": "QUIZ",
-      "title": "Ktoś za tobą",
+      "title": {
+        "pl": "Ktoś za tobą",
+        "en": "Someone behind you"
+      },
       "multiple": true,
-      "prompt": "Co robisz, gdy ktoś bez karty idzie tuż za tobą do biura?",
+      "prompt": {
+        "pl": "Co robisz, gdy ktoś bez karty idzie tuż za tobą do biura?",
+        "en": "What do you do when someone without a badge follows you closely into the office?"
+      },
       "narration": {
         "voice": "lektor-siec",
-        "text": "Co robisz, gdy ktoś bez karty idzie tuż za tobą do biura?",
-        "audioUrl": "audio/najlatwiejsze-drzwi/v1/ktos-za-toba/23d7316574ed6119.mp3",
-        "durationMs": 2972,
-        "cues": [
-          {
-            "text": "Co robisz, gdy ktoś bez karty idzie tuż za tobą do biura?",
-            "startMs": 0
-          }
-        ]
+        "pl": {
+          "text": "Co robisz, gdy ktoś bez karty idzie tuż za tobą do biura?",
+          "audioUrl": "audio/najlatwiejsze-drzwi/v1/ktos-za-toba/23d7316574ed6119.mp3",
+          "durationMs": 2972,
+          "cues": [
+            {
+              "text": "Co robisz, gdy ktoś bez karty idzie tuż za tobą do biura?",
+              "startMs": 0
+            }
+          ]
+        },
+        "en": {
+          "text": "What do you do when someone without a badge follows you closely into the office?",
+          "audioUrl": "audio/najlatwiejsze-drzwi/v1/ktos-za-toba/e6d5d63f4092a199.mp3",
+          "durationMs": 3622,
+          "cues": [
+            {
+              "text": "What do you do when someone without a badge follows you closely into the office?",
+              "startMs": 0
+            }
+          ]
+        }
       },
       "options": [
         {
-          "text": "Pytam, do kogo przyszedł, i prowadzę go do recepcji.",
+          "text": {
+            "pl": "Pytam, do kogo przyszedł, i prowadzę go do recepcji.",
+            "en": "I ask who they're here to see and take them to reception."
+          },
           "correct": true,
-          "feedback": "Tak – uprzejme pytanie wystarczy. Gość i tak trafi do recepcji."
+          "feedback": {
+            "pl": "Tak – uprzejme pytanie wystarczy. Gość i tak trafi do recepcji.",
+            "en": "Yes – a polite question is enough. A real visitor ends up at reception anyway."
+          }
         },
         {
-          "text": "Przytrzymuję drzwi, bo wygląda na kogoś z firmy.",
+          "text": {
+            "pl": "Przytrzymuję drzwi, bo wygląda na kogoś z firmy.",
+            "en": "I hold the door, because they look like they work here."
+          },
           "correct": false,
-          "feedback": "Wygląd nic nie mówi. Tak właśnie haker z wideo wszedł za Anną."
+          "feedback": {
+            "pl": "Wygląd nic nie mówi. Haker z filmu liczył właśnie na to, że ktoś przytrzyma mu drzwi.",
+            "en": "Looks prove nothing. The hacker in the film was counting on someone holding the door for him."
+          }
         },
         {
-          "text": "Nie przytrzymuję drzwi osobie bez karty.",
+          "text": {
+            "pl": "Nie przytrzymuję drzwi osobie bez karty.",
+            "en": "I don't hold the door for someone without a badge."
+          },
           "correct": true,
-          "feedback": "Tak – każdy ma swoją kartę. Niech skorzysta z niej albo z recepcji."
+          "feedback": {
+            "pl": "Tak – każdy ma swoją kartę. Niech skorzysta z niej albo z recepcji.",
+            "en": "Yes – everyone has their own badge. They can use it or go to reception."
+          }
         },
         {
-          "text": "Pożyczam mu swoją kartę, żeby nie czekał.",
+          "text": {
+            "pl": "Pożyczam mu swoją kartę, żeby nie czekał.",
+            "en": "I lend them my badge so they don't have to wait."
+          },
           "correct": false,
-          "feedback": "Twoja karta to twoje wejście – wszystko, co ktoś z nią zrobi, idzie na twoje konto."
+          "feedback": {
+            "pl": "Twoja karta to twoje wejście – wszystko, co ktoś z nią zrobi, idzie na twoje konto.",
+            "en": "Your badge is your way in – whatever someone does with it is on you."
+          }
         }
       ],
-      "hint": "Do biura wchodzi się własną kartą albo przez recepcję.",
+      "hint": {
+        "pl": "Do biura wchodzi się własną kartą albo przez recepcję.",
+        "en": "You get into the office with your own badge or through reception."
+      },
       "illustration": {
         "image": "assets/najlatwiejsze-drzwi/images/quiz-drzwi.89c27d3f.webp",
-        "alt": "Pracownik otwiera szklane drzwi biura z czytnikiem kart, a tuż za nim próbuje wejść postać w kapturze bez karty."
+        "alt": {
+          "pl": "Pracownik otwiera szklane drzwi biura z czytnikiem kart, a tuż za nim próbuje wejść postać w kapturze bez karty.",
+          "en": "An employee opens the office's glass door with a badge reader, while a hooded figure without a badge tries to slip in right behind."
+        }
       }
     },
     {
       "id": "cos-podpiete",
       "type": "QUIZ",
-      "title": "Coś podpięte",
+      "title": {
+        "pl": "Coś podpięte",
+        "en": "Something plugged in"
+      },
       "multiple": true,
-      "prompt": "Które z tych sytuacji od razu zgłaszasz do IT?",
+      "prompt": {
+        "pl": "Które z tych sytuacji od razu zgłaszasz do IT?",
+        "en": "Which of these do you report to IT straight away?"
+      },
       "narration": {
         "voice": "lektor-siec",
-        "text": "Które z tych sytuacji od razu zgłaszasz do IT?",
-        "audioUrl": "audio/najlatwiejsze-drzwi/v1/cos-podpiete/7ebbb2611aaa542d.mp3",
-        "durationMs": 2601,
-        "cues": [
-          {
-            "text": "Które z tych sytuacji od razu zgłaszasz do IT?",
-            "startMs": 0
-          }
-        ]
+        "pl": {
+          "text": "Które z tych sytuacji od razu zgłaszasz do IT?",
+          "audioUrl": "audio/najlatwiejsze-drzwi/v1/cos-podpiete/7ebbb2611aaa542d.mp3",
+          "durationMs": 2601,
+          "cues": [
+            {
+              "text": "Które z tych sytuacji od razu zgłaszasz do IT?",
+              "startMs": 0
+            }
+          ]
+        },
+        "en": {
+          "text": "Which of these do you report to IT straight away?",
+          "audioUrl": "audio/najlatwiejsze-drzwi/v1/cos-podpiete/46f5e3aa23fd6df4.mp3",
+          "durationMs": 2322,
+          "cues": [
+            {
+              "text": "Which of these do you report to IT straight away?",
+              "startMs": 0
+            }
+          ]
+        }
       },
       "options": [
         {
-          "text": "Nieznane urządzenie podpięte do gniazdka w sali konferencyjnej.",
+          "text": {
+            "pl": "Nieznane urządzenie podpięte do gniazdka w sali konferencyjnej.",
+            "en": "An unknown device plugged into a socket in the meeting room."
+          },
           "correct": true,
-          "feedback": "Tak – to może być czyjś „przedłużacz” do firmowej sieci."
+          "feedback": {
+            "pl": "Tak – to może być czyjś „przedłużacz” do firmowej sieci.",
+            "en": "Yes – it could be someone's \"extension cord\" into the company network."
+          }
         },
         {
-          "text": "Pendrive znaleziony na parkingu firmy.",
+          "text": {
+            "pl": "Pendrive znaleziony w firmowej kuchni.",
+            "en": "A USB stick found in the office kitchen."
+          },
           "correct": true,
-          "feedback": "Tak – nie podłączaj go. Oddaj IT, nawet jeśli kusi, żeby sprawdzić, czyj jest."
+          "feedback": {
+            "pl": "Tak – nie podłączaj go. Oddaj IT, nawet jeśli kusi, żeby sprawdzić, czyj jest.",
+            "en": "Yes – don't plug it in. Hand it to IT, even if you're tempted to check whose it is."
+          }
         },
         {
-          "text": "Kolega pracuje na firmowym laptopie przy swoim biurku.",
+          "text": {
+            "pl": "Kolega pracuje na firmowym laptopie przy swoim biurku.",
+            "en": "A colleague is working on a company laptop at their desk."
+          },
           "correct": false,
-          "feedback": "To zwykły dzień pracy – nie ma czego zgłaszać."
+          "feedback": {
+            "pl": "To zwykły dzień pracy – nie ma czego zgłaszać.",
+            "en": "That's just a normal working day – nothing to report."
+          }
         },
         {
-          "text": "Nieznajomy siedzi z laptopem w sali, w której nie ma spotkania.",
+          "text": {
+            "pl": "Nieznajomy siedzi z laptopem w sali, w której nie ma spotkania.",
+            "en": "A stranger is sitting with a laptop in a room with no meeting booked."
+          },
           "correct": true,
-          "feedback": "Tak – zapytaj, czy możesz pomóc, i daj znać IT albo recepcji."
+          "feedback": {
+            "pl": "Tak – zapytaj, czy możesz pomóc, i daj znać IT albo recepcji.",
+            "en": "Yes – ask if you can help, and let IT or reception know."
+          }
         }
       ],
-      "hint": "Zgłaszasz to, czego nie znasz i czego nie powinno tam być.",
+      "hint": {
+        "pl": "Zgłaszasz to, czego nie znasz i czego nie powinno tam być.",
+        "en": "Report what you don't recognise and what shouldn't be there."
+      },
       "illustration": {
         "image": "assets/najlatwiejsze-drzwi/images/quiz-gniazdko.e1469c91.webp",
-        "alt": "Pod stołem w pustej sali konferencyjnej nieznane urządzenie podpięte do gniazdka sieciowego, obok pendrive i czerwony znak ostrzegawczy."
+        "alt": {
+          "pl": "Pod stołem w pustej sali konferencyjnej nieznane urządzenie podpięte do gniazdka sieciowego, obok pendrive i czerwony znak ostrzegawczy.",
+          "en": "Under the table in an empty meeting room, an unknown device plugged into a network socket, next to a USB stick and a red warning sign."
+        }
       }
     },
     {
       "id": "gosc-prosi",
       "type": "QUIZ",
-      "title": "Gość prosi o internet",
+      "title": {
+        "pl": "Gość prosi o internet",
+        "en": "A guest asks for internet"
+      },
       "multiple": true,
-      "prompt": "Co możesz zrobić, gdy gość na spotkaniu prosi o internet?",
+      "prompt": {
+        "pl": "Co możesz zrobić, gdy gość na spotkaniu prosi o internet?",
+        "en": "What can you do when a guest at a meeting asks for internet access?"
+      },
       "narration": {
         "voice": "lektor-siec",
-        "text": "Co możesz zrobić, gdy gość na spotkaniu prosi o internet?",
-        "audioUrl": "audio/najlatwiejsze-drzwi/v1/gosc-prosi/bacfdcc4b343b547.mp3",
-        "durationMs": 2879,
-        "cues": [
-          {
-            "text": "Co możesz zrobić, gdy gość na spotkaniu prosi o internet?",
-            "startMs": 0
-          }
-        ]
+        "pl": {
+          "text": "Co możesz zrobić, gdy gość na spotkaniu prosi o internet?",
+          "audioUrl": "audio/najlatwiejsze-drzwi/v1/gosc-prosi/bacfdcc4b343b547.mp3",
+          "durationMs": 2879,
+          "cues": [
+            {
+              "text": "Co możesz zrobić, gdy gość na spotkaniu prosi o internet?",
+              "startMs": 0
+            }
+          ]
+        },
+        "en": {
+          "text": "What can you do when a guest at a meeting asks for internet access?",
+          "audioUrl": "audio/najlatwiejsze-drzwi/v1/gosc-prosi/a2b0caa4393efc08.mp3",
+          "durationMs": 3297,
+          "cues": [
+            {
+              "text": "What can you do when a guest at a meeting asks for internet access?",
+              "startMs": 0
+            }
+          ]
+        }
       },
       "options": [
         {
-          "text": "Podaję mu hasło do firmowej sieci „Unfooly”.",
+          "text": {
+            "pl": "Podaję mu hasło do firmowej sieci „Unfooly”.",
+            "en": "I give them the password to the company network \"Unfooly\"."
+          },
           "correct": false,
-          "feedback": "Firmowa sieć jest tylko dla firmowych urządzeń. Hasło raz podane krąży dalej."
+          "feedback": {
+            "pl": "Firmowa sieć jest tylko dla firmowych urządzeń. Hasło raz podane krąży dalej.",
+            "en": "The company network is for company devices only. A password shared once keeps travelling."
+          }
         },
         {
-          "text": "Daję mu dostęp do sieci „Unfooly-Gość”.",
+          "text": {
+            "pl": "Daję mu dostęp do sieci „Unfooly-Gość”.",
+            "en": "I give them access to the \"Unfooly-Guest\" network."
+          },
           "correct": true,
-          "feedback": "Tak – sieć dla gości jest oddzielona od firmowej. Gość ma internet, a nie twoje pliki."
+          "feedback": {
+            "pl": "Tak – sieć dla gości jest oddzielona od firmowej. Gość ma internet, a nie twoje pliki.",
+            "en": "Yes – the guest network is separate from the company one. The guest gets internet, not your files."
+          }
         },
         {
-          "text": "Podłączam jego laptop kablem do gniazdka w sali.",
+          "text": {
+            "pl": "Podłączam jego laptop kablem do gniazdka w sali.",
+            "en": "I plug their laptop into the network socket in the room."
+          },
           "correct": false,
-          "feedback": "Kabel w gniazdku to wejście do firmowej sieci – sieć dla gości jest bezpieczniejsza."
+          "feedback": {
+            "pl": "Kabel w gniazdku to wejście do firmowej sieci – sieć dla gości jest bezpieczniejsza.",
+            "en": "A cable in the socket is a way into the company network – the guest network is safer."
+          }
         },
         {
-          "text": "Kieruję go do recepcji po dane do sieci dla gości.",
+          "text": {
+            "pl": "Kieruję go do recepcji po dane do sieci dla gości.",
+            "en": "I send them to reception for the guest Wi-Fi details."
+          },
           "correct": true,
-          "feedback": "Tak – recepcja albo IT wydają dostęp dla gości."
+          "feedback": {
+            "pl": "Tak – recepcja albo IT wydają dostęp dla gości.",
+            "en": "Yes – reception or IT hand out guest access."
+          }
         }
       ],
-      "hint": "Firma ma osobną sieć dla gości.",
+      "hint": {
+        "pl": "Firma ma osobną sieć dla gości.",
+        "en": "The company has a separate network for guests."
+      },
       "illustration": {
         "image": "assets/najlatwiejsze-drzwi/images/quiz-wifi.cfe8aadf.webp",
-        "alt": "Pracowniczka wskazuje gościowi z laptopem osobny router z zielonym symbolem Wi-Fi; firmowa sieć obok jest zamknięta na kłódkę."
+        "alt": {
+          "pl": "Pracowniczka wskazuje gościowi z laptopem osobny router z zielonym symbolem Wi-Fi; firmowa sieć obok jest zamknięta na kłódkę.",
+          "en": "An employee points a guest with a laptop to a separate router with a green Wi-Fi symbol; the company network next to it is padlocked."
+        }
       }
     },
     {
-      "id": "poza-biurem",
+      "id": "strefy",
       "type": "QUIZ",
-      "title": "Praca poza biurem",
+      "title": {
+        "pl": "Strefy w sieci",
+        "en": "Network zones"
+      },
       "multiple": true,
-      "prompt": "Co chroni firmową sieć, gdy pracujesz na firmowym laptopie z kawiarni?",
+      "prompt": {
+        "pl": "Po co firmowa sieć jest podzielona na strefy: biuro, serwery i goście?",
+        "en": "Why is the company network split into zones: office, servers and guests?"
+      },
       "narration": {
         "voice": "lektor-siec",
-        "text": "Co chroni firmową sieć, gdy pracujesz na firmowym laptopie z kawiarni?",
-        "audioUrl": "audio/najlatwiejsze-drzwi/v1/poza-biurem/2c5ace7864ddc1c8.mp3",
-        "durationMs": 3715,
-        "cues": [
-          {
-            "text": "Co chroni firmową sieć, gdy pracujesz na firmowym laptopie z kawiarni?",
-            "startMs": 0
-          }
-        ]
+        "pl": {
+          "text": "Po co firmowa sieć jest podzielona na strefy: biuro, serwery i goście?",
+          "audioUrl": "audio/najlatwiejsze-drzwi/v1/strefy/d243d91db4f03873.mp3",
+          "durationMs": 4180,
+          "cues": [
+            {
+              "text": "Po co firmowa sieć jest podzielona na strefy: biuro, serwery i goście?",
+              "startMs": 0
+            }
+          ]
+        },
+        "en": {
+          "text": "Why is the company network split into zones: office, servers and guests?",
+          "audioUrl": "audio/najlatwiejsze-drzwi/v1/strefy/d1b124e0be4d319d.mp3",
+          "durationMs": 4505,
+          "cues": [
+            {
+              "text": "Why is the company network split into zones: office, servers and guests?",
+              "startMs": 0
+            }
+          ]
+        }
       },
       "options": [
         {
-          "text": "Łączę się z firmą przez firmowy VPN.",
+          "text": {
+            "pl": "Żeby jeden zainfekowany komputer nie zaraził całej firmy.",
+            "en": "So that one infected computer can't infect the whole company."
+          },
           "correct": true,
-          "feedback": "Tak – VPN szyfruje połączenie, nawet w otwartej sieci kawiarni."
+          "feedback": {
+            "pl": "Tak – infekcja zostaje w swojej strefie i nie przechodzi dalej.",
+            "en": "Yes – an infection stays in its own zone and goes no further."
+          }
         },
         {
-          "text": "Loguję się z kodem z telefonu.",
+          "text": {
+            "pl": "Żeby ktoś w sieci dla gości nie dostał się do firmowych plików.",
+            "en": "So that someone on the guest network can't reach company files."
+          },
           "correct": true,
-          "feedback": "Tak – ktoś, kto zna tylko twoje hasło, bez twojego telefonu się nie zaloguje."
+          "feedback": {
+            "pl": "Tak – właśnie tak haker z filmu został zamknięty w sieci gości.",
+            "en": "Yes – that's exactly how the hacker in the film got locked in the guest network."
+          }
         },
         {
-          "text": "Używam jednego hasła do wszystkich kont, żeby go nie zapomnieć.",
+          "text": {
+            "pl": "Żeby każdy pracownik miał dostęp do wszystkich serwerów.",
+            "en": "So that every employee can reach every server."
+          },
           "correct": false,
-          "feedback": "Jeden wyciek otwiera wtedy wszystkie konta naraz."
+          "feedback": {
+            "pl": "Jest odwrotnie: każdy widzi tylko swoją strefę.",
+            "en": "It's the other way round: everyone sees only their own zone."
+          }
         },
         {
-          "text": "Zostawiam odblokowany laptop, gdy idę po kawę.",
+          "text": {
+            "pl": "Żeby nie trzeba było już zgłaszać podejrzanych urządzeń.",
+            "en": "So that suspicious devices no longer need to be reported."
+          },
           "correct": false,
-          "feedback": "Odblokowany laptop to otwarte drzwi. Zablokuj ekran, zanim wstaniesz."
+          "feedback": {
+            "pl": "Strefy ograniczają szkody, ale obce urządzenie i tak zgłaszasz do IT.",
+            "en": "Zones limit the damage, but you still report an unknown device to IT."
+          }
         }
       ],
-      "hint": "Szukaj tego, co działa także wtedy, gdy ktoś pozna twoje hasło.",
+      "hint": {
+        "pl": "Pomyśl, co się dzieje, gdy intruz albo wirus jest już w środku.",
+        "en": "Think about what happens once an intruder or a virus is already inside."
+      },
       "illustration": {
-        "image": "assets/najlatwiejsze-drzwi/images/quiz-kawiarnia.c53ea0f6.webp",
-        "alt": "Pracownik przy laptopie w kawiarni; nad laptopem fioletowa tarcza z kłódką i przerywana linia do budynku firmy, na telefonie zielony znacznik."
+        "image": "assets/najlatwiejsze-drzwi/images/quiz-strefy.b22d945e.webp",
+        "alt": {
+          "pl": "Schemat firmowej sieci podzielonej na trzy strefy: biuro i serwery z zielonymi znacznikami, a zainfekowana na czerwono strefa gości odcięta tarczą na połączeniu z resztą sieci.",
+          "en": "A diagram of the company network split into three zones: office and servers with green check marks, and the guest zone infected in red, cut off by a shield on its link to the rest of the network."
+        }
       }
     },
     {
       "id": "podsumowanie",
       "type": "SUMMARY",
-      "title": "Drzwi zamknięte",
+      "title": {
+        "pl": "Drzwi zamknięte",
+        "en": "Doors closed"
+      },
       "narration": {
         "voice": "lektor-siec",
-        "text": "Haker szukał najłatwiejszych drzwi i żadnych nie znalazł. To zasługa nie tylko IT, ale każdej osoby w biurze.",
-        "audioUrl": "audio/najlatwiejsze-drzwi/v1/podsumowanie/e10a964b13e08a06.mp3",
-        "durationMs": 6362,
-        "cues": [
-          {
-            "text": "Haker szukał najłatwiejszych drzwi i żadnych nie znalazł.",
-            "startMs": 0
-          },
-          {
-            "text": "To zasługa nie tylko IT, ale każdej osoby w biurze.",
-            "startMs": 3123
-          }
-        ]
+        "pl": {
+          "text": "Haker szukał najłatwiejszych drzwi i żadnych nie znalazł. To zasługa nie tylko IT, ale każdej osoby w biurze.",
+          "audioUrl": "audio/najlatwiejsze-drzwi/v1/podsumowanie/e10a964b13e08a06.mp3",
+          "durationMs": 6362,
+          "cues": [
+            {
+              "text": "Haker szukał najłatwiejszych drzwi i żadnych nie znalazł.",
+              "startMs": 0
+            },
+            {
+              "text": "To zasługa nie tylko IT, ale każdej osoby w biurze.",
+              "startMs": 3123
+            }
+          ]
+        },
+        "en": {
+          "text": "The hacker looked for the easiest door and didn't find one. That's thanks not only to IT, but to everyone in the office.",
+          "audioUrl": "audio/najlatwiejsze-drzwi/v1/podsumowanie/8710a198535e1f5a.mp3",
+          "durationMs": 5991,
+          "cues": [
+            {
+              "text": "The hacker looked for the easiest door and didn't find one.",
+              "startMs": 0
+            },
+            {
+              "text": "That's thanks not only to IT, but to everyone in the office.",
+              "startMs": 2833
+            }
+          ]
+        }
       },
-      "text": "Sieć chroni IT, ale drzwi do niej otwierają i zamykają ludzie. Wystarczą trzy nawyki.\n\n**Trzy zasady**\n\n1. Wchodzisz swoją kartą – nikogo nie wpuszczasz za sobą, a obcych pytasz, do kogo przyszli.\n2. Nie podłączasz nieznanych urządzeń ani znalezionych nośników – zgłaszasz je do IT.\n3. Goście dostają sieć dla gości, a ty logujesz się z kodem i przez VPN poza biurem."
+      "text": {
+        "pl": "Sieć chroni IT, ale drzwi do niej otwierają i zamykają ludzie. Wystarczą cztery nawyki.\n\n**Cztery zasady**\n\n1. Klucze i karta zawsze przy tobie – nikogo nie wpuszczasz za sobą.\n2. Obcego pytasz, dokąd idzie.\n3. Znalezionego pendrive'a ani nieznanego urządzenia nie podłączasz – oddajesz je IT.\n4. Gościom dajesz tylko Wi-Fi dla gości.",
+        "en": "IT protects the network, but people open and close the doors into it. Four habits are enough.\n\n**Four rules**\n\n1. Keep your keys and badge with you – never let anyone in behind you.\n2. Ask strangers where they're going.\n3. Never plug in a USB stick you found or an unknown device – hand it to IT.\n4. Give guests guest Wi-Fi only."
+      }
     }
   ]
 }

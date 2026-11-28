@@ -29,13 +29,13 @@
     },
     "film#src": {
       "original": "video/film.mp4",
-      "hash": "a460d876",
-      "key": "assets/najlatwiejsze-drzwi/video/film.a460d876.mp4"
+      "hash": "d7af9b30",
+      "key": "assets/najlatwiejsze-drzwi/video/film.d7af9b30.mp4"
     },
     "film#src@en": {
       "original": "video/film-en.mp4",
-      "hash": "cd484afc",
-      "key": "assets/najlatwiejsze-drzwi/video/film-en.cd484afc.mp4"
+      "hash": "bb009938",
+      "key": "assets/najlatwiejsze-drzwi/video/film-en.bb009938.mp4"
     },
     "ktos-za-toba#illustration.image": {
       "original": "images/quiz-drzwi.webp",
@@ -52,10 +52,10 @@
       "hash": "cfe8aadf",
       "key": "assets/najlatwiejsze-drzwi/images/quiz-wifi.cfe8aadf.webp"
     },
-    "poza-biurem#illustration.image": {
-      "original": "images/quiz-kawiarnia.webp",
-      "hash": "c53ea0f6",
-      "key": "assets/najlatwiejsze-drzwi/images/quiz-kawiarnia.c53ea0f6.webp"
+    "strefy#illustration.image": {
+      "original": "images/quiz-strefy.webp",
+      "hash": "b22d945e",
+      "key": "assets/najlatwiejsze-drzwi/images/quiz-strefy.b22d945e.webp"
     }
   }
 }

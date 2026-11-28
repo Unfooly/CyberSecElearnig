@@ -2802,6 +2802,8 @@ try {
       // Najdłuższe pytania z ilustracją (code review D-206): q2 - mieszczą się bez przewijania także z widoczną ilustracją (390x844, 360x800).
       { slug: 'lancuszek', block: 'niebezpieczne', illustration: true },
       { slug: 'najlatwiejsze-drzwi', block: 'cos-podpiete', illustration: true },
+      // Moduł 5 po nowym filmie (D-213): pytanie o strefy sieci z kadrem z filmu.
+      { slug: 'najlatwiejsze-drzwi', block: 'strefy', illustration: true },
       { slug: 'najlatwiejsze-drzwi', block: 'ktos-za-toba', pseudo: true },
       // Ilustracja obok pytania (D-200): na ekranie monitora - pojedynczy i wielokrotny wybór; (q7) niżej.
       { slug: 'dev-ilustracja', block: 'instalowac', illustration: true },
@@ -2956,7 +2958,7 @@ try {
       {
         const label = `${viewport.name} / quiz niezaliczony / najlatwiejsze-drzwi`;
         errors.length = 0;
-        await page.goto(`${WEB}/dev/player-harness?module=najlatwiejsze-drzwi&block=poza-biurem&quizFailed=1`);
+        await page.goto(`${WEB}/dev/player-harness?module=najlatwiejsze-drzwi&block=strefy&quizFailed=1`);
         await page.getByTestId('quiz-failed').waitFor({ timeout: 30000 });
         const f = await page.evaluate(() => {
           const area = document.querySelector('[data-testid="player-content-area"]').getBoundingClientRect();

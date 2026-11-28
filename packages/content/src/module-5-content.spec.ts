@@ -83,10 +83,12 @@ describe('moduł 5 „Bezpieczeństwo sieci” - treść', () => {
     expect(correct('strefy')).toEqual([0, 1]);
   });
 
-  it('treść zgodna z filmem (D-213): bez VPN i kawiarni, pendrive z kuchni, haker nie wszedł za Anną', () => {
-    const all = JSON.stringify(raw);
-    expect(all).not.toMatch(/VPN|kawiar|caf[eé]/i);
+  it('treść zgodna z filmem (D-213): bez VPN i kawiarni, pendrive z kuchni, haker nie wszedł za Anną (PL i EN)', () => {
+    // Same teksty (bez ścieżek plików - skróty hex mogłyby zawierać np. „cafe”).
+    const texts = (module: typeof pl) => JSON.stringify(module, (key, value) => (['audioUrl', 'image', 'src', 'thumbnail', 'cover'].includes(key) ? undefined : value));
+    for (const module of [pl, en]) expect(texts(module)).not.toMatch(/\bVPN\b|kawiar|\bcaf[eé]\b/i);
     expect(JSON.stringify(block('cos-podpiete'))).toContain('kuchni');
+    expect(JSON.stringify(blockOf(en, 'cos-podpiete'))).toContain('kitchen');
     expect(JSON.stringify(block('ktos-za-toba'))).not.toMatch(/wszedł za Anną/);
   });
 
@@ -124,10 +126,12 @@ describe('moduł 5 „Bezpieczeństwo sieci” - treść', () => {
   });
 
   it('klient nie dostaje klucza odpowiedzi, zdań po wyborze ani podpowiedzi', () => {
-    for (const id of QUIZZES) {
-      const client = JSON.stringify(toClientBlock(block(id) as never, context));
-      expect(client).not.toMatch(/"correct"|"feedback"|"hint"/);
-      expect(client).toContain('"multiple":true');
+    for (const module of [pl, en]) {
+      for (const id of QUIZZES) {
+        const client = JSON.stringify(toClientBlock(blockOf(module, id) as never, context));
+        expect(client).not.toMatch(/"correct"|"feedback"|"hint"/);
+        expect(client).toContain('"multiple":true');
+      }
     }
   });
 });

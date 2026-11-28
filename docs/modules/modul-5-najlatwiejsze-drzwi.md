@@ -11,8 +11,8 @@ modułu na ekranie startu (D-163), a jej grafiki - okładkami startu i końca (`
 Lektor nie czyta już wstępu (ekran startu nie ma nagrania). Pkt 2 i 4 poniżej (ekran startu jako blok) - historyczne.
 
 **Aktualizacja wideo (2026-11-17):** poprawiony film od właściciela w dwóch wersjach - PL (2:14) i EN (2:23), napisy wpalone; blok
-`film` ma `src: { pl, en }`. Plik EN czeka na wersję EN modułu (`locales`). Przy włączaniu EN: `durationSeconds` (dziś 134, czas PL) jest
-nielokalizowane i nikt go nie czyta - usunąć albo uznać za orientacyjne.
+`film` ma `src: { pl, en }`. Plik EN czeka na wersję EN modułu (`locales`). Przy włączaniu EN: `durationSeconds` (wtedy 134, czas PL; od
+2026-11-28 nowy film i 117 - niżej) jest nielokalizowane i nikt go nie czyta - usunąć albo uznać za orientacyjne.
 
 **Aktualizacja: nowy film i quiz zgodny z filmem (2026-11-28, D-213 - decyzje właściciela).** Film to nowy montaż Unfooly (PL 1:56, EN
 1:57, napisy wpalone; `durationSeconds` 117). Fabuła: haker najpierw próbuje fizycznie (zamknięta szafa z serwerami, Anna zamyka drzwi

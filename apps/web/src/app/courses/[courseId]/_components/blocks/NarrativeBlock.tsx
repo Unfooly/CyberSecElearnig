@@ -30,8 +30,9 @@ export default function NarrativeBlock({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [review]);
 
-  // Ekran z ilustracją (D-205, jak w nagraniach): duży tytuł w kolorze marki i większy tekst obok dużej ilustracji.
-  const featured = Boolean(block.illustration) && !review;
+  // Ekran z ilustracją (D-205, jak w nagraniach): duży tytuł w kolorze marki i większy tekst obok dużej ilustracji. Także w podglądzie
+  // „Wstecz” (D-215, uwaga właściciela 2026-11-28) - ten sam wygląd co przy pierwszym obejrzeniu.
+  const featured = Boolean(block.illustration);
   // Ilustracja na cały obszar (D-210): tekst na grafitowym panelu - jasny tytuł (fiolet marki rozjaśniony) i biały tekst.
   const onPhoto = featured && block.illustrationLayout === 'cover';
   return (

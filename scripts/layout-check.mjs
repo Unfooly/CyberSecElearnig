@@ -2993,6 +2993,42 @@ try {
         await shot(page, `${viewport.name}-quiz-niezaliczony`);
         step(`${label}: (q9) wynik i próg w obszarze bloku, tekst ≥ 16 px, „Powtórz quiz” w pasku, bez przewijania strony`, true);
       }
+      // (q11) Podgląd „Wstecz” ekranu z ilustracją na cały obszar (D-215, uwaga właściciela 2026-11-28: grafika robiła się mała obok
+      // napisów): `?back=1` - blok `tabela` modułu 4 ukończony, bieżący następny; po „Wstecz” wariant „cover”, grafika wypełnia obszar
+      // bloku (≥ 90% wysokości i szerokości), tytuł na panelu ≥ 16 px, panel w obszarze, bez przewijania strony.
+      {
+        const label = `${viewport.name} / wstecz / na-skroty tabela`;
+        errors.length = 0;
+        await page.goto(`${WEB}/dev/player-harness?module=na-skroty&block=tabela&back=1`);
+        await page.getByTestId('player-content-area').waitFor({ timeout: 30000 });
+        await page.getByRole('button', { name: /Wstecz/ }).click();
+        await page.getByTestId('review-block').waitFor({ timeout: 10000 });
+        await page.waitForTimeout(300);
+        const b = await page.evaluate(() => {
+          const area = document.querySelector('[data-testid="player-content-area"]').getBoundingClientRect();
+          const ill = document.querySelector('[data-testid="review-block"] [data-testid="illustrated"]');
+          const box = ill?.getBoundingClientRect();
+          const panel = document.querySelector('[data-testid="review-block"] [data-testid="illustration-panel"]');
+          const title = panel?.querySelector('p');
+          const p = panel?.getBoundingClientRect();
+          return {
+            variant: ill?.getAttribute('data-variant'),
+            fillH: box ? box.height / area.height : 0,
+            fillW: box ? box.width / area.width : 0,
+            panelInside: p ? p.top >= area.top - 1 && p.bottom <= area.bottom + 1 : false,
+            titleFont: title ? parseFloat(getComputedStyle(title).fontSize) : 0,
+            pageScroll: [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight],
+          };
+        });
+        if (b.variant !== 'cover') fail(`${label}: (q11) podgląd nie jest w układzie „cover” (jest ${b.variant}).`);
+        if (b.fillH < 0.9 || b.fillW < 0.9) fail(`${label}: (q11) grafika nie wypełnia obszaru bloku (${b.fillW.toFixed(2)} x ${b.fillH.toFixed(2)}).`);
+        if (!b.panelInside) fail(`${label}: (q11) panel z tekstem poza obszarem bloku.`);
+        if (b.titleFont < 15.9) fail(`${label}: (q11) tytuł ${b.titleFont}px < 16px.`);
+        if (b.pageScroll.some((v) => v > 1)) fail(`${label}: (q11) przewija się strona (${b.pageScroll}).`);
+        if (errors.length > 0) fail(`${label}: (q11) błędy: ${errors.join(' | ')}`);
+        await shot(page, `${viewport.name}-wstecz-cover`);
+        step(`${label}: (q11) podgląd „Wstecz” w układzie „cover”, grafika na cały obszar, panel w obszarze, tytuł ≥ 16 px, bez przewijania strony`, true);
+      }
       // (q8) Ilustracja obok tekstu (NARRATIVE, D-200, układ D-205): wczytana, ≥ 60 px, w oknie; na komputerze tekst Z LEWEJ i ilustracja
       // z prawej (co najmniej połowa szerokości obszaru treści), na telefonie tekst pod ilustracją; tekst ≥ 16 px; bez przewijania strony.
       {

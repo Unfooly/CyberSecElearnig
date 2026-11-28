@@ -7,8 +7,8 @@ import { moduleWarnings, parseModule } from './node';
 // właściciela 2026-11-16 (docs/modules/modul-5-najlatwiejsze-drzwi.md), uwagami z 2026-11-17 (D-167) i nowym filmem z 2026-11-28 (D-213):
 // ekran startu modułu (opis = podtytuł, okładki z grafik startu) → od razu wideo → 4 pytania wielokrotnego wyboru (D-158) → podsumowanie z
 // samymi zasadami (cztery zasady z końca filmu). Lektor `lektor-siec` czyta każde pytanie i podsumowanie po polsku i po angielsku; wideo z
-// potoku zasobów (D-159) bez narracji; klucz nie idzie do klienta. Teksty EN są kompletne, ale moduł zostaje `locales: ['pl']` do czasu
-// sprawdzenia układu EN (B-146 pkt 2).
+// potoku zasobów (D-159) bez narracji; klucz nie idzie do klienta. Pierwszy moduł dwujęzyczny: `locales: ['pl', 'en']` od D-214 (układ
+// tekstów EN sprawdzony layout-checkiem z `?locale=en`, B-146 pkt 2).
 const MODULE_5 = join(__dirname, '..', 'modules', 'najlatwiejsze-drzwi', 'module.json');
 const raw = JSON.parse(readFileSync(MODULE_5, 'utf8'));
 const parsed = parseModule(raw);
@@ -21,9 +21,9 @@ const QUIZZES = ['ktos-za-toba', 'cos-podpiete', 'gosc-prosi', 'strefy'];
 type Option = { text: string; correct: boolean; feedback: string };
 
 describe('moduł 5 „Bezpieczeństwo sieci” - treść', () => {
-  it('waliduje się w trybie prostym, na razie tylko po polsku (locales), kategoria IT_HYGIENE, bez ostrzeżeń', () => {
+  it('waliduje się w trybie prostym, po polsku i po angielsku (locales, D-214), kategoria IT_HYGIENE, bez ostrzeżeń', () => {
     expect(parsed.simpleMode).toBe(true);
-    expect(parsed.locales).toEqual(['pl']);
+    expect(parsed.locales).toEqual(['pl', 'en']);
     expect(parsed.category).toBe('IT_HYGIENE');
     expect(moduleWarnings(parsed)).toEqual([]);
   });
@@ -114,7 +114,7 @@ describe('moduł 5 „Bezpieczeństwo sieci” - treść', () => {
     expect(blockOf(en, 'podsumowanie').text).toContain('Give guests guest Wi-Fi only.');
   });
 
-  it('tłumaczenie EN kompletne: każde pole wielojęzyczne ma `en` (gotowe do przełączenia locales na ["pl", "en"])', () => {
+  it('tłumaczenie EN kompletne: każde pole wielojęzyczne ma `en` (wymóg `locales: ["pl", "en"]`)', () => {
     expect(missingTranslations(raw, 'en')).toEqual([]);
   });
 

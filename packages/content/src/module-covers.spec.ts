@@ -12,7 +12,9 @@ describe('okładki i miniatury modułów (D-173)', () => {
     const parsed = parseModule(JSON.parse(readFileSync(join(__dirname, '..', 'modules', slug, 'module.json'), 'utf8')));
     const key = new RegExp(`^assets/${slug}/images/[a-z-]+\\.[0-9a-f]{8}\\.webp$`);
     const cover = parsed.cover as Record<string, unknown> | undefined;
-    for (const field of ['start', 'end', 'startPortrait', 'endPortrait']) expect(cover?.[field]).toMatch(key);
+    // Moduł dwujęzyczny (D-214): okładka `{ pl, en }` - każdy język osobno opublikowany.
+    const keys = (value: unknown) => (typeof value === 'object' && value !== null ? Object.values(value) : [value]);
+    for (const field of ['start', 'end', 'startPortrait', 'endPortrait']) for (const value of keys(cover?.[field])) expect(value).toMatch(key);
     expect(parsed.thumbnail).toMatch(key);
   });
 });

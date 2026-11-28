@@ -5,6 +5,7 @@ import {
   DEFAULT_CONTENT_LOCALE,
   QUIZ_PASS_PERCENT,
   finalQuizIndexes,
+  isContentLocale,
   localizeContent,
   moduleSchema,
   pseudoLocalize,
@@ -129,6 +130,7 @@ export default function PlayerHarnessPage({
     narration?: string;
     noPortrait?: string;
     localeUi?: string;
+    locale?: string;
     quizFailed?: string;
     pseudo?: string;
     start?: string;
@@ -146,7 +148,10 @@ export default function PlayerHarnessPage({
   if (!harnessModule) notFound();
   const rawModule: unknown = JSON.parse(fs.readFileSync(path.join(harnessModule.dir, 'module.json'), 'utf8'));
   // schemaVersion 6: harness pokazuje treść po polsku (jak API bez wyboru języka) - rozwinięcie języka przed wyborem bloku.
-  const parsedModule = localizeContent(moduleSchema.parse(rawModule), DEFAULT_CONTENT_LOCALE);
+  // `?locale=en` (B-146 pkt 2): treść rozwinięta do angielskiego, jak API dla gracza EN (pola bez `en` - po polsku) - layout-check
+  // sprawdza nią układ tekstów EN przed przełączeniem `locales` modułu. Nieznany język - po polsku.
+  const contentLocale = isContentLocale(searchParams.locale) ? searchParams.locale : DEFAULT_CONTENT_LOCALE;
+  const parsedModule = localizeContent(moduleSchema.parse(rawModule), contentLocale);
   const blockId = searchParams.block ?? (harnessModule.slug === DEFAULT_MODULE_SLUG ? DEFAULT_BLOCK_ID : parsedModule.blocks[0]?.id);
   const rawBlock: ServerBlock | undefined = parsedModule.blocks.find((block) => block.id === blockId);
   if (!rawBlock) notFound();

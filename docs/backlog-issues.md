@@ -1305,6 +1305,9 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 - **Stan 2026-11-28 (`feat/146-tts-en`, D-212):** (1) zrobione - `tts` nagrywa każdy język obecny w narracji (klucz `@en`, `language` we
   wpisie locka), `--check` zgłasza brak i nieaktualne nagranie EN; poza zakresem zostają nagrania przyznań (`challengeLine`) w EN.
   (2) i (3) otwarte - (2) potrzebne przed wersją EN modułu 5 (layout-check tekstów EN w quizie).
+- **Stan 2026-11-28 (`feat/146-harness-en`, D-214):** (2) zrobione - `?locale=en` w harnessie (treść rozwinięta do języka jak w API),
+  layout-check: pytania modułu 5 po angielsku na 8 rozmiarach (z kontrolą, że pytanie jest naprawdę po angielsku), ekran startu i końca EN.
+  Moduł 5 ma `locales: ["pl", "en"]`. Otwarte: (3) i nagrania przyznań EN (`challengeLine`).
 
 ### B-134 Easter egg na ekranie monitora: czytelność na telefonie (D-116) - ZROBIONE (D-117: na telefonie okienka po jednym)
 - Etykiety: `P3`, `ux`, `mod:kursy` · Źródło: autopilot, `fix/telefon-sceny-pion`

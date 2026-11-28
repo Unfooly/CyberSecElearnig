@@ -47,11 +47,14 @@ Przy kilku ilustracjach model dorysowywał tekst, logo Apple albo dodatkową pos
 
 Tablica skutków, raport i okładki – bez zmian (poprzednia wersja).
 
-## Lektor – do nagrania później
+## Lektor
 
-Decyzja właściciela 2026-11-22: na razie bez lektora. ElevenLabs na darmowym planie nie pozwala używać głosu „komisarz” z biblioteki.
+**Nagrany 2026-11-28 (D-217, właściciel: „lektor rób”):** głos `komisarz` jest już dostępny, więc każdy ekran z tekstem i każde pytanie
+ma `narration` (12 nowych nagrań + tablica i raport jak dotąd). Liczby słownie (D-109: „czterdzieści tysięcy”), bez znaczników
+markdown; pytania czytane tekstem polecenia (zdanie pytające osobno). Pytanie `czat-ai` (D-216) też nagrane.
 
-Nowe ekrany nie mają `narration`. Nagrania tablicy i raportu zostają. Teksty do nagrania (głos `komisarz`):
+Wcześniej (decyzja właściciela 2026-11-22): bez lektora - ElevenLabs na darmowym planie nie pozwalał użyć głosu „komisarz” z biblioteki.
+Teksty przygotowane wtedy do nagrania (głos `komisarz`):
 
 - `tabela`: Bartek z marketingu ma do rana przygotować analizę kampanii: czterdzieści tysięcy wierszy danych. Sam nie zdąży, więc szuka w internecie czegoś, co zrobi to za niego.
 - `instalowac`: Bartek znalazł darmowy program, który dzięki sztucznej inteligencji ma zrobić analizę jednym kliknięciem. Ma świetne opinie. Co powinien zrobić?

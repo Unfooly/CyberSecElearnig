@@ -40,6 +40,20 @@ export default function ReviewBlock({
   identity?: PlayerIdentity;
   onBriefingStep?: (index: number, byGesture: boolean) => void;
 }) {
+  if (block.type === 'NARRATIVE' && block.illustration) {
+    // Ekran z ilustracją (D-205) i ilustracja na cały obszar (D-210) w podglądzie „Wstecz” - ten sam układ co bieżący blok (D-215, uwaga
+    // właściciela 2026-11-28: „grafika robi się mała i jest obok napisów jak na starej wersji”). Blok bez stanu - nic do pokazania poza
+    // treścią, więc bez etykiety podglądu (zasłaniałaby grafikę na cały obszar). Wysokość: łańcuch flex jak bloki 'fill' niżej.
+    const cover = block.illustrationLayout === 'cover';
+    return (
+      <div data-testid="review-block" className={cover ? 'flex min-h-0 w-full flex-1 flex-col' : undefined}>
+        <Illustrated illustration={block.illustration} contentBase={contentBase} feature cover={cover} panelLabel={block.title}>
+          <ExploratoryBlock block={block} contentBase={contentBase} onSubmit={() => {}} onReady={() => {}} disabled review />
+        </Illustrated>
+      </div>
+    );
+  }
+
   if (isExploratory(block.type)) {
     // Łańcuch wysokości dla SCENE_HOTSPOTS/DIALOGUE (hotfix fix/player-scene-fit/B-100, druga runda code review;
     // DIALOGUE dołączony w fix/dialogue-sticky-questions - ten sam contentLayout='fill' co 'scene', ten sam powód):

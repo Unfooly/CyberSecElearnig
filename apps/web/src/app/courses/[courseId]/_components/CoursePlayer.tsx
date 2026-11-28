@@ -956,12 +956,12 @@ export default function CoursePlayer({
               // Rozmowa na żywo (D-123): ekran połączenia z własnym przewijaniem transkrypcji i odpowiedziami w stopce.
               currentBlock?.type === 'LIVE_CALL' ||
               // Ilustracja na cały obszar (D-210, moduł 4): grafika wypełnia obszar bloku, tekst przewija się w panelu na grafice.
-              // Podgląd „Wstecz” - zwykły slajd z ilustracją (ReviewBlock).
-              (!reviewing && !showingFeedback && currentBlock?.type === 'NARRATIVE' && !!currentBlock.illustration && currentBlock.illustrationLayout === 'cover')
+              // Podgląd „Wstecz” - ten sam układ (D-215, ReviewBlock).
+              (!showingFeedback && currentBlock?.type === 'NARRATIVE' && !!currentBlock.illustration && currentBlock.illustrationLayout === 'cover')
             ? 'fill'
             : // Ekran z ilustracją (D-205, uwaga właściciela do modułu 4: „za dużo wolnego miejsca”): slajd na całą wysokość i szerokość
-              // obszaru, wyśrodkowany w pionie - jak w nagraniach; przewija się jak slajd, gdy się nie mieści. Podgląd „Wstecz” - zwykły slajd.
-              !reviewing && !showingFeedback && currentBlock?.type === 'NARRATIVE' && !!currentBlock.illustration
+              // obszaru, wyśrodkowany w pionie - jak w nagraniach; przewija się jak slajd, gdy się nie mieści. Podgląd „Wstecz” - tak samo (D-215).
+              !showingFeedback && currentBlock?.type === 'NARRATIVE' && !!currentBlock.illustration
               ? 'feature'
               : 'slide';
   const onProgress = (blockId: string, patch: Partial<ClientProgressBlock>) =>

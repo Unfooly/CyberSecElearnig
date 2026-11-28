@@ -131,6 +131,7 @@ export default function PlayerHarnessPage({
     noPortrait?: string;
     localeUi?: string;
     locale?: string;
+    back?: string;
     quizFailed?: string;
     pseudo?: string;
     start?: string;
@@ -205,6 +206,12 @@ export default function PlayerHarnessPage({
   const leading = sourceBlock
     ? [forPlayer(toClientBlock(sourceBlock, { shuffleSeed: () => [1, 2, 3, 4], opaqueId: (_blockId, itemId) => itemId }) as unknown as ContentBlock)]
     : [];
+  // `?back=1` (D-215): blok z `?block=` jako już ukończony, bieżący - następny w module; layout-check klika „Wstecz” i mierzy podgląd
+  // ukończonego bloku (ten sam układ co przy pierwszym obejrzeniu). Bez następnego bloku - bez zmian.
+  const nextBlock = searchParams.back === '1' ? parsedModule.blocks[parsedModule.blocks.indexOf(rawBlock) + 1] : undefined;
+  const trailing = nextBlock
+    ? [forPlayer(toClientBlock(nextBlock, { shuffleSeed: () => [1, 2, 3, 4], opaqueId: (_blockId, itemId) => itemId }) as unknown as ContentBlock)]
+    : [];
   const initial: CoursePlayerInitialState = {
     assignmentId: 'dev-harness',
     courseId: 'dev-harness',
@@ -212,10 +219,10 @@ export default function PlayerHarnessPage({
     status: completed ? 'COMPLETED' : 'IN_PROGRESS',
     startedAt: new Date(now - 14 * 60_000).toISOString(),
     completedAt: completed ? new Date(now).toISOString() : null,
-    currentBlockIndex: leading.length,
+    currentBlockIndex: leading.length + trailing.length,
     // Zadania sprawy (`?block=odprawa`, D-081) są w samym bloku BRIEFING; completeWhen wskazuje bloki spoza podglądu (jeden
     // blok), więc nic się tu nie odhacza.
-    contentBlocks: [...leading, contentBlock],
+    contentBlocks: [...leading, contentBlock, ...trailing],
     progress:
       rawBlock.type === 'INTERROGATION'
         ? { v: 2, blocks: {}, notes: evidenceNotesBefore(parsedModule.blocks, parsedModule.blocks.indexOf(rawBlock)) }

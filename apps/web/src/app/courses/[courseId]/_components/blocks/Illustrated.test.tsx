@@ -211,12 +211,27 @@ describe('Illustrated (D-200)', () => {
     expect(screen.queryByTestId('illustrated')).not.toBeInTheDocument();
   });
 
-  it('podgląd „Wstecz”: ilustracja przy NARRATIVE i przy podsumowaniu QUIZ (wybrana odpowiedź)', () => {
+  it('podgląd „Wstecz”: ilustracja przy NARRATIVE (ten sam układ co bieżący blok, D-215) i przy podsumowaniu QUIZ (wybrana odpowiedź)', () => {
     const { unmount } = render(<ReviewBlock block={{ type: 'NARRATIVE', id: 'n1', text: 'Tekst slajdu.', illustration }} contentBase={BASE} courseId="c1" simpleMode />);
     const narrative = screen.getByTestId('illustrated');
     expect(within(narrative).getByRole('img', { name: illustration.alt })).toBeInTheDocument();
     expect(within(narrative).getByText('Tekst slajdu.')).toBeInTheDocument();
+    // D-215: ten sam układ co bieżący blok - „feature” (duża ilustracja), nie mały obrazek obok tekstu.
+    expect(narrative).toHaveAttribute('data-variant', 'feature');
     unmount();
+    // D-215: ilustracja na cały obszar (D-210) - w podglądzie też „cover” z panelem i łańcuchem wysokości.
+    const { unmount: unmountCover } = render(
+      <ReviewBlock
+        block={{ type: 'NARRATIVE', id: 'n1', title: 'Tabela na jutro', text: 'Tekst slajdu.', illustration, illustrationLayout: 'cover' }}
+        contentBase={BASE}
+        courseId="c1"
+        simpleMode
+      />,
+    );
+    expect(screen.getByTestId('illustrated')).toHaveAttribute('data-variant', 'cover');
+    expect(within(screen.getByTestId('illustration-panel')).getByText('Tabela na jutro')).toBeInTheDocument();
+    expect(screen.getByTestId('review-block').className).toContain('flex-1');
+    unmountCover();
     render(
       <ReviewBlock
         block={{ type: 'QUIZ', id: 'q1', prompt: 'Instalować?', options: [{ text: 'Tak' }, { text: 'Nie' }], illustration }}

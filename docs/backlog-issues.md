@@ -882,6 +882,9 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   (zwykły slajd z ilustracją, bez panelu), brak układu `fill`, gdy ekran pokazuje wynik poprzedniego quizu, oraz klasy kolorów
   tekstu w `NarrativeBlock` (tytuł i tekst na ciemnym panelu).
 - Akceptacja: sekcja layout-check zielona na 8 rozmiarach (też `xx`) i trzy testy w `apps/web`.
+- **Stan 2026-11-28 (`fix/wstecz-ilustracja-cover`, D-215):** podgląd „Wstecz” ma teraz układ jak bieżący blok (decyzja właściciela) - test
+  jednostkowy `cover` i `feature` w podglądzie oraz layout-check q11 (podgląd `cover` na 6 rozmiarach) zrobione. Otwarte: sekcja `cover`
+  dla bieżącego bloku (panel, długi tekst, `xx`), test „brak `fill` przy wyniku quizu”, klasy kolorów `NarrativeBlock`.
 
 ### B-187 Karty obracane (D-209) - pseudo-lokalizacja odwrocia i drobne uwagi z review
 - Etykiety: `P2`, `mod:odtwarzacz`, `i18n`, `test` · Źródło: code review D-209

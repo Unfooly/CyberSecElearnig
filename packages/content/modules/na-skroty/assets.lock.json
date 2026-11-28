@@ -99,18 +99,23 @@
     },
     "bez-sprawdzenia#illustration.image": {
       "original": "images/quiz-tomek.webp",
-      "hash": "4460be8b",
-      "key": "assets/na-skroty/images/quiz-tomek.4460be8b.webp"
+      "hash": "db2287af",
+      "key": "assets/na-skroty/images/quiz-tomek.db2287af.webp"
     },
     "poczta-na-telefonie#illustration.image": {
       "original": "images/quiz-telefon.webp",
-      "hash": "d31499e3",
-      "key": "assets/na-skroty/images/quiz-telefon.d31499e3.webp"
+      "hash": "74f81338",
+      "key": "assets/na-skroty/images/quiz-telefon.74f81338.webp"
     },
     "pliki-w-chmurze#illustration.image": {
       "original": "images/quiz-chmura.webp",
-      "hash": "ed77618f",
-      "key": "assets/na-skroty/images/quiz-chmura.ed77618f.webp"
+      "hash": "a221343d",
+      "key": "assets/na-skroty/images/quiz-chmura.a221343d.webp"
+    },
+    "czat-ai#illustration.image": {
+      "original": "images/quiz-czat-ai.webp",
+      "hash": "40e6d36d",
+      "key": "assets/na-skroty/images/quiz-czat-ai.40e6d36d.webp"
     },
     "raport#closing.image": {
       "original": "scenes/pl/zamkniecie-raport.svg",

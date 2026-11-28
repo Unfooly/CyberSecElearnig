@@ -31,6 +31,7 @@ Nagranie właściciela `shadowit.mp4` (1:07). To moduł cudzego kursu („Niewid
 | 11 | Edmund zainstalował program – zagrożenia? | wielokrotny wybór (wszystkie poprawne) | `bez-sprawdzenia` QUIZ `multiple`: Tomek; 3 dobre + 1 zła (reguła trybu prostego: co najmniej jedna zła odpowiedź) |
 | 12 | Prywatny smartfon i służbowa poczta | 1 z 2 | `poczta-na-telefonie` QUIZ: Kasia |
 | 13 | Chmura do pracy z domu | 1 z 3 | `pliki-w-chmurze` QUIZ: Kasia |
+| 13a | Dane klientów w darmowym czacie AI (dodane 2026-11-28, D-216) | 1 z 3 | `czat-ai` QUIZ: Bartek; dobra odpowiedź - zapytać IT o zatwierdzone narzędzie AI |
 | 14 | „Idealnie!” | koniec | `raport` SUMMARY (trzy zasady bez zmian) + ekran końca z okienkiem nagrody (D-199) |
 
 Ekrany „ilustracja + tekst” (NARRATIVE z `illustration`) od 2026-11-26 mają `illustrationLayout: "cover"` (D-210, uwaga właściciela):

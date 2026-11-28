@@ -230,6 +230,10 @@ export default function PlayerHarnessPage({
     // layout-check sprawdza nimi najciaśniejszy pasek (pierwszy blok z „Pomiń odprawę”). Treść zostaje polska (podgląd układu).
     ...(searchParams.localeUi === 'switch' ? { locale: 'pl' as const, locales: ['pl', 'en'] as ('pl' | 'en')[], localeFallback: false } : {}),
     ...(searchParams.localeUi === 'badge' ? { locale: 'pl' as const, locales: ['pl'] as ('pl' | 'en')[], localeFallback: true } : {}),
+    // `?locale=en` na module dwujęzycznym: pasek jak u gracza EN na produkcji (przełącznik języka, `lang` treści).
+    ...(contentLocale !== DEFAULT_CONTENT_LOCALE && parsedModule.locales?.includes(contentLocale)
+      ? { locale: contentLocale, locales: parsedModule.locales, localeFallback: false }
+      : {}),
     ...(searchParams.start === '1' || searchParams.backdrop === '1' ? startScreen(parsedModule, pseudo, searchParams.noCover === '1') : {}),
   };
 

@@ -278,8 +278,8 @@
       ],
       "hint": "Pomyśl o danych firmy i o bezpieczeństwie komputera.",
       "illustration": {
-        "image": "assets/na-skroty/images/quiz-tomek.4460be8b.webp",
-        "alt": "Tomek, ubrany na niebiesko, stoi zamyślony przy biurku; na laptopie pasek instalacji i czerwony trójkąt ostrzegawczy."
+        "image": "assets/na-skroty/images/quiz-tomek.db2287af.webp",
+        "alt": "Tomek, ubrany na niebiesko, siedzi przy biurku i pisze na laptopie; na ekranie pasek instalacji, obok czerwone trójkąty ostrzegawcze."
       }
     },
     {
@@ -301,8 +301,8 @@
       ],
       "hint": "Czy firma wie, jak zabezpieczony jest ten telefon?",
       "illustration": {
-        "image": "assets/na-skroty/images/quiz-telefon.d31499e3.webp",
-        "alt": "Dłoń trzyma fioletowy prywatny telefon; na ekranie skrzynka pocztowa z kopertą, przy krawędzi czerwony znak ostrzegawczy."
+        "image": "assets/na-skroty/images/quiz-telefon.74f81338.webp",
+        "alt": "Kasia wieczorem w domu na kanapie czyta coś na prywatnym telefonie; nad telefonem koperta służbowej poczty z teczką i czerwony znak ostrzegawczy."
       }
     },
     {
@@ -329,8 +329,36 @@
       ],
       "hint": "Kto w firmie decyduje, gdzie mogą leżeć służbowe pliki?",
       "illustration": {
-        "image": "assets/na-skroty/images/quiz-chmura.ed77618f.webp",
+        "image": "assets/na-skroty/images/quiz-chmura.a221343d.webp",
         "alt": "Kasia w domu przy laptopie, zamyślona; nad laptopem chmura z folderem i czerwonym znakiem zapytania."
+      }
+    },
+    {
+      "id": "czat-ai",
+      "type": "QUIZ",
+      "title": "Dane w czacie AI",
+      "prompt": "Bartek chce wkleić dane klientów do darmowego czatu AI – co powinien zrobić?",
+      "options": [
+        {
+          "text": "Wkleić – czatu używa mnóstwo ludzi, więc jest bezpieczny.",
+          "correct": false,
+          "feedback": "Popularność nic nie mówi o tym, co czat zrobi z danymi klientów – mogą trafić na obce serwery."
+        },
+        {
+          "text": "Usunąć nazwiska i wkleić resztę, bez pytania.",
+          "correct": false,
+          "feedback": "Pozostałe dane nadal należą do firmy i klientów – o tym, gdzie mogą trafić, decyduje IT."
+        },
+        {
+          "text": "Najpierw zapytać IT, czy firma ma zatwierdzone narzędzie AI.",
+          "correct": true,
+          "feedback": "Tak – IT wskaże bezpieczne narzędzie albo sprawdzi to, którego Bartek chce użyć."
+        }
+      ],
+      "hint": "Czat AI to też narzędzie, którego firma mogła nie sprawdzić.",
+      "illustration": {
+        "image": "assets/na-skroty/images/quiz-czat-ai.40e6d36d.webp",
+        "alt": "Bartek przy laptopie; tabela z danymi wylatuje z ekranu do świecącego okna czatu AI, obok czerwony znak ostrzegawczy."
       }
     },
     {

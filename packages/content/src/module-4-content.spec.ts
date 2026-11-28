@@ -16,7 +16,7 @@ const block = (id: string) => parsed.blocks.find((b) => b.id === id)! as unknown
 const context = { shuffleSeed: () => [1, 2, 3, 4] as [number, number, number, number], opaqueId: (blockId: string, itemId: string) => `x${blockId}-${itemId}` };
 type Hotspot = { id: string; x: number; y: number; width: number; height: number; required?: boolean; evidence?: boolean };
 type Option = { text: string; correct: boolean; feedback: string };
-const QUIZZES = ['instalowac', 'bez-sprawdzenia', 'poczta-na-telefonie', 'pliki-w-chmurze'];
+const QUIZZES = ['instalowac', 'bez-sprawdzenia', 'poczta-na-telefonie', 'pliki-w-chmurze', 'czat-ai'];
 
 describe('moduł 4 „Na skróty” - treść', () => {
   it('waliduje się w trybie prostym, tylko po polsku, kategoria IT_HYGIENE, bez ostrzeżeń', () => {
@@ -26,7 +26,7 @@ describe('moduł 4 „Na skróty” - treść', () => {
     expect(moduleWarnings(parsed)).toEqual([]);
   });
 
-  it('kolejność ekranów z nagrania: sytuacja, pytanie, definicja, skutki, pracownik, dwie drogi, sprzęt, finał, quiz (3 pytania), raport', () => {
+  it('kolejność ekranów z nagrania: sytuacja, pytanie, definicja, skutki, pracownik, dwie drogi, sprzęt, finał, quiz (4 pytania, czat AI od D-216), raport', () => {
     expect(parsed.blocks.map((b) => `${b.id}:${b.type}`)).toEqual([
       'tabela:NARRATIVE',
       'instalowac:QUIZ',
@@ -40,6 +40,7 @@ describe('moduł 4 „Na skróty” - treść', () => {
       'bez-sprawdzenia:QUIZ',
       'poczta-na-telefonie:QUIZ',
       'pliki-w-chmurze:QUIZ',
+      'czat-ai:QUIZ',
       'raport:SUMMARY',
     ]);
     const effects = block('skutki').hotspots as (Hotspot & { content: string })[];
@@ -54,7 +55,7 @@ describe('moduł 4 „Na skróty” - treść', () => {
 
   it('każdy ekran z tekstem i każde pytanie ma ilustrację (opublikowany WebP) z opisem', () => {
     const illustrated = parsed.blocks.filter((b) => b.type === 'NARRATIVE' || b.type === 'QUIZ');
-    expect(illustrated).toHaveLength(11);
+    expect(illustrated).toHaveLength(12);
     for (const item of illustrated) {
       const illustration = (item as unknown as { illustration?: { image: string; alt: string } }).illustration;
       expect({ id: item.id, image: illustration?.image }).toEqual({ id: item.id, image: expect.stringMatching(/^assets\/na-skroty\/images\/[a-z-]+\.[0-9a-f]{8}\.webp$/) });
@@ -78,6 +79,8 @@ describe('moduł 4 „Na skróty” - treść', () => {
     expect(options('bez-sprawdzenia').filter((o) => o.correct)).toHaveLength(3);
     expect(options('bez-sprawdzenia').filter((o) => !o.correct).map((o) => o.text)).toEqual(['Nic się nie stanie, skoro program działa.']);
     expect(options('pliki-w-chmurze').find((o) => o.correct)!.text).toBe('Najpierw zapytać IT o zgodę i firmowe rozwiązanie.');
+    // Czat AI (D-216): jedyna dobra odpowiedź - zapytać IT o zatwierdzone narzędzie; „bez nazwisk” to nadal błąd.
+    expect(options('czat-ai').filter((o) => o.correct).map((o) => o.text)).toEqual(['Najpierw zapytać IT, czy firma ma zatwierdzone narzędzie AI.']);
   });
 
   it('raport: trzy zasady dosłownie w tekście i w opisie grafiki zamknięcia, nowa historia (Bartek zapytał IT), bez `lessons`', () => {

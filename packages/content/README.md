@@ -133,6 +133,10 @@ jeden). Pełny wzór każdego typu: `src/fixtures.ts` (`fullBlocks()`).
 - Wersja kursu przechowuje wszystkie języki; walidacja semantyczna, API (`toResolved`), `toClientBlock` i harness pracują na treści
   rozwiniętej do jednego języka (`localizeContent`, `src/localize.ts`). Klasyfikacja pól (`FIELD_CLASSIFICATION`) nie zależy od języka.
 - Reguły semantyczne sprawdzane w każdym użytym języku (błąd tylko w EN: prefiks `[en]`), reguła cyfr lektora (D-109) też.
+- Nagrania narracji EN (D-212, B-146): `npm run tts` nagrywa każdy język obecny w narracji wielojęzycznej - obiekt `en` dostaje własne
+  `audioUrl`/`durationMs`/`cues`, wpis locka ma klucz `<blok>#<ścieżka>@en` i pole `language: "en"` (`pl` bez zmian, bez sufiksu). Głos:
+  rola z `voices.json` dla `en`, a bez wpisu `en` - głos `pl` (model wielojęzyczny). `--check` sprawdza oba języki. Wyjątek: przyznanie
+  po podważeniu (`challengeLine`, pole tajne z jednym `audioUrl`) nadal tylko `pl` - tekst EN tego pola to czytelny błąd.
 - Warstwa tekstu `textLayer` (D-114, tekst rysowany przez odtwarzacz na grafice) jest USUNIĘTA (i18n-4, D-137): pole jest odrzucane jak
   każde nieznane, a tekst sceny wpala kompozytor w grafikę (sekcja niżej).
 - Notatki `kind`: `call`, `log`, `web`; role głosu: `karol`, `pawel`, `oszust` (`voices.json`: `"oszust": { "sameAs": "pawel" }`),

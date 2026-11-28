@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 import { assertNotCi, readEnvFile, redactSecrets, requireVars, resolveConfig, type Config } from './env.js';
 import { runAssetsPipeline } from './assets.js';
 import { assertSlug, assertVersion } from './hash.js';
+import { contentIndex } from './io.js';
 import { runPipeline } from './pipeline.js';
 import { DEFAULT_MAX_CHARS } from './plan.js';
 import { DEFAULT_LANGUAGE, DEFAULT_MODEL, ElevenLabsProvider } from './providers/elevenlabs.js';
@@ -143,6 +144,8 @@ async function execute(args: Parsed, processEnv: NodeJS.ProcessEnv): Promise<num
       model: DEFAULT_MODEL,
       language: DEFAULT_LANGUAGE,
       voices: loadVoices(VOICES_PATH),
+      // Nagrania EN i innych języków treści (B-146): głos roli dla języka z voices.json (brak = głos `pl`).
+      localeVoices: Object.fromEntries(contentIndex.CONTENT_LOCALES.map((locale) => [locale, loadVoices(VOICES_PATH, undefined, locale)])),
       store,
       tts,
       maxChars: args.maxChars,

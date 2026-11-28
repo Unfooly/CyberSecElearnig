@@ -112,6 +112,8 @@ export interface NarrationRef {
   spokenText?: string;
   /** Rola głosu (narration.voice, brak = narrator) - voiceId z voices.json (D-082). */
   voice: string;
+  /** Język nagrania (B-146): `pl` (klucz locka bez sufiksu) albo inny język treści (klucz `<blockId>#<ścieżka>@<język>`). */
+  locale: string;
   /**
    * Nagranie pola secret (przyznanie po podważeniu, B-135): losowa nazwa pliku (secretAudioKey, zapamiętana w locku), bez sidecara
    * z napisami, poza publicznym manifestem, w module tylko audioUrl/durationMs (bez cues).
@@ -140,19 +142,24 @@ function expand(node: unknown, path: string[], trail: string[]): { holder: Json;
   return isObject(node) ? expand(node[head], rest, [...trail, head]) : [];
 }
 
+const DEFAULT_LOCALE = 'pl';
+
+/** Klucz locka nagrania: `pl` bez sufiksu (jak przed schemaVersion 6), inne języki z sufiksem `@<język>` (jak klucze locka zasobów). */
+const lockId = (base: string, locale: string) => (locale === DEFAULT_LOCALE ? base : `${base}@${locale}`);
+
 /**
- * Nagranie `pl` narracji (schemaVersion 6, D-114): narracja jednojęzyczna - ona sama; wielojęzyczna `{ voice?, pl: {...}, en?: {...} }` -
- * obiekt `pl` (tam potok wpisuje audioUrl/durationMs/cues), rola głosu wspólna. Klucz locka dla `pl` bez sufiksu języka (jak dotąd), więc
- * treść jednojęzyczna i `pl` wielojęzycznej mają te same klucze. Nagrania innych języków (klucz `@<locale>`) - faza EN: dziś czytelny błąd,
- * zamiast cichego pominięcia.
+ * Nagrania narracji per język (schemaVersion 6, D-114; B-146): narracja jednojęzyczna - ona sama (`pl`); wielojęzyczna
+ * `{ voice?, pl: {...}, en?: {...} }` - obiekt każdego języka osobno (tam potok wpisuje audioUrl/durationMs/cues), rola głosu wspólna.
+ * Kolejność języków jak w CONTENT_LOCALES (pl pierwszy), żeby plan i lock były deterministyczne.
  */
-function narrationForTts(narration: Json, where: string): { body: Json; voice: string } {
-  if (!contentIndex.isLocalizedValue(narration)) return { body: narration, voice: voiceRoleOf(narration) };
-  const other = Object.keys(narration).filter((key) => key !== 'pl' && key !== 'voice' && narration[key] !== undefined);
-  if (other.length > 0) {
-    throw new Error(`${where}: nagrania w języku ${other.join(', ')} nie są jeszcze obsługiwane przez potok (faza EN) - usuń je albo poczekaj na obsługę.`);
-  }
-  return { body: isObject(narration.pl) ? narration.pl : {}, voice: voiceRoleOf(narration) };
+function narrationBodies(narration: Json): { locale: string; body: Json; voice: string }[] {
+  const voice = voiceRoleOf(narration);
+  if (!contentIndex.isLocalizedValue(narration)) return [{ locale: DEFAULT_LOCALE, body: narration, voice }];
+  return contentIndex.CONTENT_LOCALES.filter((locale) => locale === DEFAULT_LOCALE || narration[locale] !== undefined).map((locale) => ({
+    locale,
+    body: isObject(narration[locale]) ? (narration[locale] as Json) : {},
+    voice,
+  }));
 }
 
 /** Zbiera narracje modułu i dodatkowo pilnuje kompletności: każdy obiekt pod kluczem narration/answerNarration musi być objęty wzorcami. */
@@ -166,18 +173,19 @@ export function collectNarrations(raw: Json): NarrationRef[] {
       for (const { holder, key, trail } of expand(block, path, [])) {
         const narration = holder[key] as Json;
         seen.add(narration);
-        const id = `${block.id}#${trail.join('.')}`;
-        const { body, voice } = narrationForTts(narration, id);
-        if (typeof body.text !== 'string' || body.text.trim() === '') continue;
-        refs.push({
-          id,
-          blockId: block.id,
-          holder: body,
-          key: '',
-          text: body.text,
-          spokenText: typeof body.spokenText === 'string' ? body.spokenText : undefined,
-          voice,
-        });
+        for (const { locale, body, voice } of narrationBodies(narration)) {
+          if (typeof body.text !== 'string' || body.text.trim() === '') continue;
+          refs.push({
+            id: lockId(`${block.id}#${trail.join('.')}`, locale),
+            blockId: block.id,
+            holder: body,
+            key: '',
+            text: body.text,
+            spokenText: typeof body.spokenText === 'string' ? body.spokenText : undefined,
+            voice,
+            locale,
+          });
+        }
       }
     }
     // Pola secret (podpowiedzi): tylko tekst; audio w takim polu to błąd (trafiłoby do publicznego magazynu razem z napisami).
@@ -197,8 +205,8 @@ export function collectNarrations(raw: Json): NarrationRef[] {
         // Kwestia, do której należy przyznanie: ta sama ścieżka bez `contradiction.challengeLine`.
         const lineObject = trail.slice(0, -2).reduce<unknown>((node, part) => (isObject(node) || Array.isArray(node) ? (node as Record<string, unknown>)[part] : undefined), block);
         const lineNarration = isObject(lineObject) ? lineObject.narration : undefined;
-        // Tekst wielojęzyczny: nagranie tylko `pl`; inny język - czytelny błąd do fazy EN, jak w narrationForTts (audioUrl jest jeden dla
-        // wszystkich języków, więc przyznanie EN zagrałoby po polsku).
+        // Tekst wielojęzyczny: nagranie tylko `pl`; inny język - czytelny błąd (audioUrl przyznania jest jeden dla wszystkich języków,
+        // więc przyznanie EN zagrałoby po polsku). Nagrania przyznań EN wymagają zmiany schematu (B-146, poza zakresem).
         if (contentIndex.isLocalizedValue(secretLine.text)) {
           const other = Object.keys(secretLine.text as Json).filter((locale) => locale !== 'pl' && (secretLine.text as Json)[locale] !== undefined);
           if (other.length > 0) throw new Error(`${block.id}#${trail.join('.')}: nagrania przyznania w języku ${other.join(', ')} nie są jeszcze obsługiwane przez potok (faza EN).`);
@@ -212,7 +220,8 @@ export function collectNarrations(raw: Json): NarrationRef[] {
           key: '',
           text,
           spokenText: typeof secretLine.spokenText === 'string' ? secretLine.spokenText : undefined,
-          voice: isObject(lineNarration) ? narrationForTts(lineNarration as Json, `${block.id}#${trail.join('.')}`).voice : 'narrator',
+          voice: isObject(lineNarration) ? voiceRoleOf(lineNarration as Json) : 'narrator',
+          locale: DEFAULT_LOCALE,
           secret: true,
         });
       }
@@ -243,10 +252,10 @@ export function findOrphanAudio(raw: Json): string[] {
     if (!isObject(block) || typeof block.id !== 'string') continue;
     for (const path of NARRATION_PATHS) {
       for (const { holder, key, trail } of expand(block, path, [])) {
-        const raw = holder[key] as Json;
-        const narration = contentIndex.isLocalizedValue(raw) && isObject(raw.pl) ? raw.pl : raw;
-        const empty = typeof narration.text !== 'string' || narration.text.trim() === '';
-        if (empty && ('audioUrl' in narration || 'cues' in narration)) orphans.push(`${block.id}#${trail.join('.')}`);
+        for (const { locale, body } of narrationBodies(holder[key] as Json)) {
+          const empty = typeof body.text !== 'string' || body.text.trim() === '';
+          if (empty && ('audioUrl' in body || 'cues' in body)) orphans.push(lockId(`${block.id}#${trail.join('.')}`, locale));
+        }
       }
     }
   }
@@ -260,6 +269,8 @@ export interface PipelineParams {
   language: string;
   /** Rola głosu -> voiceId (scripts/content/voices.json, D-082). Placeholder zamiast ID: generowanie tą rolą odrzucone. */
   voices: Voices;
+  /** Głosy ról dla innych języków niż `pl` (B-146, voicesForLocale: brak głosu języka = głos `pl`). Brak języka tutaj = `voices`. */
+  localeVoices?: Record<string, Voices>;
   store: ObjectStore;
   /** Brak w trybach --dry-run i --check (bez kluczy i sieci). */
   tts?: TtsProvider;
@@ -282,6 +293,8 @@ interface LockEntry {
   voiceId?: string;
   /** Nagranie pola tajnego (B-135): `key` losowy (nie skrót), `hash` - skrót wejścia TTS; bez sidecara i poza manifestem. */
   secret?: true;
+  /** Język syntezy wpisu innego niż `pl` (B-146, klucz `...@<język>`); brak = Lock.language (nagrania `pl`). */
+  language?: string;
 }
 
 interface Lock {
@@ -347,6 +360,16 @@ function parseSidecar(bytes: Uint8Array, key: string, voiceId: string, narration
 
 const textSha = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 16);
 
+/** Głosy ról dla języka nagrania (B-146): `pl` - params.voices; inny język - params.localeVoices[język], a bez wpisu params.voices. */
+const voicesOf = (params: Pick<PipelineParams, 'voices' | 'localeVoices'>, locale: string): Voices =>
+  (locale === DEFAULT_LOCALE ? undefined : params.localeVoices?.[locale]) ?? params.voices;
+
+/**
+ * Język syntezy (wchodzi do skrótu i do żądania ElevenLabs): `pl` - język partii (--language, lock.language), inny język treści - jego
+ * kod (ISO 639-1, jak `language_code` ElevenLabs). Zmiana języka partii nie zmienia więc skrótów nagrań EN.
+ */
+const languageOfLocale = (locale: string, plLanguage: string) => (locale === DEFAULT_LOCALE ? plLanguage : locale);
+
 export async function runPipeline(params: PipelineParams): Promise<PipelineResult> {
   assertNarrationPathsClassified(); // fail-closed: schemat treści a lista pól z audio muszą się zgadzać, zanim cokolwiek trafi do publicznego magazynu
   const modulePath = join(params.moduleDir, 'module.json');
@@ -367,14 +390,15 @@ export async function runPipeline(params: PipelineParams): Promise<PipelineResul
 
   if (params.check) return checkOffline(refs, lock, params, findOrphanAudio(raw));
 
-  // Głos per narracja z roli (voices.json, D-082) - skrót obejmuje voiceId, więc zmiana głosu roli to nowe nagranie.
+  // Głos per narracja z roli i języka (voices.json, D-082, B-146) - skrót obejmuje voiceId, więc zmiana głosu roli to nowe nagranie.
   const voiceIdOf = (ref: NarrationRef) => {
-    const voiceId = params.voices[ref.voice];
+    const voiceId = voicesOf(params, ref.locale)[ref.voice];
     if (voiceId === undefined) throw new Error(`${ref.id}: rola głosu "${ref.voice}" nie ma wpisu w voices.json.`);
     return voiceId;
   };
+  const languageOf = (ref: NarrationRef) => languageOfLocale(ref.locale, params.language);
   const hashOf = (ref: NarrationRef) =>
-    narrationHash({ text: ttsInputOf(ref), model: params.model, language: params.language, voiceId: voiceIdOf(ref) });
+    narrationHash({ text: ttsInputOf(ref), model: params.model, language: languageOf(ref), voiceId: voiceIdOf(ref) });
   const only = params.only && params.only.length > 0 ? new Set(params.only) : null;
   const selected = refs.filter((ref) => !only || only.has(ref.blockId));
   if (only) {
@@ -419,7 +443,7 @@ export async function runPipeline(params: PipelineParams): Promise<PipelineResul
       // Pole tajne (B-135): bez sidecara - nagranie jest, gdy plik istnieje, a lock zna jego długość (ten sam losowy klucz).
       const entry = lock?.entries[ref.id];
       if (entry && entry.key === ref.key && (await params.store.head(ref.key))) {
-        sidecars.set(ref.id, { hash: entry.hash, model: params.model, language: params.language, voiceId: voiceIdOf(ref), bytes: 0, durationMs: entry.durationMs, cues: [] });
+        sidecars.set(ref.id, { hash: entry.hash, model: params.model, language: languageOf(ref), voiceId: voiceIdOf(ref), bytes: 0, durationMs: entry.durationMs, cues: [] });
         cachedIds.add(ref.id);
       }
       continue;
@@ -479,7 +503,7 @@ export async function runPipeline(params: PipelineParams): Promise<PipelineResul
     say(params.output, `[${index}/${unique.length}] [${ref.voice}] ${ref.id}: ${spoken.length} znaków -> ${ref.secret ? '(nazwa tajna, w locku)' : ref.key}`);
     let result;
     try {
-      result = await params.tts!.synthesize({ text: spoken, voiceId, model: params.model, language: params.language });
+      result = await params.tts!.synthesize({ text: spoken, voiceId, model: params.model, language: languageOf(ref) });
     } catch (error) {
       throw new Error(`Blok "${ref.blockId}" (${ref.id}): ${(error as Error).message}`);
     }
@@ -494,7 +518,7 @@ export async function runPipeline(params: PipelineParams): Promise<PipelineResul
     const sidecar: Sidecar = {
       hash: ref.secret ? hashOf(ref) : hashFromKey(ref.key),
       model: params.model,
-      language: params.language,
+      language: languageOf(ref),
       voiceId,
       bytes: result.audio.byteLength,
       durationMs: cues.durationMs,
@@ -545,6 +569,7 @@ export async function runPipeline(params: PipelineParams): Promise<PipelineResul
       voice: ref.voice,
       voiceId: voiceIdOf(ref),
       ...(ref.secret ? { secret: true as const } : {}),
+      ...(ref.locale !== DEFAULT_LOCALE ? { language: languageOf(ref) } : {}),
     };
   }
   // --only na locku w wersji 1: wpisy niewybranych narracji nie mają voiceId - uzupełniamy głosem partii, żeby lockVersion 2 był pełny.
@@ -554,9 +579,11 @@ export async function runPipeline(params: PipelineParams): Promise<PipelineResul
   const nextLock: Lock = { lockVersion: 2, slug, audioVersion: params.version, model: params.model, language: params.language, entries };
   // Głosy użyte w partii (rola -> posortowane voiceId), informacyjnie w publicznym manifeście. Tablica, nie jedno ID: po --only ze
   // zmienionym ID roli ta sama rola może mieć w partii dwa głosy - manifest ma to pokazać, nie ukryć (code review D-082).
+  // Per język (B-146): rola z osobnym głosem EN to nie „kilka głosów w partii” - klucz `rola` dla pl, `rola@<język>` dla innych.
   const usedVoices: Record<string, string[]> = {};
-  for (const entry of Object.values(entries)) {
-    const ids = (usedVoices[entry.voice!] ??= []);
+  for (const [id, entry] of Object.entries(entries)) {
+    const locale = /@([a-z]{2})$/.exec(id)?.[1];
+    const ids = (usedVoices[locale ? `${entry.voice!}@${locale}` : entry.voice!] ??= []);
     if (!ids.includes(entry.voiceId!)) ids.push(entry.voiceId!);
   }
   for (const [role, ids] of Object.entries(usedVoices)) {
@@ -589,7 +616,7 @@ function checkOffline(refs: NarrationRef[], lock: Lock | null, params: PipelineP
     for (const ref of refs) {
       // Każda pozycja z rolą głosu (D-082): autor od razu widzi, którym głosem trzeba ją nagrać.
       const label = `[${ref.voice}] ${ref.id}`;
-      const voiceId = params.voices[ref.voice];
+      const voiceId = voicesOf(params, ref.locale)[ref.voice];
       const entry = lock.entries[ref.id];
       if (!entry) {
         problems.push(`${label}: brak nagrania w audio.lock.json.`);
@@ -600,11 +627,16 @@ function checkOffline(refs: NarrationRef[], lock: Lock | null, params: PipelineP
         continue;
       }
       // Skrót obejmuje voiceId + model + język + tekst: zmieniony głos (ID roli w voices.json albo sama rola w treści) = nagranie nieaktualne.
+      // Język wpisu musi odpowiadać kluczowi (B-146): `pl` bez pola, inne języki z polem równym sufiksowi (ręcznie poprawiony lock = błąd).
+      if (entry.language !== (ref.locale === DEFAULT_LOCALE ? undefined : ref.locale)) {
+        problems.push(`${label}: język wpisu w audio.lock.json nie zgadza się z językiem narracji (wygeneruj ponownie).`);
+        continue;
+      }
       if (entryVoiceId(entry, lock) !== voiceId) {
         problems.push(`${label}: głos (rola lub ID w voices.json) zmieniony od ostatniego generowania (nagranie nieaktualne).`);
         continue;
       }
-      const expected = narrationHash({ text: ttsInputOf(ref), model: lock.model, language: lock.language, voiceId });
+      const expected = narrationHash({ text: ttsInputOf(ref), model: lock.model, language: languageOfLocale(ref.locale, lock.language), voiceId });
       if (entry.hash !== expected || entry.textSha !== textSha(ttsInputOf(ref))) {
         problems.push(`${label}: tekst narracji zmieniony od ostatniego generowania (nagranie nieaktualne).`);
         continue;

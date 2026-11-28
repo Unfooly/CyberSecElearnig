@@ -153,11 +153,167 @@ describe('collectNarrations', () => {
     ]);
   });
 
-  it('nagranie EN w narracji wielojęzycznej: czytelny błąd do czasu fazy EN (nie ciche pominięcie)', () => {
+  it('narracja wielojęzyczna (B-146): osobna pozycja na język - pl bez sufiksu, en z sufiksem @en, wspólna rola głosu', () => {
     const module = bareModule();
     const first = (module.blocks as Record<string, unknown>[])[0];
-    first.narration = { pl: first.narration, en: { text: 'Opening.' } };
-    expect(() => collectNarrations(module)).toThrow(/nagrania w języku en nie są jeszcze obsługiwane/);
+    const plBody = first.narration as Record<string, unknown>;
+    const enBody = { text: 'Opening.' };
+    first.narration = { voice: 'komisarz', pl: plBody, en: enBody };
+    const refs = collectNarrations(module).filter((ref) => ref.blockId === 'otwarcie' && ref.id.startsWith('otwarcie#narration'));
+    expect(refs.map((ref) => [ref.id, ref.locale, ref.voice])).toEqual([
+      ['otwarcie#narration', 'pl', 'komisarz'],
+      ['otwarcie#narration@en', 'en', 'komisarz'],
+    ]);
+    expect(refs[1].holder).toBe(enBody);
+    expect(refs[1].text).toBe('Opening.');
+  });
+
+  it('narracja wielojęzyczna bez en: tylko pozycja pl (moduł jednojęzyczny w nowym kształcie)', () => {
+    const module = bareModule();
+    const first = (module.blocks as Record<string, unknown>[])[0];
+    first.narration = { pl: first.narration };
+    expect(collectNarrations(module).filter((ref) => ref.id.startsWith('otwarcie#narration')).map((ref) => ref.id)).toEqual(['otwarcie#narration']);
+  });
+});
+
+describe('nagrania EN (B-146)', () => {
+  const EN_TEXT = 'Opening. Second sentence.';
+  const EN_ID = 'otwarcie#narration@en';
+  // Pola wielojęzyczne wymagają schemaVersion 6 - fixtura v6 (slug = nazwa katalogu testu) i jej głosy.
+  const V6 = { ...VOICES, karol: 'voice-karol01', pawel: 'voice-pawel01', oszust: 'voice-oszust01' };
+  const p = (overrides: Partial<PipelineParams> = {}) => params({ voices: V6, ...overrides });
+  async function writeBilingual(enText = EN_TEXT) {
+    const module: Record<string, unknown> = { ...bareModule(fullModuleV6), slug: 'sprawa-testowa' };
+    const first = (module.blocks as Record<string, unknown>[])[0];
+    first.narration = { pl: first.narration, en: { text: enText } };
+    await writeFile(modulePath, JSON.stringify(module));
+  }
+  const readModule = async () => JSON.parse(await readFile(modulePath, 'utf8'));
+  const readLock = async () => JSON.parse(await readFile(join(dir, 'audio.lock.json'), 'utf8'));
+
+  it('generuje nagranie EN językiem en i głosem roli dla en; wynik w narration.en, wpis locka @en z językiem; pl bez zmian', async () => {
+    await writeBilingual();
+    const tts = new FakeTts();
+    await runPipeline(p({ tts, localeVoices: { en: { ...V6, narrator: 'voice-narrator-en' } } }));
+    const enCall = tts.calls.find((call) => call.text === EN_TEXT)!;
+    expect(enCall).toMatchObject({ language: 'en', voiceId: 'voice-narrator-en' });
+    const plCall = tts.calls.find((call) => call.text.startsWith('Narracja otwarcie'))!;
+    expect(plCall).toMatchObject({ language: 'pl', voiceId: 'voice-narrator' });
+
+    const narration = (await readModule()).blocks[0].narration;
+    expect(narration.en.audioUrl).toMatch(/^audio\/sprawa-testowa\/v1\/otwarcie\/[0-9a-f]{16}\.mp3$/);
+    expect(narration.en.audioUrl).not.toBe(narration.pl.audioUrl);
+    expect(narration.en.cues.map((cue: { text: string }) => cue.text)).toEqual(['Opening.', 'Second sentence.']);
+    expect(narration.pl.audioUrl).toBeDefined();
+
+    const lock = await readLock();
+    expect(lock.entries[EN_ID]).toMatchObject({ key: narration.en.audioUrl, language: 'en', voiceId: 'voice-narrator-en' });
+    expect(lock.entries['otwarcie#narration'].language).toBeUndefined();
+  });
+
+  it('pl w kształcie { pl } daje ten sam wpis locka (klucz, skrót, plik) co narracja płaska - bez ponownego nagrania', async () => {
+    const flat: Record<string, unknown> = { ...bareModule(fullModuleV6), slug: 'sprawa-testowa' };
+    await writeFile(modulePath, JSON.stringify(flat));
+    const store = new MemoryStore();
+    await runPipeline(p({ store }));
+    const flatEntry = (await readLock()).entries['otwarcie#narration'];
+    await writeBilingual();
+    const tts = new FakeTts();
+    await runPipeline(p({ store, tts }));
+    expect((await readLock()).entries['otwarcie#narration']).toEqual(flatEntry);
+    expect(tts.calls.map((call) => call.text)).toEqual([EN_TEXT]);
+  });
+
+  it('osobny głos EN roli: bez ostrzeżenia o kilku głosach; manifest rozdziela role per język', async () => {
+    await writeBilingual();
+    let log = '';
+    const output = new Writable({ write: (chunk, _e, done) => ((log += String(chunk)), done()) });
+    const store = new MemoryStore();
+    await runPipeline(p({ store, output, localeVoices: { en: { ...V6, narrator: 'voice-narrator-en' } } }));
+    expect(log).toMatch(/Gotowe:/);
+    expect(log).not.toMatch(/kilkoma głosami/);
+    const manifest = JSON.parse(new TextDecoder().decode((await store.get('audio/sprawa-testowa/v1/manifest.json'))!));
+    expect(manifest.voices.narrator).toEqual(['voice-narrator']);
+    expect(manifest.voices['narrator@en']).toEqual(['voice-narrator-en']);
+  });
+
+  it('--check: zmieniony głos EN roli - nieaktualne wyłącznie nagrania @en; wpis @en bez pola language - błąd', async () => {
+    await writeBilingual();
+    await runPipeline(p());
+    const offline = { tts: undefined, check: true, store: new MemoryStore() };
+    const changed = await runPipeline(p({ ...offline, localeVoices: { en: { ...V6, narrator: 'voice-narrator-en' } } }));
+    expect(changed.problems).toEqual([`[narrator] ${EN_ID}: głos (rola lub ID w voices.json) zmieniony od ostatniego generowania (nagranie nieaktualne).`]);
+
+    const lock = await readLock();
+    delete lock.entries[EN_ID].language;
+    await writeFile(join(dir, 'audio.lock.json'), JSON.stringify(lock));
+    expect((await runPipeline(p(offline))).problems).toEqual([
+      `[narrator] ${EN_ID}: język wpisu w audio.lock.json nie zgadza się z językiem narracji (wygeneruj ponownie).`,
+    ]);
+  });
+
+  it('--only: wybrany blok nagrywa oba języki, wpisy innych bloków (także @en) zostają w locku', async () => {
+    await writeBilingual();
+    const store = new MemoryStore();
+    await runPipeline(p({ store }));
+    const before = await readLock();
+    const module = await readModule();
+    module.blocks[0].narration.en.text = 'Opening again.';
+    await writeFile(modulePath, JSON.stringify(module));
+    const tts = new FakeTts();
+    await runPipeline(p({ store, tts, only: ['otwarcie'] }));
+    expect(tts.calls.map((call) => call.text)).toEqual(['Opening again.']);
+    const after = await readLock();
+    expect(Object.keys(after.entries).sort()).toEqual(Object.keys(before.entries).sort());
+    expect(after.entries[EN_ID].key).not.toBe(before.entries[EN_ID].key);
+    expect((await runPipeline(p({ tts: undefined, check: true, store: new MemoryStore() }))).problems).toEqual([]);
+  });
+
+  it('bez głosu roli dla en: głos pl (jak voicesForLocale)', async () => {
+    await writeBilingual();
+    const tts = new FakeTts();
+    await runPipeline(p({ tts }));
+    expect(tts.calls.find((call) => call.text === EN_TEXT)).toMatchObject({ language: 'en', voiceId: 'voice-narrator' });
+  });
+
+  it('--check: po generowaniu OK; zmiana tekstu EN - nieaktualne wyłącznie nagranie @en; drugi przebieg nagrywa tylko je', async () => {
+    await writeBilingual();
+    await runPipeline(p());
+    const offline = { tts: undefined, check: true, store: new MemoryStore() };
+    expect((await runPipeline(p(offline))).problems).toEqual([]);
+
+    const module = await readModule();
+    module.blocks[0].narration.en.text = 'Opening changed.';
+    await writeFile(modulePath, JSON.stringify(module));
+    expect((await runPipeline(p(offline))).problems).toEqual([
+      `[narrator] ${EN_ID}: tekst narracji zmieniony od ostatniego generowania (nagranie nieaktualne).`,
+    ]);
+  });
+
+  it('ponowny przebieg: nagrania EN z magazynu (bez TTS); usunięcie en - wpis @en w locku to błąd --check', async () => {
+    await writeBilingual();
+    const store = new MemoryStore();
+    await runPipeline(p({ store }));
+    const again = new FakeTts();
+    const result = await runPipeline(p({ store, tts: again }));
+    expect(again.calls).toEqual([]);
+    expect(result.generated).toBe(0);
+
+    const module = await readModule();
+    module.blocks[0].narration = module.blocks[0].narration.pl;
+    await writeFile(modulePath, JSON.stringify(module));
+    const check = await runPipeline(p({ tts: undefined, check: true, store: new MemoryStore() }));
+    expect(check.problems).toContain(`${EN_ID}: wpis w audio.lock.json bez narracji w module (usuń albo wygeneruj ponownie).`);
+  });
+
+  it('osierocone audio EN (pusty tekst z audioUrl) - ostrzeżenie z kluczem @en', async () => {
+    await writeBilingual();
+    await runPipeline(p());
+    const module = await readModule();
+    module.blocks[0].narration.en.text = ' ';
+    await writeFile(modulePath, JSON.stringify(module));
+    const check = await runPipeline(p({ tts: undefined, check: true, store: new MemoryStore() }));
+    expect(check.warnings.some((warning) => warning.startsWith(`${EN_ID}:`))).toBe(true);
   });
 });
 
@@ -1005,7 +1161,7 @@ describe('nagrania pól tajnych (B-135)', () => {
     expect(result.chars).toBe(0);
   });
 
-  it('przyznanie w innym języku niż pl - czytelny błąd do fazy EN', () => {
+  it('przyznanie w innym języku niż pl - czytelny błąd (jeden audioUrl przyznania na wszystkie języki, B-146 poza zakresem)', () => {
     const module = { ...bareModule(fullModuleV6), slug: 'sprawa-testowa' } as unknown as { blocks: Record<string, any>[] };
     challengeLineOf(module).text = { pl: 'Przyznaję.', en: 'I admit it.' };
     expect(() => collectNarrations(module)).toThrow(/nagrania przyznania w języku en nie są jeszcze obsługiwane/);

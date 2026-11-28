@@ -1302,6 +1302,9 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 - Akceptacja: (1) `tts` dla każdego języka z `locales`, `--check` wykrywa brak nagrania EN; (2) parametr `locale=` w harnessie
   (`toClientBlock` z tym językiem) i przypadek EN w `layout-check`, gdy pierwszy moduł będzie miał grafiki EN; (3) test po `BLOCK_SCHEMAS`,
   który wywala się na nieobsłużonym typie złożonym zawierającym `localized()`.
+- **Stan 2026-11-28 (`feat/146-tts-en`, D-212):** (1) zrobione - `tts` nagrywa każdy język obecny w narracji (klucz `@en`, `language` we
+  wpisie locka), `--check` zgłasza brak i nieaktualne nagranie EN; poza zakresem zostają nagrania przyznań (`challengeLine`) w EN.
+  (2) i (3) otwarte - (2) potrzebne przed wersją EN modułu 5 (layout-check tekstów EN w quizie).
 
 ### B-134 Easter egg na ekranie monitora: czytelność na telefonie (D-116) - ZROBIONE (D-117: na telefonie okienka po jednym)
 - Etykiety: `P3`, `ux`, `mod:kursy` · Źródło: autopilot, `fix/telefon-sceny-pion`

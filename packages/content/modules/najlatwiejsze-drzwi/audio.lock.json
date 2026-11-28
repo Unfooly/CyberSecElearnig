@@ -13,6 +13,15 @@
       "voice": "lektor-siec",
       "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
+    "ktos-za-toba#narration@en": {
+      "hash": "e6d5d63f4092a199",
+      "key": "audio/najlatwiejsze-drzwi/v1/ktos-za-toba/e6d5d63f4092a199.mp3",
+      "textSha": "7098aa531c3d40fe",
+      "durationMs": 3622,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm",
+      "language": "en"
+    },
     "cos-podpiete#narration": {
       "hash": "7ebbb2611aaa542d",
       "key": "audio/najlatwiejsze-drzwi/v1/cos-podpiete/7ebbb2611aaa542d.mp3",
@@ -20,6 +29,15 @@
       "durationMs": 2601,
       "voice": "lektor-siec",
       "voiceId": "zs057lc0shdaAFXkm2Fm"
+    },
+    "cos-podpiete#narration@en": {
+      "hash": "46f5e3aa23fd6df4",
+      "key": "audio/najlatwiejsze-drzwi/v1/cos-podpiete/46f5e3aa23fd6df4.mp3",
+      "textSha": "a57619c6c1627cfd",
+      "durationMs": 2322,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm",
+      "language": "en"
     },
     "gosc-prosi#narration": {
       "hash": "bacfdcc4b343b547",
@@ -29,13 +47,31 @@
       "voice": "lektor-siec",
       "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
-    "poza-biurem#narration": {
-      "hash": "2c5ace7864ddc1c8",
-      "key": "audio/najlatwiejsze-drzwi/v1/poza-biurem/2c5ace7864ddc1c8.mp3",
-      "textSha": "4022ae6f13c1fa83",
-      "durationMs": 3715,
+    "gosc-prosi#narration@en": {
+      "hash": "a2b0caa4393efc08",
+      "key": "audio/najlatwiejsze-drzwi/v1/gosc-prosi/a2b0caa4393efc08.mp3",
+      "textSha": "7cbacd2d7c0ae5cc",
+      "durationMs": 3297,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm",
+      "language": "en"
+    },
+    "strefy#narration": {
+      "hash": "d243d91db4f03873",
+      "key": "audio/najlatwiejsze-drzwi/v1/strefy/d243d91db4f03873.mp3",
+      "textSha": "39b7bba8b67c9b26",
+      "durationMs": 4180,
       "voice": "lektor-siec",
       "voiceId": "zs057lc0shdaAFXkm2Fm"
+    },
+    "strefy#narration@en": {
+      "hash": "d1b124e0be4d319d",
+      "key": "audio/najlatwiejsze-drzwi/v1/strefy/d1b124e0be4d319d.mp3",
+      "textSha": "e952704d7d549459",
+      "durationMs": 4505,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm",
+      "language": "en"
     },
     "podsumowanie#narration": {
       "hash": "e10a964b13e08a06",
@@ -44,6 +80,15 @@
       "durationMs": 6362,
       "voice": "lektor-siec",
       "voiceId": "zs057lc0shdaAFXkm2Fm"
+    },
+    "podsumowanie#narration@en": {
+      "hash": "8710a198535e1f5a",
+      "key": "audio/najlatwiejsze-drzwi/v1/podsumowanie/8710a198535e1f5a.mp3",
+      "textSha": "9819036915d56176",
+      "durationMs": 5991,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm",
+      "language": "en"
     }
   }
 }

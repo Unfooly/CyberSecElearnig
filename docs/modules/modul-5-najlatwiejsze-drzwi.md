@@ -14,6 +14,26 @@ Lektor nie czyta już wstępu (ekran startu nie ma nagrania). Pkt 2 i 4 poniżej
 `film` ma `src: { pl, en }`. Plik EN czeka na wersję EN modułu (`locales`). Przy włączaniu EN: `durationSeconds` (dziś 134, czas PL) jest
 nielokalizowane i nikt go nie czyta - usunąć albo uznać za orientacyjne.
 
+**Aktualizacja: nowy film i quiz zgodny z filmem (2026-11-28, D-213 - decyzje właściciela).** Film to nowy montaż Unfooly (PL 1:56, EN
+1:57, napisy wpalone; `durationSeconds` 117). Fabuła: haker najpierw próbuje fizycznie (zamknięta szafa z serwerami, Anna zamyka drzwi
+przed nim, pendrive w kuchni trafia do IT), potem zdalnie (Wi-Fi dla gości - zamknięty w strefie gości, gniazdko w sali - alarm w IT),
+a segmentacja sieci go zatrzymuje. Na końcu cztery zasady. W filmie nie ma VPN ani pracy poza biurem, więc quiz i podsumowanie poszły za
+filmem (właściciel: „trzeba poprawić pytania, bo nie mamy nic o VPN”):
+- **Pytanie 4 `poza-biurem` (kawiarnia, VPN) zastąpione pytaniem `strefy`** (wybór właściciela spośród propozycji; odpowiada pytaniu o
+  segmentację z kursu-wzoru, w języku pracownika): *Po co firmowa sieć jest podzielona na strefy: biuro, serwery i goście?* ✔ Żeby jeden
+  zainfekowany komputer nie zaraził całej firmy. ✔ Żeby ktoś w sieci dla gości nie dostał się do firmowych plików. ✘ Żeby każdy pracownik
+  miał dostęp do wszystkich serwerów. ✘ Żeby nie trzeba było już zgłaszać podejrzanych urządzeń. Ilustracja: kadr ze sceny segmentacji
+  filmu (bez logo, 1280×811). Odrzucone przez właściciela: „Klucze i karta” (ostatnia odpowiedź nie pasowała do pytania).
+- **Pytanie 1:** zdanie po błędnej odpowiedzi „Tak właśnie haker z wideo wszedł za Anną” → „Haker z filmu liczył właśnie na to, że ktoś
+  przytrzyma mu drzwi” (w nowym filmie Anna zamyka drzwi i haker nie wchodzi).
+- **Pytanie 2:** pendrive „znaleziony w firmowej kuchni” zamiast „na parkingu” (jak w filmie).
+- **Podsumowanie:** cztery zasady z końca filmu zamiast trzech (bez VPN): klucze i karta przy tobie, nikogo nie wpuszczasz za sobą; obcego
+  pytasz, dokąd idzie; znalezionego pendrive'a ani nieznanego urządzenia nie podłączasz - oddajesz IT; gościom tylko Wi-Fi dla gości.
+- **Cele:** cel o logowaniu dwuetapowym i VPN zastąpiony; pięć celów zgodnych z filmem.
+- **Wersja EN** (właściciel: „robimy od razu wersję po ang”, teksty bez osobnej akceptacji): każde pole ma `pl` i `en`, lektor nagrał
+  pytania i podsumowanie po angielsku (D-212). Moduł zostaje `locales: ["pl"]` do sprawdzenia układu tekstów EN (B-146 pkt 2) - wtedy
+  przełączenie na `["pl", "en"]` osobnym PR. Rozdział 3 niżej opisuje stan z 2026-11-16 (historyczny w zakresie powyższych zmian).
+
 ## 1. Założenia
 
 - **Temat:** firmowa sieć ma „drzwi” - fizyczne (wejście z czytnikiem kart, gniazdka sieciowe w ścianie) i niewidoczne (Wi-Fi,

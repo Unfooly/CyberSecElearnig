@@ -60,7 +60,7 @@ export default function ReviewBlock({
     // ten div jest bezpośrednim dzieckiem flex-col wrappera PlayerStage.tsx w trybie "Wstecz" - bez własnych
     // flex-1/min-h-0/w-full byłby zwykłym blokowym divem, przerywającym łańcuch do SceneHotspotsBlock.tsx/
     // DialogueBlock.tsx (które mają flex-1 min-h-0 na WŁASNYM korzeniu obu). Pozostałe typy eksploracyjne
-    // (NOTEPAD, TABS, NARRATIVE) mają contentLayout='slide' - klasy tu nic im nie zmieniają (rodzic nie jest
+    // (NOTEPAD, TABS, NARRATIVE bez ilustracji - z ilustracją wyżej, D-215) mają contentLayout='slide' - klasy tu nic im nie zmieniają (rodzic nie jest
     // flex-col), ale i tak ograniczamy je do SCENE_HOTSPOTS/DIALOGUE, żeby diff dokładnie odzwierciedlał, co
     // faktycznie tego wymaga.
     // BRIEFING (D-081) i DOSSIER (D-083) też 'fill' - odprawa i teczka wypełniają ramkę jak rozmowa.
@@ -69,24 +69,21 @@ export default function ReviewBlock({
     return (
       <div data-testid="review-block" className={isFill ? 'flex min-h-0 w-full flex-1 flex-col' : undefined}>
         <p className={`mb-3 text-xs font-medium uppercase tracking-wide text-slate-500 ${isFill ? 'shrink-0' : ''}`}>Podgląd ukończonego bloku</p>
-        {/* Ilustracja NARRATIVE (D-200) także w podglądzie - jak w bieżącym bloku. */}
-        <Illustrated illustration={block.type === 'NARRATIVE' ? block.illustration : undefined} contentBase={contentBase}>
-          <ExploratoryBlock
-            block={block}
-            contentBase={contentBase}
-            onSubmit={() => {}}
-            onReady={() => {}}
-            disabled
-            review
-            myAvatarUrl={myAvatarUrl}
-            myInitials={myInitials}
-            tasks={tasks}
-            identity={identity}
-            onBriefingStep={onBriefingStep}
-            moduleBlocks={moduleBlocks}
-            simpleMode={simpleMode}
-          />
-        </Illustrated>
+        <ExploratoryBlock
+          block={block}
+          contentBase={contentBase}
+          onSubmit={() => {}}
+          onReady={() => {}}
+          disabled
+          review
+          myAvatarUrl={myAvatarUrl}
+          myInitials={myInitials}
+          tasks={tasks}
+          identity={identity}
+          onBriefingStep={onBriefingStep}
+          moduleBlocks={moduleBlocks}
+          simpleMode={simpleMode}
+        />
       </div>
     );
   }

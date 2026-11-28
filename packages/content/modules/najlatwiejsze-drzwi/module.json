@@ -202,7 +202,7 @@
           "correct": true,
           "feedback": {
             "pl": "Tak – to może być czyjś „przedłużacz” do firmowej sieci.",
-            "en": "Yes – it could be someone's \"extension cord\" into the company network."
+            "en": "Yes – it could be someone's “extension cord” into the company network."
           }
         },
         {
@@ -292,7 +292,7 @@
         {
           "text": {
             "pl": "Podaję mu hasło do firmowej sieci „Unfooly”.",
-            "en": "I give them the password to the company network \"Unfooly\"."
+            "en": "I give them the password to the company network “Unfooly”."
           },
           "correct": false,
           "feedback": {
@@ -303,7 +303,7 @@
         {
           "text": {
             "pl": "Daję mu dostęp do sieci „Unfooly-Gość”.",
-            "en": "I give them access to the \"Unfooly-Guest\" network."
+            "en": "I give them access to the “Unfooly-Guest” network."
           },
           "correct": true,
           "feedback": {
@@ -391,8 +391,8 @@
           },
           "correct": true,
           "feedback": {
-            "pl": "Tak – infekcja zostaje w swojej strefie i nie przechodzi dalej.",
-            "en": "Yes – an infection stays in its own zone and goes no further."
+            "pl": "Tak – strefy zatrzymują infekcję, zanim przejdzie do reszty firmy.",
+            "en": "Yes – zones contain an infection before it spreads to the rest of the company."
           }
         },
         {
@@ -413,8 +413,8 @@
           },
           "correct": false,
           "feedback": {
-            "pl": "Jest odwrotnie: każdy widzi tylko swoją strefę.",
-            "en": "It's the other way round: everyone sees only their own zone."
+            "pl": "Jest odwrotnie: każdy ma dostęp tylko do tego, czego potrzebuje do pracy.",
+            "en": "It's the other way round: everyone can reach only what they need for their work."
           }
         },
         {
@@ -483,7 +483,7 @@
       },
       "text": {
         "pl": "Sieć chroni IT, ale drzwi do niej otwierają i zamykają ludzie. Wystarczą cztery nawyki.\n\n**Cztery zasady**\n\n1. Klucze i karta zawsze przy tobie – nikogo nie wpuszczasz za sobą.\n2. Obcego pytasz, dokąd idzie.\n3. Znalezionego pendrive'a ani nieznanego urządzenia nie podłączasz – oddajesz je IT.\n4. Gościom dajesz tylko Wi-Fi dla gości.",
-        "en": "IT protects the network, but people open and close the doors into it. Four habits are enough.\n\n**Four rules**\n\n1. Keep your keys and badge with you – never let anyone in behind you.\n2. Ask strangers where they're going.\n3. Never plug in a USB stick you found or an unknown device – hand it to IT.\n4. Give guests guest Wi-Fi only."
+        "en": "IT protects the network, but people open and close the doors into it. Four habits are enough.\n\n**Four rules**\n\n1. Keep your keys and badge with you at all times – never let anyone in behind you.\n2. Ask strangers where they're going.\n3. Never plug in a USB stick you found or an unknown device – hand it to IT.\n4. Give guests guest Wi-Fi only."
       }
     }
   ]

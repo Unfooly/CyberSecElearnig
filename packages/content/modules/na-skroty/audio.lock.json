@@ -5,11 +5,107 @@
   "model": "eleven_multilingual_v2",
   "language": "pl",
   "entries": {
+    "tabela#narration": {
+      "hash": "9d431f29e3b11eb5",
+      "key": "audio/na-skroty/v1/tabela/9d431f29e3b11eb5.mp3",
+      "textSha": "bbd395fc18a0b9e6",
+      "durationMs": 10263,
+      "voice": "komisarz",
+      "voiceId": "o11yegU3CL24TZ1qcm6b"
+    },
+    "instalowac#narration": {
+      "hash": "e64e5fa26f7e441d",
+      "key": "audio/na-skroty/v1/instalowac/e64e5fa26f7e441d.mp3",
+      "textSha": "643cc1b7a21d471b",
+      "durationMs": 5573,
+      "voice": "komisarz",
+      "voiceId": "o11yegU3CL24TZ1qcm6b"
+    },
+    "shadow-it#narration": {
+      "hash": "4efa518814fc3ec5",
+      "key": "audio/na-skroty/v1/shadow-it/4efa518814fc3ec5.mp3",
+      "textSha": "49d66d27d6cb42e0",
+      "durationMs": 21966,
+      "voice": "komisarz",
+      "voiceId": "o11yegU3CL24TZ1qcm6b"
+    },
     "skutki#narration": {
       "hash": "049ef6be71bf7ed9",
       "key": "audio/na-skroty/v1/skutki/049ef6be71bf7ed9.mp3",
       "textSha": "da29003e43d72301",
       "durationMs": 5155,
+      "voice": "komisarz",
+      "voiceId": "o11yegU3CL24TZ1qcm6b"
+    },
+    "pracownik#narration": {
+      "hash": "95607a9eba5fe095",
+      "key": "audio/na-skroty/v1/pracownik/95607a9eba5fe095.mp3",
+      "textSha": "52ee0a5d0aafadf6",
+      "durationMs": 17090,
+      "voice": "komisarz",
+      "voiceId": "o11yegU3CL24TZ1qcm6b"
+    },
+    "dwie-drogi#narration": {
+      "hash": "a1678bfaac9daf05",
+      "key": "audio/na-skroty/v1/dwie-drogi/a1678bfaac9daf05.mp3",
+      "textSha": "3862329c468fc30d",
+      "durationMs": 22013,
+      "voice": "komisarz",
+      "voiceId": "o11yegU3CL24TZ1qcm6b"
+    },
+    "prywatny-telefon#narration": {
+      "hash": "7d2a376f68d02e0f",
+      "key": "audio/na-skroty/v1/prywatny-telefon/7d2a376f68d02e0f.mp3",
+      "textSha": "cb61cd7d62e9a772",
+      "durationMs": 16300,
+      "voice": "komisarz",
+      "voiceId": "o11yegU3CL24TZ1qcm6b"
+    },
+    "cala-naprzod#narration": {
+      "hash": "050ba34963181564",
+      "key": "audio/na-skroty/v1/cala-naprzod/050ba34963181564.mp3",
+      "textSha": "5d48cf37689697a4",
+      "durationMs": 10170,
+      "voice": "komisarz",
+      "voiceId": "o11yegU3CL24TZ1qcm6b"
+    },
+    "czas-na-quiz#narration": {
+      "hash": "76abaeb7d0df7fde",
+      "key": "audio/na-skroty/v1/czas-na-quiz/76abaeb7d0df7fde.mp3",
+      "textSha": "b22734d7720fba88",
+      "durationMs": 6130,
+      "voice": "komisarz",
+      "voiceId": "o11yegU3CL24TZ1qcm6b"
+    },
+    "bez-sprawdzenia#narration": {
+      "hash": "0876cf299216ae2b",
+      "key": "audio/na-skroty/v1/bez-sprawdzenia/0876cf299216ae2b.mp3",
+      "textSha": "d2467a436cf924cd",
+      "durationMs": 6223,
+      "voice": "komisarz",
+      "voiceId": "o11yegU3CL24TZ1qcm6b"
+    },
+    "poczta-na-telefonie#narration": {
+      "hash": "1edc86b2ddd9cab6",
+      "key": "audio/na-skroty/v1/poczta-na-telefonie/1edc86b2ddd9cab6.mp3",
+      "textSha": "4a66bec71f2584b7",
+      "durationMs": 5526,
+      "voice": "komisarz",
+      "voiceId": "o11yegU3CL24TZ1qcm6b"
+    },
+    "pliki-w-chmurze#narration": {
+      "hash": "5f6c81f41e1d2f6a",
+      "key": "audio/na-skroty/v1/pliki-w-chmurze/5f6c81f41e1d2f6a.mp3",
+      "textSha": "bcc4126e78dbadec",
+      "durationMs": 5526,
+      "voice": "komisarz",
+      "voiceId": "o11yegU3CL24TZ1qcm6b"
+    },
+    "czat-ai#narration": {
+      "hash": "be1d1fa6cc0904f8",
+      "key": "audio/na-skroty/v1/czat-ai/be1d1fa6cc0904f8.mp3",
+      "textSha": "454effd120ea80ea",
+      "durationMs": 5201,
       "voice": "komisarz",
       "voiceId": "o11yegU3CL24TZ1qcm6b"
     },

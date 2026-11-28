@@ -27,7 +27,8 @@ export default function Illustrated({
   screen?: boolean;
   /**
    * Żywy ekran z tekstem (NARRATIVE w układzie 'feature', D-205 - jak w nagraniach): tekst z lewej, duża ilustracja z prawej (3/5, do 2/3
-   * wysokości okna). Bez tej flagi (podgląd „Wstecz”, QUIZ poza trybem prostym) - układ D-200: ilustracja z lewej, połowa slajdu.
+   * wysokości okna) - także w podglądzie „Wstecz” (D-215). Bez tej flagi (QUIZ poza trybem prostym i jego podgląd) - układ D-200:
+   * ilustracja z lewej, połowa slajdu.
    */
   feature?: boolean;
   /**

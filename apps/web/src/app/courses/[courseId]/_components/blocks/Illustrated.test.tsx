@@ -218,6 +218,8 @@ describe('Illustrated (D-200)', () => {
     expect(within(narrative).getByText('Tekst slajdu.')).toBeInTheDocument();
     // D-215: ten sam układ co bieżący blok - „feature” (duża ilustracja), nie mały obrazek obok tekstu.
     expect(narrative).toHaveAttribute('data-variant', 'feature');
+    // Blok bez stanu - bez etykiety podglądu (D-215: wygląd jak przy pierwszym obejrzeniu).
+    expect(screen.queryByText('Podgląd ukończonego bloku')).not.toBeInTheDocument();
     unmount();
     // D-215: ilustracja na cały obszar (D-210) - w podglądzie też „cover” z panelem i łańcuchem wysokości.
     const { unmount: unmountCover } = render(

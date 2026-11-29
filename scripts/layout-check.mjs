@@ -4013,7 +4013,8 @@ try {
         if (!(await video.evaluate((v) => v.controls))) fail(`${label}: (f3) po „Odtwórz film” brak kontrolek.`);
       }
       await shot(page, `${viewport.name}-strona-glowna-film${reduce ? '-rm' : ''}`);
-      const cta = page.getByRole('link', { name: /Załóż konto firmy/ });
+      // CTA pod filmem (D-226: drugi „Załóż konto firmy” jest w zakończeniu strony).
+      const cta = page.locator('#film').getByRole('link', { name: /Załóż konto firmy/ });
       if (!(await cta.isVisible()) || (await cta.getAttribute('href')) !== '/register') fail(`${label}: (f4) brak CTA do rejestracji.`);
       if (pageErrors.length > 0) fail(`${label}: (f6) błąd strony: ${pageErrors.join(' | ')}`);
       step(`${label}: (f1-f6) OK`, true);

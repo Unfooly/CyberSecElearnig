@@ -2,10 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { AssignmentStatus } from '@prisma/client';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { PhishingResultsService, RESULTS_WINDOW_DAYS } from '../phishing/results/phishing-results.service';
-import { NO_DEPARTMENT_LABEL, OTHER_DEPARTMENTS_LABEL } from '../phishing/results/results-aggregation';
+import { isDelivered, NO_DEPARTMENT_LABEL, OTHER_DEPARTMENTS_LABEL, rate } from '../phishing/results/results-aggregation';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import { PhishingFacts, RiskScore, riskScore, TrainingFacts } from './risk-score';
-import { RiskHistoryPointDto, RiskOverviewDto, RiskRecommendationDto, RiskRowDto } from './dto/risk-overview.dto';
+import { RiskHistoryPointDto, RiskOverviewDto, RiskPeopleDto, RiskPersonDto, RiskRecommendationDto, RiskRowDto } from './dto/risk-overview.dto';
 
 /**
  * Minimalna liczba pracowników w dziale, żeby dział miał WŁASNY wiersz ryzyka (D-228). Mniejsze działy łączymy w
@@ -27,6 +27,10 @@ interface Bucket {
 }
 
 const emptyTraining = (): TrainingFacts => ({ mandatoryTotal: 0, mandatoryCompleted: 0, overdue: 0 });
+
+/** Ranking osób (D-230): najwyżej tylu najbardziej narażonych; zakres wpisu w dzienniku wglądów. */
+export const RISK_PEOPLE_LIMIT = 50;
+export const RISK_PEOPLE_AUDIT_SCOPE = 'RISK_PEOPLE' as const;
 
 /** Ile dni wstecz pokazujemy trend wskaźnika. */
 export const RISK_HISTORY_DAYS = 90;
@@ -157,6 +161,72 @@ export class RiskService {
       minDepartmentSize: MIN_RISK_DEPARTMENT_SIZE,
       phishingWindowDays: RESULTS_WINDOW_DAYS,
     };
+  }
+
+  /**
+   * Ryzyko pojedynczych osób (D-230). Dane osobowe - tylko przez `readPersonalAudited`: ORG_ADMIN i status z bazy, włączone wyniki
+   * osobowe (flaga z uzasadnieniem), wpis w dzienniku z liczbą zwróconych osób; bez flagi 403 PERSONAL_RESULTS_DISABLED.
+   * Ten sam wzór co dla organizacji, liczony z przypisań osoby i jej odbiorców symulacji z okna wyników.
+   */
+  async people(user: AuthenticatedUser, now: Date = new Date()): Promise<RiskPeopleDto> {
+    const organizationId = user.organizationId;
+    const since = new Date(now.getTime() - RESULTS_WINDOW_DAYS * DAY_MS);
+    let totalScored = 0;
+    const people = await this.phishingResults.readPersonalAudited(user, RISK_PEOPLE_AUDIT_SCOPE, async (tx) => {
+      const [users, assignments, recipients] = await Promise.all([
+        // Tylko konta aktywne - zaproszenie bez aktywacji to jeszcze nie pracownik, który mógł się szkolić.
+        tx.user.findMany({
+          where: { organizationId, status: 'ACTIVE' },
+          select: { id: true, email: true, firstName: true, lastName: true, department: { select: { name: true } } },
+        }),
+        tx.courseAssignment.findMany({ where: mandatoryActive(organizationId), select: { userId: true, status: true, dueDate: true } }),
+        tx.phishingCampaignRecipient.findMany({
+          where: { organizationId, userId: { not: null }, campaign: { organizationId, createdAt: { gte: since } } },
+          select: { userId: true, sentAt: true, clickedAt: true, submittedAt: true, reportedAt: true },
+        }),
+      ]);
+
+      const training = new Map<string, TrainingFacts>();
+      for (const assignment of assignments) {
+        const facts = training.get(assignment.userId) ?? emptyTraining();
+        countAssignment(facts, assignment, now);
+        training.set(assignment.userId, facts);
+      }
+      const simulations = new Map<string, RiskPersonDto['simulations']>();
+      for (const recipient of recipients) {
+        if (!recipient.userId || !isDelivered(recipient)) continue;
+        const stats = simulations.get(recipient.userId) ?? { delivered: 0, clicked: 0, submitted: 0, reported: 0 };
+        stats.delivered += 1;
+        if (recipient.clickedAt) stats.clicked += 1;
+        if (recipient.submittedAt) stats.submitted += 1;
+        if (recipient.reportedAt) stats.reported += 1;
+        simulations.set(recipient.userId, stats);
+      }
+
+      const scored = users
+        .map((person): RiskPersonDto => {
+          const sims = simulations.get(person.id) ?? { delivered: 0, clicked: 0, submitted: 0, reported: 0 };
+          const phishing: PhishingFacts =
+            sims.delivered === 0
+              ? noPhishing
+              : { clickRate: rate(sims.clicked, sims.delivered), submitRate: rate(sims.submitted, sims.delivered), reportRate: rate(sims.reported, sims.delivered) };
+          const name = [person.firstName, person.lastName].filter(Boolean).join(' ');
+          return {
+            userId: person.id,
+            name: name || null,
+            // Minimalizacja: e-mail tylko zamiast brakującego imienia i nazwiska (jedyny sposób, żeby wskazać osobę).
+            email: name ? null : person.email,
+            departmentName: person.department?.name ?? null,
+            ...riskScore(training.get(person.id) ?? emptyTraining(), phishing),
+            simulations: sims,
+          };
+        })
+        .filter((person) => person.score !== null)
+        .sort((a, b) => (b.score as number) - (a.score as number) || (a.name ?? a.email ?? '').localeCompare(b.name ?? b.email ?? '', 'pl'));
+      totalScored = scored.length;
+      return scored.slice(0, RISK_PEOPLE_LIMIT);
+    });
+    return { people, totalScored, limit: RISK_PEOPLE_LIMIT, phishingWindowDays: RESULTS_WINDOW_DAYS };
   }
 
   /**

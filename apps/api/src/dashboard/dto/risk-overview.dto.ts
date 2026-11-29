@@ -20,6 +20,31 @@ export class RiskRecommendationDto {
   driver!: RiskDriver;
 }
 
+/** Osoba w rankingu ryzyka (D-230) - WYŁĄCZNIE przy włączonych wynikach osobowych, każdy odczyt w dzienniku. */
+export class RiskPersonDto {
+  userId!: string;
+  name!: string | null;
+  /** Tylko gdy brak imienia i nazwiska (minimalizacja danych). */
+  email!: string | null;
+  departmentName!: string | null;
+  score!: number | null;
+  level!: RiskLevel | null;
+  trainingScore!: number | null;
+  phishingScore!: number | null;
+  drivers!: RiskDriver[];
+  /** Symulacje z okna wyników (dostarczone / kliknięte / wysłane dane / zgłoszone). */
+  simulations!: { delivered: number; clicked: number; submitted: number; reported: number };
+}
+
+export class RiskPeopleDto {
+  /** Najbardziej narażone osoby (malejąco wg wyniku), najwyżej `limit`. */
+  people!: RiskPersonDto[];
+  /** Ile osób w organizacji ma jakikolwiek wynik (przed obcięciem do `limit`). */
+  totalScored!: number;
+  limit!: number;
+  phishingWindowDays!: number;
+}
+
 /** Punkt trendu (D-229): dzień UTC „YYYY-MM-DD”; null = za mało danych tego dnia. */
 export class RiskHistoryPointDto {
   day!: string;

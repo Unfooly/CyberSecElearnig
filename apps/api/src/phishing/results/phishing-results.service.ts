@@ -322,6 +322,32 @@ export class PhishingResultsService {
     });
   }
 
+  /**
+   * Inny odczyt danych osobowych pod TĄ SAMĄ ochroną co people() (D-230, ryzyko osób na dashboardzie): w jednej transakcji rola
+   * ORG_ADMIN i status ACTIVE z bazy -> flaga wyników osobowych z bazy (FOR SHARE) -> `read` -> wpis audytu VIEWED z zakresem
+   * `scope` i liczbą zwróconych osób. Brak flagi = 403 bez odczytu i bez wpisu; błąd audytu cofa całość.
+   * `read` NIE może mieć efektów ubocznych poza zwróceniem wierszy (żadnego zapisu danych na zewnątrz, kolejek itp.) - dane mogą
+   * opuścić serwis dopiero po commicie razem z wpisem w dzienniku. Nowy zakres = nowy literał typu (kolumna `filter` ma 20 znaków).
+   */
+  async readPersonalAudited<T>(user: AuthenticatedUser, scope: 'RISK_PEOPLE', read: (tx: Prisma.TransactionClient) => Promise<T[]>): Promise<T[]> {
+    return this.tenantPrisma.runInOrgContext(user.organizationId, async (tx) => {
+      const actor = await this.loadActor(tx, user);
+      if (actor.role !== Role.ORG_ADMIN) {
+        throw new ForbiddenException('Brak uprawnień do tego zasobu');
+      }
+      const settings = await tx.$queryRaw<{ personalResultsEnabled: boolean }[]>`
+        SELECT "personalResultsEnabled" FROM "phishing_result_settings" WHERE "organizationId" = ${user.organizationId} FOR SHARE`;
+      if (!settings[0]?.personalResultsEnabled) {
+        throw new ForbiddenException(PERSONAL_RESULTS_DISABLED);
+      }
+      const rows = await read(tx);
+      await tx.phishingResultVisibilityAudit.create({
+        data: { organizationId: user.organizationId, action: 'VIEWED', campaignId: null, filter: scope, rowCount: rows.length, actorUserId: user.userId, actorEmail: actor.email },
+      });
+      return rows;
+    });
+  }
+
   /** CSV wyników osobowych (audyt EXPORTED, ta sama ochrona co people()). */
   async peopleCsv(user: AuthenticatedUser, campaignId: string, filter: PeopleFilter = 'ALL'): Promise<string> {
     const results = await this.people(user, campaignId, filter, 'EXPORTED');

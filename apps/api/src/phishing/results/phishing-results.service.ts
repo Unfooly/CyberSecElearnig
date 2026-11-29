@@ -157,6 +157,21 @@ export class PhishingResultsService {
     return { clickRate: row.clickRate, submitRate: row.submitRate, reportRate: row.reportRate };
   }
 
+  /**
+   * Wiersze wyników symulacji (organizacja + działy, ostatnie RESULTS_WINDOW_DAYS dni) dla wskaźnika ryzyka (D-228) - to samo, co
+   * ORG_ADMIN widzi w przeglądzie wyników: już PO progu minimalnej liczebności, bez osób. Rola i status czytane z bazy (jak
+   * overview), nie z tokenu: zdegradowany albo usunięty admin dostaje 403 od razu, a nie po wygaśnięciu tokenu.
+   */
+  async organizationRowsForRisk(user: AuthenticatedUser, now: Date = new Date()): Promise<{ total: ResultRow; departments: ResultRow[] }> {
+    const since = new Date(now.getTime() - RESULTS_WINDOW_DAYS * 24 * 3_600_000);
+    await this.tenantPrisma.runInOrgContext(user.organizationId, async (tx) => {
+      const actor = await this.loadActor(tx, user);
+      if (actor.role !== Role.ORG_ADMIN) throw new ForbiddenException('Brak uprawnień do tego zasobu');
+    });
+    const { groups } = await this.overviewSnapshot(user.organizationId, since, now);
+    return { total: summaryRowFromStats('ALL', null, 'Cała organizacja', totalStats(groups)), departments: departmentRowsFromGroups(groups) };
+  }
+
   private overviewSnapshot(organizationId: string, since: Date, now: Date): Promise<ResultsSnapshot> {
     return this.snapshots.get(`${organizationId}:overview`, () => this.computeGroups(organizationId, { campaign: { organizationId, createdAt: { gte: since } } }), now);
   }

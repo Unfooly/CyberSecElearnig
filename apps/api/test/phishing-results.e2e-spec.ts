@@ -331,6 +331,43 @@ describe('Wyniki symulacji: agregaty, wyniki osobowe, audyt (e2e)', () => {
     });
   });
 
+  describe('wskaźnik ryzyka /dashboard/risk (D-228)', () => {
+    it('ORG_ADMIN: dział od 5 osób z phishingiem z wiersza po progu; małe działy razem bez phishingu; bez osób', async () => {
+      const response = await get(orgA.adminToken, '/dashboard/risk').expect(200);
+
+      // Sales (≥ 5 osób): 5 dostarczonych, 40% kliknęło, 20% formularz, 0 zgłoszeń => 1,5 × 40 + 1,5 × 20 = 90; bez przypisań => sam phishing.
+      expect(response.body.departments.map((row: { kind: string; name: string }) => [row.kind, row.name])).toEqual([
+        ['DEPARTMENT', 'Sales'],
+        ['OTHER', expect.stringMatching(/^Pozostałe działy/)],
+      ]);
+      expect(response.body.departments[0]).toMatchObject({ phishingScore: 90, trainingScore: null, score: 90, level: 'HIGH' });
+      expect(response.body.departments[0].drivers.map((driver: { code: string }) => driver.code)).toEqual(['SUBMITS', 'CLICKS', 'LOW_REPORTING']);
+      expect(response.body.departments[1]).toMatchObject({ phishingScore: null, score: null });
+      // Organizacja: KPI 50% / 16,7% / 0% => 1,5 × 50 + 1,5 × 16,7 = 100 (obcięte).
+      expect(response.body.organization).toMatchObject({ phishingScore: 100, level: 'HIGH' });
+      expect(JSON.stringify(response.body)).not.toMatch(/@|Imię-|"IT"|"Tiny"/);
+    });
+
+    it('izolacja tenantów: B dostaje wyłącznie swoje liczby (1 z 4 kliknęło), bez działów A', async () => {
+      const b = await get(orgB.adminToken, '/dashboard/risk').expect(200);
+
+      // 1,5 × 25 = 37,5 => 38; Marketing ma 4 osoby (< 5) => brak wierszy działów.
+      expect(b.body.organization).toMatchObject({ phishingScore: 38, trainingScore: null, score: 38, level: 'MEDIUM' });
+      expect(b.body.departments).toEqual([]);
+      expect(JSON.stringify(b.body)).not.toMatch(/Sales|Tiny/);
+    });
+
+    it('tylko ORG_ADMIN: manager działu i pracownik 403; zdegradowany admin traci dostęp od razu (rola z bazy, ten sam token)', async () => {
+      await get(managerSales, '/dashboard/risk').expect(403);
+      await get(employeeToken, '/dashboard/risk').expect(403);
+
+      const demoted = await loginAs(orgA, 'risk-admin', 'ORG_ADMIN', null);
+      await get(demoted, '/dashboard/risk').expect(200);
+      await tenantPrisma.runInOrgContext(orgA.organizationId, (tx) => tx.user.update({ where: { id: orgA.users['risk-admin'] }, data: { role: 'EMPLOYEE' } }));
+      await get(demoted, '/dashboard/risk').expect(403);
+    });
+  });
+
   describe('KPI dashboardu i eksport dashboardu', () => {
     it('KPI "podatność na phishing": zagregowany % całej organizacji, bez danych osobowych', async () => {
       const response = await get(orgA.adminToken, '/dashboard/overview').expect(200);

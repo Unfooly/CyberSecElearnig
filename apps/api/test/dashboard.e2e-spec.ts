@@ -506,6 +506,39 @@ describe('Dashboard i raporty (e2e)', () => {
     });
   });
 
+  describe('GET /dashboard/risk (D-228)', () => {
+    it('organizacja A: wynik z jej szkoleń; działy poniżej progu 5 osób nie mają własnych wierszy', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/dashboard/risk')
+        .set('Authorization', `Bearer ${orgAAdminToken}`)
+        .expect(200);
+
+      // 7 obowiązkowych, 3 ukończone, 1 zaległe: 100 × (4 + 0,5) / 7 = 64; bez kampanii => tylko szkolenia.
+      expect(response.body.organization).toMatchObject({ people: 4, trainingScore: 64, phishingScore: null, score: 64, level: 'MEDIUM' });
+      expect(response.body.departments).toEqual([]);
+      expect(response.body.minDepartmentSize).toBe(5);
+      expect(JSON.stringify(response.body)).not.toMatch(/@|employee/);
+    });
+
+    it('izolacja tenantów: organizacja B (bez przypisań) nie dostaje nic z danych A', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/dashboard/risk')
+        .set('Authorization', `Bearer ${orgBAdminToken}`)
+        .expect(200);
+
+      expect(response.body.organization).toMatchObject({ people: 2, score: null, level: null, trainingScore: null, phishingScore: null });
+      expect(response.body.departments).toEqual([]);
+      expect(response.body.recommendations).toEqual([]);
+    });
+
+    it('pracownik nie ma dostępu (403)', async () => {
+      await request(app.getHttpServer())
+        .get('/dashboard/risk')
+        .set('Authorization', `Bearer ${employeeToken}`)
+        .expect(403);
+    });
+  });
+
   describe('GET /dashboard/users-status', () => {
     const emailOf = (n: number) => `employee${n}-${uniqueSuffix}@dashboard-e2e-test.test`;
 

@@ -11,6 +11,34 @@ export interface TrendPoint {
   mandatoryCompleted: number;
 }
 
+// Wskaźnik ryzyka ludzkiego (D-228, apps/api/src/dashboard/dto/risk-overview.dto.ts).
+export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH';
+export type RiskDriverCode = 'OVERDUE' | 'INCOMPLETE' | 'CLICKS' | 'SUBMITS' | 'LOW_REPORTING';
+export interface RiskDriver {
+  code: RiskDriverCode;
+  value: number;
+}
+export interface RiskScoreFields {
+  people: number;
+  score: number | null;
+  level: RiskLevel | null;
+  trainingScore: number | null;
+  phishingScore: number | null;
+  drivers: RiskDriver[];
+}
+export interface RiskRow extends RiskScoreFields {
+  kind: 'DEPARTMENT' | 'NO_DEPARTMENT' | 'OTHER';
+  departmentId: string | null;
+  name: string;
+}
+export interface RiskOverview {
+  organization: RiskScoreFields;
+  departments: RiskRow[];
+  recommendations: { departmentName: string | null; driver: RiskDriver }[];
+  minDepartmentSize: number;
+  phishingWindowDays: number;
+}
+
 export const USERS_STATUS_SORT_FIELDS = ['name', 'email', 'department', 'completion', 'lastActivity'] as const;
 export type UsersStatusSortField = (typeof USERS_STATUS_SORT_FIELDS)[number];
 

@@ -13,7 +13,8 @@ import CompletionTrendChart from './_components/CompletionTrendChart';
 import UsersComplianceTable from './_components/UsersComplianceTable';
 import ReportActions from './_components/ReportActions';
 import { redirectIfPending } from '@/lib/organization';
-import type { TrendPoint } from '@/lib/dashboard-types';
+import type { RiskOverview, TrendPoint } from '@/lib/dashboard-types';
+import RiskPanel from './_components/RiskPanel';
 
 interface OverviewData {
   completionRate: number | null;
@@ -47,10 +48,11 @@ export default async function DashboardPage() {
   }
   const userEmail = decodeJwtPayload(accessToken)?.email ?? null;
 
-  const [overviewResult, departmentsResult, trendsResult] = await Promise.all([
+  const [overviewResult, departmentsResult, trendsResult, riskResult] = await Promise.all([
     fetchFromApi<OverviewData>('/dashboard/overview', accessToken),
     fetchFromApi<DepartmentRow[]>('/dashboard/departments', accessToken),
     fetchFromApi<TrendPoint[]>('/dashboard/stats/trends', accessToken),
+    fetchFromApi<RiskOverview>('/dashboard/risk', accessToken),
   ]);
 
   // 401 = token rzeczywiście nieważny (np. odrzucony mimo że middleware go
@@ -102,6 +104,9 @@ export default async function DashboardPage() {
       <Topbar userEmail={userEmail} />
       <PageContainer size={1280}>
         <PageHeader title="Dashboard" subtitle={`Stan organizacji na dziś, ${today}`} actions={<ReportActions />} />
+
+        {/* Ryzyko ludzkie (D-228) jako pierwsze - odpowiada na pytanie „gdzie jest problem”; awaria tylko ukrywa panel. */}
+        {riskResult.ok && <RiskPanel risk={riskResult.data} />}
 
         {/* 3 kolumny do xl (przy 5 na 1024 px karty miały ~180 px i tekst w 4-5 wierszach), 5 dopiero na szerokim ekranie. */}
         <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">

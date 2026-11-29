@@ -133,6 +133,35 @@ describe('TemplateEditor', () => {
     render(<TemplateEditor template={OWN} edits={EDITS} />);
 
     expect(screen.getByText(/admin@firma.pl/)).toBeInTheDocument();
-    expect(screen.getByText(/\(subject\)/)).toBeInTheDocument();
+    // Polska nazwa pola zamiast klucza API (B-190).
+    expect(screen.getByText(/\(temat\)/)).toBeInTheDocument();
+  });
+
+  it('niezapisane zmiany: znacznik, ostrzeżenie przy wyjściu do listy i przy zamknięciu karty; po zapisie znika (B-190)', async () => {
+    mockFetch((url, init) => (init?.method === 'PATCH' ? { ok: true, status: 200, json: async () => ({}) } : okPreview));
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    render(<TemplateEditor template={OWN} edits={[]} />);
+    expect(screen.queryByText('Niezapisane zmiany')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Temat'), { target: { value: 'Nowy temat' } });
+    expect(screen.getByText('Niezapisane zmiany')).toBeInTheDocument();
+
+    const unload = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
+
+    const back = screen.getByRole('link', { name: 'Wróć do listy' });
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    back.dispatchEvent(click);
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(click.defaultPrevented).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }));
+    await screen.findByText(/Zapisano/);
+    expect(screen.queryByText('Niezapisane zmiany')).not.toBeInTheDocument();
+    const afterSave = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(afterSave);
+    expect(afterSave.defaultPrevented).toBe(false);
+    confirmSpy.mockRestore();
   });
 });

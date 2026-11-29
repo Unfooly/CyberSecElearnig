@@ -878,16 +878,14 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   (stany błędu z „Spróbuj ponownie” w całym panelu); `WelcomeBanner` przy zerze kursów gratuluje ukończenia; komunikat strefy czasowej w
   karcie dołączania; przełącznik `selfJoinEnabled` obiecuje nieistniejącą funkcję, notatka programisty przy strefie; „Wyloguj wszędzie”
   bez potwierdzenia; odmiana liczebników (import, kreator kampanii, wyniki); podwójne „wyślij ponownie”/„usuń” bez blokady.
-- (b) **Zrobione w D-222** (zostaje: `loading.tsx`/`error.tsx`, osiągnięcia i konto na `PageContainer`, podpisy awatarów, końcowy przycisk
-  modułu). Strona pracownika: karta „Następna sprawa” na górze, XP do następnego poziomu, jedna lista kursów zamiast dwóch, kolejność na
+- (b) **Zrobione w D-222 i D-225.** Strona pracownika: karta „Następna sprawa” na górze, XP do następnego poziomu, jedna lista kursów zamiast dwóch, kolejność na
   telefonie (kurs przed ciekawostkami), bez nieaktywnego „Wystaw certyfikat”, końcowy przycisk modułu nie jako zablokowane „wkrótce”,
   `loading.tsx`/`error.tsx`, osiągnięcia i konto na wspólnym `PageContainer`, polskie podpisy awatarów zgodne z ikonami.
 - (c) **Częściowo w D-223** (zostaje: stan list w URL, menu akcji wiersza na telefonie, kontrolki z `components/ui` w oknach, walidacja
   edycji jak przy zaproszeniu). Panel admina: wspólny dostępny `Modal` (pułapka fokusu, powrót fokusu) dla zaproszenia/edycji/importu; akcje w tabeli pracowników
   na telefonie (menu) i fokus po „Usuń”; stan listy w adresie URL (strona, filtr, sortowanie, skrzynka zgłoszeń); KPI dashboardu jako
   linki do przefiltrowanych list, neutralne podpisy zamiast zielonych; jeden widok działów zamiast wykresu i tabeli; ikona pobierania CSV.
-- (d) **Zrobione w D-224** (zostaje: ostrzeżenie o niezapisanych zmianach w szablonie, błędy API przy polach szablonu, polskie nazwy
-  pól w historii zmian, sticky pierwsza kolumna wyników na telefonie). Phishing: kreator bez cicho wyłączonego „Dalej” (błędy przy polach, „Liczenie odbiorców…”, pusta lista szablonów); osobne kolory
+- (d) **Zrobione w D-224 i D-225** (zostaje: błędy API przy polach szablonu, przyklejona pierwsza kolumna wyników na telefonie). Phishing: kreator bez cicho wyłączonego „Dalej” (błędy przy polach, „Liczenie odbiorców…”, pusta lista szablonów); osobne kolory
   statusów (zaplanowana/trwa, nieudane = `danger`), czerwony przycisk anulowania; link powrotu do listy; strona `/t` z nagłówkiem poza
   ramką, fokusem i językiem lekcji (też B-145 pkt 2), wysokość ramki na telefonie; brak ostrzeżenia o niezapisanych zmianach w szablonie.
 - Akceptacja: każdy punkt zrobiony w PR z testem albo świadomie odrzucony (wpis tutaj).

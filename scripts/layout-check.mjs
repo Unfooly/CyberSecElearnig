@@ -2738,7 +2738,8 @@ try {
         for (const { s, box } of info.top) if (!box || !contains(screen, box) || !contains(info.card, box)) fail(`${label}: (k2) „${s}” poza ekranem/kartą bez przewijania - ${JSON.stringify(box)}.`);
         if (info.tileCut.length > 0) fail(`${label}: (k2) ucięte wartości kafelków: ${info.tileCut.join(', ')}.`);
         if (!narrow && viewport.height >= 600 && info.cardScroll > 1) fail(`${label}: (k3) panel przewija się o ${info.cardScroll}px na komputerze.`);
-        for (const name of ['Wróć do biblioteki', 'Zagraj jeszcze raz', 'Następna sprawa']) {
+        // Harness nie przekazuje nextCourse - zamiast zablokowanej „Następna sprawa · wkrótce” jest „Zobacz osiągnięcia” (D-225).
+        for (const name of ['Wróć do biblioteki', 'Zagraj jeszcze raz', /Następna sprawa|Zobacz osiągnięcia/]) {
           const target = page.locator('[data-testid="module-end"] main :is(a, button)').filter({ hasText: name }).first();
           await target.scrollIntoViewIfNeeded();
           const box = await target.boundingBox();
@@ -3370,7 +3371,8 @@ try {
     const page = await context.newPage();
     const label = `${viewport.name} / katalog kursów`;
     await page.goto(`${WEB}/dev/courses-harness?module=${MODULE_SLUG}`);
-    const thumbs = page.getByRole('img', { name: MODULE_TITLE, exact: true });
+    // Miniatura jest ozdobna (alt="", tytuł w nagłówku karty obok - D-222), więc szukamy jej po data-title, nie po nazwie obrazka.
+    const thumbs = page.locator(`img[data-title="${MODULE_TITLE.replaceAll('"', '\\"')}"]`);
     await thumbs.first().waitFor();
     await page.waitForFunction(() => [...document.querySelectorAll('img')].every((img) => img.complete));
     await shot(page, `${viewport.name}-katalog`);
@@ -3387,7 +3389,7 @@ try {
       if (Math.abs(info.ratio - 16 / 9) > 0.04) fail(`${label}: (c1) proporcja miniatury ${info.ratio.toFixed(3)} zamiast 16:9.`);
       if (!info.inside) fail(`${label}: (c1) miniatura wychodzi poza kartę.`);
     }
-    if ((await page.getByRole('img', { name: 'Kurs bez miniatury' }).count()) !== 0) fail(`${label}: (c2) karta bez miniatury ma obrazek.`);
+    if ((await page.locator('img[data-title="Kurs bez miniatury"]').count()) !== 0) fail(`${label}: (c2) karta bez miniatury ma obrazek.`);
     const overflowX = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (overflowX > 1) fail(`${label}: (c3) strona przewija się w poziomie o ${overflowX}px.`);
     step(`${label}: (c1-c3) OK`, true);

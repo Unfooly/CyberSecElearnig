@@ -13,6 +13,16 @@ const INPUT =
 const TEXTAREA =
   'w-full rounded-btn border border-border bg-surface p-3 font-mono text-[13px] focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:bg-paper disabled:text-muted';
 
+// Nazwy pól w historii zmian jak etykiety formularza (B-190: historia pokazywała klucze API, np. „bodyHtml, senderLocalPart”).
+const FIELD_LABELS: Record<string, string> = {
+  name: 'nazwa szablonu',
+  subject: 'temat',
+  senderName: 'nazwa nadawcy',
+  senderLocalPart: 'adres nadawcy',
+  bodyHtml: 'treść maila',
+  lessonHtml: 'treść lekcji',
+};
+
 const ACTION_LABEL: Record<PhishingTemplateEdit['action'], string> = {
   CLONED: 'Utworzono (klon)',
   UPDATED: 'Zmieniono',
@@ -40,8 +50,24 @@ export default function TemplateEditor({ template, edits }: { template: Phishing
     lessonHtml: template.lessonHtml,
   });
   const [preview, setPreview] = useState<TemplatePreview | null>(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const previewPlaceholder = previewFailed ? 'Nie udało się wczytać podglądu.' : 'Ładowanie podglądu…';
   const [message, setMessage] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
   const [busy, setBusy] = useState<'save' | 'delete' | 'clone' | null>(null);
+  // Ostatnio zapisane wartości - porównanie z nimi mówi, czy są niezapisane zmiany (B-190: wyjście bez ostrzeżenia gubiło edycję).
+  const [saved, setSaved] = useState(values);
+  const dirty = !readOnly && (Object.keys(values) as (keyof typeof values)[]).some((key) => values[key] !== saved[key]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    function onBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      // Starsze przeglądarki pokazują ostrzeżenie dopiero przy ustawionym returnValue.
+      event.returnValue = '';
+    }
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [dirty]);
 
   function set(name: keyof typeof values, value: string) {
     setValues((current) => ({ ...current, [name]: value }));
@@ -57,11 +83,16 @@ export default function TemplateEditor({ template, edits }: { template: Phishing
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ bodyHtml: values.bodyHtml, lessonHtml: values.lessonHtml }),
         });
-        if (response.ok && !cancelled) {
+        if (cancelled) return;
+        if (response.ok) {
           setPreview((await response.json()) as TemplatePreview);
+          setPreviewFailed(false);
+        } else {
+          setPreviewFailed(true);
         }
       } catch {
-        // Brak podglądu nie blokuje edycji.
+        // Brak podglądu nie blokuje edycji - ale nie udajemy, że się ładuje (D-225).
+        if (!cancelled) setPreviewFailed(true);
       }
     }, 400);
     return () => {
@@ -94,6 +125,7 @@ export default function TemplateEditor({ template, edits }: { template: Phishing
         router.push(`/dashboard/phishing/templates/${data.id}`);
         return;
       }
+      setSaved(values);
       setMessage({ kind: 'success', text: 'Zapisano. Treść została oczyszczona wg allow-listy (zobacz podgląd).' });
       router.refresh();
     } catch {
@@ -131,7 +163,7 @@ export default function TemplateEditor({ template, edits }: { template: Phishing
             <div>
               <label htmlFor="senderLocalPart" className="mb-1 block text-sm font-semibold">Adres nadawcy</label>
               <div className="flex items-center gap-2">
-                <input id="senderLocalPart" className={INPUT} value={values.senderLocalPart} disabled={readOnly} onChange={(e) => set('senderLocalPart', e.target.value)} />
+                <input id="senderLocalPart" className={INPUT} value={values.senderLocalPart} disabled={readOnly} spellCheck={false} autoComplete="off" onChange={(e) => set('senderLocalPart', e.target.value)} />
                 <span className="shrink-0 text-sm font-semibold text-muted">@{domain ?? '(domena nieskonfigurowana)'}</span>
               </div>
               <p className="mt-1 text-xs text-muted">Domena nadawcy jest zawsze nasza i nieedytowalna.</p>
@@ -178,12 +210,24 @@ export default function TemplateEditor({ template, edits }: { template: Phishing
           ) : (
             <>
               <Button onClick={() => call('save')} disabled={busy !== null}>{busy === 'save' ? 'Zapisywanie…' : 'Zapisz'}</Button>
-              <Button variant="secondary" onClick={handleDelete} disabled={busy !== null}>Usuń szablon</Button>
+              {/* Usunięcie jest nieodwracalne - czerwony wariant jak przy anulowaniu kampanii (B-190). */}
+              <Button variant="danger" onClick={handleDelete} disabled={busy !== null}>Usuń szablon</Button>
             </>
           )}
-          <Link href="/dashboard/phishing/templates" className="inline-flex h-10 items-center text-sm font-semibold text-accent-ink hover:underline">
+          <Link
+            href="/dashboard/phishing/templates"
+            onClick={(event) => {
+              if (dirty && !window.confirm('Masz niezapisane zmiany. Wyjść bez zapisywania?')) event.preventDefault();
+            }}
+            className="inline-flex h-10 items-center text-sm font-semibold text-accent-ink hover:underline"
+          >
             Wróć do listy
           </Link>
+          {dirty && (
+            <span role="status" className="inline-flex h-10 items-center text-sm font-semibold text-[#8A5300]">
+              Niezapisane zmiany
+            </span>
+          )}
         </div>
       </div>
 
@@ -196,13 +240,13 @@ export default function TemplateEditor({ template, edits }: { template: Phishing
               <br />
               Temat: {values.subject}
             </p>
-            <PreviewFrame title="Podgląd treści maila" html={preview?.bodyHtml ?? ''} />
+            {preview ? <PreviewFrame title="Podgląd treści maila" html={preview.bodyHtml ?? ''} /> : <p className="text-sm text-muted">{previewPlaceholder}</p>}
           </div>
         </Card>
         <Card>
           <CardHeader title="Podgląd lekcji" />
           <div className="p-5">
-            <PreviewFrame title="Podgląd lekcji" html={preview?.lessonHtml ?? ''} />
+            {preview ? <PreviewFrame title="Podgląd lekcji" html={preview.lessonHtml ?? ''} /> : <p className="text-sm text-muted">{previewPlaceholder}</p>}
           </div>
         </Card>
         {!readOnly && (
@@ -217,7 +261,9 @@ export default function TemplateEditor({ template, edits }: { template: Phishing
                     <li key={edit.id}>
                       <span className="font-semibold">{ACTION_LABEL[edit.action]}</span> - {edit.actorEmail},{' '}
                       {formatDateTime(edit.createdAt)}
-                      {edit.changedFields.length > 0 && <span className="text-muted"> ({edit.changedFields.join(', ')})</span>}
+                      {edit.changedFields.length > 0 && (
+                        <span className="text-muted"> ({edit.changedFields.map((field) => FIELD_LABELS[field] ?? field).join(', ')})</span>
+                      )}
                     </li>
                   ))}
                 </ul>

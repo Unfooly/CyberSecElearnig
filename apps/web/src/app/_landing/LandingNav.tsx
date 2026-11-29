@@ -10,7 +10,7 @@ import { WRAP } from './layout-constants';
 const SECTION_LINKS = [
   { href: '#produkt', label: 'Produkt' },
   { href: '#jak', label: 'Jak to działa' },
-  { href: '#funkcje', label: 'Funkcje' },
+  { href: '#zgodnosc', label: 'Zgodność' },
   { href: '#cennik', label: 'Cennik' },
 ];
 
@@ -59,15 +59,15 @@ export function LandingNav() {
       ref={headerRef}
       onKeyDown={handleHeaderKeyDown}
       onBlur={handleHeaderBlur}
-      className="sticky top-0 z-40 border-b border-border bg-paper/90 backdrop-blur"
+      className="sticky top-0 z-40 border-b border-white/10 bg-[#111520]/85 backdrop-blur"
     >
       <div className={`${WRAP} flex h-[72px] items-center gap-6 sm:gap-10`}>
         <Link href="/" aria-label="Unfooly - strona główna" className="shrink-0">
-          <Logo variant="dark" height={28} />
+          <Logo variant="white" height={28} />
         </Link>
-        <nav aria-label="Sekcje strony" className="hidden flex-1 gap-7 text-[15px] font-semibold text-muted md:flex">
+        <nav aria-label="Sekcje strony" className="hidden flex-1 gap-7 text-[15px] font-semibold text-[#A8AFC2] md:flex">
           {SECTION_LINKS.map((link) => (
-            <a key={link.href} href={link.href} className="hover:text-ink">
+            <a key={link.href} href={link.href} className="hover:text-white">
               {link.label}
             </a>
           ))}
@@ -75,7 +75,7 @@ export function LandingNav() {
         <div className="ml-auto flex items-center gap-2 md:ml-0">
           {/* Poniżej md "Zaloguj się" przenosi się do rozwijanego panelu - w pasku zostają tylko logo, "Umów demo"
               i hamburger, żeby pasek na telefonie nie był przeciążony. */}
-          <ButtonLink href="/login" variant="ghost" className="hidden text-ink hover:bg-transparent hover:underline md:inline-flex">
+          <ButtonLink href="/login" variant="ghost" className="hidden text-white hover:bg-transparent hover:underline md:inline-flex">
             Zaloguj się
           </ButtonLink>
           <ButtonLink href="#demo" size="sm" className="h-10">
@@ -88,7 +88,7 @@ export function LandingNav() {
             aria-label={open ? 'Zamknij menu' : 'Otwórz menu'}
             aria-expanded={open}
             aria-controls={panelId}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-btn text-muted hover:bg-paper focus:outline-none focus:ring-2 focus:ring-accent-soft md:hidden"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-btn text-white hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-accent-soft md:hidden"
           >
             {open ? <X aria-hidden="true" className="h-5 w-5" /> : <Menu aria-hidden="true" className="h-5 w-5" />}
           </button>
@@ -96,7 +96,7 @@ export function LandingNav() {
       </div>
 
       {open && (
-        <div id={panelId} className="border-t border-border bg-paper md:hidden">
+        <div id={panelId} className="border-t border-white/10 bg-[#111520] md:hidden">
           <nav aria-label="Sekcje strony (telefon)" className={`${WRAP} flex flex-col gap-1 py-3`}>
             {SECTION_LINKS.map((link, index) => (
               <a
@@ -104,7 +104,7 @@ export function LandingNav() {
                 ref={index === 0 ? firstLinkRef : undefined}
                 href={link.href}
                 onClick={closePanel}
-                className="rounded-btn px-2 py-2.5 text-[15px] font-semibold text-muted hover:bg-surface hover:text-ink"
+                className="rounded-btn px-2 py-2.5 text-[15px] font-semibold text-[#A8AFC2] hover:bg-white/5 hover:text-white"
               >
                 {link.label}
               </a>
@@ -112,7 +112,7 @@ export function LandingNav() {
             <Link
               href="/login"
               onClick={closePanel}
-              className="rounded-btn px-2 py-2.5 text-[15px] font-semibold text-accent-ink hover:bg-surface"
+              className="rounded-btn px-2 py-2.5 text-[15px] font-semibold text-[#B8AEFF] hover:bg-white/5"
             >
               Zaloguj się
             </Link>

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import HomePage, { generateMetadata } from './page';
@@ -40,19 +40,33 @@ describe('HomePage (landing)', () => {
     vi.mocked(redirect).mockClear();
   });
 
-  it('dla niezalogowanego renderuje landing: hero, sekcje, cennik z placeholderami i formularz demo', () => {
+  it('dla niezalogowanego renderuje landing (D-226): hero, sekcje, zgodność, cennik z wyceną indywidualną i formularz demo', () => {
     mockCookies({});
     render(HomePage());
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Pracownicy, których nie da się nabrać.');
-    expect(screen.getByRole('heading', { name: 'Trzy kroki do zespołu, który nie klika w byle co' })).toBeInTheDocument();
-    expect(screen.getByText(/\[CENA\] zł/)).toBeInTheDocument();
-    expect(screen.getByText(/\[KWOTA\] zł \/ rok/)).toBeInTheDocument();
+    for (const name of [/Szkolenie jak gra/, /Raport, który pokażesz zarządowi/, /Szkolenia, które przejdą audyt/, /Program szkoleń bez ręcznej pracy/]) {
+      expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
+    }
+    expect(screen.getByText('Wycena indywidualna')).toBeInTheDocument();
+    expect(screen.queryByText(/\[CENA\]|\[KWOTA\]/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Umów demo' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Zaloguj się' })).toHaveAttribute('href', '/login');
-    // Karta symulacji + dwa kafelki funkcji => pille "Wkrótce".
-    expect(screen.getAllByText('Wkrótce').length).toBeGreaterThanOrEqual(3);
+    // Symulacje i zgłaszanie phishingu jeszcze niedostępne - oznaczone, nie obiecane.
+    expect(screen.getAllByText('Wkrótce')).toHaveLength(2);
     expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it('zgodność: wybór przepisu pokazuje jego wymagania i to, jak pomaga Unfooly', () => {
+    mockCookies({});
+    render(HomePage());
+
+    const iso = screen.getByRole('button', { name: /ISO 27001/ });
+    expect(iso).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(iso);
+    expect(iso).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('heading', { level: 3, name: 'Świadomość, edukacja i szkolenia' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /NIS2/ })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('ORG_ADMIN z sesją jest przekierowany do /dashboard', () => {

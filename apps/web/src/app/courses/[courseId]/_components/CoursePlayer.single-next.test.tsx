@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({
 
 // Jeden „Dalej” (D-106) w KAŻDYM typie bloku (także spoza modułu 1): w obszarze bloku nie ma przycisku nawigacji dalej, w pasku jest
 // dokładnie jeden; VIDEO / DRAG_AND_DROP / EMBEDDED_HTML - akcja w bloku zgłasza gotowość, a zapis rusza dopiero „Dalej” w pasku.
-const IN_BLOCK_NEXT = /^(Dalej|Kontynuuj|Przejdź dalej|Zakończ scenę|Sprawdź i dalej|Zakończ sprawę|Zakończ szkolenie|Wróć do biblioteki|Wchodzę)$/;
+const IN_BLOCK_NEXT = /^(Dalej|Kontynuuj|Przejdź dalej|Zakończ scenę|Sprawdź i dalej|Zakończ moduł|Zakończ szkolenie|Wróć do biblioteki|Wchodzę)$/;
 
 const next: ContentBlock = { type: 'NARRATIVE', id: 'dalej', text: 'Kolejny blok.' };
 

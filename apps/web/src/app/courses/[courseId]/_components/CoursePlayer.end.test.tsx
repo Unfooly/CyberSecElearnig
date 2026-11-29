@@ -63,7 +63,7 @@ describe('CoursePlayer: ekran końca modułu (D-165)', () => {
   it('ukończony kurs z danymi modułu: pieczątka, nagłówek z SUMMARY, wynik/czas, zasady z listy numerowanej, okładka końca, bez paska odtwarzacza', () => {
     const { container } = render(<CoursePlayer courseId="course-1" initial={completed()} contentBase={BASE} />);
     expect(screen.getByTestId('module-end')).toBeInTheDocument();
-    expect(screen.getByTestId('module-end-stamp')).toHaveTextContent('Sprawa zamknięta');
+    expect(screen.getByTestId('module-end-stamp')).toHaveTextContent('Moduł ukończony');
     expect(screen.getByRole('heading', { level: 1, name: 'Drzwi zamknięte' })).toBeInTheDocument();
     expect(screen.getByTestId('module-end-wynik')).toHaveTextContent('90%');
     expect(screen.getByTestId('module-end-czas')).toHaveTextContent('7 min');
@@ -92,7 +92,7 @@ describe('CoursePlayer: ekran końca modułu (D-165)', () => {
         nextCourse={{ courseId: 'kurs-2', title: 'Łańcuszek' }}
       />,
     );
-    expect(screen.getByRole('link', { name: 'Następna sprawa: Łańcuszek' })).toHaveAttribute('href', '/courses/kurs-2');
+    expect(screen.getByRole('link', { name: 'Następny moduł: Łańcuszek' })).toHaveAttribute('href', '/courses/kurs-2');
     expect(screen.queryByTestId('module-end-cover')).not.toBeInTheDocument();
     expect(screen.getByTestId('module-end')).toHaveClass('bg-[#23232A]');
   });

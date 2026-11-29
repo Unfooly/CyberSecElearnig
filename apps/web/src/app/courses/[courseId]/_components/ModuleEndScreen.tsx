@@ -21,7 +21,7 @@ export const REWARD_DIALOG_DELAY_MS = 1200;
 
 export interface ModuleEndScreenProps {
   moduleTitle: string;
-  /** Nagłówek - tytuł bloku SUMMARY (np. „Drzwi zamknięte”); bez niego „Sprawa zamknięta”. */
+  /** Nagłówek - tytuł bloku SUMMARY (np. „Drzwi zamknięte”); bez niego „Moduł ukończony”. */
   headline?: string;
   info: ModuleInfo;
   contentBase: string;
@@ -132,7 +132,7 @@ export default function ModuleEndScreen({
                   fresh ? 'motion-safe:animate-badge-pop' : ''
                 }`}
               >
-                Sprawa zamknięta
+                Moduł ukończony
               </span>
             </p>
             <p lang={lang} className="hidden text-sm text-[#6F6F6B] sm:block">
@@ -146,7 +146,7 @@ export default function ModuleEndScreen({
             lang={lang}
             className="text-[28px] font-extrabold leading-[1.1] tracking-[-0.03em] outline-none sm:text-[clamp(28px,3.2vw,40px)] sm:leading-[1.08]"
           >
-            {headline ?? 'Sprawa zamknięta'}
+            {headline ?? 'Moduł ukończony'}
           </h1>
 
           <dl className="grid grid-cols-3 gap-2 sm:gap-3">
@@ -190,10 +190,10 @@ export default function ModuleEndScreen({
               <Link
                 href={`/courses/${encodeURIComponent(nextCourse.courseId)}`}
                 data-testid="closing-next-case"
-                aria-label={`Następna sprawa: ${nextCourse.title}`}
+                aria-label={`Następny moduł: ${nextCourse.title}`}
                 className="inline-flex h-[50px] items-center justify-center gap-2 rounded-xl bg-ink px-[22px] text-base font-bold text-white hover:bg-slate-800"
               >
-                Następna sprawa
+                Następny moduł
                 <ChevronRight aria-hidden="true" className="h-[18px] w-[18px]" />
               </Link>
             ) : (

@@ -189,7 +189,7 @@ describe('CoursePlayerPage', () => {
 
     render(await CoursePlayerPage({ params: { courseId: 'course-1' } }));
 
-    expect(screen.getByRole('link', { name: 'Następna sprawa: Głos z helpdesku' })).toHaveAttribute('href', '/courses/course-2');
+    expect(screen.getByRole('link', { name: 'Następny moduł: Głos z helpdesku' })).toHaveAttribute('href', '/courses/course-2');
   });
 
   it('przekazuje ustawienie lektora z konta: wyłączony lektor => przełącznik "Lektor" niezaznaczony', async () => {

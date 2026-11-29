@@ -273,7 +273,7 @@ export default function PlayerHarnessPage({
                 leveledUp: false,
                 levelProgressBeforePercent: 38,
                 levelProgressAfterPercent: 68,
-                unlockedBadges: [{ code: 'flawless-case', title: 'Sprawa bez skazy', icon: 'pl/osiagniecie-perfekcyjne-sledztwo', xpReward: 50, rank: 'RARE' }],
+                unlockedBadges: [{ code: 'flawless-case', title: 'Moduł bez skazy', icon: 'pl/osiagniecie-perfekcyjne-sledztwo', xpReward: 50, rank: 'RARE' }],
               }
             : null
         }

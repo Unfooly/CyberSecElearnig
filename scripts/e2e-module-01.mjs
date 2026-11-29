@@ -162,7 +162,7 @@ try {
   const isProgress = (r) => r.url().includes(`/api/courses/${courseId}/progress`) && r.request().method() === 'POST';
   const progressResponse = () => page.waitForResponse(isProgress);
   // Jeden „Dalej” (D-106): w obszarze bloku nie ma przycisku nawigacji dalej.
-  const IN_BLOCK_NEXT = /^(Dalej|Kontynuuj|Przejdź dalej|Zakończ scenę|Sprawdź i dalej|Zakończ sprawę|Zakończ szkolenie|Wróć do biblioteki)$/;
+  const IN_BLOCK_NEXT = /^(Dalej|Kontynuuj|Przejdź dalej|Zakończ scenę|Sprawdź i dalej|Zakończ moduł|Zakończ szkolenie|Wróć do biblioteki)$/;
   const noInBlockNext = async () =>
     (await page.getByTestId('player-content-area').getByRole('button', { name: IN_BLOCK_NEXT }).count()) === 0 &&
     (await page.getByTestId('player-content-area').getByRole('link', { name: IN_BLOCK_NEXT }).count()) === 0;
@@ -518,7 +518,7 @@ try {
   step('Kurs ukończony po stronie serwera ze 100% wyniku (bez ekranu podsumowania, D-169)', completionBody.status === 'COMPLETED' && completionBody.score === 100, JSON.stringify({ status: completionBody.status, score: completionBody.score }));
   // Osiągnięcia „na żywo” (D-111) w odpowiedzi ukończenia.
   const liveCodes = (completionBody.gamification?.unlockedBadges ?? []).map((badge) => badge.code).sort();
-  step('Osiągnięcia na żywo przy ukończeniu: Pierwsza sprawa zamknięta i Sprawa bez skazy', JSON.stringify(liveCodes) === JSON.stringify(['first-case-closed', 'flawless-case']), JSON.stringify(liveCodes));
+  step('Osiągnięcia na żywo przy ukończeniu: Pierwszy moduł ukończony i Moduł bez skazy', JSON.stringify(liveCodes) === JSON.stringify(['first-case-closed', 'flawless-case']), JSON.stringify(liveCodes));
 
   // --- Ekran końca (D-165): pieczątka, kafelki Wynik / Czas / Punkty, poziom, zasady na wynos, przyciski -------------------------
   const end = page.getByTestId('module-end');
@@ -535,7 +535,7 @@ try {
   await page.goto(`${WEB}/courses/achievements`);
   await page.getByTestId('achievements-counter').waitFor();
   const achievementsCounter = ((await page.getByTestId('achievements-counter').textContent()) ?? '').replace(/\s/g, '');
-  const earned = PHONE ? ['Pierwsza sprawa zamknięta', 'Sprawa bez skazy'] : ['Pierwsza sprawa zamknięta', 'Sprawa bez skazy', 'Ciekawski detektyw'];
+  const earned = PHONE ? ['Pierwszy moduł ukończony', 'Moduł bez skazy'] : ['Pierwszy moduł ukończony', 'Moduł bez skazy', 'Ciekawski detektyw'];
   step(`Osiągnięcia: licznik ${earned.length} / N na profilu`, new RegExp(`^${earned.length}/\\d+$`).test(achievementsCounter), achievementsCounter);
   for (const name of earned) {
     step(`Osiągnięcia: ${name} zdobyte`, (await page.getByRole('button', { name: new RegExp(`^${name} \\([^)]+\\), zdobyte`) }).count()) === 1);
@@ -546,18 +546,18 @@ try {
   }
 
   // Przypinanie (D-112): z rewersu dwóch zdobytych kart -> sekcja „Przypięte” i miniatury przy imieniu w rankingu na /courses.
-  for (const name of ['Sprawa bez skazy', 'Pierwsza sprawa zamknięta']) {
+  for (const name of ['Moduł bez skazy', 'Pierwszy moduł ukończony']) {
     const pinResponse = page.waitForResponse((r) => r.url().includes('/api/gamification/pinned') && r.request().method() === 'PUT');
     await page.getByRole('button', { name: new RegExp(`^${name} \\(`) }).click();
     await page.getByTestId('achievement-pin').click();
     step(`Przypinanie: ${name} zapisane na serwerze`, (await pinResponse).ok());
   }
-  step('Przypinanie: sekcja „Przypięte” w kolejności przypięcia', (await page.getByTestId('pinned-item').allTextContents()).map((t) => t.replace(/^\d+\.\s*/, '').split('Odepnij')[0].trim()).join('|') === 'Sprawa bez skazy|Pierwsza sprawa zamknięta');
+  step('Przypinanie: sekcja „Przypięte” w kolejności przypięcia', (await page.getByTestId('pinned-item').allTextContents()).map((t) => t.replace(/^\d+\.\s*/, '').split('Odepnij')[0].trim()).join('|') === 'Moduł bez skazy|Pierwszy moduł ukończony');
   await page.goto(`${WEB}/courses`);
   const myRow = page.getByRole('row').filter({ has: page.getByText('Ty', { exact: true }) });
   await myRow.waitFor();
   const rowBadges = await myRow.getByTestId('pinned-badge').evaluateAll((els) => els.map((el) => el.getAttribute('title')));
-  step('Ranking: przy moim nazwisku przypięte osiągnięcia (nazwa w podpowiedzi)', rowBadges.join('|') === 'Sprawa bez skazy|Pierwsza sprawa zamknięta', rowBadges.join('|'));
+  step('Ranking: przy moim nazwisku przypięte osiągnięcia (nazwa w podpowiedzi)', rowBadges.join('|') === 'Moduł bez skazy|Pierwszy moduł ukończony', rowBadges.join('|'));
 
   step('Bez błędów strony i odpowiedzi 5xx', problems.length === 0, problems.join(' | '));
   console.log(`\nWSZYSTKIE KROKI OK (${results.length})`);

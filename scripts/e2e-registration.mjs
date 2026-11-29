@@ -713,7 +713,7 @@ try {
   // Ekran końca modułu (D-165): pieczątka, kafelki i powrót do biblioteki (kurs bez pliku modułu - ciemne tło, bez okładki).
   await page.getByTestId('module-end').waitFor();
   step(
-    'ekran końca modułu: pieczątka „Sprawa zamknięta”, czas i punkty, „Wróć do biblioteki” (D-165)',
+    'ekran końca modułu: pieczątka „Moduł ukończony”, czas i punkty, „Wróć do biblioteki” (D-165)',
     (await page.getByTestId('module-end-stamp').isVisible()) &&
       (await page.getByTestId('module-end-punkty').isVisible()) &&
       (await page.getByRole('link', { name: 'Wróć do biblioteki' }).getAttribute('href')) === '/courses',

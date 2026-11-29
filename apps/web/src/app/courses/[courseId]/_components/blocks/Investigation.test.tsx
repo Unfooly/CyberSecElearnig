@@ -2100,8 +2100,8 @@ describe('SUMMARY: rozwiązanie sprawy', () => {
     // Ani nazwy, ani treści przeoczonych elementów (tekst notatek hotspotów, których nie zebrano, nie trafia do klienta w ogóle).
     expect(evidence.textContent).not.toMatch(/Kubek|Drzwi|Monitor/);
     expect(screen.getByText('Wnioski: zawsze sprawdzaj nadawcę.')).toBeInTheDocument();
-    expect(screen.getByText('Wynik z zadań zobaczysz po zakończeniu sprawy.')).toBeInTheDocument();
-    // „Zakończ sprawę” to etykieta „Dalej” w dolnym pasku (CoursePlayer), nie przycisk w bloku.
+    expect(screen.getByText('Wynik z zadań zobaczysz po zakończeniu modułu.')).toBeInTheDocument();
+    // „Zakończ moduł” to etykieta „Dalej” w dolnym pasku (CoursePlayer), nie przycisk w bloku.
     expect(screen.queryByRole('button', { name: /Zakończ/ })).not.toBeInTheDocument();
     ready.current!();
     expect(onSubmit).toHaveBeenCalledWith();
@@ -2134,7 +2134,7 @@ describe('SUMMARY: rozwiązanie sprawy', () => {
   it('bez dowodów w module: bez sekcji dowodów i bez zdania o wyniku z zadań', () => {
     setup({ type: 'SUMMARY', id: 's', text: 'Dziękujemy.' });
     expect(screen.queryByTestId('case-evidence')).not.toBeInTheDocument();
-    expect(screen.queryByText('Wynik z zadań zobaczysz po zakończeniu sprawy.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Wynik z zadań zobaczysz po zakończeniu modułu.')).not.toBeInTheDocument();
   });
 });
 

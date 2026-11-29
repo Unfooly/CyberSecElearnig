@@ -143,14 +143,14 @@ describe('CaseClosedScreen: ceremonia', () => {
     expect(played).toEqual(['paper.mp3', 'stamp.mp3']);
     // Ekran zamknięcia nie ma własnego „Wróć do biblioteki” (D-106) - jedyny link to atrapa paska.
     expect(screen.getByTestId('case-closed')).not.toContainElement(screen.getByRole('link', { name: 'Wróć do biblioteki' }));
-    expect(screen.getByRole('button', { name: /Następna sprawa/ })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: /Następny moduł/ })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('D-130: jest następny nieukończony kurs - „Następna sprawa” to link do niego (z tytułem), bez zamkniętej teczki', () => {
     renderScreen({ fresh: false, reward: null, nextCourse: { courseId: 'kurs-2', title: 'Głos z helpdesku' } });
-    const link = screen.getByRole('link', { name: 'Następna sprawa: Głos z helpdesku' });
+    const link = screen.getByRole('link', { name: 'Następny moduł: Głos z helpdesku' });
     expect(link).toHaveAttribute('href', '/courses/kurs-2');
-    expect(screen.queryByRole('button', { name: /Następna sprawa/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Następny moduł/ })).not.toBeInTheDocument();
   });
 
   it('D-130: na etapie podpisu pole podpisu ma widoczną etykietę „Podpisz raport”', () => {
@@ -514,7 +514,7 @@ describe('CaseClosedScreen: stan końcowy od razu', () => {
 
   it('moduł bez `closing`: prosty ekran - nagłówek, XP, awans, dowody, wynik', () => {
     renderScreen({ closing: undefined, fresh: false });
-    expect(screen.getByRole('heading', { level: 2, name: 'Sprawa zamknięta' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Moduł ukończony' })).toBeInTheDocument();
     expect(screen.getByText('+350 XP')).toBeInTheDocument();
     expect(screen.getByText('Awans na poziom 2!')).toBeInTheDocument();
     expect(screen.getByText('Zebrane dowody: 20 z 22')).toBeInTheDocument();

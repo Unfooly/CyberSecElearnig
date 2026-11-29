@@ -284,11 +284,11 @@ describe('CoursePlayer: powłoka (postęp, nawigacja, notatnik, lektor)', () => 
 
       // Blok OCENIANY kończący kurs: ekran feedbacku zostaje (z narracją tego bloku - miał audio) - jeszcze NIE podsumowanie.
       expect(await screen.findByText('Poprawna odpowiedź!')).toBeInTheDocument();
-      expect(screen.queryByRole('heading', { level: 2, name: 'Sprawa zamknięta' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { level: 2, name: 'Moduł ukończony' })).not.toBeInTheDocument();
 
       fireEvent.click(screen.getAllByRole('button', { name: 'Dalej' })[0]);
 
-      const summaryHeading = await screen.findByRole('heading', { level: 2, name: 'Sprawa zamknięta' });
+      const summaryHeading = await screen.findByRole('heading', { level: 2, name: 'Moduł ukończony' });
       // Fokus ląduje na WIDOCZNYM nagłówku SummaryScreen (nie na sr-only nagłówku PlayerStage.tsx - D-076).
       expect(document.activeElement).toBe(summaryHeading);
       expect(screen.queryByText('Poprawna odpowiedź!')).not.toBeInTheDocument();

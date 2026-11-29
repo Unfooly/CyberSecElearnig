@@ -52,7 +52,7 @@ function StartScreenInner({ title, info, contentBase, lang, onStart, narration, 
   const landscape = contentAssetUrl(contentBase, info.cover?.start, 'image');
   // Telefon: pionowa okładka, bez niej - pozioma wykadrowana do prawej połowy (tam są ważne elementy).
   const portrait = contentAssetUrl(contentBase, info.cover?.startPortrait ?? undefined, 'image');
-  const kicker = [info.caseNumber !== null ? `Sprawa ${info.caseNumber}` : null, `ok. ${info.durationMinutes} min`].filter(Boolean).join(' · ');
+  const kicker = [info.caseNumber !== null ? `Moduł ${info.caseNumber}` : null, `ok. ${info.durationMinutes} min`].filter(Boolean).join(' · ');
   const controls = (
     <div className="flex gap-2">
       <NarrationControls state={narration} enabled={narrationEnabled} onToggleEnabled={onToggleNarration} togglePending={togglePending} placement="auto" />

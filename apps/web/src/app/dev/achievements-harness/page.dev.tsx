@@ -13,8 +13,8 @@ import LeaderboardTable from '../../courses/_components/LeaderboardTable';
 const BADGES: Badge[] = [
   {
     code: 'first-case-closed',
-    title: 'Pierwsza sprawa zamknięta',
-    description: 'Twoja pierwsza zamknięta sprawa.',
+    title: 'Pierwszy moduł ukończony',
+    description: 'Twój pierwszy ukończony moduł.',
     conditionText: 'Ukończ dowolne szkolenie.',
     icon: 'pl/osiagniecie-pierwsza-sprawa',
     lockedIcon: 'pl/osiagniecie-pierwsza-sprawa-zablokowane',
@@ -28,9 +28,9 @@ const BADGES: Badge[] = [
   },
   {
     code: 'flawless-case',
-    title: 'Sprawa bez skazy',
-    description: 'Zamknąłeś sprawę bez jednego przeoczonego śladu.',
-    conditionText: 'Zdobądź 100% za zadania w jednym podejściu do sprawy „Zabawa w phishing”.',
+    title: 'Moduł bez skazy',
+    description: 'Ukończyłeś moduł bez jednego przeoczonego śladu.',
+    conditionText: 'Zdobądź 100% za zadania w jednym podejściu do modułu „Zabawa w phishing”.',
     icon: 'pl/osiagniecie-perfekcyjne-sledztwo',
     lockedIcon: 'pl/osiagniecie-perfekcyjne-sledztwo-zablokowane',
     rank: 'LEGENDARY',
@@ -61,7 +61,7 @@ const BADGES: Badge[] = [
     code: 'dead-air',
     title: 'Cisza na linii',
     description: 'Rozłączyłeś się, zanim oszust zdążył cokolwiek wyciągnąć.',
-    conditionText: 'W rozmowie na żywo w sprawie „Vishing” zakończ rozmowę dobrze w najwyżej trzech odpowiedziach, nie podając niczego.',
+    conditionText: 'W rozmowie na żywo w module „Vishing” zakończ rozmowę dobrze w najwyżej trzech odpowiedziach, nie podając niczego.',
     icon: 'pl/osiagniecie-cisza-na-linii',
     lockedIcon: 'pl/osiagniecie-cisza-na-linii-zablokowane',
     rank: 'RARE',
@@ -76,7 +76,7 @@ const BADGES: Badge[] = [
     code: 'perfect-pitch',
     title: 'Słuch absolutny',
     description: 'Wyłapałeś każdą manipulację. Bez jednego fałszywego alarmu.',
-    conditionText: 'W odsłuchu nagrania w sprawie „Vishing” zaznacz wszystkie czerwone flagi bez żadnego fałszywego alarmu.',
+    conditionText: 'W odsłuchu nagrania w module „Vishing” zaznacz wszystkie czerwone flagi bez żadnego fałszywego alarmu.',
     icon: 'pl/osiagniecie-czysty-odsluch',
     lockedIcon: 'pl/osiagniecie-czysty-odsluch-zablokowane',
     rank: 'RARE',
@@ -90,8 +90,8 @@ const BADGES: Badge[] = [
   {
     code: 'full-transcript',
     title: 'Pełny zapis',
-    description: 'Cała rozmowa rozpisana co do słowa. Sprawa bez luk.',
-    conditionText: 'Zdobądź 100% za zadania w jednym podejściu do sprawy „Vishing”.',
+    description: 'Cała rozmowa rozpisana co do słowa. Moduł bez luk.',
+    conditionText: 'Zdobądź 100% za zadania w jednym podejściu do modułu „Vishing”.',
     icon: 'pl/osiagniecie-pelny-zapis',
     lockedIcon: 'pl/osiagniecie-pelny-zapis-zablokowane',
     rank: 'LEGENDARY',
@@ -106,7 +106,7 @@ const BADGES: Badge[] = [
     code: 'off-the-record',
     title: 'Poza protokołem',
     description: 'Wysłuchałeś webinaru do końca i usłyszałeś to, czego nie powinno tam być.',
-    conditionText: 'Wysłuchaj do końca webinaru na stronie firmy w sprawie „Vishing”.',
+    conditionText: 'Wysłuchaj do końca webinaru na stronie firmy w module „Vishing”.',
     icon: 'pl/osiagniecie-off-the-record-6abb6a44',
     lockedIcon: 'pl/osiagniecie-tajne-zablokowane',
     rank: 'SECRET',
@@ -120,9 +120,9 @@ const BADGES: Badge[] = [
 ];
 
 const PINNED = [
-  { code: 'flawless-case', title: 'Sprawa bez skazy', icon: 'pl/osiagniecie-perfekcyjne-sledztwo', rank: 'LEGENDARY' as const },
+  { code: 'flawless-case', title: 'Moduł bez skazy', icon: 'pl/osiagniecie-perfekcyjne-sledztwo', rank: 'LEGENDARY' as const },
   { code: 'curious-detective', title: 'Ciekawski detektyw', icon: 'pl/osiagniecie-ciekawski-detektyw-95296dd5', rank: 'SECRET' as const },
-  { code: 'first-case-closed', title: 'Pierwsza sprawa zamknięta', icon: 'pl/osiagniecie-pierwsza-sprawa', rank: 'MILESTONE' as const },
+  { code: 'first-case-closed', title: 'Pierwszy moduł ukończony', icon: 'pl/osiagniecie-pierwsza-sprawa', rank: 'MILESTONE' as const },
 ];
 const NAMES = ['Katarzyna', 'Bartłomiej', 'Anna', 'Jan', 'Małgorzata', 'Piotr', 'Zofia', 'Krzysztof', 'Ewa', 'Tomasz'];
 const TOP: LeaderboardEntry[] = NAMES.map((firstName, index) => ({

@@ -1007,10 +1007,10 @@ async function checkEvidenceBoard(page, label, { trayCards, result = false }) {
 }
 
 // JEDEN „DALEJ” (D-106): (j1) w obszarze bloku (treść, scena, nakładki, wynik) nie ma ŻADNEGO przycisku/linku nawigacji dalej
-// („Dalej”, „Kontynuuj”, „Przejdź dalej”, „Zakończ scenę”, „Sprawdź i dalej”, „Zakończ sprawę/szkolenie”, „Wróć do biblioteki”,
+// („Dalej”, „Kontynuuj”, „Przejdź dalej”, „Zakończ scenę”, „Sprawdź i dalej”, „Zakończ moduł/szkolenie”, „Wróć do biblioteki”,
 // „Wchodzę”); (j2) w dolnym pasku jest dokładnie jeden przycisk dalej (.pbar-next). Akcje w bloku („Sprawdź trop”, „Zatwierdź”,
 // Zabierz/Odłóż, krzyżyki okienek) są dozwolone.
-const IN_BLOCK_NEXT = '^(Dalej|Kontynuuj|Przejdź dalej|Zakończ scenę|Sprawdź i dalej|Zakończ sprawę|Zakończ szkolenie|Wróć do biblioteki|Wchodzę)$';
+const IN_BLOCK_NEXT = '^(Dalej|Kontynuuj|Przejdź dalej|Zakończ scenę|Sprawdź i dalej|Zakończ moduł|Zakończ szkolenie|Wróć do biblioteki|Wchodzę)$';
 async function checkSingleNext(page, label) {
   const info = await page.evaluate((pattern) => {
     const re = new RegExp(pattern);
@@ -1145,9 +1145,9 @@ async function checkCaseClosed(page, label, portrait) {
       if (!contains(contentAreaBox, scene)) fail(`${label}: (z2) pionowy raport wychodzi poza obszar bloku - ${JSON.stringify(scene)}.`);
       if (Math.abs(scene.width / scene.height - 9 / 16) > 0.02) fail(`${label}: (z2) raport ${scene.width}x${scene.height} - nie 9:16.`);
     }
-    const next = await page.getByTestId('case-closed').getByRole('button', { name: /Następna sprawa/ }).boundingBox();
+    const next = await page.getByTestId('case-closed').getByRole('button', { name: /Następny moduł/ }).boundingBox();
     const actions = await boxOf(page, '[data-testid="case-closed-actions"]');
-    if (!next || Math.abs(next.width - actions.width) > 1) fail(`${label}: (z6) „Następna sprawa” nie na pełną szerokość (${next?.width} z ${actions.width}).`);
+    if (!next || Math.abs(next.width - actions.width) > 1) fail(`${label}: (z6) „Następny moduł” nie na pełną szerokość (${next?.width} z ${actions.width}).`);
     // D-107: pod raportem TYLKO „Następna sprawa” (bez liczb, wniosków, wyniku zadań i paska poziomu).
     // Dozwolony też komunikat błędu (pobranie wyniku, restart) - to nie dubel danych z grafiki.
     const under = await page.getByTestId('case-closed-actions').evaluate((el) => ({
@@ -1155,7 +1155,7 @@ async function checkCaseClosed(page, label, portrait) {
       other: [...el.children].filter((child) => !child.matches('button') && !child.classList.contains('text-danger')).map((child) => child.textContent.trim()),
       text: el.querySelector('button')?.textContent.trim() ?? '',
     }));
-    if (under.controls !== 1 || under.other.length > 0 || !/^Następna sprawa/.test(under.text)) fail(`${label}: (z8) pod pionowym raportem coś poza „Następna sprawa” - ${JSON.stringify(under)}.`);
+    if (under.controls !== 1 || under.other.length > 0 || !/^Następny moduł/.test(under.text)) fail(`${label}: (z8) pod pionowym raportem coś poza „Następny moduł” - ${JSON.stringify(under)}.`);
     // D-107: wszystkie dane w slotach grafiki - liczby >= 18 px, wnioski i podpis >= 15 px, w raporcie, bez przepełnienia.
     const data = await page.evaluate(() => {
       const scene = document.querySelector('[data-testid="case-closed-scene"]');
@@ -1226,8 +1226,8 @@ async function checkCaseClosed(page, label, portrait) {
   }
   const viewport = page.viewportSize();
   const inViewport = (box) => box && box.x >= 0 && box.y >= 0 && box.x + box.width <= viewport.width + 1 && box.y + box.height <= viewport.height + 1;
-  const nextCase = await page.getByTestId('case-closed').getByRole('button', { name: /Następna sprawa/ }).boundingBox();
-  if (!nextCase || !contains(contentAreaBox, nextCase) || !inViewport(nextCase) || nextCase.height < 44) fail(`${label}: (z6) przycisk "Następna sprawa" poza obszarem bloku/viewportem albo < 44 px - ${JSON.stringify(nextCase)}.`);
+  const nextCase = await page.getByTestId('case-closed').getByRole('button', { name: /Następny moduł/ }).boundingBox();
+  if (!nextCase || !contains(contentAreaBox, nextCase) || !inViewport(nextCase) || nextCase.height < 44) fail(`${label}: (z6) przycisk "Następny moduł" poza obszarem bloku/viewportem albo < 44 px - ${JSON.stringify(nextCase)}.`);
   // „Wróć do biblioteki” (D-106): link w dolnym pasku, nie pod raportem.
   const library = await page.getByTestId('player-bottombar').getByRole('link', { name: 'Wróć do biblioteki' }).boundingBox();
   if (!library || !inViewport(library) || library.height < 44) fail(`${label}: (z6) „Wróć do biblioteki” w pasku poza viewportem albo < 44 px - ${JSON.stringify(library)}.`);
@@ -2738,8 +2738,8 @@ try {
         for (const { s, box } of info.top) if (!box || !contains(screen, box) || !contains(info.card, box)) fail(`${label}: (k2) „${s}” poza ekranem/kartą bez przewijania - ${JSON.stringify(box)}.`);
         if (info.tileCut.length > 0) fail(`${label}: (k2) ucięte wartości kafelków: ${info.tileCut.join(', ')}.`);
         if (!narrow && viewport.height >= 600 && info.cardScroll > 1) fail(`${label}: (k3) panel przewija się o ${info.cardScroll}px na komputerze.`);
-        // Harness nie przekazuje nextCourse - zamiast zablokowanej „Następna sprawa · wkrótce” jest „Zobacz osiągnięcia” (D-225).
-        for (const name of ['Wróć do biblioteki', 'Zagraj jeszcze raz', /Następna sprawa|Zobacz osiągnięcia/]) {
+        // Harness nie przekazuje nextCourse - zamiast zablokowanego „Następny moduł · wkrótce” jest „Zobacz osiągnięcia” (D-225).
+        for (const name of ['Wróć do biblioteki', 'Zagraj jeszcze raz', /Następny moduł|Zobacz osiągnięcia/]) {
           const target = page.locator('[data-testid="module-end"] main :is(a, button)').filter({ hasText: name }).first();
           await target.scrollIntoViewIfNeeded();
           const box = await target.boundingBox();
@@ -3806,7 +3806,7 @@ try {
   }
 
   // ZAMKNIĘCIE SPRAWY (feat/case-closed, D-089) - patrz checkCaseClosed. W trakcie: prawdziwa ceremonia (bez reduced-motion) po
-  // "Zakończ sprawę" z odpowiedzią /progress podstawioną przez page.route (harness nie ma backendu) - pomiar na etapie podpisu, potem
+  // "Zakończ moduł" z odpowiedzią /progress podstawioną przez page.route (harness nie ma backendu) - pomiar na etapie podpisu, potem
   // klik w podpis i stan końcowy po pieczęci i liściku. Końcowe: `?completed=1` (powrót do ukończonego kursu) z reduced-motion.
   for (const viewport of runs('closing') ? BRIEFING_VIEWPORTS : []) {
     console.log(`\n--- viewport (ZAMKNIĘCIE): ${viewport.name} ---`);
@@ -3868,8 +3868,8 @@ try {
       const label = `${viewport.name} / zamknięcie: ${{ wysoki: 'ceremonia (wysoki raport, D-152)', 'wysoki-bez-ruchu': 'reduced-motion (wysoki raport, D-152)' }[mode] ?? mode}`;
       if (ceremony) {
         await page.goto(`${WEB}/dev/player-harness?block=rozwiazanie-sprawy`);
-        // Harness ma jeden blok (bez dowodów w notatniku) - SummaryBlock pokazuje wtedy "Zakończ szkolenie" zamiast "Zakończ sprawę".
-        await page.getByRole('button', { name: /^Zakończ (sprawę|szkolenie)$/ }).click();
+        // Harness ma jeden blok (bez dowodów w notatniku) - SummaryBlock pokazuje wtedy "Zakończ szkolenie" zamiast "Zakończ moduł".
+        await page.getByRole('button', { name: /^Zakończ (moduł|szkolenie)$/ }).click();
         await page.locator('[data-testid="case-closed"][data-stage="sign"]').waitFor({ timeout: 15000 });
         await page.waitForTimeout(700); // wejście teczki (600 ms) - pomiar bez transformu animacji
         if (mode === 'wysoki' && (await page.getByTestId('case-closed-frame').getAttribute('data-scroll')) !== 'y') {
@@ -3892,7 +3892,7 @@ try {
         step(`${label}: (z9) konfetti (${pieces} cząstek) bez przewijania`, true);
       } else if (mode === 'wysoki-bez-ruchu') {
         await page.goto(`${WEB}/dev/player-harness?block=rozwiazanie-sprawy`);
-        await page.getByRole('button', { name: /^Zakończ (sprawę|szkolenie)$/ }).click();
+        await page.getByRole('button', { name: /^Zakończ (moduł|szkolenie)$/ }).click();
       } else {
         await page.goto(`${WEB}/dev/player-harness?block=rozwiazanie-sprawy&completed=1`);
       }
@@ -4206,9 +4206,9 @@ try {
       },
     };
     await page.goto(`${WEB}/dev/player-harness?block=rozwiazanie-sprawy`);
-    await page.getByRole('button', { name: /^Zakończ (sprawę|szkolenie)$/ }).waitFor();
+    await page.getByRole('button', { name: /^Zakończ (moduł|szkolenie)$/ }).waitFor();
     await audit('rozwiązanie sprawy');
-    await page.getByRole('button', { name: /^Zakończ (sprawę|szkolenie)$/ }).click();
+    await page.getByRole('button', { name: /^Zakończ (moduł|szkolenie)$/ }).click();
     await page.locator('[data-testid="case-closed"][data-stage="done"]').waitFor({ timeout: 15000 });
     await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="case-closed-scene"] img')].every((img) => img.complete));
     await audit('zamknięcie sprawy');
@@ -4318,7 +4318,7 @@ try {
   // JEDEN „DALEJ” (D-106) - każdy typ bloku modułu 1 na desktopie i telefonie (j1, j2 - checkSingleNext): w obszarze bloku (scena,
   // zbliżenia, pulpit, rozmowa, mail, teczka, tablica, okno przeglądarki, rozwiązanie sprawy, zamknięcie) nie ma przycisku nawigacji
   // dalej, w pasku jest dokładnie jeden. Dodatkowo: (j3) rozstrzygnięte zadanie w oknie przeglądarki - „Dalej” w pasku aktywny;
-  // (j4) rozwiązanie sprawy - przycisk w pasku to „Zakończ szkolenie/sprawę”, aktywny; (j5) zamknięcie - „Wróć do biblioteki” w pasku.
+  // (j4) rozwiązanie sprawy - przycisk w pasku to „Zakończ szkolenie/moduł”, aktywny; (j5) zamknięcie - „Wróć do biblioteki” w pasku.
   // Stany wyniku tablicy i raportu zamknięcia sprawdzają też sekcje board/closing/mobile-summary (checkSingleNext w ich kontrolach).
   for (const viewport of runs('single-next') ? [{ name: '1366x768', width: 1366, height: 768 }, { name: '390x844', width: 390, height: 844, isMobile: true }] : []) {
     console.log(`\n--- viewport (JEDEN „DALEJ”): ${viewport.name} ---`);
@@ -4379,7 +4379,7 @@ try {
     // SUMMARY zgłasza gotowość w efekcie po zamontowaniu - chwila na aktywację przycisku w pasku.
     await barNext().and(page.locator(':enabled')).waitFor({ timeout: 5000 }).catch(() => {});
     const summaryNext = await checkSingleNext(page, `${viewport.name} / rozwiazanie-sprawy`);
-    if (!/^Zakończ (sprawę|szkolenie)$/.test(summaryNext ?? '') || (await barNext().isDisabled())) fail(`${viewport.name} / rozwiazanie-sprawy: (j4) przycisk w pasku „${summaryNext}” (oczekiwany aktywny „Zakończ sprawę/szkolenie”).`);
+    if (!/^Zakończ (moduł|szkolenie)$/.test(summaryNext ?? '') || (await barNext().isDisabled())) fail(`${viewport.name} / rozwiazanie-sprawy: (j4) przycisk w pasku „${summaryNext}” (oczekiwany aktywny „Zakończ moduł/szkolenie”).`);
     step(`${viewport.name} / rozwiazanie-sprawy: (j1, j2, j4) OK - „${summaryNext}” w pasku`, true);
     // Zamknięcie sprawy (stan końcowy): „Wróć do biblioteki” wyłącznie w pasku.
     await page.goto(`${WEB}/dev/player-harness?block=rozwiazanie-sprawy&completed=1`);

@@ -25,9 +25,9 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
     return (
       <section aria-labelledby="next-case-heading" className={`${CARD} p-6 sm:p-8`}>
         <h2 id="next-case-heading" className="text-[22px] font-extrabold tracking-[-0.01em]">
-          Nie masz jeszcze przypisanych spraw
+          Nie masz jeszcze przypisanych modułów
         </h2>
-        <p className="mt-2 text-[#B9B9B3]">Gdy administrator przypisze Ci szkolenie, pojawi się tutaj jako pierwsza sprawa do rozwiązania.</p>
+        <p className="mt-2 text-[#B9B9B3]">Gdy administrator przypisze Ci szkolenie, pojawi się tutaj jako pierwszy moduł do ukończenia.</p>
       </section>
     );
   }
@@ -41,7 +41,7 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
         </span>
         <div className="flex-1">
           <h2 id="next-case-heading" className="text-[22px] font-extrabold tracking-[-0.01em]">
-            Wszystkie sprawy zamknięte
+            Wszystkie moduły ukończone
           </h2>
           <p className="mt-1 text-[#B9B9B3]">Świetna robota! Nic więcej nie jest teraz wymagane.</p>
         </div>
@@ -54,7 +54,7 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
 
   const position = courses.indexOf(next) + 1;
   const started = next.status === 'IN_PROGRESS' || next.status === 'OVERDUE';
-  const label = started ? 'Kontynuuj sprawę' : 'Zacznij sprawę';
+  const label = started ? 'Kontynuuj moduł' : 'Zacznij moduł';
   const hasThumbnail = contentAssetUrl(contentBase, next.thumbnail, 'image') !== null;
 
   return (
@@ -73,7 +73,7 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
       <div className="flex flex-col gap-4 p-6 sm:p-8">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-bold uppercase tracking-[0.08em] text-[#B8AEFF]">
-            Następna sprawa · {position} z {courses.length}
+            Następny moduł · {position} z {courses.length}
           </span>
           {next.status === 'OVERDUE' && <Pill tone="danger">Zaległa</Pill>}
           {next.status !== 'OVERDUE' && next.mandatory && <Pill tone="warn">Obowiązkowa</Pill>}
@@ -93,7 +93,7 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
           {label} <ArrowRight size={18} strokeWidth={2.4} aria-hidden="true" />
         </ButtonLink>
         <p className="text-xs font-semibold text-[#8A8A90]">
-          Zamknięte: {done} z {courses.length} {plural(courses.length, 'sprawy', 'spraw', 'spraw')}
+          Ukończone: {done} z {courses.length} {plural(courses.length, 'modułu', 'modułów', 'modułów')}
         </p>
       </div>
     </section>

@@ -40,7 +40,7 @@ describe('UserGamificationCard', () => {
   it('pokazuje zamknięte sprawy, gdy strona poda liczby; bez nieaktywnego „Wystaw certyfikat”', () => {
     render(<UserGamificationCard overview={overview} completedCourses={2} totalCourses={5} />);
 
-    expect(screen.getByText('Zamknięte sprawy')).toBeInTheDocument();
+    expect(screen.getByText('Ukończone moduły')).toBeInTheDocument();
     expect(screen.getByText('2 z 5')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /certyfikat/i })).not.toBeInTheDocument();
   });

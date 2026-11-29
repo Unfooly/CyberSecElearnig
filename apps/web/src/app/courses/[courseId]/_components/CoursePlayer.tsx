@@ -1321,7 +1321,7 @@ export default function CoursePlayer({
                   ? activeBarAction.label
                 : !showingFeedback && !reviewing && currentBlock?.type === 'SUMMARY' && !autoCloseSummary
                   ? hasEvidence(evidence)
-                    ? 'Zakończ sprawę'
+                    ? 'Zakończ moduł'
                     : 'Zakończ szkolenie'
                   : !showingFeedback && !reviewing && currentBlock?.type === 'BRIEFING' && briefingStep?.index === briefingLast
                     ? // Własna etykieta ostatniego kroku odprawy (D-160, np. „Zaczynamy”); bez niej - „Dalej”.

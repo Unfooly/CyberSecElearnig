@@ -74,14 +74,14 @@ describe('CoursePlayer - przepływ kursu jednoblokowego', () => {
     // lastResult.reaction pokazuje się TUTAJ - od D-093 jako zwykły tekst pod wynikiem w FeedbackPanel (bez maskotki).
     expect(await screen.findByText('Poprawna odpowiedź!')).toBeInTheDocument();
     expect(screen.getByTestId('feedback-reaction')).toHaveTextContent('Świetna robota!');
-    expect(screen.queryByRole('heading', { level: 2, name: 'Sprawa zamknięta' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 2, name: 'Moduł ukończony' })).not.toBeInTheDocument();
 
     // Dwa przyciski "Dalej" na ekranie feedbacku: aktywny pod wynikiem (pierwszy w DOM) i nieaktywny w powłoce -
     // ten sam wzorzec co continueFromFeedback w CoursePlayer.shell.test.tsx.
     fireEvent.click(screen.getAllByRole('button', { name: 'Dalej' })[0]);
 
     // "Dalej" samo przechodzi na podsumowanie (state.status już 'COMPLETED' z tego zapisu) - bez dodatkowego zapytania.
-    expect(await screen.findByRole('heading', { level: 2, name: 'Sprawa zamknięta' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Moduł ukończony' })).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('Poprawna odpowiedź!')).not.toBeInTheDocument();
     expect(screen.getByText('100%')).toBeInTheDocument();
@@ -129,7 +129,7 @@ describe('CoursePlayer - przepływ kursu jednoblokowego', () => {
     await screen.findByText('Poprawna odpowiedź!');
     fireEvent.click(screen.getAllByRole('button', { name: 'Dalej' })[0]);
 
-    await screen.findByRole('heading', { level: 2, name: 'Sprawa zamknięta' });
+    await screen.findByRole('heading', { level: 2, name: 'Moduł ukończony' });
     expect(screen.getByText('+150 XP')).toBeInTheDocument();
     expect(screen.getByText('Awans na poziom 2!')).toBeInTheDocument();
     expect(screen.getByText(/First Case Closed/)).toBeInTheDocument();
@@ -169,7 +169,7 @@ describe('CoursePlayer - przepływ kursu jednoblokowego', () => {
     await screen.findByText('Poprawna odpowiedź!');
     fireEvent.click(screen.getAllByRole('button', { name: 'Dalej' })[0]);
 
-    await screen.findByRole('heading', { level: 2, name: 'Sprawa zamknięta' });
+    await screen.findByRole('heading', { level: 2, name: 'Moduł ukończony' });
     expect(screen.getByText('Kurs ukończony. Zdobyto 150 punktów doświadczenia.')).toBeInTheDocument();
   });
 
@@ -196,7 +196,7 @@ describe('CoursePlayer - przepływ kursu jednoblokowego', () => {
     await screen.findByText('Poprawna odpowiedź!');
     fireEvent.click(screen.getAllByRole('button', { name: 'Dalej' })[0]);
 
-    await screen.findByRole('heading', { level: 2, name: 'Sprawa zamknięta' });
+    await screen.findByRole('heading', { level: 2, name: 'Moduł ukończony' });
     expect(screen.queryByText(/Zdobyto/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Kurs ukończony/)).not.toBeInTheDocument();
   });
@@ -211,7 +211,7 @@ describe('CoursePlayer - przepływ kursu jednoblokowego', () => {
 
     render(<CoursePlayer courseId="course-1" initial={completedCourse} />);
 
-    expect(screen.getByRole('heading', { level: 2, name: 'Sprawa zamknięta' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Moduł ukończony' })).toBeInTheDocument();
     expect(screen.getByText('80%')).toBeInTheDocument();
     expect(screen.queryByText('Który e-mail jest podejrzany?')).not.toBeInTheDocument();
   });

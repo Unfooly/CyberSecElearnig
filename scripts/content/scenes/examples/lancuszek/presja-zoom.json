@@ -1,0 +1,10 @@
+{
+ "width": 688,
+ "height": 308,
+ "background": { "flat": true, "wall": "none" },
+ "strings": { "pl": { "presja": "Twoje konto wygasa dziś! Bez potwierdzenia stracisz dostęp." } },
+ "items": [
+  { "id": "wiersz", "prop": "chatZoom", "x": 24, "y": 24, "params": { "kind": "smsRow" } },
+  {"id":"tekst-presja","prop":"textBox","x":80,"y":44,"evidence":"presja","params":{"w":528,"h":220,"text":{"$t":"presja"},"size":38,"valign":"middle","color":"#2B2440"}}
+ ]
+}

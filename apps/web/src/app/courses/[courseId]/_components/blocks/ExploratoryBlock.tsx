@@ -63,7 +63,16 @@ export default function ExploratoryBlock({
   switch (block.type) {
     case 'SCENE_HOTSPOTS':
       return (
-        <SceneHotspotsBlock block={block} contentBase={contentBase} onSubmit={onSubmit} onReady={onReady} review={review} initial={exploration} onExplore={onExplore} />
+        <SceneHotspotsBlock
+          block={block}
+          contentBase={contentBase}
+          onSubmit={onSubmit}
+          onReady={onReady}
+          review={review}
+          initial={exploration}
+          onExplore={onExplore}
+          explainZooms={simpleMode}
+        />
       );
     case 'DIALOGUE':
       return (

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import ExploratoryBlock from './ExploratoryBlock';
 import { computeHotspotCentroid, hotspotStackZIndex, REVEAL_HINT } from './SceneHotspotsBlock';
 import { typingDelayMs } from './DialogueBlock';
@@ -102,6 +102,7 @@ function setup(
     onSubmit?: (a?: unknown) => void;
     myAvatarUrl?: string | null;
     myInitials?: string;
+    simpleMode?: boolean;
   } = {},
 ) {
   const onSubmit = options.onSubmit ?? vi.fn();
@@ -124,6 +125,7 @@ function setup(
               review={options.review}
               myAvatarUrl={options.myAvatarUrl}
               myInitials={options.myInitials}
+              simpleMode={options.simpleMode}
             />
             <Probe />
             <NotesPanel id="panel" />
@@ -365,6 +367,23 @@ describe('SCENE_HOTSPOTS: punkty, zbliżenie i dowody', () => {
     putDown();
     expect(view).not.toHaveAttribute('data-zoom-open');
     expect(hotspot).toHaveFocus();
+  });
+
+  it('tryb prosty (D-231): pod zbliżeniem-grafiką opis przedmiotu (lekcja); w trybie śledztwa sama grafika', () => {
+    const withZoom: ContentBlock = {
+      ...scene,
+      hotspots: [{ ...scene.hotspots![0], media: { kind: 'image', src: 'scenes/dymek.svg', alt: 'Dymek rozmowy' } }],
+    };
+    setup(withZoom, { summary, simpleMode: true });
+    fireEvent.click(screen.getByTestId('hotspot-overlay-h1'));
+    expect(within(dialog()).getByTestId('scene-zoom-explanation')).toHaveTextContent('Kartka z hasłem.');
+    expect(within(dialog()).getByRole('img', { name: 'Dymek rozmowy' })).toBeInTheDocument();
+    cleanup();
+
+    setup(withZoom, { summary });
+    fireEvent.click(screen.getByTestId('hotspot-overlay-h1'));
+    expect(within(dialog()).queryByTestId('scene-zoom-explanation')).toBeNull();
+    expect(within(dialog()).queryByText('Kartka z hasłem.')).toBeNull();
   });
 
   it('zbliżenie leży NA scenie (role=dialog, aria-label = nazwa przedmiotu), scena przyciemniona ink 35% + blur 3 px (D-102), bez białej karty i bez bloków tekstu; punkty i obraz pod nim dostają aria-hidden', () => {

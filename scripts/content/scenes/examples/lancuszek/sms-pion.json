@@ -3,7 +3,7 @@
  "height": 1600,
  "background": {
   "flat": true,
-  "wall": "#D9C3A5"
+  "wall": "#28272F"
  },
  "strings": {
   "pl": {
@@ -17,13 +17,15 @@
  },
  "items": [
   {
-   "id": "sloje",
-   "prop": "woodGrain",
+   "id": "blat",
+   "prop": "graphiteDesk",
    "x": 0,
    "y": 0,
    "params": {
     "w": 900,
-    "h": 1600
+    "h": 1600,
+    "glowX": 450,
+    "glowY": 800
    }
   },
   {

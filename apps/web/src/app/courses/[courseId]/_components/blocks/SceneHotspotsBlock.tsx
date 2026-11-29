@@ -131,12 +131,18 @@ function SceneView({
   review = false,
   initial,
   onExplore,
+  explainZooms = false,
 }: {
   block: ContentBlock;
   contentBase: string;
   onSubmit: (answer: { visited: string[]; noted: string[] }) => void;
   /** Stan częściowy z serwera (D-128): przedmioty obejrzane i zabrane przed wyjściem z modułu - scena wraca w tym samym stanie. */
   initial?: SceneExploration;
+  /**
+   * Tryb prosty (D-231): opis przedmiotu (`content`) także pod zbliżeniem-grafiką - tu opis jest lekcją („sprawdź innym kanałem”), a nie
+   * tylko podpisem. W trybie śledztwa bez zmian (opis bywa opisem grafiki, gracz sam wyciąga wnioski).
+   */
+  explainZooms?: boolean;
   /** Zgłasza każdą zmianę stanu częściowego (CoursePlayer zapisuje ją na serwerze); nie w podglądzie ukończonego bloku. */
   onExplore?: (state: SceneExploration) => void;
   /** Zgłasza gotowość do "Dalej" w pasku powłoki (wymagane elementy pokryte) - CoursePlayer woła zwróconą funkcję zamiast osobnego "Kontynuuj". */
@@ -750,6 +756,7 @@ function SceneView({
                           onTake={(from) => take(activeInner, from)}
                           onPutDown={closeNested}
                           onBackdrop={onBackdrop}
+                          explain={explainZooms}
                         />
                       )}
                     </div>
@@ -780,6 +787,7 @@ function SceneView({
                   onTake={(from) => take(active, from)}
                   onPutDown={close}
                   onBackdrop={onBackdrop}
+                  explain={explainZooms}
                 />
               )}
             </div>
@@ -806,9 +814,12 @@ function ZoomContent({
   onBackdrop,
   onScreen = false,
   portrait = false,
+  explain = false,
 }: {
   hotspot: AnyHotspot;
   contentBase: string;
+  /** Tryb prosty (D-231): opis pod zbliżeniem-grafiką. */
+  explain?: boolean;
   visible: boolean;
   reducedMotion: boolean;
   noted: boolean;
@@ -866,6 +877,12 @@ function ZoomContent({
         {/* Przedmiot bez grafiki (treść sprzed D-086): opis zamiast pustego zbliżenia - ciemny panel z cieniem, bez białej karty. */}
         {visible && !hotspot.media && hotspot.content && (
           <p className="max-w-[88%] rounded-card bg-ink/90 p-4 text-base text-white shadow-card">{hotspot.content}</p>
+        )}
+        {/* Tryb prosty (D-231): opis-lekcja pod zbliżeniem grafiki (np. dymek rozmowy) - bez niego gracz widziałby sam fragment. */}
+        {visible && explain && hotspot.media?.kind === 'image' && hotspot.content && (
+          <p data-testid="scene-zoom-explanation" className="max-w-[min(94%,720px)] shrink-0 rounded-card bg-ink/90 px-4 py-3 text-base text-white shadow-card">
+            {hotspot.content}
+          </p>
         )}
         {/* Strona w oknie (D-184): opis z treści pod oknem - makieta sama nie mówi, skąd się wzięła. */}
         {visible && hotspot.media?.kind === 'page' && hotspot.content && (

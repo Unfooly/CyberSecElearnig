@@ -1,0 +1,11 @@
+{
+ "width": 688,
+ "height": 304,
+ "background": { "flat": true, "wall": "none" },
+ "strings": { "pl": { "kontakt": "Marta", "baner": "Nieznany numer" } },
+ "items": [
+  { "id": "naglowek", "prop": "chatZoom", "x": 24, "y": 24, "params": { "kind": "header" } },
+  {"id":"tekst-kontakt","prop":"textBox","x":220,"y":59,"evidence":"profil","params":{"w":420,"h":80,"text":{"$t":"kontakt"},"size":42,"valign":"middle","bold":true,"color":"#FFFFFF"}},
+  {"id":"tekst-baner","prop":"textBox","x":108,"y":212,"evidence":"profil","params":{"w":472,"h":60,"text":{"$t":"baner"},"size":34,"align":"middle","valign":"middle","color":"#6B5310"}}
+ ]
+}

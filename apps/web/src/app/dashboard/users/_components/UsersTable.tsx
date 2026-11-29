@@ -21,7 +21,8 @@ function StatusBadge({ status }: { status: UserListItem['status'] }) {
   );
 }
 
-const ACTION = 'rounded px-1.5 py-1 text-sm font-semibold hover:underline';
+// Na ekranie dotykowym akcje wiersza mają 44 px wysokości (cel dotyku, D-223); z myszą zwarte jak dotąd.
+const ACTION = 'rounded px-1.5 py-1 text-sm font-semibold hover:underline [@media(pointer:coarse)]:min-h-11';
 
 function DeleteAction({ user, onConfirm, disabled }: { user: UserListItem; onConfirm: (user: UserListItem) => void; disabled: boolean }) {
   const [confirming, setConfirming] = useState(false);
@@ -147,7 +148,7 @@ export default function UsersTable({
                   </div>
                 </Td>
                 <Td className="hidden text-muted md:table-cell">{user.email}</Td>
-                <Td className="hidden md:table-cell">{user.department ? <Pill tone="acc">{user.department.name}</Pill> : <Pill tone="off">Brak działu</Pill>}</Td>
+                <Td className="hidden md:table-cell">{user.department ? user.department.name : <span className="text-muted">Brak działu</span>}</Td>
                 <Td className="hidden md:table-cell">{ROLE_LABELS[user.role]}</Td>
                 <Td className="whitespace-nowrap text-right">
                   <button type="button" onClick={() => onEdit(user)} className={`${ACTION} text-accent-ink`}>

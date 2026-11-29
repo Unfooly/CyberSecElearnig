@@ -1,6 +1,6 @@
 'use client';
 
-import { Printer, Upload } from 'lucide-react';
+import { Download, Printer } from 'lucide-react';
 import Button, { ButtonLink } from '@/components/ui/Button';
 
 // Przyciski raportu dla zarządu. CSV to zwykły link do BFF-proxy (cookie
@@ -9,7 +9,7 @@ import Button, { ButtonLink } from '@/components/ui/Button';
 export default function ReportActions() {
   return (
     <>
-      <ButtonLink href="/api/dashboard/export" download variant="secondary" icon={<Upload size={16} strokeWidth={2.2} aria-hidden="true" />}>
+      <ButtonLink href="/api/dashboard/export" download variant="secondary" icon={<Download size={16} strokeWidth={2.2} aria-hidden="true" />}>
         Pobierz raport CSV
       </ButtonLink>
       <Button variant="ghost" onClick={() => window.print()} icon={<Printer size={16} strokeWidth={2.2} aria-hidden="true" />}>

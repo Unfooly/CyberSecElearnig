@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import Modal from '@/components/ui/Modal';
 import { Role } from '@cyberszkolo/shared';
 import { ASSIGNABLE_ROLES, ROLE_LABELS, type AssignableRole, type DepartmentOption, type InviteUserResult } from '@/lib/users-types';
 import { EMAIL_REGEX } from '@/lib/email';
@@ -31,16 +32,6 @@ export default function InviteUserModal({
   const [formError, setFormError] = useState<string | null>(null);
   const [settingsPath, setSettingsPath] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    }
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
 
   function validate(): boolean {
     const errors: FieldErrors = {};
@@ -105,17 +96,8 @@ export default function InviteUserModal({
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="invite-user-title"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
-    >
-      {/* Poniżej sm bez tła dookoła (p-0) i bez ograniczenia szerokości (max-w-sm dopiero od sm) - panel dosunięty
-          do WSZYSTKICH krawędzi jak natywny arkusz od dołu, nie "wisząca" karta z paskami tła po bokach.
-          Bez safe-area-inset-bottom: bez viewportFit: 'cover' w layoucie env() zawsze zwraca 0 - to wchodzi
-          dopiero w PR feat/player-stage razem z przeglądem nakładania na notch. */}
-      <div className="max-h-[92dvh] w-full overflow-y-auto rounded-t-card border border-border bg-surface p-6 shadow-card sm:max-w-sm sm:rounded-card">
+    // Wspólne okno (D-223): pułapka i powrót fokusu, Escape (klik w tło nie zamyka - formularz); poniżej sm arkusz od dołu.
+    <Modal labelledBy="invite-user-title" onClose={onClose}>
         <h2 id="invite-user-title" className="mb-4 text-lg font-bold tracking-[-0.01em]">
           Zaproś pracownika
         </h2>
@@ -232,7 +214,6 @@ export default function InviteUserModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 }

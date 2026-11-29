@@ -10,7 +10,6 @@ import PageContainer from '@/components/ui/PageContainer';
 import KpiCard from './_components/KpiCard';
 import DepartmentsTable, { type DepartmentRow } from './_components/DepartmentsTable';
 import CompletionTrendChart from './_components/CompletionTrendChart';
-import DepartmentRiskChart from './_components/DepartmentRiskChart';
 import UsersComplianceTable from './_components/UsersComplianceTable';
 import ReportActions from './_components/ReportActions';
 import { redirectIfPending } from '@/lib/organization';
@@ -104,7 +103,8 @@ export default async function DashboardPage() {
       <PageContainer size={1280}>
         <PageHeader title="Dashboard" subtitle={`Stan organizacji na dziś, ${today}`} actions={<ReportActions />} />
 
-        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {/* 3 kolumny do xl (przy 5 na 1024 px karty miały ~180 px i tekst w 4-5 wierszach), 5 dopiero na szerokim ekranie. */}
+        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {overview.completionRate !== null ? (
             <KpiCard
               label="Ukończenie szkoleń obowiązkowych"
@@ -126,7 +126,15 @@ export default async function DashboardPage() {
             unit={`/ ${overview.activeUsers.total}`}
             progress={{ value: activePercent, tone: 'success' }}
           />
-          <KpiCard label="Zaległe szkolenia" value={String(overview.overdueCount)} />
+          {/* Liczba prowadzi do tabeli pracowników (status „Zaległości”); zaległe > 0 w kolorze ostrzeżenia (D-223). */}
+          <KpiCard
+            label="Zaległe szkolenia"
+            value={String(overview.overdueCount)}
+            valueTone={overview.overdueCount > 0 ? 'warn' : 'default'}
+            hint={overview.overdueCount > 0 ? 'Przejdź do statusu pracowników' : 'Wszystko na czas'}
+            hintTone={overview.overdueCount > 0 ? 'warn' : 'ok'}
+            href="#status-pracownikow"
+          />
           {overview.phishingClickRate !== null ? (
             <KpiCard
               label="Podatność na phishing"
@@ -152,12 +160,13 @@ export default async function DashboardPage() {
           )}
         </div>
 
-        <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* Jeden widok działów - tabela niżej (D-223: wykres ryzyka działów powtarzał te same procenty co tabela). */}
+        <div className="mb-6">
           <CompletionTrendChart points={trends} />
-          <DepartmentRiskChart rows={departments} />
         </div>
 
-        <div className="mb-6">
+        {/* tabIndex=-1: po kliknięciu karty „Zaległe szkolenia” fokus trafia tutaj, więc kolejny Tab zaczyna od tabeli. */}
+        <div id="status-pracownikow" tabIndex={-1} className="mb-6 scroll-mt-24 focus:outline-none">
           <UsersComplianceTable departments={departmentOptions} />
         </div>
 

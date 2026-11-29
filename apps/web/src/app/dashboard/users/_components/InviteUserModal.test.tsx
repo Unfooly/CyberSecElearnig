@@ -131,7 +131,8 @@ describe('InviteUserModal', () => {
   it('panel ma ograniczoną wysokość z przewijaniem (mobile: długi formularz nie wychodzi poza ekran)', () => {
     render(<InviteUserModal departments={departments} onClose={vi.fn()} onCreated={vi.fn()} />);
 
-    const panel = screen.getByRole('dialog').firstElementChild as HTMLElement;
+    // Rolę dialog ma sam panel (wspólny Modal, D-223), tło jest jego rodzicem.
+    const panel = screen.getByRole('dialog');
     expect(panel.className).toMatch(/max-h-\[92dvh\]/);
     expect(panel.className).toMatch(/overflow-y-auto/);
   });
@@ -139,7 +140,7 @@ describe('InviteUserModal', () => {
   it('poniżej sm modal jest arkuszem przyklejonym do dołu ekranu (bez tła dookoła), od sm wyśrodkowany jak dziś', () => {
     render(<InviteUserModal departments={departments} onClose={vi.fn()} onCreated={vi.fn()} />);
 
-    const backdropClasses = screen.getByRole('dialog').className.split(' ');
+    const backdropClasses = (screen.getByRole('dialog').parentElement as HTMLElement).className.split(' ');
     expect(backdropClasses).toContain('items-end');
     expect(backdropClasses).toContain('sm:items-center');
     expect(backdropClasses).toContain('p-0');

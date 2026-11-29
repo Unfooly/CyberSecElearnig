@@ -6,13 +6,17 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import { DashboardService } from './dashboard.service';
+import { RiskService } from './risk.service';
 import { ExportQueryDto } from './dto/export-query.dto';
 import { UsersStatusQueryDto } from './dto/users-status-query.dto';
 
 @Controller('dashboard')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class DashboardController {
-  constructor(private readonly dashboardService: DashboardService) {}
+  constructor(
+    private readonly dashboardService: DashboardService,
+    private readonly riskService: RiskService,
+  ) {}
 
   @Get('overview')
   @Roles(Role.ORG_ADMIN)
@@ -30,6 +34,13 @@ export class DashboardController {
   @Roles(Role.ORG_ADMIN)
   getCompletionTrends(@CurrentUser() user: AuthenticatedUser) {
     return this.dashboardService.getCompletionTrends(user.organizationId);
+  }
+
+  // Wskaźnik ryzyka ludzkiego (D-228): organizacja i działy (od progu liczebności), bez danych o osobach.
+  @Get('risk')
+  @Roles(Role.ORG_ADMIN)
+  getRisk(@CurrentUser() user: AuthenticatedUser) {
+    return this.riskService.overview(user);
   }
 
   @Get('users-status')

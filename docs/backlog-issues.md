@@ -867,6 +867,13 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 - Akceptacja: decyzja właściciela - (1) tytuły z `course_versions.title` w języku gracza i plakietka na karcie kursu; (2) lekcja per język
   szablonu/kampanii; (3) czy i kiedy tłumaczyć interfejs (CLAUDE.md: bez pełnego frameworka i18n w MVP).
 
+### B-191 Test katalogu: każda tabela z `organizationId` ma RLS z FORCE i polityki
+- Etykiety: `P3`, `security`, `tech-debt` · Źródło: security review D-229 (historia wskaźnika ryzyka).
+- Opis: RLS nowych tabel pilnuje dziś tylko przegląd migracji. Test e2e mógłby odczytać `pg_class.relrowsecurity/relforcerowsecurity` i
+  `pg_policies` dla każdej tabeli z kolumną `organizationId` (poza świadomymi wyjątkami, np. `organizations`) i wywalić CI, gdy nowa tabela
+  nie ma FORCE albo którejś z polityk SELECT/INSERT/UPDATE/DELETE.
+- Akceptacja: test w `apps/api/test`, lista wyjątków w kodzie z uzasadnieniem.
+
 ### B-190 Przegląd UI aplikacji 2026-11-29 (Web Interface Guidelines) - lista poprawek
 - Etykiety: `P2`, `a11y`, `ux`, `mod:panel`, `mod:kursy`, `mod:phishing`, `mod:auth` · Źródło: przegląd właściciela „przejrzyjcie
   dashboard i resztę podstron” (3 przeglądy kodu wg `web-design-guidelines` + zrzuty stron publicznych). Zrobione w PR „podstawy”

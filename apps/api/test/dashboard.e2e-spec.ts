@@ -529,6 +529,8 @@ describe('Dashboard i raporty (e2e)', () => {
       expect(response.body.organization).toMatchObject({ people: 2, score: null, level: null, trainingScore: null, phishingScore: null });
       expect(response.body.departments).toEqual([]);
       expect(response.body.recommendations).toEqual([]);
+      // Trend (D-229): bez zapisów B ma tylko dzisiejszy punkt - nic z historii A.
+      expect(response.body.history).toEqual([expect.objectContaining({ score: null, trainingScore: null, phishingScore: null })]);
     });
 
     it('pracownik nie ma dostępu (403)', async () => {

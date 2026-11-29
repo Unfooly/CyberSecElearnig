@@ -20,11 +20,21 @@ export class RiskRecommendationDto {
   driver!: RiskDriver;
 }
 
+/** Punkt trendu (D-229): dzień UTC „YYYY-MM-DD”; null = za mało danych tego dnia. */
+export class RiskHistoryPointDto {
+  day!: string;
+  score!: number | null;
+  trainingScore!: number | null;
+  phishingScore!: number | null;
+}
+
 export class RiskOverviewDto {
   organization!: Omit<RiskRowDto, 'kind' | 'departmentId' | 'name'>;
   /** Malejąco wg wyniku (najbardziej narażone pierwsze); wiersze bez wyniku na końcu. */
   departments!: RiskRowDto[];
   recommendations!: RiskRecommendationDto[];
+  /** Ostatnie dni (rosnąco), ostatni punkt to dziś (bieżący wynik). */
+  history!: RiskHistoryPointDto[];
   /** Minimalna liczba osób w dziale, żeby dział miał własny wiersz. */
   minDepartmentSize!: number;
   /** Okno wyników symulacji (dni). */

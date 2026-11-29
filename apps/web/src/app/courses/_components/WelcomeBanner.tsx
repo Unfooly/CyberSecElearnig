@@ -40,10 +40,11 @@ export default function WelcomeBanner({
   return (
     <div className="rounded-card border border-[#DCD6FF] bg-accent-soft p-[22px]">
       <h2 className="text-lg font-bold tracking-[-0.01em] text-accent-ink">Witaj{name ? `, ${name}` : ''}!</h2>
-      {pendingCount === 0 ? (
-        <p className="mt-2">
-          Świetna robota! Ukończyłeś/aś wszystkie przypisane kursy. Nic więcej nie jest teraz wymagane.
-        </p>
+      {courses.length === 0 ? (
+        // Zero przypisań to nie „wszystko ukończone” (B-190) - bez gratulacji.
+        <p className="mt-2">Nie masz jeszcze przypisanych kursów. Gdy administrator je doda, zobaczysz je tutaj.</p>
+      ) : pendingCount === 0 ? (
+        <p className="mt-2">Świetna robota! Wszystkie przypisane kursy są ukończone. Nic więcej nie jest teraz wymagane.</p>
       ) : (
         <>
           <p className="mt-2">Masz {pendingCoursesLabel(pendingCount)}. Zaczynajmy!</p>

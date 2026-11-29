@@ -11,6 +11,17 @@ import type { OrganizationOverview } from '@/lib/organization';
 const COUNTRY_NAMES: Record<string, string> = { PL: 'Polska' };
 const TIMEZONE_CHOICES = ['Europe/Warsaw', 'Europe/Berlin', 'Europe/London', 'Europe/Kyiv', 'UTC'];
 
+function StatusMessage({ message }: { message: { kind: 'error' | 'success'; text: string } }) {
+  return (
+    <p
+      role={message.kind === 'error' ? 'alert' : 'status'}
+      className={`mt-2 rounded-btn px-3 py-2 text-sm font-semibold ${message.kind === 'error' ? 'bg-danger-soft text-danger' : 'bg-success-soft text-[#17774F]'}`}
+    >
+      {message.text}
+    </p>
+  );
+}
+
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-4">
@@ -31,6 +42,10 @@ export default function SettingsClient({ organization }: { organization: Organiz
   const [sessionsError, setSessionsError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
+  // Osobny komunikat strefy czasowej, wyświetlany przy niej (B-190: wcześniej pokazywał się w karcie „Dołączanie pracowników”).
+  const [timezoneMessage, setTimezoneMessage] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
+  // „Wyloguj wszędzie” kończy też bieżącą sesję - drugi krok potwierdzenia (B-190).
+  const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
 
   const domainVerified = organization.domain?.verified === true;
   const { billing, domain } = organization;
@@ -102,7 +117,7 @@ export default function SettingsClient({ organization }: { organization: Organiz
 
   async function handleTimezone(next: string) {
     setIsSaving(true);
-    setMessage(null);
+    setTimezoneMessage(null);
     try {
       const response = await fetch('/api/organization/settings', {
         method: 'PATCH',
@@ -111,13 +126,13 @@ export default function SettingsClient({ organization }: { organization: Organiz
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) {
-        setMessage({ kind: 'error', text: Array.isArray(data?.message) ? data.message.join(' ') : (data?.message ?? 'Nie udało się zapisać strefy czasowej.') });
+        setTimezoneMessage({ kind: 'error', text: Array.isArray(data?.message) ? data.message.join(' ') : (data?.message ?? 'Nie udało się zapisać strefy czasowej.') });
         return;
       }
       setTimezone(typeof data?.timezone === 'string' ? data.timezone : next);
-      setMessage({ kind: 'success', text: 'Strefa czasowa zapisana.' });
+      setTimezoneMessage({ kind: 'success', text: 'Strefa czasowa zapisana.' });
     } catch {
-      setMessage({ kind: 'error', text: 'Nie udało się połączyć z serwerem. Spróbuj ponownie później.' });
+      setTimezoneMessage({ kind: 'error', text: 'Nie udało się połączyć z serwerem. Spróbuj ponownie później.' });
     } finally {
       setIsSaving(false);
     }
@@ -146,10 +161,12 @@ export default function SettingsClient({ organization }: { organization: Organiz
               ))}
             </select>
           </label>
+          {/* Tekst dla klienta zamiast notatki programisty (B-190); stan faktyczny bez zmian - ekrany używają jeszcze stałej strefy. */}
           <p className="text-xs text-muted">
-            Zapisana strefa jest przechowywana przy organizacji. Wyświetlanie dat i godzin w aplikacji stosuje na razie stałą strefę {DEFAULT_TIMEZONE} - podłączenie
-            zapisanej wartości do wszystkich ekranów to następny krok.
+            Na razie daty i godziny w aplikacji są pokazywane w strefie {DEFAULT_TIMEZONE}. Wybrana strefa zacznie obowiązywać na wszystkich
+            ekranach wkrótce.
           </p>
+          {timezoneMessage && <StatusMessage message={timezoneMessage} />}
         </div>
       </Card>
 
@@ -208,8 +225,10 @@ export default function SettingsClient({ organization }: { organization: Organiz
             />
             <span>
               <span className="font-semibold">Pozwól pracownikom dołączać samodzielnie</span>
+              {/* Nic jeszcze nie czyta `selfJoinEnabled` (CLAUDE.md, „Planowane”) - opis nie obiecuje działania, którego nie ma (B-190). */}
               <span className="mt-0.5 block text-muted">
-                Osoby z adresem w domenie {domain?.name ?? 'firmowej'} będą mogły same dołączyć do organizacji.
+                Osoby z adresem w domenie {domain?.name ?? 'firmowej'} będą mogły same dołączyć do organizacji. Funkcja zacznie działać wkrótce -
+                Twój wybór zapamiętamy.
               </span>
             </span>
           </label>
@@ -269,9 +288,21 @@ export default function SettingsClient({ organization }: { organization: Organiz
             Wyloguje Cię ze wszystkich urządzeń i przeglądarek, także tej. Użyj tego, gdy zgubisz urządzenie albo
             podejrzewasz, że ktoś ma dostęp do Twojego konta.
           </p>
-          <Button variant="secondary" onClick={handleLogoutAll} disabled={isLoggingOutAll}>
-            {isLoggingOutAll ? 'Wylogowywanie…' : 'Wyloguj wszędzie'}
-          </Button>
+          {confirmLogoutAll ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="font-semibold">Na pewno? Wylogujesz też tę przeglądarkę.</span>
+              <Button variant="danger" onClick={handleLogoutAll} disabled={isLoggingOutAll}>
+                {isLoggingOutAll ? 'Wylogowywanie…' : 'Tak, wyloguj wszędzie'}
+              </Button>
+              <Button variant="secondary" onClick={() => setConfirmLogoutAll(false)} disabled={isLoggingOutAll}>
+                Nie, zostań zalogowany
+              </Button>
+            </div>
+          ) : (
+            <Button variant="secondary" onClick={() => setConfirmLogoutAll(true)}>
+              Wyloguj wszędzie
+            </Button>
+          )}
           {sessionsError && (
             <p role="alert" className="mt-3 rounded-btn bg-danger-soft px-3 py-2 font-semibold text-danger">
               {sessionsError}

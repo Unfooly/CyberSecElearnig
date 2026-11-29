@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState, type FormEvent } from 'react';
+import { Suspense, useRef, useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Logo from '@/components/Logo';
@@ -22,6 +22,8 @@ function ResetPasswordForm() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const newPasswordRef = useRef<HTMLInputElement>(null);
+  const confirmPasswordRef = useRef<HTMLInputElement>(null);
 
   function validate(): boolean {
     const errors: FieldErrors = {};
@@ -36,6 +38,9 @@ function ResetPasswordForm() {
       errors.confirmPassword = 'Hasła nie są identyczne.';
     }
     setFieldErrors(errors);
+    // Fokus na pierwsze błędne pole (jak w rejestracji) - czytnik od razu czyta błąd.
+    if (errors.newPassword) newPasswordRef.current?.focus();
+    else if (errors.confirmPassword) confirmPasswordRef.current?.focus();
     return Object.keys(errors).length === 0;
   }
 
@@ -79,7 +84,7 @@ function ResetPasswordForm() {
       </div>
         <h1 className="mb-2 text-[28px] font-extrabold leading-tight tracking-[-0.02em]">Nieprawidłowy link</h1>
         <p className="mb-6 text-muted">
-          Ten link do resetowania hasła jest niekompletny. Poproś o nowy.
+          Ten link do ustawienia hasła jest niekompletny. Poproś o nowy.
         </p>
         <Link href="/forgot-password" className="font-semibold text-accent-ink hover:underline">
           Poproś o nowy link
@@ -93,13 +98,16 @@ function ResetPasswordForm() {
       <div className="mb-6">
         <Logo variant="dark" height={28} />
       </div>
-      <h1 className="mb-6 text-[28px] font-extrabold leading-tight tracking-[-0.02em]">Ustaw nowe hasło</h1>
+      {/* Ten sam ekran aktywuje konto (link z maila rejestracji i zaproszenia) i resetuje hasło (B-190): teksty pasują do obu. */}
+      <h1 className="mb-2 text-[28px] font-extrabold leading-tight tracking-[-0.02em]">Ustaw hasło</h1>
+      <p className="mb-6 text-muted">Wpisz hasło do swojego konta Unfooly.</p>
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div>
           <label htmlFor="newPassword" className="mb-1 block text-sm font-semibold text-ink">
             Nowe hasło
           </label>
           <input
+            ref={newPasswordRef}
             id="newPassword"
             name="newPassword"
             type="password"
@@ -108,8 +116,11 @@ function ResetPasswordForm() {
             onChange={(event) => setNewPassword(event.target.value)}
             className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             aria-invalid={Boolean(fieldErrors.newPassword)}
-            aria-describedby={fieldErrors.newPassword ? 'new-password-error' : undefined}
+            aria-describedby={fieldErrors.newPassword ? 'new-password-hint new-password-error' : 'new-password-hint'}
           />
+          <p id="new-password-hint" className="mt-1 text-xs text-muted">
+            Co najmniej {MIN_PASSWORD_LENGTH} znaków.
+          </p>
           {fieldErrors.newPassword && (
             <p id="new-password-error" className="mt-1 text-sm font-semibold text-danger">
               {fieldErrors.newPassword}
@@ -122,6 +133,7 @@ function ResetPasswordForm() {
             Powtórz nowe hasło
           </label>
           <input
+            ref={confirmPasswordRef}
             id="confirmPassword"
             name="confirmPassword"
             type="password"
@@ -140,9 +152,13 @@ function ResetPasswordForm() {
         </div>
 
         {formError && (
-          <p role="alert" className="rounded-btn bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">
-            {formError}
-          </p>
+          <div role="alert" className="rounded-btn bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">
+            <p>{formError}</p>
+            {/* Link wygasł albo był już użyty: bez tego zostaje formularz, którego nie da się wysłać. */}
+            <Link href="/forgot-password" className="mt-1 inline-block underline">
+              Poproś o nowy link
+            </Link>
+          </div>
         )}
 
         <button
@@ -150,7 +166,7 @@ function ResetPasswordForm() {
           disabled={isSubmitting}
           className="h-10 w-full rounded-btn bg-accent px-4 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-50"
         >
-          {isSubmitting ? 'Zapisywanie…' : 'Ustaw nowe hasło'}
+          {isSubmitting ? 'Zapisywanie…' : 'Zapisz hasło'}
         </button>
       </form>
     </div>

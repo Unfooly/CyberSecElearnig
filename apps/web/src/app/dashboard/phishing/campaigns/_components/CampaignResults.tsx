@@ -7,6 +7,7 @@ import Card, { CardHeader } from '@/components/ui/Card';
 import { SelectField } from '@/components/ui/Fields';
 import Pill from '@/components/ui/Pill';
 import { formatDateTime } from '@/lib/datetime';
+import { plural } from '@/lib/plural';
 import {
   DELIVERY_LABELS,
   failureLabel,
@@ -95,7 +96,7 @@ export default function CampaignResults({ campaignId, view, personalResultsEnabl
         )}
         <p className="px-5 pt-3 text-xs text-muted">
           Podatność = odsetek osób z dostarczoną wiadomością, które kliknęły / wysłały formularz. Zgłaszalność = odsetek osób, które zgłosiły wiadomość jako
-          podejrzaną (w tym: zgłosiły dopiero po kliknięciu). Grupy mniejsze niż {view.minGroupSize} osoby są łączone w „Pozostałe działy” albo ukrywane,
+          podejrzaną (w tym: zgłosiły dopiero po kliknięciu). Grupy mniejsze niż {view.minGroupSize} {plural(view.minGroupSize, 'osoba', 'osoby', 'osób')} są łączone w „Pozostałe działy” albo ukrywane,
           żeby nie identyfikować pojedynczych osób.
         </p>
         <div className="overflow-x-auto">

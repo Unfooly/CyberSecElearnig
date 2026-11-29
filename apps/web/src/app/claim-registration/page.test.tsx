@@ -35,9 +35,11 @@ describe('ClaimRegistrationPage', () => {
     expect(screen.getByRole('button', { name: 'Potwierdzam' })).toBeInTheDocument();
     expect(screen.getByText(/unieważni zaproszenie do innej firmy/)).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
+    // Przed potwierdzeniem żadnego linku obok przycisku (B-190: „Zarejestruj firmę ponownie” kusił od wejścia).
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
-  it('po kliknięciu "Potwierdzam" wysyła token (raz, także przy podwójnym kliknięciu) i pokazuje sukces z linkiem do logowania', async () => {
+  it('po kliknięciu "Potwierdzam" wysyła token (raz, także przy podwójnym kliknięciu) i pokazuje sukces bez linku do logowania (hasło przychodzi mailem)', async () => {
     searchParamsMock.mockReturnValue(new URLSearchParams('token=abc'));
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ message: 'Adres potwierdzony. Sprawdź skrzynkę.' }) });
     vi.stubGlobal('fetch', fetchMock);
@@ -48,7 +50,7 @@ describe('ClaimRegistrationPage', () => {
     fireEvent.click(button);
 
     expect(await screen.findByText('Adres potwierdzony. Sprawdź skrzynkę.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Przejdź do logowania' })).toHaveAttribute('href', '/login');
+    expect(screen.queryByRole('link', { name: 'Przejdź do logowania' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Potwierdzam' })).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith('/api/auth/claim-registration', expect.objectContaining({ method: 'POST', body: JSON.stringify({ token: 'abc' }) }));

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Users } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState';
 import InitialsAvatar, { initialsFrom } from '@/components/ui/InitialsAvatar';
@@ -23,8 +23,20 @@ function StatusBadge({ status }: { status: UserListItem['status'] }) {
 
 const ACTION = 'rounded px-1.5 py-1 text-sm font-semibold hover:underline';
 
-function DeleteAction({ user, onConfirm }: { user: UserListItem; onConfirm: (user: UserListItem) => void }) {
+function DeleteAction({ user, onConfirm, disabled }: { user: UserListItem; onConfirm: (user: UserListItem) => void; disabled: boolean }) {
   const [confirming, setConfirming] = useState(false);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  // Przełączanie przycisk ↔ potwierdzenie odmontowywało element z fokusem (fokus spadał na <body>, B-190): po otwarciu fokus na
+  // bezpieczne „Anuluj”, po anulowaniu z powrotem na „Usuń”.
+  const returnFocus = useRef(false);
+  useEffect(() => {
+    if (confirming) cancelRef.current?.focus();
+    else if (returnFocus.current) {
+      returnFocus.current = false;
+      triggerRef.current?.focus();
+    }
+  }, [confirming]);
 
   if (confirming) {
     return (
@@ -32,10 +44,18 @@ function DeleteAction({ user, onConfirm }: { user: UserListItem; onConfirm: (use
         {/* Usunięcie konta jest nieodwracalne - e-mail w pytaniu, nie tylko "Na pewno?", żeby na telefonie (gdzie
             kolumna E-mail jest ukryta) nie dało się pomylić osoby po samym imieniu/nazwisku. */}
         <span className="text-xs text-muted">Usunąć {user.email}?</span>
-        <button type="button" onClick={() => onConfirm(user)} className={`${ACTION} text-danger`}>
+        <button type="button" disabled={disabled} onClick={() => onConfirm(user)} className={`${ACTION} text-danger disabled:opacity-50`}>
           Usuń
         </button>
-        <button type="button" onClick={() => setConfirming(false)} className={`${ACTION} text-muted`}>
+        <button
+          ref={cancelRef}
+          type="button"
+          onClick={() => {
+            returnFocus.current = true;
+            setConfirming(false);
+          }}
+          className={`${ACTION} text-muted`}
+        >
           Anuluj
         </button>
       </span>
@@ -43,7 +63,7 @@ function DeleteAction({ user, onConfirm }: { user: UserListItem; onConfirm: (use
   }
 
   return (
-    <button type="button" onClick={() => setConfirming(true)} className={`${ACTION} text-danger`}>
+    <button ref={triggerRef} type="button" disabled={disabled} onClick={() => setConfirming(true)} className={`${ACTION} text-danger disabled:opacity-50`}>
       Usuń
     </button>
   );
@@ -55,6 +75,7 @@ export default function UsersTable({
   onEdit,
   onDelete,
   onResendInvite,
+  busyUserId = null,
   isFiltered = false,
   emptyAction,
 }: {
@@ -63,6 +84,8 @@ export default function UsersTable({
   onEdit: (user: UserListItem) => void;
   onDelete: (user: UserListItem) => void;
   onResendInvite?: (user: UserListItem) => void;
+  // Wiersz z akcją w toku (usuwanie, ponowne zaproszenie) - jego przyciski są nieaktywne do odpowiedzi API.
+  busyUserId?: string | null;
   // Puste wyniki przy aktywnym wyszukiwaniu/filtrze to co innego niż pusty zespół.
   isFiltered?: boolean;
   emptyAction?: ReactNode;
@@ -135,15 +158,20 @@ export default function UsersTable({
                       <span aria-hidden="true" className="text-muted-2">
                         {' · '}
                       </span>
-                      <button type="button" onClick={() => onResendInvite(user)} className={`${ACTION} text-accent-ink`}>
-                        Wyślij zaproszenie ponownie
+                      <button
+                        type="button"
+                        disabled={busyUserId === user.id}
+                        onClick={() => onResendInvite(user)}
+                        className={`${ACTION} text-accent-ink disabled:opacity-50`}
+                      >
+                        {busyUserId === user.id ? 'Wysyłanie…' : 'Wyślij zaproszenie ponownie'}
                       </button>
                     </>
                   )}
                   <span aria-hidden="true" className="text-muted-2">
                     {' · '}
                   </span>
-                  <DeleteAction user={user} onConfirm={onDelete} />
+                  <DeleteAction user={user} onConfirm={onDelete} disabled={busyUserId === user.id} />
                 </Td>
               </Tr>
             );

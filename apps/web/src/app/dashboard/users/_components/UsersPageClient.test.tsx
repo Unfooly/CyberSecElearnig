@@ -65,6 +65,22 @@ describe('UsersPageClient', () => {
     expect(await screen.findByText('Nie udało się załadować listy pracowników.')).toBeInTheDocument();
   });
 
+  it('przy błędzie ładowania nie mówi „zespół jest pusty” ani „0 pracowników”; „Spróbuj ponownie” ładuje listę (B-190)', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(mockFetch())
+      .mockImplementationOnce(() => Promise.resolve({ ok: false, status: 500, json: async () => ({}) }));
+    vi.stubGlobal('fetch', fetchMock);
+    render(<UsersPageClient />);
+
+    await screen.findByText('Nie udało się załadować listy pracowników.');
+    expect(screen.queryByText('Twój zespół jest jeszcze pusty')).not.toBeInTheDocument();
+    expect(screen.queryByText(/0 pracowników/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
+    expect(await screen.findByText('jan@test.pl')).toBeInTheDocument();
+  });
+
   it('403 z kodem organizacji PENDING przenosi na /onboarding (bez komunikatu o błędzie)', async () => {
     const assign = vi.fn();
     vi.stubGlobal('location', { assign });
@@ -212,6 +228,28 @@ describe('UsersPageClient', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/users/u9/resend-invite', expect.objectContaining({ method: 'POST' }));
   });
 
+  it('podwójne kliknięcie „Wyślij zaproszenie ponownie” wysyła jedno żądanie (limit dzienny zaproszeń, B-190)', async () => {
+    const invited = { ...listResponse.items[0], id: 'u9', email: 'czeka@test.pl', status: 'INVITED' };
+    let resolveResend: (value: unknown) => void = () => {};
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/resend-invite')) return new Promise((resolve) => (resolveResend = resolve));
+      if (url.includes('/api/users/departments')) return Promise.resolve({ ok: true, json: async () => [] });
+      return Promise.resolve({ ok: true, json: async () => ({ ...listResponse, total: 1, items: [invited] }) });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<UsersPageClient />);
+
+    const button = await screen.findByRole('button', { name: 'Wyślij zaproszenie ponownie' });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(await screen.findByRole('button', { name: 'Wysyłanie…' })).toBeDisabled();
+    resolveResend({ ok: true, json: async () => ({ inviteEmailSent: true }) });
+
+    await screen.findByText(/Wysłano zaproszenie ponownie/);
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/resend-invite'))).toHaveLength(1);
+  });
+
   it('usunięcie użytkownika woła DELETE i odświeża listę', async () => {
     const fetchMock = mockFetch();
     vi.stubGlobal('fetch', fetchMock);
@@ -224,5 +262,18 @@ describe('UsersPageClient', () => {
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith('/api/users/u1', expect.objectContaining({ method: 'DELETE' })),
     );
+    // Potwierdzenie, że się udało (wcześniej po usunięciu nic się nie pojawiało, B-190).
+    expect(await screen.findByRole('status')).toHaveTextContent('Usunięto konto jan@test.pl.');
+  });
+
+  it('„Usuń” przenosi fokus na „Anuluj”, a „Anuluj” z powrotem na „Usuń” (fokus nie spada na stronę, B-190)', async () => {
+    vi.stubGlobal('fetch', mockFetch());
+    render(<UsersPageClient />);
+
+    await screen.findByText('jan@test.pl');
+    fireEvent.click(screen.getByRole('button', { name: 'Usuń' }));
+    expect(screen.getByRole('button', { name: 'Anuluj' })).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Anuluj' }));
+    expect(screen.getByRole('button', { name: 'Usuń' })).toHaveFocus();
   });
 });

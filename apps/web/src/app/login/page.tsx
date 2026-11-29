@@ -23,10 +23,13 @@ function LoginForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [needsVerification, setNeedsVerification] = useState(false);
-  const [resendMessage, setResendMessage] = useState<string | null>(null);
+  // Wynik ponownej wysyłki z rodzajem - błąd na czerwono, nie w zielonej ramce sukcesu (B-190).
+  const [resendMessage, setResendMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [isResending, setIsResending] = useState(false);
 
   async function handleResend() {
     setResendMessage(null);
+    setIsResending(true);
     try {
       const response = await fetch('/api/auth/resend-verification', {
         method: 'POST',
@@ -34,9 +37,15 @@ function LoginForm() {
         body: JSON.stringify({ email: email.trim() }),
       });
       const data = await response.json().catch(() => null);
-      setResendMessage(data?.message ?? 'Nie udało się wysłać linku. Spróbuj ponownie później.');
+      setResendMessage(
+        response.ok
+          ? { ok: true, text: data?.message ?? 'Wysłaliśmy nowy link weryfikacyjny.' }
+          : { ok: false, text: data?.message ?? 'Nie udało się wysłać linku. Spróbuj ponownie później.' },
+      );
     } catch {
-      setResendMessage('Nie udało się połączyć z serwerem. Spróbuj ponownie później.');
+      setResendMessage({ ok: false, text: 'Nie udało się połączyć z serwerem. Spróbuj ponownie później.' });
+    } finally {
+      setIsResending(false);
     }
   }
 
@@ -104,7 +113,7 @@ function LoginForm() {
 
       {showResetSuccess && (
         <p role="status" className="mb-4 rounded-btn bg-success-soft px-3 py-2 text-sm font-semibold text-success">
-          Hasło zostało zmienione. Zaloguj się nowym hasłem.
+          Hasło zapisane. Zaloguj się.
         </p>
       )}
 
@@ -161,12 +170,20 @@ function LoginForm() {
 
         {needsVerification && (
           <div className="text-muted">
-            <button type="button" onClick={handleResend} className="font-semibold text-accent-ink underline">
-              Wyślij link weryfikacyjny ponownie
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={isResending}
+              className="font-semibold text-accent-ink underline disabled:opacity-50"
+            >
+              {isResending ? 'Wysyłanie…' : 'Wyślij link weryfikacyjny ponownie'}
             </button>
             {resendMessage && (
-              <p role="status" className="mt-2 rounded-btn bg-success-soft px-3 py-2 font-semibold text-success">
-                {resendMessage}
+              <p
+                role={resendMessage.ok ? 'status' : 'alert'}
+                className={`mt-2 rounded-btn px-3 py-2 font-semibold ${resendMessage.ok ? 'bg-success-soft text-[#17774F]' : 'bg-danger-soft text-danger'}`}
+              >
+                {resendMessage.text}
               </p>
             )}
           </div>

@@ -20,6 +20,11 @@ const SAMPLE: RiskOverview = {
     { departmentName: 'Księgowość', driver: { code: 'OVERDUE', value: 4 } },
     { departmentName: 'Marketing i komunikacja zewnętrzna', driver: { code: 'LOW_REPORTING', value: 9.1 } },
   ],
+  // 30 dni malejącego ryzyka (z dniami bez danych na początku).
+  history: Array.from({ length: 30 }, (_, index) => {
+    const score = index < 3 ? null : Math.round(66 - index * 0.5 + (index % 4) * 1.5);
+    return { day: `2026-11-${String(index + 1).padStart(2, '0')}`, score, trainingScore: score, phishingScore: null };
+  }),
   minDepartmentSize: 5,
   phishingWindowDays: 90,
 };

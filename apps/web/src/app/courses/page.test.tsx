@@ -134,10 +134,31 @@ describe('CoursesPage', () => {
     const jsx = await CoursesPage();
     render(jsx);
 
-    // Kurs pojawia się teraz DWA razy (karuzela "Twoja ścieżka nauki" +
-    // biblioteka poniżej) - to zamierzone, ten sam zestaw danych renderowany
-    // w dwóch widokach (patrz komentarz w courses/page.tsx).
-    expect(screen.getAllByText('Rozpoznawanie phishingu').length).toBeGreaterThan(0);
+    // Kurs jest w karcie „Następna sprawa” i na liście „Twoje sprawy” (D-222).
+    expect(screen.getByRole('heading', { level: 2, name: 'Rozpoznawanie phishingu' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Zacznij sprawę' })).toHaveAttribute('href', '/courses/course-1');
+  });
+
+  it('powitanie imieniem z GET /users/me/display-name; puste imię albo błąd - „Twoje szkolenia” (D-222)', async () => {
+    mockCookieValue(VALID_TOKEN);
+    const okEmpty = { ok: true, json: async () => [] };
+    const withName = (firstName: unknown) =>
+      vi
+        .fn()
+        .mockResolvedValueOnce(okEmpty)
+        .mockResolvedValueOnce(okEmpty)
+        .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
+        .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
+        .mockResolvedValueOnce({ ok: true, json: async () => ({ firstName, lastInitial: 'K' }) });
+
+    vi.stubGlobal('fetch', withName('Anna'));
+    const { unmount } = render(await CoursesPage());
+    expect(screen.getByRole('heading', { level: 1, name: 'Cześć, Anna!' })).toBeInTheDocument();
+    unmount();
+
+    vi.stubGlobal('fetch', withName('   '));
+    render(await CoursesPage());
+    expect(screen.getByRole('heading', { level: 1, name: 'Twoje szkolenia' })).toBeInTheDocument();
   });
 
   it('renderuje UserGamificationCard i LeaderboardTable, gdy oba API odpowiadają poprawnie', async () => {

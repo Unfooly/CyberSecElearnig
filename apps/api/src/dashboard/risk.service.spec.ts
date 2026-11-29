@@ -139,6 +139,50 @@ describe('RiskService.overview (D-228)', () => {
     expect(tx.courseAssignment.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ organizationId: 'org-a', mandatory: true, archivedAt: null }) }));
   });
 
+  it('people (D-230): odczyt przez readPersonalAudited (zakres RISK_PEOPLE), osoby z wynikiem malejąco, bez danych pominięte, limit', async () => {
+    const recent = new Date('2026-11-20T10:00:00Z');
+    const personTx = {
+      user: {
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'u1', email: 'a@x.test', firstName: 'Ala', lastName: 'Nowak', department: { name: 'Sprzedaż' } },
+          { id: 'u2', email: 'b@x.test', firstName: null, lastName: null, department: null },
+          { id: 'u3', email: 'c@x.test', firstName: 'Cezary', lastName: null, department: null },
+        ]),
+      },
+      courseAssignment: {
+        findMany: jest.fn().mockResolvedValue([
+          { userId: 'u2', status: AssignmentStatus.COMPLETED, dueDate: null },
+          { userId: 'u2', status: AssignmentStatus.NOT_STARTED, dueDate: null },
+        ]),
+      },
+      phishingCampaignRecipient: {
+        findMany: jest.fn().mockResolvedValue([
+          { userId: 'u1', sentAt: recent, clickedAt: recent, submittedAt: null, reportedAt: null },
+          { userId: 'u1', sentAt: recent, clickedAt: null, submittedAt: null, reportedAt: recent },
+          { userId: 'u3', sentAt: null, clickedAt: null, submittedAt: null, reportedAt: null }, // niedostarczona - nie liczy się
+        ]),
+      },
+    };
+    const { risk, phishingResults } = service({ departments: [], users: [], assignments: [] });
+    (phishingResults as unknown as { readPersonalAudited: jest.Mock }).readPersonalAudited = jest.fn((user, scope, read) => read(personTx));
+
+    const result = await risk.people(ADMIN, NOW);
+
+    expect((phishingResults as unknown as { readPersonalAudited: jest.Mock }).readPersonalAudited).toHaveBeenCalledWith(ADMIN, 'RISK_PEOPLE', expect.any(Function));
+    // u1: 50% kliknęło, 50% zgłosiło => 1,5 × 50 − 0,5 × 50 = 50; u2: szkolenia 50; u3: brak danych => pominięty.
+    expect(result.people.map((person) => [person.userId, person.name, person.score])).toEqual([
+      ['u1', 'Ala Nowak', 50],
+      ['u2', null, 50],
+    ]);
+    expect(result.people[0]).toMatchObject({ departmentName: 'Sprzedaż', email: null, simulations: { delivered: 2, clicked: 1, submitted: 0, reported: 1 } });
+    expect(result.people[1].email).toBe('b@x.test'); // bez imienia i nazwiska e-mail jest jedynym wskazaniem osoby
+    expect(personTx.user.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { organizationId: 'org-a', status: 'ACTIVE' } }));
+    expect(result).toMatchObject({ totalScored: 2, limit: 50, phishingWindowDays: 90 });
+    for (const model of [personTx.user, personTx.courseAssignment, personTx.phishingCampaignRecipient]) {
+      expect(model.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ organizationId: 'org-a' }) }));
+    }
+  });
+
   it('phishing działu poniżej progu wyników symulacji => tylko składowa szkoleń', async () => {
     const { risk } = service({
       departments: [{ id: 'a', name: 'A' }],

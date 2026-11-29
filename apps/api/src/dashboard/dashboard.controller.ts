@@ -1,4 +1,5 @@
 import { Controller, Get, Header, Query, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { Role } from '@cyberszkolo/shared';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -41,6 +42,15 @@ export class DashboardController {
   @Roles(Role.ORG_ADMIN)
   getRisk(@CurrentUser() user: AuthenticatedUser) {
     return this.riskService.overview(user);
+  }
+
+  // Ryzyko pojedynczych osób (D-230): tylko przy włączonych wynikach osobowych, każdy odczyt w dzienniku wglądów.
+  @Get('risk/people')
+  @Roles(Role.ORG_ADMIN)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } }) // jak wgląd w wyniki osobowe kampanii - dziennik nie do zalania
+  @Header('Cache-Control', 'no-store') // dane osobowe - bez cache przeglądarki i pośredników
+  getRiskPeople(@CurrentUser() user: AuthenticatedUser) {
+    return this.riskService.people(user);
   }
 
   @Get('users-status')

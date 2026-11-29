@@ -6,116 +6,116 @@
   "language": "pl",
   "entries": {
     "tabela#narration": {
-      "hash": "9d431f29e3b11eb5",
-      "key": "audio/na-skroty/v1/tabela/9d431f29e3b11eb5.mp3",
+      "hash": "55fb915ba9164948",
+      "key": "audio/na-skroty/v1/tabela/55fb915ba9164948.mp3",
       "textSha": "bbd395fc18a0b9e6",
-      "durationMs": 10263,
-      "voice": "komisarz",
-      "voiceId": "o11yegU3CL24TZ1qcm6b"
+      "durationMs": 9752,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "instalowac#narration": {
-      "hash": "e64e5fa26f7e441d",
-      "key": "audio/na-skroty/v1/instalowac/e64e5fa26f7e441d.mp3",
+      "hash": "c4c9ad6a4f91156d",
+      "key": "audio/na-skroty/v1/instalowac/c4c9ad6a4f91156d.mp3",
       "textSha": "643cc1b7a21d471b",
-      "durationMs": 5573,
-      "voice": "komisarz",
-      "voiceId": "o11yegU3CL24TZ1qcm6b"
+      "durationMs": 4737,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "shadow-it#narration": {
-      "hash": "4efa518814fc3ec5",
-      "key": "audio/na-skroty/v1/shadow-it/4efa518814fc3ec5.mp3",
+      "hash": "1b7d667107321427",
+      "key": "audio/na-skroty/v1/shadow-it/1b7d667107321427.mp3",
       "textSha": "49d66d27d6cb42e0",
-      "durationMs": 21966,
-      "voice": "komisarz",
-      "voiceId": "o11yegU3CL24TZ1qcm6b"
+      "durationMs": 17183,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "skutki#narration": {
-      "hash": "049ef6be71bf7ed9",
-      "key": "audio/na-skroty/v1/skutki/049ef6be71bf7ed9.mp3",
+      "hash": "e8bf9a8d00807f5a",
+      "key": "audio/na-skroty/v1/skutki/e8bf9a8d00807f5a.mp3",
       "textSha": "da29003e43d72301",
-      "durationMs": 5155,
-      "voice": "komisarz",
-      "voiceId": "o11yegU3CL24TZ1qcm6b"
+      "durationMs": 4598,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "pracownik#narration": {
-      "hash": "95607a9eba5fe095",
-      "key": "audio/na-skroty/v1/pracownik/95607a9eba5fe095.mp3",
+      "hash": "b7d77cf05a5c77d0",
+      "key": "audio/na-skroty/v1/pracownik/b7d77cf05a5c77d0.mp3",
       "textSha": "52ee0a5d0aafadf6",
-      "durationMs": 17090,
-      "voice": "komisarz",
-      "voiceId": "o11yegU3CL24TZ1qcm6b"
+      "durationMs": 14303,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "dwie-drogi#narration": {
-      "hash": "a1678bfaac9daf05",
-      "key": "audio/na-skroty/v1/dwie-drogi/a1678bfaac9daf05.mp3",
+      "hash": "6568c6b67e12e869",
+      "key": "audio/na-skroty/v1/dwie-drogi/6568c6b67e12e869.mp3",
       "textSha": "3862329c468fc30d",
-      "durationMs": 22013,
-      "voice": "komisarz",
-      "voiceId": "o11yegU3CL24TZ1qcm6b"
+      "durationMs": 18436,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "prywatny-telefon#narration": {
-      "hash": "7d2a376f68d02e0f",
-      "key": "audio/na-skroty/v1/prywatny-telefon/7d2a376f68d02e0f.mp3",
+      "hash": "d3358365bbaf8841",
+      "key": "audio/na-skroty/v1/prywatny-telefon/d3358365bbaf8841.mp3",
       "textSha": "cb61cd7d62e9a772",
-      "durationMs": 16300,
-      "voice": "komisarz",
-      "voiceId": "o11yegU3CL24TZ1qcm6b"
+      "durationMs": 12725,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "cala-naprzod#narration": {
-      "hash": "050ba34963181564",
-      "key": "audio/na-skroty/v1/cala-naprzod/050ba34963181564.mp3",
+      "hash": "ebda9eccc9bb1941",
+      "key": "audio/na-skroty/v1/cala-naprzod/ebda9eccc9bb1941.mp3",
       "textSha": "5d48cf37689697a4",
-      "durationMs": 10170,
-      "voice": "komisarz",
-      "voiceId": "o11yegU3CL24TZ1qcm6b"
+      "durationMs": 8220,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "czas-na-quiz#narration": {
-      "hash": "76abaeb7d0df7fde",
-      "key": "audio/na-skroty/v1/czas-na-quiz/76abaeb7d0df7fde.mp3",
+      "hash": "a23c47d6c10f12e9",
+      "key": "audio/na-skroty/v1/czas-na-quiz/a23c47d6c10f12e9.mp3",
       "textSha": "b22734d7720fba88",
-      "durationMs": 6130,
-      "voice": "komisarz",
-      "voiceId": "o11yegU3CL24TZ1qcm6b"
+      "durationMs": 4830,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "bez-sprawdzenia#narration": {
-      "hash": "0876cf299216ae2b",
-      "key": "audio/na-skroty/v1/bez-sprawdzenia/0876cf299216ae2b.mp3",
+      "hash": "55e33b193250a714",
+      "key": "audio/na-skroty/v1/bez-sprawdzenia/55e33b193250a714.mp3",
       "textSha": "d2467a436cf924cd",
-      "durationMs": 6223,
-      "voice": "komisarz",
-      "voiceId": "o11yegU3CL24TZ1qcm6b"
+      "durationMs": 5619,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "poczta-na-telefonie#narration": {
-      "hash": "1edc86b2ddd9cab6",
-      "key": "audio/na-skroty/v1/poczta-na-telefonie/1edc86b2ddd9cab6.mp3",
+      "hash": "aec321d7a9ddb02a",
+      "key": "audio/na-skroty/v1/poczta-na-telefonie/aec321d7a9ddb02a.mp3",
       "textSha": "4a66bec71f2584b7",
-      "durationMs": 5526,
-      "voice": "komisarz",
-      "voiceId": "o11yegU3CL24TZ1qcm6b"
+      "durationMs": 4598,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "pliki-w-chmurze#narration": {
-      "hash": "5f6c81f41e1d2f6a",
-      "key": "audio/na-skroty/v1/pliki-w-chmurze/5f6c81f41e1d2f6a.mp3",
+      "hash": "104ea3e8436ee950",
+      "key": "audio/na-skroty/v1/pliki-w-chmurze/104ea3e8436ee950.mp3",
       "textSha": "bcc4126e78dbadec",
-      "durationMs": 5526,
-      "voice": "komisarz",
-      "voiceId": "o11yegU3CL24TZ1qcm6b"
+      "durationMs": 4319,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "czat-ai#narration": {
-      "hash": "be1d1fa6cc0904f8",
-      "key": "audio/na-skroty/v1/czat-ai/be1d1fa6cc0904f8.mp3",
+      "hash": "71da3a4b9350cd0f",
+      "key": "audio/na-skroty/v1/czat-ai/71da3a4b9350cd0f.mp3",
       "textSha": "454effd120ea80ea",
-      "durationMs": 5201,
-      "voice": "komisarz",
-      "voiceId": "o11yegU3CL24TZ1qcm6b"
+      "durationMs": 4969,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "raport#narration": {
-      "hash": "04f7b42b80aa2370",
-      "key": "audio/na-skroty/v1/raport/04f7b42b80aa2370.mp3",
+      "hash": "566e868c931acd27",
+      "key": "audio/na-skroty/v1/raport/566e868c931acd27.mp3",
       "textSha": "7fa8fe360220ac76",
-      "durationMs": 7245,
-      "voice": "komisarz",
-      "voiceId": "o11yegU3CL24TZ1qcm6b"
+      "durationMs": 6084,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     }
   }
 }

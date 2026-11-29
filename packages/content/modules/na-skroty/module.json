@@ -32,10 +32,10 @@
       "title": "Tabela na jutro",
       "text": "Bartek z marketingu ma do rana przygotować analizę kampanii: 40 tysięcy wierszy danych klientów. Sam nie zdąży, więc szuka w internecie czegoś, co zrobi to za niego.",
       "narration": {
-        "voice": "komisarz",
+        "voice": "lektor-siec",
         "text": "Bartek z marketingu ma do rana przygotować analizę kampanii: czterdzieści tysięcy wierszy danych klientów. Sam nie zdąży, więc szuka w internecie czegoś, co zrobi to za niego.",
-        "audioUrl": "audio/na-skroty/v1/tabela/9d431f29e3b11eb5.mp3",
-        "durationMs": 10263,
+        "audioUrl": "audio/na-skroty/v1/tabela/55fb915ba9164948.mp3",
+        "durationMs": 9752,
         "cues": [
           {
             "text": "Bartek z marketingu ma do rana przygotować analizę kampanii: czterdzieści tysięcy wierszy danych klientów.",
@@ -43,7 +43,7 @@
           },
           {
             "text": "Sam nie zdąży, więc szuka w internecie czegoś, co zrobi to za niego.",
-            "startMs": 6258
+            "startMs": 6060
           }
         ]
       },
@@ -58,10 +58,10 @@
       "type": "QUIZ",
       "title": "Program z internetu",
       "narration": {
-        "voice": "komisarz",
+        "voice": "lektor-siec",
         "text": "Darmowy program AI obiecuje analizę jednym kliknięciem. Co powinien zrobić Bartek?",
-        "audioUrl": "audio/na-skroty/v1/instalowac/e64e5fa26f7e441d.mp3",
-        "durationMs": 5573,
+        "audioUrl": "audio/na-skroty/v1/instalowac/c4c9ad6a4f91156d.mp3",
+        "durationMs": 4737,
         "cues": [
           {
             "text": "Darmowy program AI obiecuje analizę jednym kliknięciem.",
@@ -69,7 +69,7 @@
           },
           {
             "text": "Co powinien zrobić Bartek?",
-            "startMs": 3947
+            "startMs": 3193
           }
         ]
       },
@@ -97,10 +97,10 @@
       "type": "NARRATIVE",
       "title": "Co to jest shadow IT",
       "narration": {
-        "voice": "komisarz",
+        "voice": "lektor-siec",
         "text": "Shadow IT to każde narzędzie, którego używasz do pracy, a którego firma nie sprawdziła i nie zatwierdziła: program, aplikacja, czat AI, prywatna chmura albo pendrive. Nawet jeśli pomaga szybciej skończyć pracę, może być niebezpieczne. Dlatego zanim zaczniesz z niego korzystać, zapytaj dział IT.",
-        "audioUrl": "audio/na-skroty/v1/shadow-it/4efa518814fc3ec5.mp3",
-        "durationMs": 21966,
+        "audioUrl": "audio/na-skroty/v1/shadow-it/1b7d667107321427.mp3",
+        "durationMs": 17183,
         "cues": [
           {
             "text": "Shadow IT to każde narzędzie, którego używasz do pracy, a którego firma nie sprawdziła i nie zatwierdziła: program, aplikacja, czat AI, prywatna chmura albo pendrive.",
@@ -108,11 +108,11 @@
           },
           {
             "text": "Nawet jeśli pomaga szybciej skończyć pracę, może być niebezpieczne.",
-            "startMs": 12725
+            "startMs": 9961
           },
           {
             "text": "Dlatego zanim zaczniesz z niego korzystać, zapytaj dział IT.",
-            "startMs": 18088
+            "startMs": 13723
           }
         ]
       },
@@ -130,10 +130,10 @@
       "tip": "Odwróć każdą z czterech kart.",
       "presentation": "flipCards",
       "narration": {
-        "voice": "komisarz",
+        "voice": "lektor-siec",
         "text": "Każdy taki skrót może kosztować więcej, niż daje. Sprawdź wszystkie cztery karty.",
-        "audioUrl": "audio/na-skroty/v1/skutki/049ef6be71bf7ed9.mp3",
-        "durationMs": 5155,
+        "audioUrl": "audio/na-skroty/v1/skutki/e8bf9a8d00807f5a.mp3",
+        "durationMs": 4598,
         "cues": [
           {
             "text": "Każdy taki skrót może kosztować więcej, niż daje.",
@@ -141,7 +141,7 @@
           },
           {
             "text": "Sprawdź wszystkie cztery karty.",
-            "startMs": 3286
+            "startMs": 2717
           }
         ]
       },
@@ -250,10 +250,10 @@
       "type": "NARRATIVE",
       "title": "A co z Tobą?",
       "narration": {
-        "voice": "komisarz",
+        "voice": "lektor-siec",
         "text": "Shadow IT to ryzyko nie tylko dla firmy. Jeśli przez niesprawdzony program dojdzie do incydentu, firma może na czas wyjaśnienia sprawy zablokować dostęp do części systemów. Dlatego lepiej zapytać wcześniej. IT woli pomóc na początku niż sprzątać na końcu.",
-        "audioUrl": "audio/na-skroty/v1/pracownik/95607a9eba5fe095.mp3",
-        "durationMs": 17090,
+        "audioUrl": "audio/na-skroty/v1/pracownik/b7d77cf05a5c77d0.mp3",
+        "durationMs": 14303,
         "cues": [
           {
             "text": "Shadow IT to ryzyko nie tylko dla firmy.",
@@ -261,15 +261,15 @@
           },
           {
             "text": "Jeśli przez niesprawdzony program dojdzie do incydentu, firma może na czas wyjaśnienia sprawy zablokować dostęp do części systemów.",
-            "startMs": 3541
+            "startMs": 2426
           },
           {
             "text": "Dlatego lepiej zapytać wcześniej.",
-            "startMs": 11482
+            "startMs": 9346
           },
           {
             "text": "IT woli pomóc na początku niż sprzątać na końcu.",
-            "startMs": 13410
+            "startMs": 11192
           }
         ]
       },
@@ -285,10 +285,10 @@
       "type": "NARRATIVE",
       "title": "Lepiej zapytać",
       "narration": {
-        "voice": "komisarz",
+        "voice": "lektor-siec",
         "text": "Bartek pisze do Adama z działu IT. Adam pokazuje mu dwie drogi. Pierwsza: sprawdź, czy firma ma już takie narzędzie. W firmowym katalogu są programy sprawdzone przez IT. Druga: jeśli go nie ma, zgłoś potrzebę do IT i napisz, do czego ma służyć. IT sprawdzi nowe narzędzie i powie, czy możesz z niego korzystać.",
-        "audioUrl": "audio/na-skroty/v1/dwie-drogi/a1678bfaac9daf05.mp3",
-        "durationMs": 22013,
+        "audioUrl": "audio/na-skroty/v1/dwie-drogi/6568c6b67e12e869.mp3",
+        "durationMs": 18436,
         "cues": [
           {
             "text": "Bartek pisze do Adama z działu IT.",
@@ -296,23 +296,23 @@
           },
           {
             "text": "Adam pokazuje mu dwie drogi.",
-            "startMs": 2473
+            "startMs": 2345
           },
           {
             "text": "Pierwsza: sprawdź, czy firma ma już takie narzędzie.",
-            "startMs": 4540
+            "startMs": 3971
           },
           {
             "text": "W firmowym katalogu są programy sprawdzone przez IT.",
-            "startMs": 7988
+            "startMs": 6896
           },
           {
             "text": "Druga: jeśli go nie ma, zgłoś potrzebę do IT i napisz, do czego ma służyć.",
-            "startMs": 11378
+            "startMs": 9857
           },
           {
             "text": "IT sprawdzi nowe narzędzie i powie, czy możesz z niego korzystać.",
-            "startMs": 17230
+            "startMs": 14849
           }
         ]
       },
@@ -328,10 +328,10 @@
       "type": "NARRATIVE",
       "title": "Prywatny sprzęt w pracy",
       "narration": {
-        "voice": "komisarz",
+        "voice": "lektor-siec",
         "text": "To samo dotyczy sprzętu. Prywatny telefon, laptop czy pendrive w firmowej sieci albo ze służbową pocztą to też shadow IT, jeśli firma na to nie pozwala. Sprawdź firmowe zasady, a w razie wątpliwości zapytaj IT.",
-        "audioUrl": "audio/na-skroty/v1/prywatny-telefon/7d2a376f68d02e0f.mp3",
-        "durationMs": 16300,
+        "audioUrl": "audio/na-skroty/v1/prywatny-telefon/d3358365bbaf8841.mp3",
+        "durationMs": 12725,
         "cues": [
           {
             "text": "To samo dotyczy sprzętu.",
@@ -339,11 +339,11 @@
           },
           {
             "text": "Prywatny telefon, laptop czy pendrive w firmowej sieci albo ze służbową pocztą to też shadow IT, jeśli firma na to nie pozwala.",
-            "startMs": 1300
+            "startMs": 1823
           },
           {
             "text": "Sprawdź firmowe zasady, a w razie wątpliwości zapytaj IT.",
-            "startMs": 11819
+            "startMs": 9218
           }
         ]
       },
@@ -359,10 +359,10 @@
       "type": "NARRATIVE",
       "title": "Cała naprzód!",
       "narration": {
-        "voice": "komisarz",
+        "voice": "lektor-siec",
         "text": "Adam znalazł w firmowym katalogu program do analizy danych, sprawdzony przez IT. Bartek skończył raport na czas, a dane klientów zostały w firmie.",
-        "audioUrl": "audio/na-skroty/v1/cala-naprzod/050ba34963181564.mp3",
-        "durationMs": 10170,
+        "audioUrl": "audio/na-skroty/v1/cala-naprzod/ebda9eccc9bb1941.mp3",
+        "durationMs": 8220,
         "cues": [
           {
             "text": "Adam znalazł w firmowym katalogu program do analizy danych, sprawdzony przez IT.",
@@ -370,7 +370,7 @@
           },
           {
             "text": "Bartek skończył raport na czas, a dane klientów zostały w firmie.",
-            "startMs": 5921
+            "startMs": 4609
           }
         ]
       },
@@ -386,10 +386,10 @@
       "type": "NARRATIVE",
       "title": "Czas na quiz",
       "narration": {
-        "voice": "komisarz",
+        "voice": "lektor-siec",
         "text": "Sprawdź, czy rozpoznasz shadow IT w codziennej pracy. Przed Tobą kilka sytuacji z biura.",
-        "audioUrl": "audio/na-skroty/v1/czas-na-quiz/76abaeb7d0df7fde.mp3",
-        "durationMs": 6130,
+        "audioUrl": "audio/na-skroty/v1/czas-na-quiz/a23c47d6c10f12e9.mp3",
+        "durationMs": 4830,
         "cues": [
           {
             "text": "Sprawdź, czy rozpoznasz shadow IT w codziennej pracy.",
@@ -397,7 +397,7 @@
           },
           {
             "text": "Przed Tobą kilka sytuacji z biura.",
-            "startMs": 3587
+            "startMs": 2868
           }
         ]
       },
@@ -413,10 +413,10 @@
       "type": "QUIZ",
       "title": "Program bez sprawdzenia",
       "narration": {
-        "voice": "komisarz",
+        "voice": "lektor-siec",
         "text": "Tomek zainstalował program bez sprawdzenia. Co może się stać? Zaznacz wszystkie poprawne odpowiedzi.",
-        "audioUrl": "audio/na-skroty/v1/bez-sprawdzenia/0876cf299216ae2b.mp3",
-        "durationMs": 6223,
+        "audioUrl": "audio/na-skroty/v1/bez-sprawdzenia/55e33b193250a714.mp3",
+        "durationMs": 5619,
         "cues": [
           {
             "text": "Tomek zainstalował program bez sprawdzenia.",
@@ -424,11 +424,11 @@
           },
           {
             "text": "Co może się stać?",
-            "startMs": 2589
+            "startMs": 2334
           },
           {
             "text": "Zaznacz wszystkie poprawne odpowiedzi.",
-            "startMs": 4029
+            "startMs": 3553
           }
         ]
       },
@@ -467,10 +467,10 @@
       "type": "QUIZ",
       "title": "Poczta na prywatnym telefonie",
       "narration": {
-        "voice": "komisarz",
+        "voice": "lektor-siec",
         "text": "Kasia czyta służbową pocztę na prywatnym telefonie bez zgody IT. Czym to grozi?",
-        "audioUrl": "audio/na-skroty/v1/poczta-na-telefonie/1edc86b2ddd9cab6.mp3",
-        "durationMs": 5526,
+        "audioUrl": "audio/na-skroty/v1/poczta-na-telefonie/aec321d7a9ddb02a.mp3",
+        "durationMs": 4598,
         "cues": [
           {
             "text": "Kasia czyta służbową pocztę na prywatnym telefonie bez zgody IT.",
@@ -478,7 +478,7 @@
           },
           {
             "text": "Czym to grozi?",
-            "startMs": 4481
+            "startMs": 3564
           }
         ]
       },
@@ -506,10 +506,10 @@
       "type": "QUIZ",
       "title": "Pliki w chmurze",
       "narration": {
-        "voice": "komisarz",
+        "voice": "lektor-siec",
         "text": "Kasia chce mieć służbowe pliki w prywatnej chmurze. Co powinna zrobić?",
-        "audioUrl": "audio/na-skroty/v1/pliki-w-chmurze/5f6c81f41e1d2f6a.mp3",
-        "durationMs": 5526,
+        "audioUrl": "audio/na-skroty/v1/pliki-w-chmurze/104ea3e8436ee950.mp3",
+        "durationMs": 4319,
         "cues": [
           {
             "text": "Kasia chce mieć służbowe pliki w prywatnej chmurze.",
@@ -517,7 +517,7 @@
           },
           {
             "text": "Co powinna zrobić?",
-            "startMs": 4122
+            "startMs": 2972
           }
         ]
       },
@@ -550,10 +550,10 @@
       "type": "QUIZ",
       "title": "Dane w czacie AI",
       "narration": {
-        "voice": "komisarz",
+        "voice": "lektor-siec",
         "text": "Bartek chce wkleić dane klientów do darmowego czatu AI. Co powinien zrobić?",
-        "audioUrl": "audio/na-skroty/v1/czat-ai/be1d1fa6cc0904f8.mp3",
-        "durationMs": 5201,
+        "audioUrl": "audio/na-skroty/v1/czat-ai/71da3a4b9350cd0f.mp3",
+        "durationMs": 4969,
         "cues": [
           {
             "text": "Bartek chce wkleić dane klientów do darmowego czatu AI.",
@@ -561,7 +561,7 @@
           },
           {
             "text": "Co powinien zrobić?",
-            "startMs": 3878
+            "startMs": 3611
           }
         ]
       },
@@ -594,10 +594,10 @@
       "type": "SUMMARY",
       "title": "Raport",
       "narration": {
-        "voice": "komisarz",
+        "voice": "lektor-siec",
         "text": "Raport gotowy na czas, a dane zostały w firmie. Bartek zgłosił IT, czego potrzebuje, i dostał bezpieczne narzędzia.",
-        "audioUrl": "audio/na-skroty/v1/raport/04f7b42b80aa2370.mp3",
-        "durationMs": 7245,
+        "audioUrl": "audio/na-skroty/v1/raport/566e868c931acd27.mp3",
+        "durationMs": 6084,
         "cues": [
           {
             "text": "Raport gotowy na czas, a dane zostały w firmie.",
@@ -605,7 +605,7 @@
           },
           {
             "text": "Bartek zgłosił IT, czego potrzebuje, i dostał bezpieczne narzędzia.",
-            "startMs": 3274
+            "startMs": 2496
           }
         ]
       },

@@ -93,11 +93,11 @@
             "pl": "Rozłącz"
           },
           "narration": {
-            "voice": "komisarz",
+            "voice": "lektor-siec",
             "pl": {
               "text": "Drukarnia Lipowa, Kraków. Dziś rano ktoś zadzwonił do handlowca jako firmowy informatyk. Pół godziny później lista klientów była poza firmą. Jedź tam i ustal, jak to się stało.",
-              "audioUrl": "audio/glos-z-helpdesku/v1/odprawa/c49cd18f015ba5e9.mp3",
-              "durationMs": 11053,
+              "audioUrl": "audio/glos-z-helpdesku/v1/odprawa/ca1f090b0333b2b6.mp3",
+              "durationMs": 10820,
               "cues": [
                 {
                   "text": "Drukarnia Lipowa, Kraków.",
@@ -105,15 +105,15 @@
                 },
                 {
                   "text": "Dziś rano ktoś zadzwonił do handlowca jako firmowy informatyk.",
-                  "startMs": 2136
+                  "startMs": 2241
                 },
                 {
                   "text": "Pół godziny później lista klientów była poza firmą.",
-                  "startMs": 6026
+                  "startMs": 5735
                 },
                 {
                   "text": "Jedź tam i ustal, jak to się stało.",
-                  "startMs": 8986
+                  "startMs": 8673
                 }
               ]
             }
@@ -214,11 +214,11 @@
             "pl": "Zamknij teczkę"
           },
           "narration": {
-            "voice": "komisarz",
+            "voice": "lektor-siec",
             "pl": {
               "text": "Tu masz wszystko, co wiemy. Rozmowa trwała niecałe czterdzieści minut. Reszta jest w dziale sprzedaży.",
-              "audioUrl": "audio/glos-z-helpdesku/v1/odprawa/5a3407268f18c54a.mp3",
-              "durationMs": 8035,
+              "audioUrl": "audio/glos-z-helpdesku/v1/odprawa/0ef5d1db74c3e33e.mp3",
+              "durationMs": 5294,
               "cues": [
                 {
                   "text": "Tu masz wszystko, co wiemy.",
@@ -226,11 +226,11 @@
                 },
                 {
                   "text": "Rozmowa trwała niecałe czterdzieści minut.",
-                  "startMs": 2543
+                  "startMs": 1474
                 },
                 {
                   "text": "Reszta jest w dziale sprzedaży.",
-                  "startMs": 5886
+                  "startMs": 3692
                 }
               ]
             }
@@ -292,11 +292,11 @@
             "pl": "Zabierz legitymację"
           },
           "narration": {
-            "voice": "komisarz",
+            "voice": "lektor-siec",
             "pl": {
               "text": "Legitymacja przy tobie. Pamiętaj: w tej sprawie nikt nie złamał hasła. Ktoś po prostu poprosił przez telefon.",
-              "audioUrl": "audio/glos-z-helpdesku/v1/odprawa/f64e459d8dac96b1.mp3",
-              "durationMs": 8266,
+              "audioUrl": "audio/glos-z-helpdesku/v1/odprawa/c24a8a88f33951bc.mp3",
+              "durationMs": 6362,
               "cues": [
                 {
                   "text": "Legitymacja przy tobie.",
@@ -304,11 +304,11 @@
                 },
                 {
                   "text": "Pamiętaj: w tej sprawie nikt nie złamał hasła.",
-                  "startMs": 2043
+                  "startMs": 1498
                 },
                 {
                   "text": "Ktoś po prostu poprosił przez telefon.",
-                  "startMs": 5433
+                  "startMs": 4296
                 }
               ]
             }
@@ -2934,11 +2934,11 @@
         "pl": "Zamknięcie sprawy"
       },
       "narration": {
-        "voice": "komisarz",
+        "voice": "lektor-siec",
         "pl": {
           "text": "Zamknięte. Jedna rozmowa, trzydzieści dziewięć minut, lista klientów na zewnątrz. Zapamiętaj: przy telefonie weryfikujesz numer, nie głos.",
-          "audioUrl": "audio/glos-z-helpdesku/v1/rozwiazanie-sprawy/6b7442354668b9ff.mp3",
-          "durationMs": 9752,
+          "audioUrl": "audio/glos-z-helpdesku/v1/rozwiazanie-sprawy/23404fb67b74c252.mp3",
+          "durationMs": 8684,
           "cues": [
             {
               "text": "Zamknięte.",
@@ -2946,11 +2946,11 @@
             },
             {
               "text": "Jedna rozmowa, trzydzieści dziewięć minut, lista klientów na zewnątrz.",
-              "startMs": 1521
+              "startMs": 1091
             },
             {
               "text": "Zapamiętaj: przy telefonie weryfikujesz numer, nie głos.",
-              "startMs": 6014
+              "startMs": 5027
             }
           ]
         }

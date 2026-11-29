@@ -14,28 +14,28 @@
       "voiceId": "o2xdfKUpc1Bwq7RchZuW"
     },
     "odprawa#steps.1.narration": {
-      "hash": "c49cd18f015ba5e9",
-      "key": "audio/glos-z-helpdesku/v1/odprawa/c49cd18f015ba5e9.mp3",
+      "hash": "ca1f090b0333b2b6",
+      "key": "audio/glos-z-helpdesku/v1/odprawa/ca1f090b0333b2b6.mp3",
       "textSha": "c43d741ce107f6ef",
-      "durationMs": 11053,
-      "voice": "komisarz",
-      "voiceId": "o11yegU3CL24TZ1qcm6b"
+      "durationMs": 10820,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "odprawa#steps.2.narration": {
-      "hash": "5a3407268f18c54a",
-      "key": "audio/glos-z-helpdesku/v1/odprawa/5a3407268f18c54a.mp3",
+      "hash": "0ef5d1db74c3e33e",
+      "key": "audio/glos-z-helpdesku/v1/odprawa/0ef5d1db74c3e33e.mp3",
       "textSha": "33cd47e373a7d2c1",
-      "durationMs": 8035,
-      "voice": "komisarz",
-      "voiceId": "o11yegU3CL24TZ1qcm6b"
+      "durationMs": 5294,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "odprawa#steps.3.narration": {
-      "hash": "f64e459d8dac96b1",
-      "key": "audio/glos-z-helpdesku/v1/odprawa/f64e459d8dac96b1.mp3",
+      "hash": "c24a8a88f33951bc",
+      "key": "audio/glos-z-helpdesku/v1/odprawa/c24a8a88f33951bc.mp3",
       "textSha": "f0ca82a6d008f7a3",
-      "durationMs": 8266,
-      "voice": "komisarz",
-      "voiceId": "o11yegU3CL24TZ1qcm6b"
+      "durationMs": 6362,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "odprawa#steps.4.narration": {
       "hash": "9fc932d86b4feffc",
@@ -463,12 +463,12 @@
       "voiceId": "o2xdfKUpc1Bwq7RchZuW"
     },
     "rozwiazanie-sprawy#narration": {
-      "hash": "6b7442354668b9ff",
-      "key": "audio/glos-z-helpdesku/v1/rozwiazanie-sprawy/6b7442354668b9ff.mp3",
+      "hash": "23404fb67b74c252",
+      "key": "audio/glos-z-helpdesku/v1/rozwiazanie-sprawy/23404fb67b74c252.mp3",
       "textSha": "6f0527ff71b3e413",
-      "durationMs": 9752,
-      "voice": "komisarz",
-      "voiceId": "o11yegU3CL24TZ1qcm6b"
+      "durationMs": 8684,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     }
   }
 }

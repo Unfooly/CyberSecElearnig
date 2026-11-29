@@ -52,7 +52,7 @@ odtwarzacz zapisuje go sam i od razu przechodzi do wyniku (D-169); jego treść 
 - kafelki Wynik / Czas / Punkty;
 - karta poziomu z paskiem i nowym osiągnięciem - tylko przy świeżym ukończeniu, bo tylko wtedy jest nagroda z `/progress`;
 - zasady na wynos: `lessons`, a bez nich pierwsza lista numerowana z tekstu SUMMARY (`summaryRules`);
-- „Następna sprawa” (albo „wkrótce”), „Wróć do biblioteki” i link „Zagraj jeszcze raz” (restart jak dotąd, z potwierdzeniem).
+- „Następna sprawa” (bez kolejnej sprawy: „Zobacz osiągnięcia”, D-225), „Wróć do biblioteki” i link „Zagraj jeszcze raz” (restart jak dotąd, z potwierdzeniem).
 
 Na telefonie okładka (`endPortrait`) jest u góry, pod nią karta z przyciskami przyklejonymi do dołu. Bez okładki tło jest ciemne
 (#23232A). Ekran nie ma paska postępu ani dolnego paska, a wynik ogłasza czytnikowi własny region `status`. Harness:

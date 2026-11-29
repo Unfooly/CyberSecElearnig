@@ -59,11 +59,21 @@ describe('skrzynka zgłoszeń (web)', () => {
     it('filtr statusu pobiera listę od pierwszej strony z wybranym statusem', async () => {
       fetchMock.mockResolvedValue(ok({ items: [], total: 0, page: 1, pageSize: 25 }));
       render(<AdminInbox />);
-      await screen.findByText('Brak zgłoszeń w wybranym zakresie.');
+      // Pusta skrzynka bez filtra mówi, skąd biorą się zgłoszenia; z filtrem - zwykły brak wyników (B-190).
+      await screen.findByText(/Nikt jeszcze niczego nie zgłosił/);
 
       fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'SAFE' } });
 
       await waitFor(() => expect(fetchMock).toHaveBeenLastCalledWith('/api/threat-reports/inbox?page=1&pageSize=25&status=SAFE'));
+      expect(await screen.findByText('Brak zgłoszeń o wybranym statusie.')).toBeInTheDocument();
+    });
+
+    it('błąd pobierania: „Spróbuj ponownie” ładuje listę jeszcze raz (B-190)', async () => {
+      fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) }).mockResolvedValue(ok({ items: [item()], total: 1, page: 1, pageSize: 25 }));
+      render(<AdminInbox />);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Spróbuj ponownie' }));
+      expect(await screen.findByRole('link', { name: 'Pilna faktura' })).toBeInTheDocument();
     });
 
     it('stronicowanie: przyciski poprzednia/następna zależne od liczby stron', async () => {

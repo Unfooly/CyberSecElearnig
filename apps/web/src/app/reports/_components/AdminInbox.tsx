@@ -73,9 +73,13 @@ export default function AdminInbox() {
       </div>
 
       {error && (
-        <p role="alert" className="m-5 rounded-btn bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">
-          {error}
-        </p>
+        // Z ponowieniem (B-190: wcześniej sam komunikat, tabela znikała bez drogi dalej).
+        <div role="alert" className="m-5 flex flex-wrap items-center justify-between gap-3 rounded-btn bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">
+          <span>{error}</span>
+          <Button variant="secondary" size="sm" onClick={() => void load()}>
+            Spróbuj ponownie
+          </Button>
+        </div>
       )}
 
       {!error && (
@@ -93,10 +97,11 @@ export default function AdminInbox() {
                 <tr key={item.id} className="border-b border-border last:border-0">
                   <td className="whitespace-nowrap px-5 py-3 text-muted">{formatDateTime(item.createdAt)}</td>
                   <td className="px-5 py-3">
-                    <Link href={`/reports/${item.id}`} className="font-semibold text-accent-ink hover:underline">
+                    {/* Temat i nadawca pochodzą z cudzych maili - mogą być bardzo długie albo bez spacji (adresy); przycięte (B-190). */}
+                    <Link href={`/reports/${item.id}`} className="line-clamp-2 break-words font-semibold text-accent-ink hover:underline">
                       {item.subject ?? '(treść usunięta po 90 dniach)'}
                     </Link>
-                    <div className="text-xs text-muted">{item.senderText ?? (item.senderDomain ? `domena: ${item.senderDomain}` : '-')}</div>
+                    <div className="max-w-[48ch] truncate text-xs text-muted">{item.senderText ?? (item.senderDomain ? `domena: ${item.senderDomain}` : '-')}</div>
                   </td>
                   <td className="px-5 py-3">
                     <Pill tone={STATUS_TONES[item.status]}>{STATUS_LABELS[item.status]}</Pill>
@@ -106,7 +111,10 @@ export default function AdminInbox() {
               {data && data.items.length === 0 && (
                 <tr>
                   <td colSpan={3} className="px-5 py-6 text-muted">
-                    Brak zgłoszeń w wybranym zakresie.
+                    {/* Bez filtra pusta skrzynka to stan „nikt jeszcze nic nie zgłosił” - mówimy, skąd biorą się zgłoszenia (B-190). */}
+                    {status
+                      ? 'Brak zgłoszeń o wybranym statusie.'
+                      : 'Nikt jeszcze niczego nie zgłosił. Pracownicy zgłaszają maile przyciskiem „Zgłoś podejrzany mail” w górnym menu.'}
                   </td>
                 </tr>
               )}

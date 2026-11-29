@@ -185,7 +185,7 @@ export default function ModuleEndScreen({
 
           {/* Telefon: przyciski przyklejone do dołu karty (makieta - zawsze widoczne), treść nad nimi przewija się w karcie. */}
           <div className="sticky bottom-0 -mx-4 -mb-5 mt-auto flex flex-col gap-2 bg-paper px-4 pb-5 pt-2 shadow-[0_-8px_12px_-10px_rgba(19,19,19,0.25)] sm:shadow-none sm:static sm:mx-0 sm:mb-0 sm:mt-0 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:bg-transparent sm:p-0">
-            {/* Następny nieukończony przypisany kurs (D-130); bez niego zamknięta teczka „wkrótce” - aria-disabled, osiągalna Tabem. */}
+            {/* Następny nieukończony przypisany kurs (D-130); bez niego „Zobacz osiągnięcia” (D-225). */}
             {nextCourse ? (
               <Link
                 href={`/courses/${encodeURIComponent(nextCourse.courseId)}`}

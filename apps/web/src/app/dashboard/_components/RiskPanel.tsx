@@ -5,6 +5,7 @@ import Pill, { type PillTone } from '@/components/ui/Pill';
 import { FOCUS_RING } from '@/components/ui/Button';
 import { plural } from '@/lib/plural';
 import type { RiskDriver, RiskLevel, RiskOverview, RiskRow } from '@/lib/dashboard-types';
+import RiskTrend from './RiskTrend';
 
 // Wskaźnik ryzyka ludzkiego na dashboardzie (D-228, krok 2): wynik organizacji z poziomem i składowymi, działy od
 // najbardziej narażonych z głównym czynnikiem, do 3 podpowiedzi z odnośnikiem do miejsca, gdzie da się coś zrobić.
@@ -126,6 +127,7 @@ export default function RiskPanel({ risk }: { risk: RiskOverview }) {
                 <ScorePart label="Szkolenia" value={organization.trainingScore} />
                 <ScorePart label={`Phishing (${risk.phishingWindowDays} dni)`} value={organization.phishingScore} />
               </div>
+              <RiskTrend points={risk.history ?? []} />
             </>
           ) : (
             <p className="rounded-btn border border-dashed border-border bg-paper p-4 text-sm text-muted">

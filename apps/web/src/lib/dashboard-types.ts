@@ -31,10 +31,19 @@ export interface RiskRow extends RiskScoreFields {
   departmentId: string | null;
   name: string;
 }
+export interface RiskHistoryPoint {
+  // 'YYYY-MM-DD' (UTC)
+  day: string;
+  score: number | null;
+  trainingScore: number | null;
+  phishingScore: number | null;
+}
 export interface RiskOverview {
   organization: RiskScoreFields;
   departments: RiskRow[];
   recommendations: { departmentName: string | null; driver: RiskDriver }[];
+  // D-229: dzienne zapisy (rosnąco), ostatni punkt = dziś. Opcjonalne - starsze API go nie zwraca.
+  history?: RiskHistoryPoint[];
   minDepartmentSize: number;
   phishingWindowDays: number;
 }

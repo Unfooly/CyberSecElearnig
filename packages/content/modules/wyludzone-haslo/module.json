@@ -32,9 +32,10 @@
       "type": "TABS",
       "title": "Nowe zadanie",
       "narration": {
+        "voice": "lektor-siec",
         "text": "Nowe zadanie. Ktoś przejął firmową skrzynkę jednego z pracowników. Zanim zaczniesz szukać śladów, przejrzyj teczkę sprawy – wszystkie trzy zakładki.",
-        "audioUrl": "audio/wyludzone-haslo/v1/teczka/3b0f6d0a77b1ca51.mp3",
-        "durationMs": 10635,
+        "audioUrl": "audio/wyludzone-haslo/v1/teczka/847f8048d403e7c4.mp3",
+        "durationMs": 8406,
         "cues": [
           {
             "text": "Nowe zadanie.",
@@ -42,11 +43,11 @@
           },
           {
             "text": "Ktoś przejął firmową skrzynkę jednego z pracowników.",
-            "startMs": 1405
+            "startMs": 1022
           },
           {
             "text": "Zanim zaczniesz szukać śladów, przejrzyj teczkę sprawy – wszystkie trzy zakładki.",
-            "startMs": 5097
+            "startMs": 3820
           }
         ]
       },
@@ -219,9 +220,10 @@
       "frame": "monitor",
       "weight": 2,
       "narration": {
+        "voice": "lektor-siec",
         "text": "Oto mail, od którego wszystko się zaczęło. Przeczytaj go uważnie. Które cechy phishingu ma ta wiadomość?",
-        "audioUrl": "audio/wyludzone-haslo/v1/zaproszenie/006d52f1f52226d3.mp3",
-        "durationMs": 7012,
+        "audioUrl": "audio/wyludzone-haslo/v1/zaproszenie/d1d78eceae15dc9f.mp3",
+        "durationMs": 5944,
         "cues": [
           {
             "text": "Oto mail, od którego wszystko się zaczęło.",
@@ -229,11 +231,11 @@
           },
           {
             "text": "Przeczytaj go uważnie.",
-            "startMs": 2810
+            "startMs": 2438
           },
           {
             "text": "Które cechy phishingu ma ta wiadomość?",
-            "startMs": 4423
+            "startMs": 3843
           }
         ]
       },
@@ -418,9 +420,10 @@
       "type": "DOSSIER",
       "title": "Smartfon Pawła",
       "narration": {
+        "voice": "lektor-siec",
         "text": "Po mailu przestępcy skontaktowali się z Pawłem przez komunikator. Przejrzyj historię rozmowy i zaznacz to, co jest ważne dla śledztwa.",
-        "audioUrl": "audio/wyludzone-haslo/v1/komunikator/763bcaa8e7f89280.mp3",
-        "durationMs": 8870,
+        "audioUrl": "audio/wyludzone-haslo/v1/komunikator/2cbfb7235a285b3a.mp3",
+        "durationMs": 7384,
         "cues": [
           {
             "text": "Po mailu przestępcy skontaktowali się z Pawłem przez komunikator.",
@@ -428,7 +431,7 @@
           },
           {
             "text": "Przejrzyj historię rozmowy i zaznacz to, co jest ważne dla śledztwa.",
-            "startMs": 4029
+            "startMs": 3402
           }
         ]
       },
@@ -571,9 +574,10 @@
       "title": "Dokąd prowadzi link?",
       "weight": 0,
       "narration": {
+        "voice": "lektor-siec",
         "text": "Napis „Rejestracja” nie mówi, dokąd prowadzi link. Mówi to dopiero adres – a w adresie najważniejsza jest domena.",
-        "audioUrl": "audio/wyludzone-haslo/v1/domena/867db29391f018f9.mp3",
-        "durationMs": 7198,
+        "audioUrl": "audio/wyludzone-haslo/v1/domena/bfa7d4b521e252ed.mp3",
+        "durationMs": 6316,
         "cues": [
           {
             "text": "Napis „Rejestracja” nie mówi, dokąd prowadzi link.",
@@ -581,7 +585,7 @@
           },
           {
             "text": "Mówi to dopiero adres – a w adresie najważniejsza jest domena.",
-            "startMs": 3181
+            "startMs": 2937
           }
         ]
       },
@@ -647,9 +651,10 @@
       "title": "Czy to bezpieczny link?",
       "weight": 1,
       "narration": {
+        "voice": "lektor-siec",
         "text": "Link prowadzi do domeny formularz-online.net. Jak myślisz – czy ten link jest godny zaufania?",
-        "audioUrl": "audio/wyludzone-haslo/v1/zaufanie/8479019904d9c146.mp3",
-        "durationMs": 7477,
+        "audioUrl": "audio/wyludzone-haslo/v1/zaufanie/21ffe3725eaf9721.mp3",
+        "durationMs": 5573,
         "cues": [
           {
             "text": "Link prowadzi do domeny formularz-online.net.",
@@ -657,7 +662,7 @@
           },
           {
             "text": "Jak myślisz – czy ten link jest godny zaufania?",
-            "startMs": 3332
+            "startMs": 2752
           }
         ]
       },
@@ -790,9 +795,10 @@
         }
       },
       "narration": {
+        "voice": "lektor-siec",
         "text": "Wiesz już, czego szukać. Porozmawiaj z Pawłem – zadaj mu wszystkie pytania.",
-        "audioUrl": "audio/wyludzone-haslo/v1/rozmowa-pawel/35b549e72c58defb.mp3",
-        "durationMs": 5433,
+        "audioUrl": "audio/wyludzone-haslo/v1/rozmowa-pawel/69861816c18bd4fd.mp3",
+        "durationMs": 4226,
         "cues": [
           {
             "text": "Wiesz już, czego szukać.",
@@ -800,7 +806,7 @@
           },
           {
             "text": "Porozmawiaj z Pawłem – zadaj mu wszystkie pytania.",
-            "startMs": 1800
+            "startMs": 1463
           }
         ]
       },
@@ -887,9 +893,10 @@
       "title": "Tablica śledcza",
       "weight": 2,
       "narration": {
+        "voice": "lektor-siec",
         "text": "Fantastyczne dochodzenie. Lada moment rozwiążesz tę sprawę. Ułóż etapy ataku we właściwej kolejności.",
-        "audioUrl": "audio/wyludzone-haslo/v1/tablica/089f3110d00547bd.mp3",
-        "durationMs": 8638,
+        "audioUrl": "audio/wyludzone-haslo/v1/tablica/2a50bc462064abf9.mp3",
+        "durationMs": 6130,
         "cues": [
           {
             "text": "Fantastyczne dochodzenie.",
@@ -897,11 +904,11 @@
           },
           {
             "text": "Lada moment rozwiążesz tę sprawę.",
-            "startMs": 2601
+            "startMs": 1707
           },
           {
             "text": "Ułóż etapy ataku we właściwej kolejności.",
-            "startMs": 5375
+            "startMs": 3553
           }
         ]
       },
@@ -966,9 +973,10 @@
       "type": "TABS",
       "title": "Raport końcowy",
       "narration": {
+        "voice": "lektor-siec",
         "text": "Sprawa rozwiązana. Twoje ustalenia trafiły do raportu końcowego. Przejrzyj wszystkie trzy etapy ataku.",
-        "audioUrl": "audio/wyludzone-haslo/v1/raport/1b9fd21bcb8457ed.mp3",
-        "durationMs": 6920,
+        "audioUrl": "audio/wyludzone-haslo/v1/raport/fc4b7ef51a2c8c09.mp3",
+        "durationMs": 6641,
         "cues": [
           {
             "text": "Sprawa rozwiązana.",
@@ -976,11 +984,11 @@
           },
           {
             "text": "Twoje ustalenia trafiły do raportu końcowego.",
-            "startMs": 1277
+            "startMs": 1544
           },
           {
             "text": "Przejrzyj wszystkie trzy etapy ataku.",
-            "startMs": 4307
+            "startMs": 4400
           }
         ]
       },
@@ -1023,9 +1031,10 @@
       "type": "SCENE_HOTSPOTS",
       "title": "Zanim sobie pójdziesz",
       "narration": {
+        "voice": "lektor-siec",
         "text": "Ta historia jest wymyślona, ale podobne ataki zdarzają się naprawdę. Kliknij gazetę, żeby dowiedzieć się więcej.",
-        "audioUrl": "audio/wyludzone-haslo/v1/gazeta/cf5adcbd4c57db7e.mp3",
-        "durationMs": 7709,
+        "audioUrl": "audio/wyludzone-haslo/v1/gazeta/5d4f863a2469fe1c.mp3",
+        "durationMs": 5944,
         "cues": [
           {
             "text": "Ta historia jest wymyślona, ale podobne ataki zdarzają się naprawdę.",
@@ -1033,7 +1042,7 @@
           },
           {
             "text": "Kliknij gazetę, żeby dowiedzieć się więcej.",
-            "startMs": 4737
+            "startMs": 3622
           }
         ]
       },
@@ -1085,9 +1094,10 @@
       "type": "SUMMARY",
       "title": "Sprawa zamknięta",
       "narration": {
+        "voice": "lektor-siec",
         "text": "Sprawa zamknięta. Przestępcy nie złamali żadnego zabezpieczenia – zbudowali zaufanie krok po kroku i poprosili o hasło. Następnym razem, gdy ktoś zaproponuje ci coś zbyt dobrego, sprawdź, kto naprawdę stoi po drugiej stronie.",
-        "audioUrl": "audio/wyludzone-haslo/v1/zasady/0b82d6fa6df448aa.mp3",
-        "durationMs": 15929,
+        "audioUrl": "audio/wyludzone-haslo/v1/zasady/2b9ce9e1687ba570.mp3",
+        "durationMs": 12539,
         "cues": [
           {
             "text": "Sprawa zamknięta.",
@@ -1095,11 +1105,11 @@
           },
           {
             "text": "Przestępcy nie złamali żadnego zabezpieczenia – zbudowali zaufanie krok po kroku i poprosili o hasło.",
-            "startMs": 2101
+            "startMs": 1324
           },
           {
             "text": "Następnym razem, gdy ktoś zaproponuje ci coś zbyt dobrego, sprawdź, kto naprawdę stoi po drugiej stronie.",
-            "startMs": 9172
+            "startMs": 7175
           }
         ]
       },

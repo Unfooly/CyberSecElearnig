@@ -6,84 +6,84 @@
   "language": "pl",
   "entries": {
     "teczka#narration": {
-      "hash": "3b0f6d0a77b1ca51",
-      "key": "audio/wyludzone-haslo/v1/teczka/3b0f6d0a77b1ca51.mp3",
+      "hash": "847f8048d403e7c4",
+      "key": "audio/wyludzone-haslo/v1/teczka/847f8048d403e7c4.mp3",
       "textSha": "762a0d7dc1c6a805",
-      "durationMs": 10635,
-      "voice": "narrator",
-      "voiceId": "o2xdfKUpc1Bwq7RchZuW"
+      "durationMs": 8406,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "zaproszenie#narration": {
-      "hash": "006d52f1f52226d3",
-      "key": "audio/wyludzone-haslo/v1/zaproszenie/006d52f1f52226d3.mp3",
+      "hash": "d1d78eceae15dc9f",
+      "key": "audio/wyludzone-haslo/v1/zaproszenie/d1d78eceae15dc9f.mp3",
       "textSha": "4163fdf839c85c90",
-      "durationMs": 7012,
-      "voice": "narrator",
-      "voiceId": "o2xdfKUpc1Bwq7RchZuW"
+      "durationMs": 5944,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "komunikator#narration": {
-      "hash": "763bcaa8e7f89280",
-      "key": "audio/wyludzone-haslo/v1/komunikator/763bcaa8e7f89280.mp3",
+      "hash": "2cbfb7235a285b3a",
+      "key": "audio/wyludzone-haslo/v1/komunikator/2cbfb7235a285b3a.mp3",
       "textSha": "577363caf706de35",
-      "durationMs": 8870,
-      "voice": "narrator",
-      "voiceId": "o2xdfKUpc1Bwq7RchZuW"
+      "durationMs": 7384,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "domena#narration": {
-      "hash": "867db29391f018f9",
-      "key": "audio/wyludzone-haslo/v1/domena/867db29391f018f9.mp3",
+      "hash": "bfa7d4b521e252ed",
+      "key": "audio/wyludzone-haslo/v1/domena/bfa7d4b521e252ed.mp3",
       "textSha": "9fcc969032826857",
-      "durationMs": 7198,
-      "voice": "narrator",
-      "voiceId": "o2xdfKUpc1Bwq7RchZuW"
+      "durationMs": 6316,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "zaufanie#narration": {
-      "hash": "8479019904d9c146",
-      "key": "audio/wyludzone-haslo/v1/zaufanie/8479019904d9c146.mp3",
+      "hash": "21ffe3725eaf9721",
+      "key": "audio/wyludzone-haslo/v1/zaufanie/21ffe3725eaf9721.mp3",
       "textSha": "c18323a8e9b165fa",
-      "durationMs": 7477,
-      "voice": "narrator",
-      "voiceId": "o2xdfKUpc1Bwq7RchZuW"
+      "durationMs": 5573,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "rozmowa-pawel#narration": {
-      "hash": "35b549e72c58defb",
-      "key": "audio/wyludzone-haslo/v1/rozmowa-pawel/35b549e72c58defb.mp3",
+      "hash": "69861816c18bd4fd",
+      "key": "audio/wyludzone-haslo/v1/rozmowa-pawel/69861816c18bd4fd.mp3",
       "textSha": "12913c63093ff4da",
-      "durationMs": 5433,
-      "voice": "narrator",
-      "voiceId": "o2xdfKUpc1Bwq7RchZuW"
+      "durationMs": 4226,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "tablica#narration": {
-      "hash": "089f3110d00547bd",
-      "key": "audio/wyludzone-haslo/v1/tablica/089f3110d00547bd.mp3",
+      "hash": "2a50bc462064abf9",
+      "key": "audio/wyludzone-haslo/v1/tablica/2a50bc462064abf9.mp3",
       "textSha": "dbe02769fc187601",
-      "durationMs": 8638,
-      "voice": "narrator",
-      "voiceId": "o2xdfKUpc1Bwq7RchZuW"
+      "durationMs": 6130,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "raport#narration": {
-      "hash": "1b9fd21bcb8457ed",
-      "key": "audio/wyludzone-haslo/v1/raport/1b9fd21bcb8457ed.mp3",
+      "hash": "fc4b7ef51a2c8c09",
+      "key": "audio/wyludzone-haslo/v1/raport/fc4b7ef51a2c8c09.mp3",
       "textSha": "1aef9423681e4e5c",
-      "durationMs": 6920,
-      "voice": "narrator",
-      "voiceId": "o2xdfKUpc1Bwq7RchZuW"
+      "durationMs": 6641,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "gazeta#narration": {
-      "hash": "cf5adcbd4c57db7e",
-      "key": "audio/wyludzone-haslo/v1/gazeta/cf5adcbd4c57db7e.mp3",
+      "hash": "5d4f863a2469fe1c",
+      "key": "audio/wyludzone-haslo/v1/gazeta/5d4f863a2469fe1c.mp3",
       "textSha": "ce81835130225248",
-      "durationMs": 7709,
-      "voice": "narrator",
-      "voiceId": "o2xdfKUpc1Bwq7RchZuW"
+      "durationMs": 5944,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
     "zasady#narration": {
-      "hash": "0b82d6fa6df448aa",
-      "key": "audio/wyludzone-haslo/v1/zasady/0b82d6fa6df448aa.mp3",
+      "hash": "2b9ce9e1687ba570",
+      "key": "audio/wyludzone-haslo/v1/zasady/2b9ce9e1687ba570.mp3",
       "textSha": "f31c986f16b96af3",
-      "durationMs": 15929,
-      "voice": "narrator",
-      "voiceId": "o2xdfKUpc1Bwq7RchZuW"
+      "durationMs": 12539,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
     }
   }
 }

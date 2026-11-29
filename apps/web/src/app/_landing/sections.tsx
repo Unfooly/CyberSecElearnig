@@ -48,7 +48,7 @@ function MiniCase() {
   return (
     <div className="space-y-2.5" aria-hidden="true">
       <div className="flex items-center justify-between rounded-lg bg-[#23232A] px-3 py-2 text-xs font-bold text-white">
-        <span>Sprawa 3 z 5</span>
+        <span>Moduł 3 z 5</span>
         <span className="rounded-full bg-accent px-2 py-0.5">+120 XP</span>
       </div>
       <div className="h-1.5 rounded-full bg-white/10">
@@ -104,7 +104,7 @@ function MiniChart() {
 }
 
 const PRODUCT = [
-  { title: 'Szkolenia jak sprawy', text: 'Scena, decyzje i lektor. 5-12 minut, punkty XP i odznaki.', mini: <MiniCase /> },
+  { title: 'Szkolenia jak gra', text: 'Scena, decyzje i lektor. 5-12 minut, punkty XP i odznaki.', mini: <MiniCase /> },
   { title: 'Symulacje phishingu', text: 'Kampanie e-mail w zaplanowanym oknie, dla działów albo osób.', mini: <MiniCalendar />, soon: true },
   { title: 'Zgłaszanie phishingu', text: 'Jeden przycisk dla pracownika, kolejka zgłoszeń dla IT.', mini: <MiniReport />, soon: true },
   { title: 'Raport dla audytora', text: 'Ukończenie według działów i trend - pod NIS2 i ISO 27001.', mini: <MiniChart /> },
@@ -171,7 +171,7 @@ const LEADERS = [
 
 function GamificationMock() {
   return (
-    <div className={`${CARD} p-5 shadow-[0_40px_100px_-50px_rgba(108,92,231,.7)]`} role="img" aria-label="Przykładowy ekran pracownika: następna sprawa, poziom i ranking organizacji">
+    <div className={`${CARD} p-5 shadow-[0_40px_100px_-50px_rgba(108,92,231,.7)]`} role="img" aria-label="Przykładowy ekran pracownika: następny moduł, poziom i ranking organizacji">
       <div className="flex items-center gap-1.5 border-b border-white/10 pb-3" aria-hidden="true">
         <i className="h-2.5 w-2.5 rounded-full bg-white/20" />
         <i className="h-2.5 w-2.5 rounded-full bg-white/20" />
@@ -180,12 +180,12 @@ function GamificationMock() {
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]" aria-hidden="true">
         <div className="rounded-xl bg-[#23232A] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#B8AEFF]">Następna sprawa · 3 z 5</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#B8AEFF]">Następny moduł · 3 z 5</p>
           <p className="mt-1.5 text-lg font-extrabold text-white">Komunikatory i SMS-y</p>
           <div className="mt-3 h-1.5 rounded-full bg-white/10">
             <div className="h-1.5 w-1/3 rounded-full bg-accent" />
           </div>
-          <p className="mt-3 inline-flex rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-white">Kontynuuj sprawę →</p>
+          <p className="mt-3 inline-flex rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-white">Kontynuuj moduł →</p>
         </div>
         <div className="rounded-xl border border-white/10 p-4">
           <p className="text-2xl font-extrabold text-white">Poziom 3</p>
@@ -223,10 +223,10 @@ export function GamificationSection() {
             Szkolenie jak <Accent>gra</Accent>, a nie obowiązkowa prezentacja
           </h2>
           <p className={LEAD}>
-            Każdy moduł to krótka sprawa do rozwiązania: scena z biura, decyzje i lektor. Za ukończenie są punkty, poziomy i odznaki, więc
+            Każdy moduł to krótka historia do rozwiązania: scena z biura, decyzje i lektor. Za ukończenie są punkty, poziomy i odznaki, więc
             ludzie wracają bez przypominania.
           </p>
-          <Checks items={['Sprawy po 5-12 minut, także na telefonie', 'Poziomy, odznaki i ranking w firmie', 'Wynik każdej sprawy widoczny w raporcie']} />
+          <Checks items={['Moduły po 5-12 minut, także na telefonie', 'Poziomy, odznaki i ranking w firmie', 'Wynik każdego modułu widoczny w raporcie']} />
         </div>
       </div>
     </section>

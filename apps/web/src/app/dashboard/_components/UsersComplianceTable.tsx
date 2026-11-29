@@ -232,7 +232,8 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
                       </div>
                     </Td>
                     <Td>
-                      {row.departmentName ? <Pill tone="acc">{row.departmentName}</Pill> : <Pill tone="off">Brak działu</Pill>}
+                      {/* Dział zwykłym tekstem - fioletowa pigułka wyglądała jak status „W trakcie” (D-223). */}
+                      {row.departmentName ? <span>{row.departmentName}</span> : <span className="text-muted">Brak działu</span>}
                     </Td>
                     <Td>
                       {row.completionPercentage === null ? (

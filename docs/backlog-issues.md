@@ -882,7 +882,8 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   modułu). Strona pracownika: karta „Następna sprawa” na górze, XP do następnego poziomu, jedna lista kursów zamiast dwóch, kolejność na
   telefonie (kurs przed ciekawostkami), bez nieaktywnego „Wystaw certyfikat”, końcowy przycisk modułu nie jako zablokowane „wkrótce”,
   `loading.tsx`/`error.tsx`, osiągnięcia i konto na wspólnym `PageContainer`, polskie podpisy awatarów zgodne z ikonami.
-- (c) Panel admina: wspólny dostępny `Modal` (pułapka fokusu, powrót fokusu) dla zaproszenia/edycji/importu; akcje w tabeli pracowników
+- (c) **Częściowo w D-223** (zostaje: stan list w URL, menu akcji wiersza na telefonie, kontrolki z `components/ui` w oknach, walidacja
+  edycji jak przy zaproszeniu). Panel admina: wspólny dostępny `Modal` (pułapka fokusu, powrót fokusu) dla zaproszenia/edycji/importu; akcje w tabeli pracowników
   na telefonie (menu) i fokus po „Usuń”; stan listy w adresie URL (strona, filtr, sortowanie, skrzynka zgłoszeń); KPI dashboardu jako
   linki do przefiltrowanych list, neutralne podpisy zamiast zielonych; jeden widok działów zamiast wykresu i tabeli; ikona pobierania CSV.
 - (d) Phishing: kreator bez cicho wyłączonego „Dalej” (błędy przy polach, „Liczenie odbiorców…”, pusta lista szablonów); osobne kolory

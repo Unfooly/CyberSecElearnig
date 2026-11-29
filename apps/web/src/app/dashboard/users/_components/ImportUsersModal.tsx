@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
 import Button from '@/components/ui/Button';
+import Modal from '@/components/ui/Modal';
 import { formatDateTime } from '@/lib/datetime';
 import { IMPORT_MAX_BYTES, IMPORT_MAX_ROWS, IMPORT_TEMPLATE, IMPORT_TEMPLATE_FILENAME } from '@/lib/import-template';
 import type { ImportApiError, ImportPreview, ImportSummary } from '@/lib/import-types';
@@ -46,14 +47,6 @@ export default function ImportUsersModal({ onClose, onChanged }: { onClose: () =
   const [isDragging, setIsDragging] = useState(false);
   const [confirmingStop, setConfirmingStop] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose();
-    }
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
 
   // Po otwarciu: jeśli jest trwający albo świeżo zakończony import, pokazujemy jego postęp (kreator można zamknąć bez utraty stanu).
   useEffect(() => {
@@ -206,8 +199,8 @@ export default function ImportUsersModal({ onClose, onChanged }: { onClose: () =
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="import-users-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-card border border-border bg-surface p-6 shadow-card">
+    // Wspólne okno (D-223): pułapka i powrót fokusu, Escape; bez zamykania kliknięciem w tło (podgląd pliku zniknąłby z okna).
+    <Modal labelledBy="import-users-title" onClose={onClose} layout="center" panelClassName="max-w-2xl">
         <div className="mb-4 flex items-center justify-between">
           <h2 id="import-users-title" className="text-lg font-bold tracking-[-0.01em]">
             Importuj z CSV
@@ -376,8 +369,7 @@ export default function ImportUsersModal({ onClose, onChanged }: { onClose: () =
         )}
 
         {step === 'progress' && summary && <ProgressView summary={summary} busy={busy} confirmingStop={confirmingStop} onAskStop={() => setConfirmingStop(true)} onCancelStop={() => setConfirmingStop(false)} onStop={stopInvites} onNew={startNewImport} />}
-      </div>
-    </div>
+    </Modal>
   );
 }
 

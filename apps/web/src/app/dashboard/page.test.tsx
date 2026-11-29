@@ -207,6 +207,10 @@ describe('DashboardPage', () => {
     expect(screen.getAllByText('IT').length).toBeGreaterThan(0);
     expect(screen.getAllByText('80%').length).toBeGreaterThan(0);
     expect(screen.getByText(/Stan organizacji na dziś/)).toBeInTheDocument();
+    // D-223: zaległe (1) prowadzą do tabeli statusu pracowników, która przyjmuje fokus; bez zdublowanego wykresu ryzyka działów.
+    expect(screen.getByRole('link', { name: /Zaległe szkolenia/ })).toHaveAttribute('href', '#status-pracownikow');
+    expect(document.getElementById('status-pracownikow')).toHaveAttribute('tabindex', '-1');
+    expect(screen.queryByText(/Wysokie ryzyko/)).not.toBeInTheDocument();
   });
 
   it('pokazuje placeholder (nie 0%) dla completionRate=null i EmptyState dla pustych działów', async () => {

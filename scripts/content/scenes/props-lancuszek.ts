@@ -145,4 +145,95 @@ export const smsPhone: PropFn<Record<string, never>> = () => {
   };
 };
 
-export const LANCUSZEK_PROPS = { chatPhoneIcon, strangerChatPhone, smsPhone };
+/**
+ * Ciemny, grafitowy blat w stylu grafik modułu (D-231, poprawka właściciela „telefon leży na starym blacie”): płaskie, fasetowane
+ * wielokąty w odcieniach grafitu i miękka fioletowa poświata pod telefonem - jak okładki i narracje z kompozytora obrazów, zamiast
+ * jasnych słojów drewna (`woodGrain`). `glowX`/`glowY` - środek poświaty (zwykle środek telefonu).
+ */
+export const graphiteDesk: PropFn<{ w?: number; h?: number; glowX?: number; glowY?: number }> = ({ w = 1600, h = 1000, glowX, glowY }) => {
+  const gx = glowX ?? w / 2;
+  const gy = glowY ?? h / 2;
+  const r = Math.max(w, h) * 0.42;
+  // Fasety: trójkąty rozpięte na siatce punktów brzegowych (deterministycznie, bez losowania).
+  const facets: [number, number, number, number, number, number, string, number][] = [
+    [0, 0, w * 0.42, 0, 0, h * 0.55, '#34333E', 0.9],
+    [w * 0.42, 0, w, 0, w * 0.78, h * 0.38, '#302F39', 0.9],
+    [w, 0, w, h * 0.62, w * 0.78, h * 0.38, '#2C2B35', 1],
+    [0, h * 0.55, w * 0.3, h, 0, h, '#2A2932', 1],
+    [w * 0.3, h, w * 0.72, h, w * 0.55, h * 0.7, '#33323C', 0.8],
+    [w, h * 0.62, w, h, w * 0.72, h, '#2F2E38', 1],
+  ];
+  return {
+    w, h,
+    svg:
+      `<defs><radialGradient id="graphite-desk-glow" cx="${gx}" cy="${gy}" r="${r}" gradientUnits="userSpaceOnUse">` +
+      `<stop offset="0" stop-color="${P.purple}" stop-opacity="0.42"/><stop offset="1" stop-color="${P.purple}" stop-opacity="0"/></radialGradient></defs>` +
+      `<rect width="${w}" height="${h}" fill="#28272F"/>` +
+      facets.map(([x1, y1, x2, y2, x3, y3, fill, o]) => `<path d="M${x1} ${y1} L${x2} ${y2} L${x3} ${y3} Z" fill="${fill}" opacity="${o}"/>`).join('') +
+      `<rect width="${w}" height="${h}" fill="url(#graphite-desk-glow)"/>`,
+  };
+};
+
+/**
+ * Zbliżenia elementów rozmowy i SMS-a (D-231, poprawka właściciela: po kliknięciu był sam tekst na czarnym pasku). Ten sam kształt co
+ * na ekranie telefonu (`strangerChatPhone` / `smsPhone`), wycięty i bez ramy telefonu - tło przezroczyste (D-101). Napisy wpala scena
+ * zbliżenia klockami `textBox` w slotach (jak w scenach telefonu, D-135). Rodzaje: `header` (nagłówek z nazwą + pasek „nieznany
+ * numer”), `incoming` / `outgoing` (dymek + godzina), `file` (karta pliku), `smsHeader` (nadawca + data), `smsRow` (wiersz SMS-a).
+ */
+export const chatZoom: PropFn<{ kind?: 'header' | 'incoming' | 'outgoing' | 'file' | 'smsHeader' | 'smsRow' }> = ({ kind = 'incoming' }) => {
+  const header = (fill: string, pillFill: string, pill: Rect) =>
+    `<rect width="640" height="150" rx="44" fill="${fill}"/>` +
+    `<path d="M58 99 l-26 -24 l26 -24" fill="none" stroke="${P.white}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<circle cx="132" cy="75" r="44" fill="#F3C9A8"/><circle cx="132" cy="63" r="17" fill="${P.ink}" opacity="0.75"/>` +
+    `<path d="M102 107 c0 -26 60 -26 60 0 z" fill="${P.ink}" opacity="0.75"/>` +
+    `<rect x="${pill.x}" y="${pill.y}" width="${pill.w}" height="${pill.h}" rx="${pill.h / 2}" fill="${pillFill}"/>`;
+  switch (kind) {
+    case 'header': {
+      const pill = { x: 60, y: 180, w: 520, h: 76 };
+      return {
+        w: 640, h: 256,
+        svg: header(P.purpleDark, '#FFF4D6', pill),
+        parts: { 'slot-kontakt': { x: 196, y: 35, w: 420, h: 80 }, 'slot-baner': { x: pill.x + 24, y: pill.y + 8, w: pill.w - 48, h: pill.h - 16 } },
+      };
+    }
+    case 'smsHeader': {
+      const pill = { x: 140, y: 180, w: 360, h: 64 };
+      return {
+        w: 640, h: 244,
+        svg: header('#3B4A6B', '#E1E4EE', pill),
+        parts: { 'slot-nadawca': { x: 196, y: 35, w: 420, h: 80 }, 'slot-data': { x: pill.x + 16, y: pill.y + 6, w: pill.w - 32, h: pill.h - 12 } },
+      };
+    }
+    case 'incoming':
+    case 'outgoing': {
+      const fill = kind === 'incoming' ? P.white : '#DCD6FF';
+      const tail = kind === 'incoming' ? `<path d="M36 170 l-26 30 l56 -10 z" fill="${fill}"/>` : `<path d="M604 170 l26 30 l-56 -10 z" fill="${fill}"/>`;
+      return {
+        w: 640, h: 260,
+        svg: `<rect x="30" y="0" width="580" height="200" rx="44" fill="${fill}"/>` + tail,
+        parts: { 'slot-tekst': { x: 64, y: 18, w: 512, h: 164 }, 'slot-czas': { x: 430, y: 206, w: 180, h: 54 } },
+      };
+    }
+    case 'file':
+      return {
+        w: 640, h: 284,
+        svg:
+          `<rect x="20" y="0" width="600" height="216" rx="40" fill="${P.white}"/>` +
+          `<path d="M50 36 h96 l44 44 v104 h-140 z" fill="#2F6FD6"/><path d="M146 36 v44 h44 z" fill="#9DBDF2"/>` +
+          `<rect x="74" y="112" width="92" height="11" rx="5.5" fill="${P.white}" opacity="0.85"/>` +
+          `<rect x="74" y="138" width="70" height="11" rx="5.5" fill="${P.white}" opacity="0.85"/>`,
+        parts: { 'slot-nazwa': { x: 218, y: 44, w: 380, h: 66 }, 'slot-opis': { x: 218, y: 122, w: 380, h: 56 }, 'slot-czas': { x: 440, y: 226, w: 180, h: 54 } },
+      };
+    case 'smsRow':
+      return {
+        w: 640, h: 260,
+        svg: `<rect x="20" y="0" width="600" height="260" rx="40" fill="${P.white}"/>`,
+        parts: { 'slot-tekst': { x: 56, y: 20, w: 528, h: 220 } },
+      };
+    default:
+      // Parametry sceny nie są walidowane - zły `kind` w JSON-ie ma dać czytelny błąd, nie TypeError w kompozytorze.
+      throw new Error(`chatZoom: nieznany rodzaj "${String(kind)}"`);
+  }
+};
+
+export const LANCUSZEK_PROPS = { chatPhoneIcon, strangerChatPhone, smsPhone, graphiteDesk, chatZoom };

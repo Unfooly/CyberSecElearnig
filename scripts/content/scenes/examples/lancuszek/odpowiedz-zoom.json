@@ -1,0 +1,11 @@
+{
+ "width": 688,
+ "height": 308,
+ "background": { "flat": true, "wall": "none" },
+ "strings": { "pl": { "odpowiedz": "Na Słonecznej 5. W piątek mam wolne, wyjeżdżamy!" } },
+ "items": [
+  { "id": "dymek", "prop": "chatZoom", "x": 24, "y": 24, "params": { "kind": "outgoing" } },
+  {"id":"tekst-odpowiedz","prop":"textBox","x":88,"y":42,"evidence":"odpowiedz","params":{"w":512,"h":164,"text":{"$t":"odpowiedz"},"size":38,"valign":"middle","color":"#2B2440"}},
+  {"id":"tekst-czas","prop":"textBox","x":454,"y":230,"params":{"w":180,"h":54,"text":"18:05","size":32,"align":"end","valign":"middle","color":"#8C8FA8"}}
+ ]
+}

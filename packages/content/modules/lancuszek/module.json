@@ -61,9 +61,9 @@
       "type": "SCENE_HOTSPOTS",
       "title": "Co było nie tak?",
       "tip": "Otwórz cztery miejsca w rozmowie Oli z „Martą”.",
-      "image": "assets/lancuszek/scenes/pl/komunikator.cc30fd3c.svg",
+      "image": "assets/lancuszek/scenes/pl/komunikator.91c96b93.svg",
       "imageAlt": "Telefon Oli, rozmowa z „Martą”: pasek „Nieznany numer”; Marta o 18:02: „Hej, tu Marta! Gdzie teraz pracujesz?”; Ola o 18:05: „Na Słonecznej 5. W piątek mam wolne, wyjeżdżamy!”; o 18:06 plik Menu.docx, 48 KB.",
-      "imagePortrait": "assets/lancuszek/scenes/pl/komunikator-pion.65694592.svg",
+      "imagePortrait": "assets/lancuszek/scenes/pl/komunikator-pion.22a0ad79.svg",
       "portraitHotspots": [
         {
           "id": "profil",
@@ -103,6 +103,11 @@
           "width": 30.8,
           "height": 19.8,
           "content": "Profil łatwo podrobić: wystarczy cudze imię i zdjęcie. Gdy ktoś pisze z nowego numeru, sprawdź go innym kanałem, np. dzwoniąc na znany numer.",
+          "media": {
+            "kind": "image",
+            "src": "assets/lancuszek/scenes/pl/profil-zoom.0a533c81.svg",
+            "alt": "Nagłówek rozmowy: „Marta” i pod nim pasek „Nieznany numer”."
+          },
           "evidence": true,
           "required": true,
           "note": {
@@ -118,6 +123,11 @@
           "width": 26.6,
           "height": 19.1,
           "content": "Oszuści zbierają drobne informacje – gdzie pracujesz, w jakim dziale, w którym biurze – i wykorzystują je w kolejnych atakach.",
+          "media": {
+            "kind": "image",
+            "src": "assets/lancuszek/scenes/pl/pytania-zoom.2ae70e70.svg",
+            "alt": "Wiadomość od „Marty” o 18:02: „Hej, tu Marta! Gdzie teraz pracujesz?”."
+          },
           "evidence": true,
           "required": true,
           "note": {
@@ -133,6 +143,11 @@
           "width": 26.6,
           "height": 19.1,
           "content": "Adres biura i informacja, kiedy dom będzie pusty, to cenne dane dla oszusta. Nie podawaj ich w czacie – nawet komuś, kto przedstawia się jako znajomy.",
+          "media": {
+            "kind": "image",
+            "src": "assets/lancuszek/scenes/pl/odpowiedz-zoom.d79edeab.svg",
+            "alt": "Odpowiedź Oli o 18:05: „Na Słonecznej 5. W piątek mam wolne, wyjeżdżamy!”."
+          },
           "evidence": true,
           "required": true,
           "note": {
@@ -148,6 +163,11 @@
           "width": 27.6,
           "height": 21.4,
           "content": "Plik z komunikatora może zawierać złośliwy program. Nie otwieraj go na służbowym sprzęcie, a w razie wątpliwości zapytaj IT.",
+          "media": {
+            "kind": "image",
+            "src": "assets/lancuszek/scenes/pl/plik-zoom.3ce76dd5.svg",
+            "alt": "Plik od „Marty” o 18:06: Menu.docx, 48 KB."
+          },
           "evidence": true,
           "required": true,
           "note": {
@@ -162,9 +182,9 @@
       "type": "SCENE_HOTSPOTS",
       "title": "SMS-y też",
       "tip": "Wskaż cztery sygnały ostrzegawcze w tym SMS-ie.",
-      "image": "assets/lancuszek/scenes/pl/sms.dc782884.svg",
+      "image": "assets/lancuszek/scenes/pl/sms.f87ab18d.svg",
       "imageAlt": "SMS od nadawcy KONTO-INFO, dziś 8:02: „Twoje konto wygasa dziś! Bez potwierdzenia stracisz dostęp. Potwierdź tutaj: konto.test/x7Rk. Aby zrezygnować z powiadomień, odpisz STOP na numer 7XXXX.”",
-      "imagePortrait": "assets/lancuszek/scenes/pl/sms-pion.9021560c.svg",
+      "imagePortrait": "assets/lancuszek/scenes/pl/sms-pion.12b82f9d.svg",
       "portraitHotspots": [
         {
           "id": "nadawca",
@@ -204,6 +224,11 @@
           "width": 30.8,
           "height": 19.2,
           "content": "Nazwę nadawcy SMS-a łatwo podrobić – wiadomość może udawać bank, kuriera albo znaną usługę. Oszustwo przez SMS to smishing.",
+          "media": {
+            "kind": "image",
+            "src": "assets/lancuszek/scenes/pl/nadawca-zoom.177b9295.svg",
+            "alt": "Nagłówek SMS-a: nadawca KONTO-INFO, pod nim „Dziś 8:02”."
+          },
           "evidence": true,
           "required": true,
           "note": {
@@ -219,6 +244,11 @@
           "width": 27.6,
           "height": 19.8,
           "content": "„Wygasa dziś”, „stracisz dostęp” – presja czasu ma sprawić, że klikniesz bez zastanowienia. Zachowaj spokój i sprawdź sprawę sam.",
+          "media": {
+            "kind": "image",
+            "src": "assets/lancuszek/scenes/pl/presja-zoom.1316aee5.svg",
+            "alt": "Fragment SMS-a: „Twoje konto wygasa dziś! Bez potwierdzenia stracisz dostęp.”"
+          },
           "evidence": true,
           "required": true,
           "note": {
@@ -234,6 +264,11 @@
           "width": 27.6,
           "height": 19.8,
           "content": "Nie wiesz, dokąd prowadzi taki link – na fałszywej stronie oszuści przejmują hasła. Wejdź sam przez aplikację albo stronę usługi.",
+          "media": {
+            "kind": "image",
+            "src": "assets/lancuszek/scenes/pl/link-zoom.825e50f8.svg",
+            "alt": "Fragment SMS-a: „Potwierdź tutaj:” i link konto.test/x7Rk."
+          },
           "evidence": true,
           "required": true,
           "note": {
@@ -249,6 +284,11 @@
           "width": 27.6,
           "height": 19.8,
           "content": "Odpowiedź na taki numer może słono kosztować, a do tego potwierdza oszustom, że Twój numer działa. Na takie SMS-y nie odpisuj.",
+          "media": {
+            "kind": "image",
+            "src": "assets/lancuszek/scenes/pl/stop-zoom.5db5cc73.svg",
+            "alt": "Fragment SMS-a: „Aby zrezygnować z powiadomień, odpisz STOP na numer 7XXXX.”"
+          },
           "evidence": true,
           "required": true,
           "note": {

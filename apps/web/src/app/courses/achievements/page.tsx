@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import Link from 'next/link';
+import PageContainer from '@/components/ui/PageContainer';
+import PageHeader from '@/components/ui/PageHeader';
 import { ACCESS_TOKEN_COOKIE, API_URL } from '@/lib/config';
 import { fetchJson } from '@/lib/fetch-json';
 import { requestAcceptLanguage } from '@/lib/bff';
@@ -48,24 +49,22 @@ export default async function AchievementsPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-slate-50">
+    // Tło, kontener i błąd w tokenach aplikacji (B-190: strona miała własną paletę slate i inny kontener niż reszta). Bez małego linku
+    // „← Wróć do kursów” - „Kursy” są w górnym menu, a link był celem dotyku poniżej 44 px.
+    <div className="min-h-dvh bg-paper">
       <Topbar userEmail={userEmail} role={payload?.role} />
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:p-8">
-        <Link href="/courses" className="mb-4 inline-block text-sm font-medium text-slate-600 hover:underline">
-          ← Wróć do kursów
-        </Link>
-
+      <PageContainer size={1280}>
         {result.ok && Array.isArray(result.data) ? (
           <AchievementsProfile badges={result.data} displayName={nameResult.ok ? displayNameOf(nameResult.data) : null} />
         ) : (
           <>
-            <h1 className="mb-6 text-2xl font-semibold text-slate-900">Osiągnięcia</h1>
-            <p className="rounded-2xl bg-red-50 p-4 text-sm text-red-700">
+            <PageHeader title="Osiągnięcia" />
+            <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm font-semibold text-danger">
               Nie udało się załadować osiągnięć. Spróbuj odświeżyć stronę za chwilę.
             </p>
           </>
         )}
-      </main>
+      </PageContainer>
     </div>
   );
 }

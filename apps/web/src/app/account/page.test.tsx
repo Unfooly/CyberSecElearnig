@@ -44,7 +44,7 @@ describe('AccountPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Ustawienia konta', level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Avatar', level: 2 })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'owl' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Avatar: Ptak' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('D-124: sekcja „Dostępność” z przełącznikiem „Bez limitów czasu” w stanie z konta', async () => {

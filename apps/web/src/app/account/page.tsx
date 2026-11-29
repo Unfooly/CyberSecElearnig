@@ -5,6 +5,7 @@ import { fetchJson } from '@/lib/fetch-json';
 import { decodeJwtPayload } from '@/lib/jwt';
 import Topbar from '@/components/Topbar';
 import PageHeader from '@/components/ui/PageHeader';
+import PageContainer from '@/components/ui/PageContainer';
 import AvatarSettings from './_components/AvatarSettings';
 import AccessibilitySettings from './_components/AccessibilitySettings';
 import LanguageSettings from './_components/LanguageSettings';
@@ -38,7 +39,8 @@ export default async function AccountPage() {
   return (
     <div className="min-h-dvh bg-paper">
       <Topbar userEmail={payload?.email ?? null} role={payload?.role} />
-      <main className="mx-auto max-w-3xl px-6 pb-12 pt-9">
+      {/* Wspólny kontener (B-190): ten sam margines na telefonie co reszta aplikacji (wcześniej 24 px zamiast 16 px). */}
+      <PageContainer size={760}>
         <PageHeader title="Ustawienia konta" subtitle="Ustawienia Twojego konta w Unfooly." />
         {/* Błąd pobrania (5xx, awaria sieci) nie blokuje ekranu: sekcja startuje bez
             zaznaczonego presetu, a zapis i tak przechodzi przez API. */}
@@ -48,7 +50,7 @@ export default async function AccountPage() {
         <LanguageSettings
           initialLocale={preferencesResult.ok && isContentLocale(preferencesResult.data.contentLocale) ? preferencesResult.data.contentLocale : null}
         />
-      </main>
+      </PageContainer>
     </div>
   );
 }

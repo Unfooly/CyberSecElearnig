@@ -5,7 +5,7 @@ import { Upload } from 'lucide-react';
 import Card, { CardHeader } from '@/components/ui/Card';
 import Button, { buttonClasses } from '@/components/ui/Button';
 import AvatarDisplay from '@/app/courses/_components/AvatarDisplay';
-import { AVATAR_PRESETS } from '@/lib/gamification-types';
+import { AVATAR_LABELS, AVATAR_PRESETS } from '@/lib/gamification-types';
 import { AVATAR_CHANGED_EVENT } from '@/lib/avatar-events';
 import { isUploadedAvatar } from '@/lib/avatar';
 
@@ -139,7 +139,7 @@ export default function AvatarSettings({ initialAvatarUrl }: { initialAvatarUrl:
                 setIsSaved(false);
               }}
               aria-pressed={selected === slug}
-              aria-label={slug}
+              aria-label={`Avatar: ${AVATAR_LABELS[slug] ?? slug}`}
               className={`flex h-14 w-14 items-center justify-center rounded-full transition ${
                 selected === slug
                   ? 'bg-accent text-white ring-2 ring-accent ring-offset-2'
@@ -160,7 +160,8 @@ export default function AvatarSettings({ initialAvatarUrl }: { initialAvatarUrl:
 
           <div className="flex flex-wrap items-center gap-3">
             <AvatarDisplay avatarUrl={savedAvatarUrl} size="md" label="Twój avatar" />
-            <label className={`${buttonClasses('secondary')} cursor-pointer`}>
+            {/* Pole pliku jest sr-only - obrys fokusu na etykiecie, żeby z klawiatury było widać, gdzie jest fokus (B-190). */}
+            <label className={`${buttonClasses('secondary')} cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent`}>
               <Upload size={16} strokeWidth={2} aria-hidden="true" />
               {isUploading ? 'Wgrywanie…' : 'Wgraj zdjęcie'}
               <input

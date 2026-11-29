@@ -5,6 +5,7 @@ import { fetchJson } from '@/lib/fetch-json';
 import { decodeJwtPayload } from '@/lib/jwt';
 import type { CourseAssignmentSummary, CourseDetail } from '@/lib/courses-types';
 import Topbar from '@/components/Topbar';
+import PageContainer from '@/components/ui/PageContainer';
 import CoursePlayer from './_components/CoursePlayer';
 import { redirectIfPending } from '@/lib/organization';
 import { contentAssetBase } from '@/lib/content-assets';
@@ -40,13 +41,22 @@ export default async function CoursePlayerPage({ params }: { params: { courseId:
   }
   if (!startResult.ok) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      // Tokeny aplikacji i droga dalej (B-190: wcześniej czerwony tekst bez ponowienia i bez linku - wyjściem był tylko górny pasek).
+      <div className="min-h-dvh bg-paper">
         <Topbar userEmail={userEmail} role={payload?.role} />
-        <main className="mx-auto max-w-7xl p-8">
-          <p className="rounded-2xl bg-red-50 p-4 text-sm text-red-700">
-            Nie udało się załadować kursu. Spróbuj odświeżyć stronę za chwilę.
-          </p>
-        </main>
+        <PageContainer size={760}>
+          <div role="alert" className="rounded-card border border-border bg-danger-soft p-5 text-sm font-semibold text-danger">
+            <p>Nie udało się załadować kursu. Spróbuj ponownie za chwilę.</p>
+            <div className="mt-3 flex flex-wrap gap-4">
+              <a href={`/courses/${encodeURIComponent(params.courseId)}`} className="underline">
+                Spróbuj ponownie
+              </a>
+              <a href="/courses" className="underline">
+                Wróć do szkoleń
+              </a>
+            </div>
+          </div>
+        </PageContainer>
       </div>
     );
   }

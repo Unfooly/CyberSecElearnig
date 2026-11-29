@@ -131,6 +131,21 @@ describe('strona lądowania /t/[[...token]]', () => {
 
     expect(screen.getByTitle('Lekcja').getAttribute('srcdoc')).toContain('Lekcja kampanii');
     expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([`/api/t/${TOKEN}/view`]);
+    // B-190: nagłówek lekcji poza ramką dostaje fokus (formularz zniknął), dokument w ramce w języku strony.
+    expect(screen.getByRole('heading', { level: 1, name: 'Ćwiczenie bezpieczeństwa' })).toHaveFocus();
+    expect(screen.getByTitle('Lekcja').getAttribute('srcdoc')).toContain('<html lang="pl">');
+  });
+
+  it('lekcja po angielsku: dokument w ramce z lang="en" (wcześniej zawsze "pl")', async () => {
+    render(<LandingClient token={TOKEN} locale="en" />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      await vi.advanceTimersByTimeAsync(10);
+    });
+
+    expect(screen.getByTitle('Lesson').getAttribute('srcdoc')).toContain('<html lang="en">');
+    expect(screen.getByRole('heading', { level: 1, name: 'Security exercise' })).toHaveFocus();
   });
 
   it('token o złym formacie: strona wygląda tak samo, nie woła API, a lekcja jest domyślna', async () => {

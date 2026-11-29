@@ -9,6 +9,7 @@ import type { DepartmentOption } from '@/lib/users-types';
 import Topbar from '@/components/Topbar';
 import PageContainer from '@/components/ui/PageContainer';
 import PageHeader from '@/components/ui/PageHeader';
+import { ButtonLink } from '@/components/ui/Button';
 import CampaignWizard from '../_components/CampaignWizard';
 
 // Kreator kampanii: szablon -> odbiorcy -> okno -> podgląd i uruchomienie.
@@ -38,7 +39,14 @@ export default async function NewPhishingCampaignPage() {
     <div className="min-h-dvh bg-paper">
       <Topbar userEmail={userEmail} />
       <PageContainer size={1080}>
-        <PageHeader title="Nowa kampania phishingowa" />
+        <PageHeader
+          title="Nowa kampania phishingowa"
+          actions={
+            <ButtonLink href="/dashboard/phishing/campaigns" variant="secondary">
+              ← Wszystkie kampanie
+            </ButtonLink>
+          }
+        />
         {templates.ok && departments.ok && config.ok ? (
           <CampaignWizard templates={templates.data} departments={departments.data} config={config.data} />
         ) : (

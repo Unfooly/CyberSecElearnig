@@ -6,8 +6,8 @@ import Button from '@/components/ui/Button';
 import Card, { CardHeader } from '@/components/ui/Card';
 import Pill from '@/components/ui/Pill';
 import { formatDateTime } from '@/lib/datetime';
-import { CAMPAIGN_STATUS_LABELS, failureLabel, type Campaign } from '@/lib/phishing-types';
-import { STATUS_TONES } from './CampaignsList';
+import { failureLabel, type Campaign } from '@/lib/phishing-types';
+import { CampaignStatusPill } from './CampaignsList';
 
 function Stat({ label, value, hint }: { label: string; value: number; hint?: string }) {
   return (
@@ -57,7 +57,7 @@ export default function CampaignDetails({ campaign }: { campaign: Campaign }) {
           <div>
             <dt className="text-xs uppercase tracking-wide text-muted">Status</dt>
             <dd>
-              <Pill tone={STATUS_TONES[campaign.status]}>{CAMPAIGN_STATUS_LABELS[campaign.status]}</Pill>
+              <CampaignStatusPill status={campaign.status} />
             </dd>
           </div>
           <div>
@@ -82,15 +82,16 @@ export default function CampaignDetails({ campaign }: { campaign: Campaign }) {
           </div>
         </dl>
         {active && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {confirming ? (
               <>
-                <span className="text-sm text-muted">Niewysłane wiadomości nie zostaną wysłane. Kontynuować?</span>
-                <Button variant="secondary" onClick={() => setConfirming(false)} disabled={busy}>
-                  Nie
-                </Button>
-                <Button onClick={cancel} disabled={busy}>
+                <span className="w-full text-sm text-muted sm:w-auto">Niewysłane wiadomości nie zostaną wysłane. Kontynuować?</span>
+                {/* Akcja nieodwracalna w czerwieni (wcześniej fiolet jak bezpieczna akcja), bezpieczna opcja nazwana wprost (B-190). */}
+                <Button variant="danger" onClick={cancel} disabled={busy}>
                   {busy ? 'Anulowanie…' : 'Tak, anuluj kampanię'}
+                </Button>
+                <Button variant="secondary" onClick={() => setConfirming(false)} disabled={busy}>
+                  Nie, zostaw
                 </Button>
               </>
             ) : (
@@ -98,15 +99,15 @@ export default function CampaignDetails({ campaign }: { campaign: Campaign }) {
                 Anuluj kampanię
               </Button>
             )}
+            {/* Błąd anulowania przy przycisku, nie pod całą kartą. */}
+            {error && (
+              <p role="alert" className="w-full rounded-btn bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">
+                {error}
+              </p>
+            )}
           </div>
         )}
       </Card>
-
-      {error && (
-        <p role="alert" className="rounded-btn bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">
-          {error}
-        </p>
-      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Stat label="Odbiorcy" value={counts.total} />
@@ -133,7 +134,7 @@ export default function CampaignDetails({ campaign }: { campaign: Campaign }) {
                   <tr key={failure.code} className="border-b border-border last:border-0">
                     <td className="px-5 py-3">{failureLabel(failure.code)}</td>
                     <td className="px-5 py-3">
-                      <Pill tone={failure.uncertain ? 'warn' : 'off'}>{failure.uncertain ? 'Niepewne' : 'Nieudane'}</Pill>
+                      <Pill tone={failure.uncertain ? 'warn' : 'danger'}>{failure.uncertain ? 'Niepewne' : 'Nieudane'}</Pill>
                     </td>
                     <td className="px-5 py-3 text-right">{failure.count}</td>
                   </tr>

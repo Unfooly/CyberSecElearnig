@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
@@ -47,6 +48,22 @@ export default function CampaignWizard({
   const [acknowledged, setAcknowledged] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // „Dalej” zawsze aktywne (B-190 pkt d): kliknięcie bez kompletu danych pokazuje, czego brakuje, przy polu - zamiast cicho wyłączonego
+  // przycisku. Błędy kroku widać dopiero po pierwszej próbie przejścia dalej.
+  const [attempted, setAttempted] = useState(false);
+  const [counting, setCounting] = useState(false);
+  const stepHeadingRef = useRef<HTMLHeadingElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const firstTemplateRef = useRef<HTMLInputElement>(null);
+  const previousStep = useRef(step);
+  // Zmiana kroku: fokus na nagłówek nowego kroku (czytnik wie, że treść się zmieniła), błędy z poprzedniego kroku znikają. Porównanie z
+  // poprzednim krokiem (nie flaga „pierwszy render”) - podwójne uruchomienie efektu w StrictMode nie przenosi fokusu na starcie.
+  useEffect(() => {
+    if (previousStep.current === step) return;
+    previousStep.current = step;
+    setAttempted(false);
+    stepHeadingRef.current?.focus();
+  }, [step]);
 
   const template = templates.find((item) => item.id === templateId) ?? null;
   const audience: Audience =
@@ -86,10 +103,12 @@ export default function CampaignWizard({
   useEffect(() => {
     if (step < 1 || !audienceReady) {
       setCount(null);
+      setCounting(false);
       return;
     }
     let cancelled = false;
     setCountError(null);
+    setCounting(true);
     (async () => {
       try {
         const response = await fetch('/api/phishing/campaigns/audience', {
@@ -106,7 +125,13 @@ export default function CampaignWizard({
           setCountError(data?.message ?? 'Nie udało się policzyć odbiorców.');
         }
       } catch {
-        if (!cancelled) setCountError('Nie udało się połączyć z serwerem.');
+        if (!cancelled) {
+          // Bez starej liczby obok błędu (wcześniej zostawała z poprzedniego wyboru).
+          setCount(null);
+          setCountError('Nie udało się połączyć z serwerem.');
+        }
+      } finally {
+        if (!cancelled) setCounting(false);
       }
     })();
     return () => {
@@ -123,7 +148,21 @@ export default function CampaignWizard({
     endDate.getTime() - startDate.getTime() <= 30 * 24 * HOUR &&
     endDate.getTime() > Date.now();
   const nameValid = name.trim().length >= 2;
-  const canNext = [Boolean(template) && nameValid, audienceReady && count !== null && count > 0, windowValid, false][step];
+  // !counting: w trakcie przeliczania (zmiana grona) stara liczba nie może przepuścić dalej.
+  const canNext = [Boolean(template) && nameValid, audienceReady && !counting && count !== null && count > 0, windowValid, false][step];
+
+  function goNext() {
+    if (canNext) {
+      setStep((current) => current + 1);
+      return;
+    }
+    setAttempted(true);
+    // Fokus na pierwsze pole z brakiem (krok 0: nazwa, potem szablon).
+    if (step === 0) {
+      if (!nameValid) nameRef.current?.focus();
+      else if (!template) firstTemplateRef.current?.focus();
+    }
+  }
 
   async function launch() {
     if (!template) return;
@@ -186,22 +225,60 @@ export default function CampaignWizard({
       )}
 
       <Card className="p-6">
+        <h2 ref={stepHeadingRef} tabIndex={-1} className="mb-4 text-lg font-bold tracking-[-0.01em] focus:outline-none">
+          Krok {step + 1} z {STEPS.length}: {STEPS[step]}
+        </h2>
         {step === 0 && (
           <div className="space-y-4">
-            <label className="block text-sm font-bold">
-              Nazwa kampanii
+            <div>
+              <label htmlFor="campaign-name" className="block text-sm font-bold">
+                Nazwa kampanii
+              </label>
               <input
+                ref={nameRef}
+                id="campaign-name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 maxLength={120}
-                className="mt-1 h-10 w-full rounded-btn border border-border bg-surface px-3 font-medium"
+                aria-invalid={attempted && !nameValid}
+                aria-describedby={attempted && !nameValid ? 'campaign-name-error' : undefined}
+                className="mt-1 h-10 w-full rounded-btn border border-border bg-surface px-3 font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
-            </label>
-            <fieldset className="space-y-2">
+              {attempted && !nameValid && (
+                <p id="campaign-name-error" className="mt-1 text-sm font-semibold text-danger">
+                  Podaj nazwę kampanii (co najmniej 2 znaki).
+                </p>
+              )}
+            </div>
+            <fieldset className="space-y-2" aria-describedby={attempted && !template ? 'campaign-template-error' : undefined}>
               <legend className="text-sm font-bold">Szablon wiadomości</legend>
-              {templates.map((item) => (
-                <label key={item.id} className="flex cursor-pointer items-start gap-3 rounded-btn border border-border p-3 text-sm hover:bg-paper">
-                  <input type="radio" name="template" checked={templateId === item.id} onChange={() => setTemplateId(item.id)} className="mt-1" />
+              {templates.length === 0 && (
+                // Bez szablonów kreator nie ruszy - wskazujemy, gdzie je dodać (B-190), zamiast pustej listy.
+                <p className="text-sm text-muted">
+                  Nie ma jeszcze żadnego szablonu.{' '}
+                  <Link href="/dashboard/phishing/templates" className="font-semibold text-accent-ink underline">
+                    Przejdź do szablonów
+                  </Link>
+                </p>
+              )}
+              {attempted && !template && templates.length > 0 && (
+                <p id="campaign-template-error" className="text-sm font-semibold text-danger">
+                  Wybierz szablon wiadomości.
+                </p>
+              )}
+              {templates.map((item, index) => (
+                <label
+                  key={item.id}
+                  className="flex cursor-pointer items-start gap-3 rounded-btn border border-border p-3 text-sm hover:bg-paper has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
+                >
+                  <input
+                    ref={index === 0 ? firstTemplateRef : undefined}
+                    type="radio"
+                    name="template"
+                    checked={templateId === item.id}
+                    onChange={() => setTemplateId(item.id)}
+                    className="mt-1"
+                  />
                   <span>
                     <span className="font-bold">{item.name}</span> <span className="text-xs text-muted">({item.scope === 'GLOBAL' ? 'globalny' : 'własny'})</span>
                     <br />
@@ -285,8 +362,19 @@ export default function CampaignWizard({
             )}
 
             <p className="text-sm" aria-live="polite">
-              {countError ? <span className="text-danger">{countError}</span> : count === null ? 'Wybierz odbiorców.' : `Odbiorców: ${count}`}
-              {count === 0 && <span className="text-danger"> - brak aktywnych pracowników w wybranym gronie.</span>}
+              {countError ? (
+                <span className="text-danger">{countError}</span>
+              ) : !audienceReady ? (
+                // Komunikat zależny od wyboru, nie ogólne „Wybierz odbiorców.” wyglądające jak błąd przy „Wszyscy” (B-190).
+                <span className={attempted ? 'font-semibold text-danger' : 'text-muted'}>
+                  {audienceType === 'DEPARTMENTS' ? 'Zaznacz co najmniej jeden dział.' : 'Dodaj co najmniej jedną osobę.'}
+                </span>
+              ) : counting || count === null ? (
+                <span className="text-muted">Liczenie odbiorców…</span>
+              ) : (
+                `Odbiorców: ${count}`
+              )}
+              {count === 0 && !counting && <span className="text-danger"> - brak aktywnych pracowników w wybranym gronie.</span>}
             </p>
           </div>
         )}
@@ -357,9 +445,7 @@ export default function CampaignWizard({
           Wstecz
         </Button>
         {step < 3 ? (
-          <Button onClick={() => setStep((current) => current + 1)} disabled={!canNext}>
-            Dalej
-          </Button>
+          <Button onClick={goNext}>Dalej</Button>
         ) : (
           <Button onClick={launch} disabled={!acknowledged || !config.configured || submitting || count === 0 || count === null}>
             {submitting ? 'Uruchamianie…' : 'Uruchom kampanię'}

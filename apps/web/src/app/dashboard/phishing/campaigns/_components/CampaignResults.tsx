@@ -201,7 +201,7 @@ export default function CampaignResults({ campaignId, view, personalResultsEnabl
                         </td>
                         <td className="px-3 py-2 text-muted">{person.departmentName ?? 'Bez działu'}</td>
                         <td className="px-3 py-2">
-                          <Pill tone={person.delivery === 'SENT' ? 'ok' : person.delivery === 'UNCERTAIN' ? 'warn' : 'off'}>{DELIVERY_LABELS[person.delivery]}</Pill>
+                          <Pill tone={person.delivery === 'SENT' ? 'ok' : person.delivery === 'UNCERTAIN' ? 'warn' : person.delivery === 'FAILED' ? 'danger' : 'off'}>{DELIVERY_LABELS[person.delivery]}</Pill>
                           {person.failureCode && <div className="mt-1 text-xs text-muted">{failureLabel(person.failureCode)}</div>}
                         </td>
                         <td className="px-3 py-2 text-muted">{person.clickedAt ? formatDateTime(person.clickedAt) : '-'}</td>

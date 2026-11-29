@@ -35,10 +35,18 @@ describe('ResetPasswordPage', () => {
 
     fireEvent.change(screen.getByLabelText('Nowe hasło'), { target: { value: 'krotkie' } });
     fireEvent.change(screen.getByLabelText('Powtórz nowe hasło'), { target: { value: 'krotkie' } });
-    fireEvent.click(screen.getByRole('button', { name: /ustaw nowe hasło/i }));
+    fireEvent.click(screen.getByRole('button', { name: /zapisz hasło/i }));
 
     expect(await screen.findByText('Hasło musi mieć min. 8 znaków.')).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
+    // Fokus wraca na pierwsze błędne pole (B-190).
+    expect(screen.getByLabelText('Nowe hasło')).toHaveFocus();
+  });
+
+  it('nagłówek pasuje do aktywacji konta i resetu, a wymóg długości hasła widać przed wysłaniem (B-190)', () => {
+    render(<ResetPasswordPage />);
+    expect(screen.getByRole('heading', { name: 'Ustaw hasło' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Nowe hasło')).toHaveAccessibleDescription('Co najmniej 8 znaków.');
   });
 
   it('blokuje wysyłkę, gdy hasła się nie zgadzają', async () => {
@@ -48,7 +56,7 @@ describe('ResetPasswordPage', () => {
 
     fireEvent.change(screen.getByLabelText('Nowe hasło'), { target: { value: 'NoweHaslo123' } });
     fireEvent.change(screen.getByLabelText('Powtórz nowe hasło'), { target: { value: 'InneHaslo456' } });
-    fireEvent.click(screen.getByRole('button', { name: /ustaw nowe hasło/i }));
+    fireEvent.click(screen.getByRole('button', { name: /zapisz hasło/i }));
 
     expect(await screen.findByText('Hasła nie są identyczne.')).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -64,7 +72,7 @@ describe('ResetPasswordPage', () => {
 
     fireEvent.change(screen.getByLabelText('Nowe hasło'), { target: { value: 'NoweHaslo123' } });
     fireEvent.change(screen.getByLabelText('Powtórz nowe hasło'), { target: { value: 'NoweHaslo123' } });
-    fireEvent.click(screen.getByRole('button', { name: /ustaw nowe hasło/i }));
+    fireEvent.click(screen.getByRole('button', { name: /zapisz hasło/i }));
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/login?reset=success'));
 
@@ -91,7 +99,7 @@ describe('ResetPasswordPage', () => {
 
     fireEvent.change(screen.getByLabelText('Nowe hasło'), { target: { value: 'NoweHaslo123' } });
     fireEvent.change(screen.getByLabelText('Powtórz nowe hasło'), { target: { value: 'NoweHaslo123' } });
-    fireEvent.click(screen.getByRole('button', { name: /ustaw nowe hasło/i }));
+    fireEvent.click(screen.getByRole('button', { name: /zapisz hasło/i }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Ten link został już wykorzystany');
     expect(pushMock).not.toHaveBeenCalled();
@@ -111,8 +119,10 @@ describe('ResetPasswordPage', () => {
 
     fireEvent.change(screen.getByLabelText('Nowe hasło'), { target: { value: 'NoweHaslo123' } });
     fireEvent.change(screen.getByLabelText('Powtórz nowe hasło'), { target: { value: 'NoweHaslo123' } });
-    fireEvent.click(screen.getByRole('button', { name: /ustaw nowe hasło/i }));
+    fireEvent.click(screen.getByRole('button', { name: /zapisz hasło/i }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/nieprawidłowy lub wygasł/i);
+    // Wygasły link: od razu droga po nowy, zamiast formularza, którego nie da się wysłać (B-190).
+    expect(screen.getByRole('link', { name: 'Poproś o nowy link' })).toHaveAttribute('href', '/forgot-password');
   });
 });

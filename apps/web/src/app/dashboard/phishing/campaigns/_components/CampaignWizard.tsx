@@ -8,6 +8,7 @@ import { SearchInput } from '@/components/ui/Fields';
 import { DEFAULT_TIMEZONE, formatDateTime, isoToZonedInput, zonedInputToIso } from '@/lib/datetime';
 import type { Audience, AudienceType, PhishingConfig, PhishingTemplate } from '@/lib/phishing-types';
 import type { DepartmentOption, UserListItem, UsersListResponse } from '@/lib/users-types';
+import { plural } from '@/lib/plural';
 
 const STEPS = ['Szablon', 'Odbiorcy', 'Okno wysyłki', 'Podgląd i uruchomienie'] as const;
 const HOUR = 3_600_000;
@@ -324,7 +325,9 @@ export default function CampaignWizard({
               <p className="font-bold">Zanim uruchomisz kampanię, sprawdź:</p>
               <ul className="mt-2 list-disc space-y-1 pl-5">
                 <li>
-                  Wiadomość dostanie <strong>{count ?? '?'}</strong> {count === 1 ? 'osoba' : 'osób'}.
+                  {/* Odmiana z czasownikiem: 1 osoba dostanie, 2-4 osoby dostaną, 5+ osób dostanie (B-190). */}
+                  Wiadomość {plural(count ?? 0, 'dostanie', 'dostaną', 'dostanie')} <strong>{count ?? '?'}</strong>{' '}
+                  {plural(count ?? 0, 'osoba', 'osoby', 'osób')}.
                 </li>
                 <li>
                   Wysyłka w oknie: <strong>{formatDateTime(startDate.toISOString(), timeZone)}</strong> - <strong>{formatDateTime(endDate.toISOString(), timeZone)}</strong>, w losowych momentach.

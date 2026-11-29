@@ -106,7 +106,8 @@ describe('ImportUsersModal', () => {
     expect((errorsTable.parentElement as HTMLElement).className.split(' ')).toContain('overflow-auto');
     const sampleTable = screen.getByText('jan@firma.pl').closest('table') as HTMLElement;
     expect((sampleTable.parentElement as HTMLElement).className.split(' ')).toContain('overflow-auto');
-    fireEvent.click(screen.getByRole('button', { name: 'Zaimportuj 2 osób' }));
+    // Poprawna odmiana: 2-4 osoby (wcześniej „2 osób”, B-190).
+    fireEvent.click(screen.getByRole('button', { name: 'Zaimportuj 2 osoby' }));
 
     expect(await screen.findByText(/Import w toku/)).toBeInTheDocument();
     expect(onChanged).toHaveBeenCalled();

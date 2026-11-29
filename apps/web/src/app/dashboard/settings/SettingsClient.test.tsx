@@ -40,6 +40,8 @@ describe('SettingsClient: strefa czasowa', () => {
     fireEvent.change(select, { target: { value: 'Europe/London' } });
 
     await waitFor(() => expect(screen.getByText('Strefa czasowa zapisana.')).toBeInTheDocument());
+    // Komunikat w karcie strefy czasowej, nie w karcie dołączania pracowników (B-190).
+    expect(screen.getByText('Strefa czasowa zapisana.').closest('section, div.space-y-2')).toContainElement(select);
     expect(fetchMock).toHaveBeenCalledWith('/api/organization/settings', expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ timezone: 'Europe/London' }) }));
     expect((screen.getByLabelText('Strefa czasowa organizacji') as HTMLSelectElement).value).toBe('Europe/London');
   });
@@ -121,13 +123,33 @@ describe('SettingsClient', () => {
   });
 
   describe('"Wyloguj wszędzie"', () => {
+    // Drugi krok potwierdzenia (B-190): akcja kończy też bieżącą sesję.
+    const logoutAll = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Wyloguj wszędzie' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Tak, wyloguj wszędzie' }));
+    };
+
+    it('pierwsze kliknięcie tylko pyta o potwierdzenie; „Nie” wraca bez wołania API', () => {
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      render(<SettingsClient organization={BASE} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Wyloguj wszędzie' }));
+      expect(screen.getByText('Na pewno? Wylogujesz też tę przeglądarkę.')).toBeInTheDocument();
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Nie, zostań zalogowany' }));
+      expect(screen.getByRole('button', { name: 'Wyloguj wszędzie' })).toBeInTheDocument();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it('woła /api/auth/logout-all i po sukcesie przenosi na /login', async () => {
       pushMock.mockClear();
       const fetchMock = vi.fn().mockResolvedValue({ ok: true });
       vi.stubGlobal('fetch', fetchMock);
       render(<SettingsClient organization={BASE} />);
 
-      fireEvent.click(screen.getByRole('button', { name: 'Wyloguj wszędzie' }));
+      logoutAll();
 
       await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/login'));
       expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout-all', { method: 'POST' });
@@ -138,7 +160,7 @@ describe('SettingsClient', () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 }));
       render(<SettingsClient organization={BASE} />);
 
-      fireEvent.click(screen.getByRole('button', { name: 'Wyloguj wszędzie' }));
+      logoutAll();
 
       expect(await screen.findByRole('alert')).toHaveTextContent(/Nie udało się wylogować/);
       expect(pushMock).not.toHaveBeenCalled();
@@ -148,10 +170,10 @@ describe('SettingsClient', () => {
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('net')));
       render(<SettingsClient organization={BASE} />);
 
-      fireEvent.click(screen.getByRole('button', { name: 'Wyloguj wszędzie' }));
+      logoutAll();
 
       expect(await screen.findByRole('alert')).toHaveTextContent(/połączyć z serwerem/);
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Wyloguj wszędzie' })).toBeEnabled());
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Tak, wyloguj wszędzie' })).toBeEnabled());
     });
   });
 

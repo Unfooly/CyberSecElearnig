@@ -163,7 +163,7 @@ try {
   await page.goto(activationUrl);
   await page.fill('#newPassword', PASSWORD);
   await page.fill('#confirmPassword', PASSWORD);
-  await page.getByRole('button', { name: /ustaw nowe hasło/i }).click();
+  await page.getByRole('button', { name: /zapisz hasło/i }).click();
   await page.waitForURL((url) => url.pathname === '/login');
   step('po ustawieniu hasła przekierowanie na /login', true);
 

@@ -11,6 +11,7 @@ import UsersTable from './UsersTable';
 import InviteUserModal from './InviteUserModal';
 import EditUserModal from './EditUserModal';
 import ImportUsersModal from './ImportUsersModal';
+import { plural } from '@/lib/plural';
 
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -27,6 +28,7 @@ export default function UsersPageClient() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: 'success' | 'warning'; text: string } | null>(null);
+  const [busyUserId, setBusyUserId] = useState<string | null>(null);
   // Numer ostatniego żądania - odpowiedź wolniejszego, starszego żądania nie
   // może nadpisać stanu nowszego (szybka zmiana wyszukiwania/strony).
   const latestRequestId = useRef(0);
@@ -111,10 +113,15 @@ export default function UsersPageClient() {
   }, []);
 
   async function handleDelete(user: UserListItem) {
+    // Jedna akcja na wiersz naraz (B-190): podwójne kliknięcie nie wyśle drugiego DELETE (404) ani drugiego zaproszenia (limit dzienny).
+    if (busyUserId) return;
+    setBusyUserId(user.id);
     setActionError(null);
+    setNotice(null);
     try {
       const response = await fetch(`/api/users/${user.id}`, { method: 'DELETE' });
       if (response.ok) {
+        setNotice({ kind: 'success', text: `Usunięto konto ${user.email}.` });
         void fetchUsers();
         return;
       }
@@ -122,10 +129,14 @@ export default function UsersPageClient() {
       setActionError(data?.message ?? 'Nie udało się usunąć pracownika.');
     } catch {
       setActionError('Nie udało się połączyć z serwerem.');
+    } finally {
+      setBusyUserId(null);
     }
   }
 
   async function handleResendInvite(user: UserListItem) {
+    if (busyUserId) return;
+    setBusyUserId(user.id);
     setActionError(null);
     setNotice(null);
     try {
@@ -145,6 +156,8 @@ export default function UsersPageClient() {
       );
     } catch {
       setActionError('Nie udało się połączyć z serwerem.');
+    } finally {
+      setBusyUserId(null);
     }
   }
 
@@ -174,7 +187,8 @@ export default function UsersPageClient() {
     <div>
       <PageHeader
         title="Zespół"
-        subtitle={`${total} ${total === 1 ? 'pracownik' : 'pracowników'}`}
+        // Przy błędzie ładowania liczba jest nieznana - „0 pracowników” sugerowałoby pusty zespół (B-190).
+        subtitle={loadError ? undefined : `${total} ${plural(total, 'pracownik', 'pracowników', 'pracowników')}`}
         actions={
           <>
             <Button
@@ -231,12 +245,15 @@ export default function UsersPageClient() {
         </p>
       )}
 
-      {loadError && (
-        <p role="alert" className="mb-4 rounded-btn bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">
-          {loadError}
-        </p>
-      )}
-
+      {loadError ? (
+        // Błąd ładowania zamiast tabeli: wcześniej pod alertem stał pusty stan „Twój zespół jest jeszcze pusty” (B-190).
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-btn bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
+          <span>{loadError}</span>
+          <Button variant="secondary" size="sm" onClick={() => void fetchUsers()}>
+            Spróbuj ponownie
+          </Button>
+        </div>
+      ) : (
       <Card>
         <UsersTable
           users={users}
@@ -244,6 +261,7 @@ export default function UsersPageClient() {
           onEdit={setEditingUser}
           onDelete={handleDelete}
           onResendInvite={handleResendInvite}
+          busyUserId={busyUserId}
           isFiltered={isFiltered}
           emptyAction={inviteButton}
         />
@@ -251,7 +269,7 @@ export default function UsersPageClient() {
         {total > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 text-[13px] text-muted">
             <span>
-              Strona {page} z {totalPages} ({total} {total === 1 ? 'pracownik' : 'pracowników'})
+              Strona {page} z {totalPages} ({total} {plural(total, 'pracownik', 'pracowników', 'pracowników')})
             </span>
             <div className="flex gap-1.5">
               <Button
@@ -274,6 +292,7 @@ export default function UsersPageClient() {
           </div>
         )}
       </Card>
+      )}
 
       {showInvite && (
         <InviteUserModal

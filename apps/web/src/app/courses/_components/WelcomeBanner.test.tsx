@@ -24,7 +24,14 @@ describe('WelcomeBanner', () => {
   it('pokazuje gratulacje, gdy wszystkie kursy są ukończone', () => {
     render(<WelcomeBanner courses={[courseWithStatus('COMPLETED', 'a1')]} userEmail="jan@example.test" />);
 
-    expect(screen.getByText(/ukończyłeś\/aś wszystkie przypisane kursy/i)).toBeInTheDocument();
+    expect(screen.getByText(/wszystkie przypisane kursy są ukończone/i)).toBeInTheDocument();
+  });
+
+  it('bez przypisanych kursów nie gratuluje ukończenia (B-190)', () => {
+    render(<WelcomeBanner courses={[]} userEmail={null} />);
+
+    expect(screen.getByText(/nie masz jeszcze przypisanych kursów/i)).toBeInTheDocument();
+    expect(screen.queryByText(/świetna robota/i)).not.toBeInTheDocument();
   });
 
   it('pokazuje liczbę kursów do zrobienia, gdy są NOT_STARTED/IN_PROGRESS/OVERDUE', () => {

@@ -64,6 +64,20 @@ describe('UsersComplianceTable', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({}) }));
     render(<UsersComplianceTable departments={[]} />);
     expect(await screen.findByRole('alert')).toHaveTextContent(/nie udało się załadować/i);
+    // Bez wiecznego „Ładowanie…” pod błędem (B-190).
+    expect(screen.queryByText('Ładowanie…')).not.toBeInTheDocument();
+  });
+
+  it('„Spróbuj ponownie” po błędzie ładuje tabelę (B-190)', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
+      .mockResolvedValue({ ok: true, json: async () => ({ items: [row({})], total: 1, page: 1, pageSize: 10 }) });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<UsersComplianceTable departments={[]} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Spróbuj ponownie' }));
+    expect(await screen.findByText('Jan Kowalski')).toBeInTheDocument();
   });
 
   it('filtr działu wysyła departmentId i wraca na stronę 1', async () => {

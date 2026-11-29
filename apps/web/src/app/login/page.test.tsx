@@ -100,7 +100,8 @@ describe('LoginPage', () => {
     searchParams = new URLSearchParams({ reset: 'success' });
     render(<LoginPage />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Hasło zostało zmienione. Zaloguj się nowym hasłem.');
+    // Ten sam baner po aktywacji konta i po resecie hasła (B-190).
+    expect(screen.getByRole('status')).toHaveTextContent('Hasło zapisane. Zaloguj się.');
   });
 
   it('nie pokazuje banera sukcesu bez parametru ?reset=success', () => {
@@ -133,6 +134,29 @@ describe('LoginPage', () => {
       expect.objectContaining({ body: JSON.stringify({ email: 'jan@test.pl' }) }),
     );
     expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  it('błąd ponownej wysyłki linku jest czerwonym alertem, nie zieloną ramką sukcesu (B-190)', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 403,
+        json: async () => ({ message: 'Adres e-mail nie został jeszcze potwierdzony.', code: 'EMAIL_NOT_VERIFIED' }),
+      })
+      .mockResolvedValueOnce({ ok: false, status: 429, json: async () => ({ message: 'Zbyt wiele prób.' }) });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<LoginPage />);
+
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'jan@test.pl' } });
+    fireEvent.change(screen.getByLabelText('Hasło'), { target: { value: 'SuperSecret123!' } });
+    fireEvent.click(screen.getByRole('button', { name: /zaloguj się/i }));
+    await screen.findByRole('alert');
+    fireEvent.click(screen.getByRole('button', { name: /wyślij link weryfikacyjny ponownie/i }));
+
+    const message = await screen.findByText('Zbyt wiele prób.');
+    expect(message).toHaveAttribute('role', 'alert');
+    expect(message).toHaveClass('bg-danger-soft');
   });
 
   it('bez EMAIL_NOT_VERIFIED (zwykły błąd logowania) nie pokazuje przycisku ponownej wysyłki', async () => {

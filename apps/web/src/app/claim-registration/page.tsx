@@ -71,7 +71,7 @@ function ClaimRegistration() {
       {state.kind === 'ready' && (
         <>
           <p className="mb-4 text-muted">
-            Potwierdź, że to Ty rejestrowałeś/-aś organizację na ten adres e-mail. <strong>Kliknięcie unieważni zaproszenie do innej firmy, jeśli takie masz.</strong> Jeśli to nie Ty, po prostu zamknij tę stronę.
+            Potwierdź, że to Ty rejestrujesz organizację na ten adres e-mail. <strong>Kliknięcie unieważni zaproszenie do innej firmy, jeśli takie masz.</strong> Jeśli to nie Ty, po prostu zamknij tę stronę.
           </p>
           <button type="button" onClick={confirm} className="mb-2 h-10 w-full rounded-btn bg-accent px-4 text-sm font-bold text-white hover:bg-accent-hover">
             Potwierdzam
@@ -89,9 +89,11 @@ function ClaimRegistration() {
           {state.message}
         </p>
       )}
-      {state.kind !== 'loading' && (
-        <Link href={state.kind === 'success' ? '/login' : '/register'} className="font-semibold text-accent-ink hover:underline">
-          {state.kind === 'success' ? 'Przejdź do logowania' : 'Zarejestruj firmę ponownie'}
+      {/* Link tylko po błędzie (B-190): przed potwierdzeniem kusił obok „Potwierdzam”, a po sukcesie hasła jeszcze nie ma - ustawia się
+          je linkiem z maila (komunikat API to mówi), więc „Przejdź do logowania” prowadziło donikąd. */}
+      {state.kind === 'error' && (
+        <Link href="/register" className="font-semibold text-accent-ink hover:underline">
+          Zarejestruj firmę ponownie
         </Link>
       )}
     </div>

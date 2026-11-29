@@ -160,13 +160,15 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
         </SelectField>
       </div>
 
-      {loadError && (
-        <p role="alert" className="mx-5 mt-4 rounded-btn bg-danger-soft p-3 text-sm text-danger">
-          {loadError}
-        </p>
-      )}
-
-      {items.length === 0 && !isLoading && !loadError ? (
+      {loadError ? (
+        // Błąd zamiast tabeli: wcześniej pod alertem wisiało „Ładowanie…” bez końca (puste items, B-190).
+        <div role="alert" className="mx-5 my-4 flex flex-wrap items-center justify-between gap-3 rounded-btn bg-danger-soft p-3 text-sm font-semibold text-danger">
+          <span>{loadError}</span>
+          <Button variant="secondary" size="sm" onClick={() => void load()}>
+            Spróbuj ponownie
+          </Button>
+        </div>
+      ) : items.length === 0 && !isLoading ? (
         <EmptyState
           icon={Users}
           title={isFiltered ? 'Brak pasujących pracowników' : 'Nie ma jeszcze kogo raportować'}

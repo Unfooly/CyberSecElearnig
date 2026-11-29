@@ -5,6 +5,7 @@ import Button from '@/components/ui/Button';
 import { formatDateTime } from '@/lib/datetime';
 import { IMPORT_MAX_BYTES, IMPORT_MAX_ROWS, IMPORT_TEMPLATE, IMPORT_TEMPLATE_FILENAME } from '@/lib/import-template';
 import type { ImportApiError, ImportPreview, ImportSummary } from '@/lib/import-types';
+import { plural } from '@/lib/plural';
 
 const POLL_MS = 10_000;
 const SETTINGS_HREF = '/dashboard/settings';
@@ -275,7 +276,7 @@ export default function ImportUsersModal({ onClose, onChanged }: { onClose: () =
         {step === 'preview' && preview && (
           <div className="space-y-4">
             <p className="text-sm text-muted">
-              Plik <strong>{preview.fileName ?? 'import.csv'}</strong>: {preview.totalRows} {preview.totalRows === 1 ? 'wiersz' : 'wierszy'}. Nic nie zostało jeszcze dodane.
+              Plik <strong>{preview.fileName ?? 'import.csv'}</strong>: {preview.totalRows} {plural(preview.totalRows, 'wiersz', 'wiersze', 'wierszy')}. Nic nie zostało jeszcze dodane.
             </p>
             <dl className="grid grid-cols-3 gap-3 text-center text-sm">
               <div className="rounded-btn bg-success-soft px-3 py-2">
@@ -368,7 +369,7 @@ export default function ImportUsersModal({ onClose, onChanged }: { onClose: () =
                 </a>
               </div>
               <Button onClick={confirm} disabled={busy || preview.validCount === 0 || !preview.seats.ok}>
-                {busy ? 'Importowanie…' : `Zaimportuj ${preview.validCount} ${preview.validCount === 1 ? 'osobę' : 'osób'}`}
+                {busy ? 'Importowanie…' : `Zaimportuj ${preview.validCount} ${plural(preview.validCount, 'osobę', 'osoby', 'osób')}`}
               </Button>
             </div>
           </div>

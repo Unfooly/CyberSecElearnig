@@ -41,7 +41,7 @@ describe('CourseLibrary - filtrowanie klienckie po zakładkach', () => {
   it('zakładka "Obowiązkowe" pokazuje tylko mandatory=true', () => {
     render(<CourseLibrary courses={courses} />);
 
-    fireEvent.click(screen.getByRole('tab', { name: /Obowiązkowe/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Obowiązkowe/ }));
 
     expect(screen.getByText('Kurs A (obowiązkowy)')).toBeInTheDocument();
     expect(screen.getByText('Kurs C (obowiązkowy, zaległy)')).toBeInTheDocument();
@@ -51,7 +51,7 @@ describe('CourseLibrary - filtrowanie klienckie po zakładkach', () => {
   it('zakładka "Zaległe" pokazuje tylko status=OVERDUE', () => {
     render(<CourseLibrary courses={courses} />);
 
-    fireEvent.click(screen.getByRole('tab', { name: /Zaległe/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Zaległe/ }));
 
     expect(screen.getByText('Kurs C (obowiązkowy, zaległy)')).toBeInTheDocument();
     expect(screen.queryByText('Kurs A (obowiązkowy)')).not.toBeInTheDocument();
@@ -63,28 +63,31 @@ describe('CourseLibrary - filtrowanie klienckie po zakładkach', () => {
     vi.stubGlobal('fetch', fetchSpy);
 
     render(<CourseLibrary courses={courses} />);
-    fireEvent.click(screen.getByRole('tab', { name: /Obowiązkowe/ }));
-    fireEvent.click(screen.getByRole('tab', { name: /Zaległe/ }));
-    fireEvent.click(screen.getByRole('tab', { name: /Wszystkie/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Obowiązkowe/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Zaległe/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Wszystkie/ }));
 
     expect(fetchSpy).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
 
-  it('pokazuje komunikat o braku kursów, gdy filtr nie zwraca wyników', () => {
+  it('pusta zakładka „Zaległe” to dobra wiadomość; pusty filtr „Obowiązkowe” - zwykły brak wyników (B-190)', () => {
     render(<CourseLibrary courses={[course({ mandatory: false, status: 'NOT_STARTED' })]} />);
 
-    fireEvent.click(screen.getByRole('tab', { name: /Zaległe/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Zaległe/ }));
+    expect(screen.getByRole('heading', { name: 'Brak zaległych spraw' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Zaległe/ })).toHaveAttribute('aria-pressed', 'true');
 
-    expect(screen.getByRole('heading', { name: 'Brak kursów w tej kategorii' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Obowiązkowe/ }));
+    expect(screen.getByRole('heading', { name: 'Brak spraw w tym widoku' })).toBeInTheDocument();
   });
 
   it('liczniki w nazwach zakładek odzwierciedlają liczbę pasujących kursów', () => {
     render(<CourseLibrary courses={courses} />);
 
-    expect(screen.getByRole('tab', { name: 'Wszystkie (3)' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Obowiązkowe (2)' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Zaległe (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Wszystkie (3)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Obowiązkowe (2)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Zaległe (1)' })).toBeInTheDocument();
   });
 
   it('selektor kategorii filtruje TEN SAM zestaw danych (bez dodatkowego zapytania)', () => {
@@ -107,7 +110,7 @@ describe('CourseLibrary - filtrowanie klienckie po zakładkach', () => {
     ];
     render(<CourseLibrary courses={mixedCourses} />);
 
-    fireEvent.click(screen.getByRole('tab', { name: /Obowiązkowe/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Obowiązkowe/ }));
     fireEvent.change(screen.getByLabelText('Kategoria'), { target: { value: 'EMAIL_SECURITY' } });
 
     expect(screen.getByText('E-mail obowiązkowy')).toBeInTheDocument();

@@ -50,7 +50,7 @@ export default function CourseCard({ course, contentBase = LOCAL_CONTENT_BASE }:
         {course.mandatory && <Pill tone="warn">Obowiązkowy</Pill>}
       </div>
 
-      {showProgress && <ProgressBar currentBlockIndex={course.currentBlockIndex} totalBlocks={course.totalBlocks} />}
+      {showProgress && <ProgressBar currentBlockIndex={course.currentBlockIndex} totalBlocks={course.totalBlocks} label={`Postęp: ${course.title}`} />}
 
       {course.status === 'COMPLETED' && course.score !== null && (
         <p className="text-xs font-semibold text-muted">Wynik: {course.score}%</p>
@@ -61,6 +61,8 @@ export default function CourseCard({ course, contentBase = LOCAL_CONTENT_BASE }:
         variant={course.status === 'COMPLETED' ? 'secondary' : 'primary'}
         size="sm"
         className="mt-auto"
+        // Kilka kart ma ten sam napis „Start” / „Kontynuuj” - nazwa z tytułem odróżnia je czytnikowi ekranu (B-190).
+        aria-label={`${actionLabel(course.status)}: ${course.title}`}
       >
         {actionLabel(course.status)}
       </ButtonLink>

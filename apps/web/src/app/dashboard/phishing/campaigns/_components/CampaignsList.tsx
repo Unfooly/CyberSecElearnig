@@ -1,21 +1,43 @@
 import Link from 'next/link';
+import { Mail, Plus } from 'lucide-react';
+import { ButtonLink } from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
+import EmptyState from '@/components/ui/EmptyState';
 import Pill, { type PillTone } from '@/components/ui/Pill';
 import { formatDateTime } from '@/lib/datetime';
 import { CAMPAIGN_STATUS_LABELS, type Campaign, type CampaignStatus } from '@/lib/phishing-types';
 
+// Osobny kolor dla każdego stanu (B-190 pkt d): zaplanowana i trwająca były tym samym fioletem.
 export const STATUS_TONES: Record<CampaignStatus, PillTone> = {
-  SCHEDULED: 'acc',
+  SCHEDULED: 'warn',
   RUNNING: 'acc',
   COMPLETED: 'ok',
   CANCELLED: 'off',
 };
 
+/** Trwająca kampania ma kropkę - stan „na żywo” widać bez czytania etykiety. */
+export function CampaignStatusPill({ status }: { status: CampaignStatus }) {
+  return (
+    <Pill tone={STATUS_TONES[status]} dot={status === 'RUNNING'}>
+      {CAMPAIGN_STATUS_LABELS[status]}
+    </Pill>
+  );
+}
+
 export default function CampaignsList({ campaigns }: { campaigns: Campaign[] }) {
   if (campaigns.length === 0) {
     return (
-      <Card className="p-8 text-center text-sm text-muted">
-        Nie masz jeszcze żadnej kampanii. Kliknij „Nowa kampania”, aby wysłać pierwszą symulację.
+      <Card>
+        <EmptyState
+          icon={Mail}
+          title="Nie masz jeszcze żadnej kampanii"
+          description="Wyślij pierwszą symulację phishingu - kreator przeprowadzi Cię przez szablon, odbiorców i termin."
+          action={
+            <ButtonLink href="/dashboard/phishing/campaigns/new" icon={<Plus size={16} strokeWidth={2.4} aria-hidden="true" />}>
+              Nowa kampania
+            </ButtonLink>
+          }
+        />
       </Card>
     );
   }
@@ -43,7 +65,7 @@ export default function CampaignsList({ campaigns }: { campaigns: Campaign[] }) 
                   <div className="text-xs text-muted">{campaign.templateName}</div>
                 </td>
                 <td className="px-5 py-3">
-                  <Pill tone={STATUS_TONES[campaign.status]}>{CAMPAIGN_STATUS_LABELS[campaign.status]}</Pill>
+                  <CampaignStatusPill status={campaign.status} />
                 </td>
                 <td className="hidden px-5 py-3 text-muted md:table-cell">
                   {formatDateTime(campaign.windowStart)}

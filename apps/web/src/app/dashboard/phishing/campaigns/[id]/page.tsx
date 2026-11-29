@@ -9,6 +9,7 @@ import { isSafeId } from '@/lib/safe-id';
 import Topbar from '@/components/Topbar';
 import PageContainer from '@/components/ui/PageContainer';
 import PageHeader from '@/components/ui/PageHeader';
+import { ButtonLink } from '@/components/ui/Button';
 import CampaignDetails from '../_components/CampaignDetails';
 import CampaignResults from '../_components/CampaignResults';
 
@@ -49,7 +50,15 @@ export default async function PhishingCampaignPage({ params }: { params: { id: s
     <div className="min-h-dvh bg-paper">
       <Topbar userEmail={userEmail} />
       <PageContainer size={1280}>
-        <PageHeader title={result.ok ? result.data.name : 'Kampania'} />
+        {/* Powrót do listy kampanii (B-190: wcześniej tylko przez górne menu). */}
+        <PageHeader
+          title={result.ok ? result.data.name : 'Kampania'}
+          actions={
+            <ButtonLink href="/dashboard/phishing/campaigns" variant="secondary">
+              ← Wszystkie kampanie
+            </ButtonLink>
+          }
+        />
         {result.ok ? (
           <div className="space-y-6">
             <CampaignDetails campaign={result.data} />

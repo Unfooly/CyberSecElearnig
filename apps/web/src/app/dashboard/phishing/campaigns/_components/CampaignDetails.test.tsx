@@ -58,6 +58,31 @@ describe('CampaignDetails', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/phishing/campaigns/c1/cancel', expect.objectContaining({ method: 'POST' }));
   });
 
+  it('potwierdzenie anulowania: czerwony przycisk akcji, „Nie, zostaw” wraca bez wołania API (B-190)', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<CampaignDetails campaign={campaign} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Anuluj kampanię' }));
+    expect(screen.getByRole('button', { name: 'Tak, anuluj kampanię' })).toHaveClass('bg-[#B83A2F]');
+    fireEvent.click(screen.getByRole('button', { name: 'Nie, zostaw' }));
+    expect(screen.getByRole('button', { name: 'Anuluj kampanię' })).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('status kampanii: trwająca z kropką, zaplanowana innym kolorem; nieudana wysyłka na czerwono', () => {
+    const { unmount } = render(<CampaignDetails campaign={campaign} />);
+    const running = screen.getByText('W trakcie', { selector: 'span' });
+    expect(running.querySelector('[data-pill-dot]')).not.toBeNull();
+    expect(screen.getByText('Nieudane', { selector: 'span.rounded-full' })).toHaveClass('bg-danger-soft');
+    unmount();
+
+    render(<CampaignDetails campaign={{ ...campaign, status: 'SCHEDULED' }} />);
+    const scheduled = screen.getByText('Zaplanowana', { selector: 'span' });
+    expect(scheduled).toHaveClass('bg-warning-soft');
+    expect(scheduled.querySelector('[data-pill-dot]')).toBeNull();
+  });
+
   it('błąd anulowania jest pokazany, a zakończona kampania nie ma przycisku anulowania', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({ message: 'Kampania jest już zakończona lub anulowana.' }) }));
     const { unmount } = render(<CampaignDetails campaign={campaign} />);
@@ -83,6 +108,7 @@ describe('CampaignsList', () => {
     render(<CampaignsList campaigns={[]} />);
 
     expect(screen.getByText(/Nie masz jeszcze żadnej kampanii/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Nowa kampania' })).toHaveAttribute('href', '/dashboard/phishing/campaigns/new');
   });
 
   it('wiersz: nazwa jako link do szczegółów, status i liczniki', () => {

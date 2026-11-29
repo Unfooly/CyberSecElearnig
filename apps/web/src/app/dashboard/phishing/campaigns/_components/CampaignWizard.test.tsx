@@ -36,14 +36,46 @@ describe('CampaignWizard', () => {
     pushMock.mockReset();
   });
 
-  it('krok 1: bez nazwy i szablonu nie da się przejść dalej', () => {
+  // „Dalej” zawsze aktywne (B-190 pkt d): bez kompletu danych zostaje na kroku i mówi, czego brakuje.
+  it('krok 1: bez nazwy i szablonu „Dalej” pokazuje błędy przy polach i ustawia fokus na pierwszym', () => {
     render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
 
-    expect(screen.getByRole('button', { name: 'Dalej' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    expect(screen.getByRole('heading', { name: 'Krok 1 z 4: Szablon' })).toBeInTheDocument();
+    expect(screen.getByText('Podaj nazwę kampanii (co najmniej 2 znaki).')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nazwa kampanii')).toHaveFocus();
+    expect(screen.getByLabelText('Nazwa kampanii')).toHaveAttribute('aria-invalid', 'true');
+
     fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: 'Jesień' } });
-    expect(screen.getByRole('button', { name: 'Dalej' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    expect(screen.getByText('Wybierz szablon wiadomości.')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Przesyłka kurierska/ })).toHaveFocus();
+
     fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));
-    expect(screen.getByRole('button', { name: 'Dalej' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    // Nowy krok: nagłówek z fokusem, bez błędów z poprzedniego.
+    expect(screen.getByRole('heading', { name: 'Krok 2 z 4: Odbiorcy' })).toHaveFocus();
+  });
+
+  it('w trakcie przeliczania odbiorców „Dalej” nie przepuszcza ze starą liczbą', async () => {
+    render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
+    fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: 'Jesień' } });
+    fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    await waitFor(() => expect(screen.getByText('Odbiorców: 5')).toBeInTheDocument());
+
+    // Nowe grono: liczenie wisi (żądanie bez odpowiedzi), a stara liczba 5 nie może przepuścić dalej.
+    fetchMock.mockImplementation(() => new Promise(() => {}));
+    fireEvent.click(screen.getByRole('radio', { name: 'Wybrane działy' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'IT' }));
+    expect(await screen.findByText('Liczenie odbiorców…')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    expect(screen.getByRole('heading', { name: 'Krok 2 z 4: Odbiorcy' })).toBeInTheDocument();
+  });
+
+  it('bez szablonów: informacja z linkiem do szablonów zamiast pustej listy', () => {
+    render(<CampaignWizard templates={[]} departments={departments} config={config} />);
+    expect(screen.getByRole('link', { name: 'Przejdź do szablonów' })).toHaveAttribute('href', '/dashboard/phishing/templates');
   });
 
   it('krok 2: liczba odbiorców pochodzi z serwera; tryb działów wymaga wyboru; 0 odbiorców blokuje dalej', async () => {
@@ -54,11 +86,15 @@ describe('CampaignWizard', () => {
 
     await waitFor(() => expect(screen.getByText('Odbiorców: 5')).toBeInTheDocument());
     fireEvent.click(screen.getByRole('radio', { name: 'Wybrane działy' }));
-    expect(screen.getByRole('button', { name: 'Dalej' })).toBeDisabled();
+    expect(screen.getByText('Zaznacz co najmniej jeden dział.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    expect(screen.getByRole('heading', { name: 'Krok 2 z 4: Odbiorcy' })).toBeInTheDocument();
+    expect(screen.getByText('Zaznacz co najmniej jeden dział.')).toHaveClass('text-danger');
     fetchMock.mockImplementation(async () => okJson({ count: 0, limit: 5000 }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'IT' }));
     await waitFor(() => expect(screen.getByText(/brak aktywnych pracowników/)).toBeInTheDocument());
-    expect(screen.getByRole('button', { name: 'Dalej' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    expect(screen.getByRole('heading', { name: 'Krok 2 z 4: Odbiorcy' })).toBeInTheDocument();
     const audienceCall = fetchMock.mock.calls.filter(([url]) => url === '/api/phishing/campaigns/audience').at(-1);
     expect(JSON.parse(audienceCall?.[1].body)).toEqual({ audience: { type: 'DEPARTMENTS', departmentIds: ['d2'] } });
   });
@@ -150,7 +186,8 @@ describe('CampaignWizard', () => {
     const start = screen.getByLabelText('Początek okna') as HTMLInputElement;
     fireEvent.change(screen.getByLabelText('Koniec okna'), { target: { value: start.value } });
 
-    expect(screen.getByRole('button', { name: 'Dalej' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    expect(screen.getByRole('heading', { name: 'Krok 3 z 4: Okno wysyłki' })).toBeInTheDocument();
     expect(screen.getByText(/od 10 minut do 30 dni/, { selector: 'p.text-danger' })).toBeInTheDocument();
   });
 });

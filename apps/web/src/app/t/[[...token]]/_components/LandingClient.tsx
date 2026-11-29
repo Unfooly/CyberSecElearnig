@@ -30,6 +30,11 @@ export default function LandingClient({ token, locale = 'pl' }: { token: string;
   const t = LANDING_TEXT[locale];
   const [lessonHtml, setLessonHtml] = useState<string | null>(null);
   const viewed = useRef<Promise<string> | null>(null);
+  const lessonHeadingRef = useRef<HTMLHeadingElement>(null);
+  const showingLesson = lessonHtml !== null;
+  useEffect(() => {
+    if (showingLesson) lessonHeadingRef.current?.focus();
+  }, [showingLesson]);
 
   // Jedno wywołanie "view" na wizytę (także przy kilku zdarzeniach interakcji).
   const registerView = useCallback((): Promise<string> => {
@@ -66,13 +71,21 @@ export default function LandingClient({ token, locale = 'pl' }: { token: string;
   }
 
   if (lessonHtml !== null) {
+    // Lekcja (B-190 pkt d): widoczny nagłówek POZA ramką z fokusem po wysłaniu formularza (formularz znika - fokus nie spada na <body>,
+    // czytnik od razu słyszy „Ćwiczenie bezpieczeństwa”); język dokumentu w ramce jak strony; wysokość od ekranu, bez małego okienka
+    // przewijanego wewnątrz przewijanej strony na telefonie.
     return (
       <main lang={locale} className="mx-auto max-w-2xl px-6 py-12">
-        <div role="status" className="rounded-card border border-border bg-surface p-6 shadow-card">
-          <p className="mb-4 inline-block rounded-full bg-accent-soft px-3 py-1 text-xs font-bold uppercase tracking-wide text-accent-ink">
+        <div className="rounded-card border border-border bg-surface p-6 shadow-card">
+          <h1 ref={lessonHeadingRef} tabIndex={-1} className="mb-4 text-xl font-extrabold focus:outline-none">
             {t.exercise}
-          </p>
-          <iframe title={t.lesson} sandbox="" srcDoc={`<!doctype html><html lang="pl"><head><meta charset="utf-8"></head><body style="font-family:sans-serif;font-size:15px;line-height:1.5">${lessonHtml}</body></html>`} className="h-80 w-full border-0" />
+          </h1>
+          <iframe
+            title={t.lesson}
+            sandbox=""
+            srcDoc={`<!doctype html><html lang="${locale}"><head><meta charset="utf-8"></head><body style="font-family:sans-serif;font-size:15px;line-height:1.5">${lessonHtml}</body></html>`}
+            className="h-[60dvh] min-h-64 w-full border-0"
+          />
           <p className="mt-4 text-sm text-muted">{t.close}</p>
         </div>
       </main>

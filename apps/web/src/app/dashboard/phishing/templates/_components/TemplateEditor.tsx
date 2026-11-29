@@ -9,9 +9,9 @@ import { formatDateTime } from '@/lib/datetime';
 import type { PhishingTemplate, PhishingTemplateEdit, TemplatePreview } from '@/lib/phishing-types';
 
 const INPUT =
-  'h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft disabled:bg-paper disabled:text-muted';
+  'h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:bg-paper disabled:text-muted';
 const TEXTAREA =
-  'w-full rounded-btn border border-border bg-surface p-3 font-mono text-[13px] focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft disabled:bg-paper disabled:text-muted';
+  'w-full rounded-btn border border-border bg-surface p-3 font-mono text-[13px] focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:bg-paper disabled:text-muted';
 
 const ACTION_LABEL: Record<PhishingTemplateEdit['action'], string> = {
   CLONED: 'Utworzono (klon)',
@@ -174,10 +174,10 @@ export default function TemplateEditor({ template, edits }: { template: Phishing
         )}
         <div className="flex flex-wrap gap-3">
           {readOnly ? (
-            <Button onClick={() => call('clone')} disabled={busy !== null}>{busy === 'clone' ? 'Klonowanie...' : 'Sklonuj, aby edytować'}</Button>
+            <Button onClick={() => call('clone')} disabled={busy !== null}>{busy === 'clone' ? 'Klonowanie…' : 'Sklonuj, aby edytować'}</Button>
           ) : (
             <>
-              <Button onClick={() => call('save')} disabled={busy !== null}>{busy === 'save' ? 'Zapisywanie...' : 'Zapisz'}</Button>
+              <Button onClick={() => call('save')} disabled={busy !== null}>{busy === 'save' ? 'Zapisywanie…' : 'Zapisz'}</Button>
               <Button variant="secondary" onClick={handleDelete} disabled={busy !== null}>Usuń szablon</Button>
             </>
           )}

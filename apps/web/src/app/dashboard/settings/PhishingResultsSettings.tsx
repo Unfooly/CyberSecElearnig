@@ -83,7 +83,7 @@ export default function PhishingResultsSettings({ initial, initialAudit }: { ini
 
         {settings.personalResultsEnabled ? (
           <Button variant="secondary" onClick={() => change(false)} disabled={busy}>
-            {busy ? 'Zapisywanie...' : 'Wyłącz wyniki osobowe'}
+            {busy ? 'Zapisywanie…' : 'Wyłącz wyniki osobowe'}
           </Button>
         ) : (
           <div className="space-y-2">
@@ -98,7 +98,7 @@ export default function PhishingResultsSettings({ initial, initialAudit }: { ini
               />
             </label>
             <Button onClick={() => change(true)} disabled={busy || justificationTooShort}>
-              {busy ? 'Zapisywanie...' : 'Włącz wyniki osobowe'}
+              {busy ? 'Zapisywanie…' : 'Włącz wyniki osobowe'}
             </Button>
           </div>
         )}

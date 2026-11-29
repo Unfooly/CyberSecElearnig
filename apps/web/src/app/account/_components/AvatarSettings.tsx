@@ -162,7 +162,7 @@ export default function AvatarSettings({ initialAvatarUrl }: { initialAvatarUrl:
             <AvatarDisplay avatarUrl={savedAvatarUrl} size="md" label="Twój avatar" />
             <label className={`${buttonClasses('secondary')} cursor-pointer`}>
               <Upload size={16} strokeWidth={2} aria-hidden="true" />
-              {isUploading ? 'Wgrywanie...' : 'Wgraj zdjęcie'}
+              {isUploading ? 'Wgrywanie…' : 'Wgraj zdjęcie'}
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
@@ -187,7 +187,7 @@ export default function AvatarSettings({ initialAvatarUrl }: { initialAvatarUrl:
 
         <div className="flex items-center gap-3">
           <Button onClick={handleSave} disabled={isSubmitting || !selected || selected === savedAvatarUrl}>
-            {isSubmitting ? 'Zapisywanie...' : 'Zapisz'}
+            {isSubmitting ? 'Zapisywanie…' : 'Zapisz'}
           </Button>
           {/* Komunikat po zapisie: bez niego jedyną informacją zwrotną jest zmiana avatara w pasku. */}
           {isSaved && (

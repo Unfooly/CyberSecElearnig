@@ -270,7 +270,7 @@ export default function SettingsClient({ organization }: { organization: Organiz
             podejrzewasz, że ktoś ma dostęp do Twojego konta.
           </p>
           <Button variant="secondary" onClick={handleLogoutAll} disabled={isLoggingOutAll}>
-            {isLoggingOutAll ? 'Wylogowywanie...' : 'Wyloguj wszędzie'}
+            {isLoggingOutAll ? 'Wylogowywanie…' : 'Wyloguj wszędzie'}
           </Button>
           {sessionsError && (
             <p role="alert" className="mt-3 rounded-btn bg-danger-soft px-3 py-2 font-semibold text-danger">

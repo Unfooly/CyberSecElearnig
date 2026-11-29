@@ -65,7 +65,7 @@ export default function OnboardingClient({ organization }: { organization: Organ
       const response = await fetch('/api/organization/domain/check', { method: 'POST' });
       if (response.ok) {
         setVerified(true);
-        setMessage({ kind: 'success', text: 'Domena zweryfikowana! Przechodzimy do panelu...' });
+        setMessage({ kind: 'success', text: 'Domena zweryfikowana! Przechodzimy do panelu…' });
         router.push('/dashboard');
         router.refresh();
         return;
@@ -138,7 +138,7 @@ export default function OnboardingClient({ organization }: { organization: Organ
           )}
         </p>
         <Button onClick={handleCheck} disabled={isChecking || verified}>
-          {isChecking ? 'Sprawdzanie...' : 'Sprawdź teraz'}
+          {isChecking ? 'Sprawdzanie…' : 'Sprawdź teraz'}
         </Button>
         {message && (
           <p

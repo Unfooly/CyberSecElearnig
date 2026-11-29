@@ -2,7 +2,7 @@ import { ChevronDown, Search } from 'lucide-react';
 import type { InputHTMLAttributes, SelectHTMLAttributes } from 'react';
 
 const CONTROL =
-  'h-10 rounded-btn border border-border bg-surface font-medium text-ink placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft';
+  'h-10 rounded-btn border border-border bg-surface font-medium text-ink placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40';
 
 // Pole wyszukiwania z ikoną lupy (mockupy: 40 px, ikona 16 px po lewej).
 export function SearchInput({ className = '', ...rest }: InputHTMLAttributes<HTMLInputElement>) {

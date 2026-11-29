@@ -20,7 +20,7 @@ function Probe() {
   const { logout, isLoggingOut } = useLogout();
   return (
     <button type="button" onClick={logout} disabled={isLoggingOut}>
-      {isLoggingOut ? 'Wylogowywanie...' : 'Wyloguj'}
+      {isLoggingOut ? 'Wylogowywanie…' : 'Wyloguj'}
     </button>
   );
 }

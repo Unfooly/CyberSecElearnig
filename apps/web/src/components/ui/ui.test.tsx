@@ -21,13 +21,19 @@ describe('Button', () => {
     expect(onClick).toHaveBeenCalled();
   });
 
-  it('wariant secondary i rozmiar sm (32 px)', () => {
+  it('wariant secondary i rozmiar sm (32 px z myszą, 44 px na ekranie dotykowym - przegląd UI 2026-11-29)', () => {
     render(
       <Button variant="secondary" size="sm">
         Anuluj
       </Button>,
     );
-    expect(screen.getByRole('button', { name: 'Anuluj' })).toHaveClass('bg-surface', 'h-8');
+    expect(screen.getByRole('button', { name: 'Anuluj' })).toHaveClass('bg-surface', 'h-8', '[@media(pointer:coarse)]:h-11');
+  });
+
+  it('każdy wariant ma widoczny fokus z klawiatury; danger to ciemna czerwień z białym tekstem', () => {
+    render(<Button variant="danger">Anuluj kampanię</Button>);
+    const button = screen.getByRole('button', { name: 'Anuluj kampanię' });
+    expect(button).toHaveClass('focus-visible:outline-2', 'focus-visible:outline-accent', 'bg-[#B83A2F]', 'text-white');
   });
 
   it('disabled blokuje klik', () => {
@@ -62,6 +68,15 @@ describe('Pill', () => {
       </Pill>,
     );
     expect(container.querySelector('[data-pill-dot]')).not.toBeNull();
+  });
+
+  it('tekst pigułek ok/warn/danger w ciemnym odcieniu (kontrast >= 4.5:1 przy 12 px)', () => {
+    const { rerender } = render(<Pill tone="ok">Ukończony</Pill>);
+    expect(screen.getByText('Ukończony')).toHaveClass('text-[#17774F]');
+    rerender(<Pill tone="warn">Zaległy</Pill>);
+    expect(screen.getByText('Zaległy')).toHaveClass('text-[#8A5300]');
+    rerender(<Pill tone="danger">Nieudane</Pill>);
+    expect(screen.getByText('Nieudane')).toHaveClass('bg-danger-soft', 'text-[#A8342A]');
   });
 });
 

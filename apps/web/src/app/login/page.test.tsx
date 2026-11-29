@@ -150,9 +150,9 @@ describe('LoginPage', () => {
     expect(screen.queryByRole('button', { name: /wyślij link weryfikacyjny/i })).not.toBeInTheDocument();
   });
 
-  it('ma link do /forgot-password', () => {
+  it('ma link do /forgot-password (bez formy rodzajowej)', () => {
     render(<LoginPage />);
-    expect(screen.getByRole('link', { name: /zapomniałeś hasła/i })).toHaveAttribute('href', '/forgot-password');
+    expect(screen.getByRole('link', { name: 'Nie pamiętasz hasła?' })).toHaveAttribute('href', '/forgot-password');
   });
 
   it('ma link do /register', () => {

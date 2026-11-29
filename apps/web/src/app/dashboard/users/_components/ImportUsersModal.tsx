@@ -230,7 +230,7 @@ export default function ImportUsersModal({ onClose, onChanged }: { onClose: () =
           </p>
         )}
 
-        {step === 'loading' && <p className="text-sm text-muted">Ładowanie...</p>}
+        {step === 'loading' && <p className="text-sm text-muted">Ładowanie…</p>}
 
         {step === 'select' && (
           <div className="space-y-4">
@@ -260,7 +260,7 @@ export default function ImportUsersModal({ onClose, onChanged }: { onClose: () =
                 }}
               />
               <Button variant="secondary" onClick={() => fileInputRef.current?.click()} disabled={busy}>
-                {busy ? 'Przetwarzanie...' : 'Wybierz plik'}
+                {busy ? 'Przetwarzanie…' : 'Wybierz plik'}
               </Button>
             </div>
             <p className="text-xs text-muted">
@@ -368,7 +368,7 @@ export default function ImportUsersModal({ onClose, onChanged }: { onClose: () =
                 </a>
               </div>
               <Button onClick={confirm} disabled={busy || preview.validCount === 0 || !preview.seats.ok}>
-                {busy ? 'Importowanie...' : `Zaimportuj ${preview.validCount} ${preview.validCount === 1 ? 'osobę' : 'osób'}`}
+                {busy ? 'Importowanie…' : `Zaimportuj ${preview.validCount} ${preview.validCount === 1 ? 'osobę' : 'osób'}`}
               </Button>
             </div>
           </div>

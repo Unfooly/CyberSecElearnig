@@ -16,7 +16,7 @@ function fillValidForm() {
 
 function acceptConsents() {
   fireEvent.click(screen.getByLabelText(/Akceptuję/));
-  fireEvent.click(screen.getByLabelText(/Zapoznałem/));
+  fireEvent.click(screen.getByLabelText(/zapoznanie się z/));
 }
 
 const submit = () => fireEvent.click(screen.getByRole('button', { name: /załóż konto firmy/i }));

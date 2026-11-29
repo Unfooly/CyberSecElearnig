@@ -52,7 +52,7 @@ export default function DepartmentInbox() {
     );
   }
   if (loading && !data) {
-    return <p className="text-muted">Ładowanie...</p>;
+    return <p className="text-muted">Ładowanie…</p>;
   }
   if (data?.insufficientData) {
     return (

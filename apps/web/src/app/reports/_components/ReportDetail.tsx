@@ -99,7 +99,7 @@ export default function ReportDetail({ id }: { id: string }) {
     );
   }
   if (!report) {
-    return <p className="text-muted">Ładowanie...</p>;
+    return <p className="text-muted">Ładowanie…</p>;
   }
 
   return (

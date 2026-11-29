@@ -211,7 +211,7 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
             {items.length === 0 ? (
               <tr>
                 <td colSpan={COLUMNS.length} className="px-5 py-6 text-center text-muted">
-                  Ładowanie...
+                  Ładowanie…
                 </td>
               </tr>
             ) : (

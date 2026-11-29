@@ -31,6 +31,26 @@ export interface RiskRow extends RiskScoreFields {
   departmentId: string | null;
   name: string;
 }
+// D-230: osoba w rankingu ryzyka (tylko przy włączonych wynikach osobowych).
+export interface RiskPerson {
+  userId: string;
+  name: string | null;
+  // Tylko gdy brak imienia i nazwiska (minimalizacja danych).
+  email: string | null;
+  departmentName: string | null;
+  score: number | null;
+  level: RiskLevel | null;
+  trainingScore: number | null;
+  phishingScore: number | null;
+  drivers: RiskDriver[];
+  simulations: { delivered: number; clicked: number; submitted: number; reported: number };
+}
+export interface RiskPeople {
+  people: RiskPerson[];
+  totalScored: number;
+  limit: number;
+  phishingWindowDays: number;
+}
 export interface RiskHistoryPoint {
   // 'YYYY-MM-DD' (UTC)
   day: string;

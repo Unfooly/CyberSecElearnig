@@ -881,7 +881,7 @@ describe('CoursePlayer: śledztwo (dowody, podpowiedzi)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Zakończ szkolenie' }));
 
-    const summaryHeading = await screen.findByRole('heading', { level: 2, name: 'Sprawa zamknięta' });
+    const summaryHeading = await screen.findByRole('heading', { level: 2, name: 'Moduł ukończony' });
     expect(screen.queryByText('Blok ukończony.')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Zobacz podsumowanie' })).not.toBeInTheDocument();
     // Ekran feedbacku dla SUMMARY jest pominięty (skipsFeedbackScreen) - fokus ląduje WPROST na widocznym nagłówku

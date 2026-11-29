@@ -46,7 +46,7 @@ export default function CourseLibrary({ courses, contentBase }: { courses: Cours
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3">
         {/* Jedna lista przypisanych spraw (B-190: wcześniej ta sama lista była też wyżej jako „Twoja ścieżka nauki”). */}
         <h2 id="my-cases-heading" className="text-lg font-bold tracking-[-0.01em]">
-          Twoje sprawy
+          Twoje moduły
         </h2>
         <label className="flex items-center gap-2 text-sm font-semibold text-muted">
           Kategoria
@@ -62,7 +62,7 @@ export default function CourseLibrary({ courses, contentBase }: { courses: Cours
       </div>
 
       {/* Filtry jako przełączniki (aria-pressed), nie niepełny wzorzec tablist bez paneli i strzałek (B-190). */}
-      <div role="group" aria-label="Pokaż sprawy" className="mb-4 flex flex-wrap gap-1 border-b border-border">
+      <div role="group" aria-label="Pokaż moduły" className="mb-4 flex flex-wrap gap-1 border-b border-border">
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -81,10 +81,10 @@ export default function CourseLibrary({ courses, contentBase }: { courses: Cours
       {filtered.length === 0 ? (
         tab === 'overdue' && category === 'all' ? (
           // Pusta zakładka „Zaległe” to dobra wiadomość, nie brak wyników (B-190).
-          <EmptyState icon={Library} title="Brak zaległych spraw" description="Wszystko na czas. Tak trzymaj!" />
+          <EmptyState icon={Library} title="Brak zaległych modułów" description="Wszystko na czas. Tak trzymaj!" />
         ) : (
           // Bez przypisań lista się nie pokazuje (EmployeeHome) - tu zawsze pusty wynik filtra.
-          <EmptyState icon={Library} title="Brak spraw w tym widoku" description="Zmień filtr albo kategorię, żeby zobaczyć pozostałe szkolenia." />
+          <EmptyState icon={Library} title="Brak modułów w tym widoku" description="Zmień filtr albo kategorię, żeby zobaczyć pozostałe szkolenia." />
         )
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">

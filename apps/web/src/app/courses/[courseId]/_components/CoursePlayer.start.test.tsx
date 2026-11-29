@@ -56,7 +56,7 @@ describe('CoursePlayer: ekran startu modułu (D-163)', () => {
   it('nierozpoczęty kurs zaczyna od ekranu startu: numer sprawy i czas, tytuł, opis, kategoria, okładka (pozioma i pionowa), X do listy', () => {
     const { container } = render(<CoursePlayer courseId="course-1" initial={course()} contentBase={BASE} />);
     expect(screen.getByTestId('module-start')).toBeInTheDocument();
-    expect(screen.getByText('Sprawa 5 · ok. 6 min')).toBeInTheDocument();
+    expect(screen.getByText('Moduł 5 · ok. 6 min')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Najłatwiejsze drzwi' })).toBeInTheDocument();
     expect(screen.getByText('Jak przestępca szuka wejścia do sieci')).toBeInTheDocument();
     expect(screen.getByTestId('module-start-category')).toHaveTextContent('Higiena IT');

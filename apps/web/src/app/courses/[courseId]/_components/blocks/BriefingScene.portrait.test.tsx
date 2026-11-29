@@ -334,7 +334,7 @@ describe('CaseClosedScreen w pionie (D-098)', () => {
     const actions = screen.getByTestId('case-closed-actions');
     expect(actions).not.toHaveTextContent(/Wynik zadań|Dowody|Czas|Poziom/);
     expect(actions.querySelectorAll('button, a, p, [role="progressbar"]')).toHaveLength(1);
-    expect(actions).toHaveTextContent('Następna sprawa · wkrótce');
+    expect(actions).toHaveTextContent('Następny moduł · wkrótce');
     // Wynik zadań zostaje dla czytnika - w opisie raportu.
     expect(screen.getByText(/Wynik zadań: 100%\./)).toHaveClass('sr-only');
   });

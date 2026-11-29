@@ -3,17 +3,17 @@
 // ekran końca; blok SUMMARY nie ma własnego ekranu - odtwarzacz zapisuje go sam (D-169).
 
 /**
- * Ekran startu: tytuł modułu, numer sprawy (gdy moduł go ma), opcjonalna uwaga w czerwonej ramce (D-171), potem „Start”.
+ * Ekran startu: tytuł modułu, numer modułu (gdy moduł go ma), opcjonalna uwaga w czerwonej ramce (D-171), potem „Start”.
  * `step(name, ok, detail)` - funkcja kroku skryptu (wywala przebieg przy porażce).
  */
 export async function passStartScreen(page, step, { title, caseNumber, notice }) {
   const start = page.getByTestId('module-start');
   await start.waitFor();
-  const kicker = caseNumber ? (await start.getByText(new RegExp(`Sprawa ${caseNumber}\\b`)).count()) >= 1 : true;
+  const kicker = caseNumber ? (await start.getByText(new RegExp(`Moduł ${caseNumber}\\b`)).count()) >= 1 : true;
   const noticeBox = page.getByTestId('module-start-notice');
   const noticeOk = notice ? (await noticeBox.count()) === 1 && ((await noticeBox.textContent()) ?? '').includes(notice) : (await noticeBox.count()) === 0;
   step(
-    `Start: tytuł „${title}”${caseNumber ? `, „Sprawa ${caseNumber}”` : ''}${notice ? ', uwaga w ramce' : ''}`,
+    `Start: tytuł „${title}”${caseNumber ? `, „Moduł ${caseNumber}”` : ''}${notice ? ', uwaga w ramce' : ''}`,
     (await start.getByRole('heading', { level: 1, name: title, exact: true }).count()) === 1 && kicker && noticeOk,
   );
   await start.getByRole('button', { name: 'Start', exact: true }).click();
@@ -46,8 +46,8 @@ export async function checkEndScreen(page, step, { completion, rules }) {
   await end.waitFor({ timeout: 20000 });
   const tile = async (name) => ((await page.getByTestId(`module-end-${name}`).textContent()) ?? '').trim();
   step(
-    'KONIEC: pieczątka „Sprawa zamknięta”, bez ekranu podsumowania (D-169)',
-    ((await page.getByTestId('module-end-stamp').textContent()) ?? '').includes('Sprawa zamknięta') && (await page.getByTestId('player-content-area').count()) === 0,
+    'KONIEC: pieczątka „Moduł ukończony”, bez ekranu podsumowania (D-169)',
+    ((await page.getByTestId('module-end-stamp').textContent()) ?? '').includes('Moduł ukończony') && (await page.getByTestId('player-content-area').count()) === 0,
   );
   step(
     `KONIEC: kafelki - wynik ${completion.score}% z serwera, czas w minutach, +XP`,

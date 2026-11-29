@@ -75,11 +75,11 @@ describe('CourseLibrary - filtrowanie klienckie po zakładkach', () => {
     render(<CourseLibrary courses={[course({ mandatory: false, status: 'NOT_STARTED' })]} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Zaległe/ }));
-    expect(screen.getByRole('heading', { name: 'Brak zaległych spraw' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Brak zaległych modułów' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Zaległe/ })).toHaveAttribute('aria-pressed', 'true');
 
     fireEvent.click(screen.getByRole('button', { name: /Obowiązkowe/ }));
-    expect(screen.getByRole('heading', { name: 'Brak spraw w tym widoku' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Brak modułów w tym widoku' })).toBeInTheDocument();
   });
 
   it('liczniki w nazwach zakładek odzwierciedlają liczbę pasujących kursów', () => {

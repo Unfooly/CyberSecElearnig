@@ -70,7 +70,7 @@ export default function UserGamificationCard({
       <dl className="grid grid-cols-2 gap-2 text-center">
         {totalCourses !== undefined && completedCourses !== undefined && (
           <div className="rounded-xl bg-paper px-3 py-2.5">
-            <dt className="text-xs font-semibold text-muted">Zamknięte sprawy</dt>
+            <dt className="text-xs font-semibold text-muted">Ukończone moduły</dt>
             <dd className="text-lg font-extrabold [font-variant-numeric:tabular-nums]">
               {completedCourses} z {totalCourses}
             </dd>

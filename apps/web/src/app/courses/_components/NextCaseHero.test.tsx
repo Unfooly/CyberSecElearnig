@@ -31,37 +31,43 @@ describe('nextCourse', () => {
 });
 
 describe('NextCaseHero (D-222)', () => {
-  it('nowa sprawa: numer w ścieżce, tytuł, czas i jeden przycisk „Zacznij sprawę” do kursu', () => {
+  it('nowy moduł: numer w ścieżce, tytuł, czas i jeden przycisk „Zacznij moduł” do kursu', () => {
     render(<NextCaseHero courses={[course('1', 'COMPLETED'), course('2', 'NOT_STARTED', { mandatory: true }), course('3', 'NOT_STARTED')]} contentBase="/content" />);
 
-    expect(screen.getByText('Następna sprawa · 2 z 3')).toBeInTheDocument();
+    expect(screen.getByText('Następny moduł · 2 z 3')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Sprawa 2' })).toBeInTheDocument();
     expect(screen.getByText('Obowiązkowa')).toBeInTheDocument();
     expect(screen.getByText(/około 8 min/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Zacznij sprawę' })).toHaveAttribute('href', '/courses/2');
+    expect(screen.getByRole('link', { name: 'Zacznij moduł' })).toHaveAttribute('href', '/courses/2');
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-    expect(screen.getByText('Zamknięte: 1 z 3 spraw')).toBeInTheDocument();
+    expect(screen.getByText('Ukończone: 1 z 3 modułów')).toBeInTheDocument();
   });
 
-  it('rozpoczęta zaległa: „Kontynuuj sprawę”, pigułka „Zaległa” i pasek postępu z nazwą', () => {
+  it('jeden moduł: odmiana „z 1 modułu”', () => {
+    render(<NextCaseHero courses={[course('1', 'NOT_STARTED')]} contentBase="/content" />);
+
+    expect(screen.getByText('Ukończone: 0 z 1 modułu')).toBeInTheDocument();
+  });
+
+  it('rozpoczęta zaległa: „Kontynuuj moduł”, pigułka „Zaległa” i pasek postępu z nazwą', () => {
     render(<NextCaseHero courses={[course('9', 'OVERDUE')]} contentBase="/content" />);
 
     expect(screen.getByText('Zaległa')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Kontynuuj sprawę' })).toHaveAttribute('href', '/courses/9');
+    expect(screen.getByRole('link', { name: 'Kontynuuj moduł' })).toHaveAttribute('href', '/courses/9');
     expect(screen.getByRole('progressbar', { name: 'Postęp: Sprawa 9' })).toHaveAttribute('aria-valuenow', '30');
   });
 
   it('wszystko ukończone: gratulacje i link do osiągnięć zamiast przycisku sprawy', () => {
     render(<NextCaseHero courses={[course('1', 'COMPLETED')]} contentBase="/content" />);
 
-    expect(screen.getByRole('heading', { name: 'Wszystkie sprawy zamknięte' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Wszystkie moduły ukończone' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Zobacz osiągnięcia' })).toHaveAttribute('href', '/courses/achievements');
   });
 
   it('bez przypisań: informacja, bez gratulacji za ukończenie (B-190)', () => {
     render(<NextCaseHero courses={[]} contentBase="/content" />);
 
-    expect(screen.getByRole('heading', { name: 'Nie masz jeszcze przypisanych spraw' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Nie masz jeszcze przypisanych modułów' })).toBeInTheDocument();
     expect(screen.queryByText(/świetna robota/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });

@@ -134,9 +134,9 @@ describe('CoursesPage', () => {
     const jsx = await CoursesPage();
     render(jsx);
 
-    // Kurs jest w karcie „Następna sprawa” i na liście „Twoje sprawy” (D-222).
+    // Kurs jest w karcie „Następny moduł” i na liście „Twoje moduły” (D-222).
     expect(screen.getByRole('heading', { level: 2, name: 'Rozpoznawanie phishingu' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Zacznij sprawę' })).toHaveAttribute('href', '/courses/course-1');
+    expect(screen.getByRole('link', { name: 'Zacznij moduł' })).toHaveAttribute('href', '/courses/course-1');
   });
 
   it('powitanie imieniem z GET /users/me/display-name; puste imię albo błąd - „Twoje szkolenia” (D-222)', async () => {

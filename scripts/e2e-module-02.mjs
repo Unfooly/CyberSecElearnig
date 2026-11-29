@@ -135,7 +135,7 @@ try {
   const bar = () => page.getByTestId('player-bottombar');
   const nextEnabled = () => bar().getByRole('button', { name: 'Dalej', exact: true }).and(page.locator(':enabled'));
   const nextDisabled = async () => (await bar().getByRole('button', { name: 'Dalej', exact: true }).and(page.locator(':disabled')).count()) === 1;
-  const IN_BLOCK_NEXT = /^(Dalej|Kontynuuj|Przejdź dalej|Zakończ scenę|Sprawdź i dalej|Zakończ sprawę|Zakończ szkolenie|Wróć do biblioteki|Wchodzę)$/;
+  const IN_BLOCK_NEXT = /^(Dalej|Kontynuuj|Przejdź dalej|Zakończ scenę|Sprawdź i dalej|Zakończ moduł|Zakończ szkolenie|Wróć do biblioteki|Wchodzę)$/;
   const noInBlockNext = async () =>
     (await page.getByTestId('player-content-area').getByRole('button', { name: IN_BLOCK_NEXT }).count()) === 0 &&
     (await page.getByTestId('player-content-area').getByRole('link', { name: IN_BLOCK_NEXT }).count()) === 0;
@@ -509,7 +509,7 @@ try {
   await page.goto(`${WEB}/courses/achievements`);
   await page.getByTestId('achievements-counter').waitFor();
   // Nazwy w języku szkoleń (D-146): przeglądarka testu pl-PL - polskie nazwy i rangi.
-  for (const name of ['Pierwsza sprawa zamknięta', 'Cisza na linii', 'Słuch absolutny', 'Pełny zapis', 'Poza protokołem']) {
+  for (const name of ['Pierwszy moduł ukończony', 'Cisza na linii', 'Słuch absolutny', 'Pełny zapis', 'Poza protokołem']) {
     step(`Osiągnięcia: ${name} zdobyte na profilu`, (await page.getByRole('button', { name: new RegExp(`^${name} \\([^)]+\\), zdobyte`) }).count()) === 1);
   }
   step('Bez błędów strony, konsoli i odpowiedzi 5xx', problems.length === 0, problems.join(' | '));

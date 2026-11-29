@@ -56,7 +56,7 @@ export default function EmployeeHomeHarnessPage({ searchParams = {} }: { searchP
     nextLevelXp: 450,
     currentLevelProgressPercent: 62,
     badges: [
-      { code: 'pierwsza-sprawa', title: 'Pierwsza sprawa', description: '', icon: 'pl/osiagniecie-pierwsza-sprawa', xpReward: 50, unlockedAt: '2026-11-20T10:00:00.000Z' },
+      { code: 'pierwsza-sprawa', title: 'Pierwszy moduł ukończony', description: '', icon: 'pl/osiagniecie-pierwsza-sprawa', xpReward: 50, unlockedAt: '2026-11-20T10:00:00.000Z' },
       { code: 'najpierw-pytam-it', title: 'Najpierw pytam IT', description: '', icon: 'pl/osiagniecie-najpierw-pytam-it', xpReward: 50, unlockedAt: '2026-11-25T10:00:00.000Z' },
       { code: 'cisza-na-linii', title: 'Cisza na linii', description: '', icon: 'pl/osiagniecie-cisza-na-linii', xpReward: 50, unlockedAt: '2026-11-22T10:00:00.000Z' },
     ],

@@ -6,7 +6,7 @@ describe('DidYouKnowWidget', () => {
   it('renderuje pierwszy fakt i licznik 1/N', () => {
     render(<DidYouKnowWidget />);
 
-    expect(screen.getByText('Czy wiedziałeś/aś?')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Ciekawostka' })).toBeInTheDocument();
     expect(screen.getByText(/^1\/\d+$/)).toBeInTheDocument();
   });
 

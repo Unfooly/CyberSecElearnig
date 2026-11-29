@@ -42,9 +42,12 @@ export default function CourseLibrary({ courses, contentBase }: { courses: Cours
   };
 
   return (
-    <div>
+    <section aria-labelledby="my-cases-heading">
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold tracking-[-0.01em]">Biblioteka</h2>
+        {/* Jedna lista przypisanych spraw (B-190: wcześniej ta sama lista była też wyżej jako „Twoja ścieżka nauki”). */}
+        <h2 id="my-cases-heading" className="text-lg font-bold tracking-[-0.01em]">
+          Twoje sprawy
+        </h2>
         <label className="flex items-center gap-2 text-sm font-semibold text-muted">
           Kategoria
           <SelectField value={category} onChange={(event) => setCategory(event.target.value)} className="h-9 [&_select]:h-9">
@@ -58,14 +61,15 @@ export default function CourseLibrary({ courses, contentBase }: { courses: Cours
         </label>
       </div>
 
-      <div role="tablist" className="mb-4 flex gap-1 border-b border-border">
+      {/* Filtry jako przełączniki (aria-pressed), nie niepełny wzorzec tablist bez paneli i strzałek (B-190). */}
+      <div role="group" aria-label="Pokaż sprawy" className="mb-4 flex gap-1 overflow-x-auto border-b border-border">
         {TABS.map((t) => (
           <button
             key={t.key}
-            role="tab"
-            aria-selected={tab === t.key}
+            type="button"
+            aria-pressed={tab === t.key}
             onClick={() => setTab(t.key)}
-            className={`-mb-px border-b-2 px-3.5 py-2.5 font-semibold ${
+            className={`-mb-px min-h-11 shrink-0 border-b-2 px-3.5 py-2.5 font-semibold ${
               tab === t.key ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'
             }`}
           >
@@ -75,11 +79,16 @@ export default function CourseLibrary({ courses, contentBase }: { courses: Cours
       </div>
 
       {filtered.length === 0 ? (
-        <EmptyState
-          icon={Library}
-          title="Brak kursów w tej kategorii"
-          description="Zmień zakładkę albo kategorię, żeby zobaczyć pozostałe szkolenia."
-        />
+        tab === 'overdue' && category === 'all' ? (
+          // Pusta zakładka „Zaległe” to dobra wiadomość, nie brak wyników (B-190).
+          <EmptyState icon={Library} title="Brak zaległych spraw" description="Wszystko na czas. Tak trzymaj!" />
+        ) : (
+          <EmptyState
+            icon={Library}
+            title={courses.length === 0 ? 'Nie masz jeszcze przypisanych spraw' : 'Brak spraw w tym widoku'}
+            description={courses.length === 0 ? 'Gdy administrator przypisze Ci szkolenie, pojawi się tutaj.' : 'Zmień filtr albo kategorię, żeby zobaczyć pozostałe szkolenia.'}
+          />
+        )
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {filtered.map((course) => (
@@ -87,6 +96,6 @@ export default function CourseLibrary({ courses, contentBase }: { courses: Cours
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }

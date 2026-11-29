@@ -11,6 +11,7 @@ export default function CourseThumbnail({ contentBase, thumbnail, title }: { con
   if (!src) return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- zasób z CONTENT_BASE_URL (CSP img-src), SVG wyłącznie przez <img> (D-051)
-    <img src={src} alt={title} referrerPolicy="no-referrer" loading="lazy" className="block aspect-video w-full rounded-card border border-border bg-paper object-cover" />
+    // alt="": tytuł kursu stoi tuż obok (nagłówek karty) - czytnik nie powtarza go dwa razy (B-190). `title` zostaje w API komponentu.
+    <img src={src} alt="" data-title={title || undefined} referrerPolicy="no-referrer" loading="lazy" className="block aspect-video w-full rounded-card border border-border bg-paper object-cover" />
   );
 }

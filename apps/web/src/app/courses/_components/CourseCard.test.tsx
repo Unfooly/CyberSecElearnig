@@ -24,29 +24,34 @@ describe('CourseCard', () => {
 
     expect(screen.getByText('Rozpoznawanie phishingu')).toBeInTheDocument();
     expect(screen.getByText('8 min')).toBeInTheDocument();
-    const link = screen.getByRole('link', { name: 'Start' });
+    // Nazwa linku z tytułem - kilka kart „Start” jest rozróżnialnych dla czytnika (B-190); widoczny napis bez zmian.
+    const link = screen.getByRole('link', { name: 'Start: Rozpoznawanie phishingu' });
+    expect(link).toHaveTextContent('Start');
     expect(link).toHaveAttribute('href', '/courses/course-1');
   });
 
-  it('miniatura modułu (alt = tytuł) zamiast ikony kategorii; bez miniatury - bez obrazka', () => {
-    const { unmount } = render(<CourseCard course={{ ...base, thumbnail: 'assets/m/miniatura.1a2b3c4d.svg' }} contentBase="https://content.unfooly.com" />);
-    expect(screen.getByRole('img', { name: 'Rozpoznawanie phishingu' })).toHaveAttribute('src', 'https://content.unfooly.com/assets/m/miniatura.1a2b3c4d.svg');
+  it('miniatura modułu (ozdobna, alt="" - tytuł jest w nagłówku obok) zamiast ikony kategorii; bez miniatury - bez obrazka', () => {
+    const { container, unmount } = render(<CourseCard course={{ ...base, thumbnail: 'assets/m/miniatura.1a2b3c4d.svg' }} contentBase="https://content.unfooly.com" />);
+    const img = container.querySelector('img');
+    expect(img).toHaveAttribute('src', 'https://content.unfooly.com/assets/m/miniatura.1a2b3c4d.svg');
+    expect(img).toHaveAttribute('alt', '');
     unmount();
-    render(<CourseCard course={base} contentBase="https://content.unfooly.com" />);
-    expect(screen.queryByRole('img', { name: 'Rozpoznawanie phishingu' })).not.toBeInTheDocument();
+    const { container: noThumb } = render(<CourseCard course={base} contentBase="https://content.unfooly.com" />);
+    expect(noThumb.querySelector('img')).toBeNull();
   });
 
   it('pokazuje pasek postępu i "Kontynuuj" dla IN_PROGRESS', () => {
     render(<CourseCard course={{ ...base, status: 'IN_PROGRESS', currentBlockIndex: 2 }} />);
 
-    expect(screen.getByRole('link', { name: 'Kontynuuj' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Kontynuuj: Rozpoznawanie phishingu' })).toBeInTheDocument();
     expect(screen.getByText('2 / 4 bloków')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Postęp: Rozpoznawanie phishingu' })).toBeInTheDocument();
   });
 
   it('pokazuje "Kontynuuj" (nie "Start") dla OVERDUE, z paskiem postępu', () => {
     render(<CourseCard course={{ ...base, status: 'OVERDUE', currentBlockIndex: 1 }} />);
 
-    expect(screen.getByRole('link', { name: 'Kontynuuj' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Kontynuuj: Rozpoznawanie phishingu' })).toBeInTheDocument();
     expect(screen.getByText('1 / 4 bloków')).toBeInTheDocument();
   });
 
@@ -57,7 +62,7 @@ describe('CourseCard', () => {
       />,
     );
 
-    expect(screen.getByRole('link', { name: 'Zobacz podsumowanie' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Zobacz podsumowanie: Rozpoznawanie phishingu' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Powtórz' })).not.toBeInTheDocument();
     expect(screen.getByText('Wynik: 75%')).toBeInTheDocument();
   });

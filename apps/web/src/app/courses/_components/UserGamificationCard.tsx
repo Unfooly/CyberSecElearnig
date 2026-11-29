@@ -2,101 +2,112 @@
 
 import Link from 'next/link';
 import { Award } from 'lucide-react';
-import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
-import ProgressBar from '@/components/ui/ProgressBar';
 import { achievementImage, type GamificationOverview } from '@/lib/gamification-types';
 import AvatarDisplay from './AvatarDisplay';
 
-/** 1 osiągnięcie, 2-4 osiągnięcia (bez 12-14), reszta osiągnięć. */
-function achievementsWord(count: number): string {
-  if (count === 1) return 'osiągnięcie';
-  const lastTwo = count % 100;
-  return count % 10 >= 2 && count % 10 <= 4 && (lastTwo < 12 || lastTwo > 14) ? 'osiągnięcia' : 'osiągnięć';
-}
-
-const RING_RADIUS = 46;
+const RING_RADIUS = 40;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+const SHOWN_BADGES = 5;
 
-export default function UserGamificationCard({ overview }: { overview: GamificationOverview }) {
+// Karta gracza (B-190 pkt b, D-222): poziom na pierścieniu, ile XP brakuje do następnego poziomu (cel zamiast surowego „x / y”),
+// zamknięte sprawy i ostatnie odznaki. Bez drugiego paska z tym samym procentem i bez nieaktywnego „Wystaw certyfikat” (funkcji jeszcze
+// nie ma - martwy przycisk na stronie głównej tylko rozczarowywał).
+export default function UserGamificationCard({
+  overview,
+  completedCourses,
+  totalCourses,
+}: {
+  overview: GamificationOverview;
+  completedCourses?: number;
+  totalCourses?: number;
+}) {
   const percent = Math.min(100, Math.max(0, overview.currentLevelProgressPercent));
+  const missingXp = Math.max(0, overview.nextLevelXp - overview.xp);
+  // Najnowsze odznaki pierwsze - to one są „świeżą nagrodą” do pokazania.
+  const recent = [...overview.badges].sort((a, b) => b.unlockedAt.localeCompare(a.unlockedAt));
 
   return (
-    <Card className="flex flex-col items-center gap-3 p-[22px] text-center">
-      {/* Avatar tylko do oglądania - zmienia się go w ustawieniach konta (/account, D-066). */}
-      <AvatarDisplay avatarUrl={overview.avatarUrl} size="sm" />
-
-      <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-muted">Twoje osiągnięcia</p>
-
-      <div className="relative h-[104px] w-[104px]">
-        <svg viewBox="0 0 104 104" width="104" height="104" aria-hidden="true">
-          <circle cx="52" cy="52" r={RING_RADIUS} fill="none" stroke="#EDEDEA" strokeWidth="8" />
-          <circle
-            cx="52"
-            cy="52"
-            r={RING_RADIUS}
-            fill="none"
-            stroke="#6C5CE7"
-            strokeWidth="8"
-            strokeLinecap="round"
-            strokeDasharray={RING_CIRCUMFERENCE}
-            strokeDashoffset={RING_CIRCUMFERENCE * (1 - percent / 100)}
-            transform="rotate(-90 52 52)"
-          />
-        </svg>
-        <p className="absolute inset-0 flex flex-col items-center justify-center text-[22px] font-extrabold leading-none tracking-[-0.02em]">
-          {overview.level}
-          <small className="mt-0.5 text-[11px] font-bold uppercase tracking-[0.06em] text-muted">Poziom</small>
-        </p>
-      </div>
-
-      <p className="sr-only">Poziom {overview.level}</p>
-
-      <div className="w-full">
-        <ProgressBar value={percent} label="Postęp do następnego poziomu" />
-        <div className="mt-1.5 flex justify-between text-xs font-semibold text-muted">
-          <span>
-            {overview.xp} / {overview.nextLevelXp} XP
-          </span>
-          <span>
-            {overview.badges.length} {achievementsWord(overview.badges.length)}
-          </span>
+    <Card className="flex flex-col gap-4 p-[22px]">
+      <div className="flex items-center gap-4">
+        <div
+          className="relative h-[96px] w-[96px] shrink-0"
+          role="progressbar"
+          aria-label={`Postęp do poziomu ${overview.level + 1}`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(percent)}
+        >
+          <svg viewBox="0 0 96 96" width="96" height="96" aria-hidden="true">
+            <circle cx="48" cy="48" r={RING_RADIUS} fill="none" className="stroke-border" strokeWidth="8" />
+            <circle
+              cx="48"
+              cy="48"
+              r={RING_RADIUS}
+              fill="none"
+              className="stroke-accent"
+              strokeWidth="8"
+              strokeLinecap="round"
+              strokeDasharray={RING_CIRCUMFERENCE}
+              strokeDashoffset={RING_CIRCUMFERENCE * (1 - percent / 100)}
+              transform="rotate(-90 48 48)"
+            />
+          </svg>
+          <div className="absolute inset-0 flex items-center justify-center">
+            {/* Avatar tylko do oglądania - zmienia się go w ustawieniach konta (/account, D-066). */}
+            <AvatarDisplay avatarUrl={overview.avatarUrl} size="sm" />
+          </div>
+        </div>
+        <div className="min-w-0">
+          <p className="text-[26px] font-extrabold leading-none tracking-[-0.02em]">Poziom {overview.level}</p>
+          <p className="mt-1.5 text-sm font-semibold text-muted [font-variant-numeric:tabular-nums]">{overview.xp} XP</p>
+          <p className="mt-0.5 text-sm font-semibold text-accent-ink [text-wrap:balance]">
+            {missingXp > 0 ? `Jeszcze ${missingXp} XP do poziomu ${overview.level + 1}` : `Poziom ${overview.level + 1} tuż-tuż`}
+          </p>
         </div>
       </div>
 
-      {overview.badges.length > 0 && (
-        <div className="flex justify-center gap-2">
-          {overview.badges.slice(0, 4).map((badge) => {
+      <dl className="grid grid-cols-2 gap-2 text-center">
+        {totalCourses !== undefined && completedCourses !== undefined && (
+          <div className="rounded-xl bg-paper px-3 py-2.5">
+            <dt className="text-xs font-semibold text-muted">Zamknięte sprawy</dt>
+            <dd className="text-lg font-extrabold [font-variant-numeric:tabular-nums]">
+              {completedCourses} z {totalCourses}
+            </dd>
+          </div>
+        )}
+        <div className={`rounded-xl bg-paper px-3 py-2.5 ${totalCourses === undefined ? 'col-span-2' : ''}`}>
+          <dt className="text-xs font-semibold text-muted">Odznaki</dt>
+          <dd className="text-lg font-extrabold [font-variant-numeric:tabular-nums]">{overview.badges.length}</dd>
+        </div>
+      </dl>
+
+      {recent.length > 0 && (
+        <ul className="flex flex-wrap gap-2" aria-label="Ostatnie odznaki">
+          {recent.slice(0, SHOWN_BADGES).map((badge) => {
             const image = achievementImage(badge.icon);
             return (
-              <span key={badge.code} title={badge.title} className="flex h-9 w-9 items-center justify-center rounded-full bg-warning-soft text-warning">
+              <li key={badge.code} title={badge.title} className="flex h-11 w-11 items-center justify-center rounded-full bg-warning-soft text-warning">
                 {image ? (
                   // eslint-disable-next-line @next/next/no-img-element -- statyczna grafika z public/achievements
-                  <img src={image} alt={badge.title} className="h-9 w-9 rounded-full object-cover" />
+                  <img src={image} alt={badge.title} className="h-11 w-11 rounded-full object-cover" />
                 ) : (
-                  <Award size={18} strokeWidth={2} aria-hidden="true" />
+                  <Award size={20} strokeWidth={2} aria-label={badge.title} />
                 )}
-              </span>
+              </li>
             );
           })}
-          {overview.badges.length > 4 && (
-            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-paper text-xs font-bold text-muted">
-              +{overview.badges.length - 4}
-            </span>
+          {recent.length > SHOWN_BADGES && (
+            <li className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-paper text-xs font-bold text-muted">
+              +{recent.length - SHOWN_BADGES}
+            </li>
           )}
-        </div>
+        </ul>
       )}
 
-      <Link href="/courses/achievements" className="font-semibold text-accent-ink hover:underline">
-        Zobacz osiągnięcia ({overview.badges.length})
+      <Link href="/courses/achievements" className="flex min-h-11 items-center font-semibold text-accent-ink hover:underline">
+        {recent.length > 0 ? `Wszystkie osiągnięcia (${recent.length})` : 'Zobacz, co możesz zdobyć'}
       </Link>
-
-      {/* Wystawianie certyfikatów nie jest jeszcze zbudowane - wyszarzony
-          przycisk zamiast udawania działającej funkcji, ten sam wzorzec co
-          "Wkrótce" w Topbar.tsx dla niezbudowanych ekranów. */}
-      <Button variant="secondary" disabled title="Wkrótce" className="w-full">
-        Wystaw certyfikat
-      </Button>
     </Card>
   );
 }

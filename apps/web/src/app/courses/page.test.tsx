@@ -156,7 +156,7 @@ describe('CoursesPage', () => {
     render(jsx);
 
     expect(screen.getByText('Poziom 2')).toBeInTheDocument();
-    expect(screen.getByText('150 / 400 XP')).toBeInTheDocument();
+    expect(screen.getByText('Jeszcze 250 XP do poziomu 3')).toBeInTheDocument();
     expect(screen.getByText('Ranking organizacji')).toBeInTheDocument();
     // user-1 z leaderboardu to ten sam `sub` co w VALID_TOKEN - podświetlone jako "Ty".
     expect(screen.getByText('Ty')).toBeInTheDocument();

@@ -9,6 +9,7 @@ import { USER_IMPORT_RETENTION_JOB } from '../src/users/import/user-import-reten
 import { THREAT_REPORT_RETENTION_JOB } from '../src/threat-reports/threat-report-retention.service';
 import { CAMPAIGN_RECONCILE_JOB } from '../src/phishing/campaigns/campaign-reconcile.service';
 import { PENDING_ORGANIZATION_CLEANUP_JOB } from '../src/organizations/pending-organization-cleanup.service';
+import { RISK_SNAPSHOT_JOB } from '../src/dashboard/risk-snapshot.service';
 import { Queue } from 'bullmq';
 import { JobsService, MAINTENANCE_QUEUE } from '../src/jobs/jobs.service';
 import { redisConnectionFromUrl } from '../src/jobs/redis-connection';
@@ -106,7 +107,7 @@ describe('JobsService - BullMQ (e2e, Redis)', () => {
     expect(failed).toBe(1);
   }, 20_000);
 
-  it('aplikacja z włączonymi zadaniami planuje zadania cykliczne (uzgadnianie kampanii i dzienne sprzątania: organizacje PENDING, refresh tokeny, retencja zgłoszeń; powiadomienia o zgłoszeniach co 5 minut; wygasłe podglądy importu)', async () => {
+  it('aplikacja z włączonymi zadaniami planuje zadania cykliczne (uzgadnianie kampanii i dzienne sprzątania: organizacje PENDING, refresh tokeny, retencja zgłoszeń; powiadomienia o zgłoszeniach co 5 minut; wygasłe podglądy importu; dzienny zapis wskaźnika ryzyka)', async () => {
     const appPrefix = `${prefix}-app`;
     process.env.BACKGROUND_JOBS_ENABLED = 'true';
     process.env.JOBS_QUEUE_PREFIX = appPrefix;
@@ -132,6 +133,7 @@ describe('JobsService - BullMQ (e2e, Redis)', () => {
           [USER_IMPORT_RETENTION_JOB, '0 * * * *'],
           [USER_IMPORT_INVITES_JOB, '*/5 * * * *'],
           [INVITE_EXPIRY_JOB, '20 4 * * *'],
+          [RISK_SNAPSHOT_JOB, '30 1 * * *'],
         ].sort(),
       );
     } finally {

@@ -61,7 +61,7 @@ function VerifyEmail() {
         <Logo variant="dark" height={28} />
       </div>
       <h1 className="mb-2 text-[28px] font-extrabold leading-tight tracking-[-0.02em]">Potwierdzenie adresu e-mail</h1>
-      {state.kind === 'loading' && <p className="text-muted">Potwierdzanie...</p>}
+      {state.kind === 'loading' && <p className="text-muted">Potwierdzanie…</p>}
       {state.kind === 'success' && (
         <p role="status" className="mb-6 rounded-btn bg-success-soft px-3 py-2 text-sm font-semibold text-success">
           {state.message}
@@ -87,7 +87,7 @@ export default function VerifyEmailPage() {
       <Suspense fallback={<div className="w-full max-w-sm rounded-card border border-border bg-surface p-8 shadow-card">
       <div className="mb-6">
         <Logo variant="dark" height={28} />
-      </div>Ładowanie...</div>}>
+      </div>Ładowanie…</div>}>
         <VerifyEmail />
       </Suspense>
     </main>

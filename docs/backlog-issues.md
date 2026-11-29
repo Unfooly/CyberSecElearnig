@@ -867,6 +867,28 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 - Akceptacja: decyzja właściciela - (1) tytuły z `course_versions.title` w języku gracza i plakietka na karcie kursu; (2) lekcja per język
   szablonu/kampanii; (3) czy i kiedy tłumaczyć interfejs (CLAUDE.md: bez pełnego frameworka i18n w MVP).
 
+### B-190 Przegląd UI aplikacji 2026-11-29 (Web Interface Guidelines) - lista poprawek
+- Etykiety: `P2`, `a11y`, `ux`, `mod:panel`, `mod:kursy`, `mod:phishing`, `mod:auth` · Źródło: przegląd właściciela „przejrzyjcie
+  dashboard i resztę podstron” (3 przeglądy kodu wg `web-design-guidelines` + zrzuty stron publicznych). Zrobione w PR „podstawy”
+  (D-220): fokus z klawiatury, przycisk `sm` 44 px na dotyku, kontrast pigułek, warianty `danger`, „Przejdź do treści”, „…”, teksty
+  bez form rodzajowych w logowaniu i rejestracji. Do zrobienia, w kolejnych PR:
+- (a) Błędy: aktywacja konta wygląda jak reset hasła (`/reset-password` z maila rejestracji/zaproszenia); `claim-registration` pokazuje
+  „Zarejestruj firmę ponownie” przed potwierdzeniem i każe się logować przed ustawieniem hasła; błąd ponownej wysyłki linku w logowaniu w
+  zielonej ramce; lista pracowników przy błędzie pokazuje „zespół pusty” i „0 pracowników”, tabela dashboardu „Ładowanie” bez końca
+  (stany błędu z „Spróbuj ponownie” w całym panelu); `WelcomeBanner` przy zerze kursów gratuluje ukończenia; komunikat strefy czasowej w
+  karcie dołączania; przełącznik `selfJoinEnabled` obiecuje nieistniejącą funkcję, notatka programisty przy strefie; „Wyloguj wszędzie”
+  bez potwierdzenia; odmiana liczebników (import, kreator kampanii, wyniki); podwójne „wyślij ponownie”/„usuń” bez blokady.
+- (b) Strona pracownika: karta „Następna sprawa” na górze, XP do następnego poziomu, jedna lista kursów zamiast dwóch, kolejność na
+  telefonie (kurs przed ciekawostkami), bez nieaktywnego „Wystaw certyfikat”, końcowy przycisk modułu nie jako zablokowane „wkrótce”,
+  `loading.tsx`/`error.tsx`, osiągnięcia i konto na wspólnym `PageContainer`, polskie podpisy awatarów zgodne z ikonami.
+- (c) Panel admina: wspólny dostępny `Modal` (pułapka fokusu, powrót fokusu) dla zaproszenia/edycji/importu; akcje w tabeli pracowników
+  na telefonie (menu) i fokus po „Usuń”; stan listy w adresie URL (strona, filtr, sortowanie, skrzynka zgłoszeń); KPI dashboardu jako
+  linki do przefiltrowanych list, neutralne podpisy zamiast zielonych; jeden widok działów zamiast wykresu i tabeli; ikona pobierania CSV.
+- (d) Phishing: kreator bez cicho wyłączonego „Dalej” (błędy przy polach, „Liczenie odbiorców…”, pusta lista szablonów); osobne kolory
+  statusów (zaplanowana/trwa, nieudane = `danger`), czerwony przycisk anulowania; link powrotu do listy; strona `/t` z nagłówkiem poza
+  ramką, fokusem i językiem lekcji (też B-145 pkt 2), wysokość ramki na telefonie; brak ostrzeżenia o niezapisanych zmianach w szablonie.
+- Akceptacja: każdy punkt zrobiony w PR z testem albo świadomie odrzucony (wpis tutaj).
+
 ### B-189 Tytuł karty obracanej na górze (D-211) - wysokość paska na siatce 2×2
 - Etykiety: `P3`, `mod:odtwarzacz`, `test` · Źródło: code review D-211 (PR #212)
 - Opis: layout-check q10 sprawdza rozmiar tekstu tytułu na przodzie karty (≥ 16 px), ale nie mierzy wysokości paska z tytułem. Przy

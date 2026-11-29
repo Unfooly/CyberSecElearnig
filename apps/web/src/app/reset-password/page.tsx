@@ -106,7 +106,7 @@ function ResetPasswordForm() {
             autoComplete="new-password"
             value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)}
-            className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
+            className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             aria-invalid={Boolean(fieldErrors.newPassword)}
             aria-describedby={fieldErrors.newPassword ? 'new-password-error' : undefined}
           />
@@ -128,7 +128,7 @@ function ResetPasswordForm() {
             autoComplete="new-password"
             value={confirmPassword}
             onChange={(event) => setConfirmPassword(event.target.value)}
-            className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
+            className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             aria-invalid={Boolean(fieldErrors.confirmPassword)}
             aria-describedby={fieldErrors.confirmPassword ? 'confirm-password-error' : undefined}
           />
@@ -150,7 +150,7 @@ function ResetPasswordForm() {
           disabled={isSubmitting}
           className="h-10 w-full rounded-btn bg-accent px-4 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-50"
         >
-          {isSubmitting ? 'Zapisywanie...' : 'Ustaw nowe hasło'}
+          {isSubmitting ? 'Zapisywanie…' : 'Ustaw nowe hasło'}
         </button>
       </form>
     </div>
@@ -163,7 +163,7 @@ export default function ResetPasswordPage() {
       <Suspense fallback={<div className="w-full max-w-sm rounded-card border border-border bg-surface p-8 shadow-card">
       <div className="mb-6">
         <Logo variant="dark" height={28} />
-      </div>Ładowanie...</div>}>
+      </div>Ładowanie…</div>}>
         <ResetPasswordForm />
       </Suspense>
     </main>

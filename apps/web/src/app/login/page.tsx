@@ -120,7 +120,7 @@ function LoginForm() {
             autoComplete="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
+            className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             aria-invalid={Boolean(fieldErrors.email)}
             aria-describedby={fieldErrors.email ? 'email-error' : undefined}
           />
@@ -142,7 +142,7 @@ function LoginForm() {
             autoComplete="current-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
+            className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             aria-invalid={Boolean(fieldErrors.password)}
             aria-describedby={fieldErrors.password ? 'password-error' : undefined}
           />
@@ -177,13 +177,13 @@ function LoginForm() {
           disabled={isSubmitting}
           className="h-10 w-full rounded-btn bg-accent px-4 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-50"
         >
-          {isSubmitting ? 'Logowanie...' : 'Zaloguj się'}
+          {isSubmitting ? 'Logowanie…' : 'Zaloguj się'}
         </button>
       </form>
 
       <p className="mt-4 text-center text-sm">
         <Link href="/forgot-password" className="font-semibold text-accent-ink hover:underline">
-          Zapomniałeś hasła?
+          Nie pamiętasz hasła?
         </Link>
       </p>
       <p className="mt-2 text-center text-muted">
@@ -202,7 +202,7 @@ export default function LoginPage() {
       <Suspense fallback={<div className="w-full max-w-sm rounded-card border border-border bg-surface p-8 shadow-card">
       <div className="mb-6">
         <Logo variant="dark" height={28} />
-      </div>Ładowanie...</div>}>
+      </div>Ładowanie…</div>}>
         <LoginForm />
       </Suspense>
     </main>

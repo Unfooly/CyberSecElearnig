@@ -354,7 +354,7 @@ export default function CampaignWizard({
           </Button>
         ) : (
           <Button onClick={launch} disabled={!acknowledged || !config.configured || submitting || count === 0 || count === null}>
-            {submitting ? 'Uruchamianie...' : 'Uruchom kampanię'}
+            {submitting ? 'Uruchamianie…' : 'Uruchom kampanię'}
           </Button>
         )}
       </div>

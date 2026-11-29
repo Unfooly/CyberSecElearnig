@@ -113,7 +113,7 @@ export default function AdminInbox() {
               {loading && !data && (
                 <tr>
                   <td colSpan={3} className="px-5 py-6 text-muted">
-                    Ładowanie...
+                    Ładowanie…
                   </td>
                 </tr>
               )}

@@ -193,7 +193,7 @@ export default function UsersPageClient() {
         <SearchInput
           value={searchInput}
           onChange={(event) => setSearchInput(event.target.value)}
-          placeholder="Szukaj po imieniu, nazwisku lub e-mailu..."
+          placeholder="Szukaj po imieniu, nazwisku lub e-mailu…"
           aria-label="Szukaj pracowników"
           className="w-80 max-w-full"
         />

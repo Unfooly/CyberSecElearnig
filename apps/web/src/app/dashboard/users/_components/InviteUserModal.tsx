@@ -129,7 +129,7 @@ export default function InviteUserModal({
               id="invite-firstName"
               value={firstName}
               onChange={(event) => setFirstName(event.target.value)}
-              className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
+              className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               aria-invalid={Boolean(fieldErrors.firstName)}
             />
             {fieldErrors.firstName && <p className="mt-1 text-sm text-danger">{fieldErrors.firstName}</p>}
@@ -143,7 +143,7 @@ export default function InviteUserModal({
               id="invite-lastName"
               value={lastName}
               onChange={(event) => setLastName(event.target.value)}
-              className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
+              className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               aria-invalid={Boolean(fieldErrors.lastName)}
             />
             {fieldErrors.lastName && <p className="mt-1 text-sm text-danger">{fieldErrors.lastName}</p>}
@@ -158,7 +158,7 @@ export default function InviteUserModal({
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
+              className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               aria-invalid={Boolean(fieldErrors.email)}
             />
             {fieldErrors.email && <p className="mt-1 text-sm text-danger">{fieldErrors.email}</p>}
@@ -172,7 +172,7 @@ export default function InviteUserModal({
               id="invite-department"
               value={departmentId}
               onChange={(event) => setDepartmentId(event.target.value)}
-              className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
+              className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             >
               <option value="">Bez działu</option>
               {departments.map((department) => (
@@ -191,7 +191,7 @@ export default function InviteUserModal({
               id="invite-role"
               value={role}
               onChange={(event) => setRole(event.target.value as AssignableRole)}
-              className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft"
+              className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             >
               {ASSIGNABLE_ROLES.map((value) => (
                 <option key={value} value={value}>
@@ -228,7 +228,7 @@ export default function InviteUserModal({
               disabled={isSubmitting}
               className="h-10 rounded-btn bg-accent px-4 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-50"
             >
-              {isSubmitting ? 'Zapraszanie...' : 'Zaproś'}
+              {isSubmitting ? 'Zapraszanie…' : 'Zaproś'}
             </button>
           </div>
         </form>

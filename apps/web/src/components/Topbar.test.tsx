@@ -25,6 +25,22 @@ describe('Topbar', () => {
     expect(screen.getByRole('link', { name: 'Osiągnięcia' })).toHaveAttribute('href', '/courses/achievements');
   });
 
+  it('pierwszy link to „Przejdź do treści”: przenosi fokus na <main> strony (przegląd UI 2026-11-29)', () => {
+    usePathnameMock.mockReturnValue('/dashboard');
+    const { container } = render(
+      <>
+        <Topbar userEmail="jan@example.test" />
+        <main>Treść</main>
+      </>,
+    );
+    const skip = screen.getByRole('link', { name: 'Przejdź do treści' });
+    expect(container.querySelector('a')).toBe(skip);
+    fireEvent.click(skip);
+    const main = container.querySelector('main') as HTMLElement;
+    expect(main).toHaveAttribute('tabindex', '-1');
+    expect(main).toHaveFocus();
+  });
+
   it('nagłówek ma safe-area insety GÓRA/LEWO/PRAWO (kod review PR #44: wcześniej tylko góra - telefon w poziomie z wcięciem ma niezerowy inset-left/right)', () => {
     usePathnameMock.mockReturnValue('/dashboard');
     const { container } = render(<Topbar userEmail="jan@example.test" />);

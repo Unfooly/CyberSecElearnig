@@ -147,7 +147,7 @@ try {
   await page.fill('#postalCode', '00-001');
   await page.fill('#city', 'Warszawa');
   await page.getByLabel(/Akceptuję/).check();
-  await page.getByLabel(/Zapoznałem/).check();
+  await page.getByLabel(/zapoznanie się z/).check();
   await page.getByRole('button', { name: /załóż konto firmy/i }).click();
   await page.getByText('Sprawdź skrzynkę e-mail').waitFor();
   step('rejestracja: ekran "Sprawdź skrzynkę e-mail"', true);

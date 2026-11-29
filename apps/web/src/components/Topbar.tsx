@@ -189,6 +189,21 @@ export default function Topbar({
 
   return (
     <>
+      {/* Link „Przejdź do treści” (przegląd UI 2026-11-29): pierwszy przystanek Tab, omija nawigację; fokus na <main> strony (każda strona
+          pod Topbarem ma jeden <main>), bez wymagania id na każdym kontenerze. */}
+      <a
+        href="#main"
+        onClick={(event) => {
+          const main = document.querySelector('main');
+          if (!main) return;
+          event.preventDefault();
+          if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+          main.focus();
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-btn focus:bg-accent focus:px-4 focus:py-2.5 focus:font-bold focus:text-white"
+      >
+        Przejdź do treści
+      </a>
       {/* Insety lewy/prawy (kod review PR #44 - wcześniej był tylko górny): telefon w poziomie z wcięciem
           (notch) ma niezerowy safe-area-inset-left/right, nie tylko -top. Jawne pl-/pr- zamiast px- (i osobno na
           sm:), bo sm:px-10 nadpisywałby CAŁE padding-left/right skrótem, gubiąc wcięcie na szerszych telefonach w
@@ -266,7 +281,7 @@ export default function Topbar({
               aria-label={drawerOpen ? 'Zamknij menu' : 'Otwórz menu'}
               aria-expanded={drawerOpen}
               aria-controls={drawerId}
-              className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-btn text-muted hover:bg-paper focus:outline-none focus:ring-2 focus:ring-accent-soft lg:hidden"
+              className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-btn text-muted hover:bg-paper focus:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:hidden"
             >
               {drawerOpen ? <X aria-hidden="true" className="h-5 w-5" /> : <Menu aria-hidden="true" className="h-5 w-5" />}
             </button>
@@ -329,7 +344,7 @@ export default function Topbar({
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => setDrawerOpen(false)}
                 tabIndex={drawerOpen ? undefined : -1}
-                className={`rounded-btn px-3 py-2 font-semibold ${isActive ? 'bg-accent-soft text-ink' : 'text-muted hover:bg-paper hover:text-ink'}`}
+                className={`flex min-h-11 items-center rounded-btn px-3 font-semibold ${isActive ? 'bg-accent-soft text-ink' : 'text-muted hover:bg-paper hover:text-ink'}`}
               >
                 {item.label}
               </Link>
@@ -360,7 +375,7 @@ function DrawerUserSection({
 }) {
   const { logout, isLoggingOut } = useLogout();
 
-  // Jak UserMenu: NAJPIERW await logout() (użytkownik widzi "Wylogowywanie..." w OTWARTYM panelu przez czas
+  // Jak UserMenu: NAJPIERW await logout() (użytkownik widzi "Wylogowywanie…" w OTWARTYM panelu przez czas
   // żądania), dopiero potem zamknięcie - odwrotna kolejność chowała stan ładowania w zamkniętym, aria-hidden
   // panelu i dawała brak jakiejkolwiek informacji zwrotnej na czas fetch()a (code review PR #39). Panel i tak
   // zamknie się sam przez efekt zmiany pathname (logout() kończy się router.push('/login')), ale onNavigate()
@@ -376,7 +391,7 @@ function DrawerUserSection({
         href="/report"
         onClick={onNavigate}
         tabIndex={drawerOpen ? undefined : -1}
-        className="block rounded-btn px-3 py-2 font-semibold text-muted hover:bg-paper hover:text-ink"
+        className="flex min-h-11 items-center rounded-btn px-3 font-semibold text-muted hover:bg-paper hover:text-ink"
       >
         Zgłoś podejrzany mail
       </Link>
@@ -384,7 +399,7 @@ function DrawerUserSection({
         href="/account"
         onClick={onNavigate}
         tabIndex={drawerOpen ? undefined : -1}
-        className="flex items-center gap-2 rounded-btn px-3 py-2 font-semibold text-muted hover:bg-paper hover:text-ink"
+        className="flex min-h-11 items-center gap-2 rounded-btn px-3 font-semibold text-muted hover:bg-paper hover:text-ink"
       >
         <Settings size={16} strokeWidth={2} aria-hidden="true" />
         Ustawienia konta
@@ -395,10 +410,10 @@ function DrawerUserSection({
         onClick={handleLogout}
         disabled={isLoggingOut}
         tabIndex={drawerOpen ? undefined : -1}
-        className="flex w-full items-center gap-2 rounded-btn px-3 py-2 text-left font-semibold text-muted hover:bg-paper hover:text-ink disabled:cursor-default disabled:opacity-50"
+        className="flex min-h-11 w-full items-center gap-2 rounded-btn px-3 text-left font-semibold text-muted hover:bg-paper hover:text-ink disabled:cursor-default disabled:opacity-50"
       >
         <LogOut size={16} strokeWidth={2} aria-hidden="true" />
-        {isLoggingOut ? 'Wylogowywanie...' : 'Wyloguj'}
+        {isLoggingOut ? 'Wylogowywanie…' : 'Wyloguj'}
       </button>
     </div>
   );

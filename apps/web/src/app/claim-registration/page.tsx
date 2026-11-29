@@ -78,7 +78,7 @@ function ClaimRegistration() {
           </button>
         </>
       )}
-      {state.kind === 'loading' && <p className="text-muted">Potwierdzanie...</p>}
+      {state.kind === 'loading' && <p className="text-muted">Potwierdzanie…</p>}
       {state.kind === 'success' && (
         <p role="status" className="mb-6 rounded-btn bg-success-soft px-3 py-2 text-sm font-semibold text-success">
           {state.message}
@@ -101,7 +101,7 @@ function ClaimRegistration() {
 export default function ClaimRegistrationPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-paper p-4">
-      <Suspense fallback={<div className={CARD}>Ładowanie...</div>}>
+      <Suspense fallback={<div className={CARD}>Ładowanie…</div>}>
         <ClaimRegistration />
       </Suspense>
     </main>

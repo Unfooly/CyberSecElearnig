@@ -85,7 +85,7 @@ export default function TemplatesList({ initialTemplates }: { initialTemplates: 
                         {template.scope === 'GLOBAL' ? 'Podgląd' : 'Edytuj'}
                       </Link>
                       <Button size="sm" variant="secondary" onClick={() => handleClone(template)} disabled={busyId === template.id}>
-                        {busyId === template.id ? 'Klonowanie...' : 'Klonuj'}
+                        {busyId === template.id ? 'Klonowanie…' : 'Klonuj'}
                       </Button>
                     </div>
                   </td>

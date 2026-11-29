@@ -98,7 +98,7 @@ export default function UsersTable({
         {isLoading ? (
           <tr>
             <td colSpan={6} className="px-5 py-6 text-center text-muted">
-              Ładowanie...
+              Ładowanie…
             </td>
           </tr>
         ) : (

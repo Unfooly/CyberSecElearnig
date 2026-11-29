@@ -128,7 +128,7 @@ export default function ReportForm() {
         </label>
 
         <Button type="submit" disabled={!canSubmit}>
-          {busy ? 'Wysyłanie...' : 'Zgłoś wiadomość'}
+          {busy ? 'Wysyłanie…' : 'Zgłoś wiadomość'}
         </Button>
       </form>
     </Card>

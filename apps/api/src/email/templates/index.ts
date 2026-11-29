@@ -113,7 +113,7 @@ const renderers: Record<string, Renderer> = {
     html: layout(
       'Ktoś próbował zarejestrować konto na Twój adres',
       '<p>Ktoś (być może Ty) próbował zarejestrować organizację, używając tego adresu e-mail, ale konto już istnieje. ' +
-        'Nic się nie zmieniło. Jeśli to Ty, zaloguj się. Jeśli nie pamiętasz hasła, użyj opcji „Zapomniałeś hasła?”: ' +
+        'Nic się nie zmieniło. Jeśli to Ty, zaloguj się. Jeśli nie pamiętasz hasła, użyj opcji „Nie pamiętasz hasła?”: ' +
         `<a href="${escapeHtml(data.forgotPasswordUrl)}" style="color:#3F32B5">${escapeHtml(data.forgotPasswordUrl)}</a>.</p>`,
       { label: 'Przejdź do logowania', url: String(data.loginUrl) },
       options,
@@ -175,7 +175,7 @@ const renderers: Record<string, Renderer> = {
         'Dokończ weryfikację domeny',
         `<p>Organizacja <strong>${escapeHtml(org)}</strong> nadal czeka na weryfikację domeny e-mail. ` +
           `Jeśli nie zostanie dokończona do <strong>${escapeHtml(deleteOn)}</strong>, organizacja i wszystkie jej dane zostaną trwale usunięte.</p>` +
-          '<p>Zaloguj się i dodaj rekord DNS wskazany na ekranie weryfikacji. Jeśli nie ustawiono jeszcze hasła, użyj opcji „Zapomniałeś hasła?”.</p>',
+          '<p>Zaloguj się i dodaj rekord DNS wskazany na ekranie weryfikacji. Jeśli nie ustawiono jeszcze hasła, użyj opcji „Nie pamiętasz hasła?”.</p>',
         { label: 'Dokończ weryfikację', url: String(data.loginUrl) },
         options,
       ),

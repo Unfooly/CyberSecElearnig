@@ -35,7 +35,7 @@ describe('UsersTable', () => {
 
   it('pokazuje stan ładowania', () => {
     render(<UsersTable users={[]} isLoading={true} onEdit={vi.fn()} onDelete={vi.fn()} />);
-    expect(screen.getByText('Ładowanie...')).toBeInTheDocument();
+    expect(screen.getByText('Ładowanie…')).toBeInTheDocument();
   });
 
   it('renderuje status Aktywny/Zaproszony i dział/rolę dla każdego wiersza', () => {

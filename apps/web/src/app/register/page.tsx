@@ -35,7 +35,7 @@ const INITIAL: Values = {
 };
 
 const INPUT =
-  'h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft';
+  'h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40';
 
 // Walidacja tylko dla UX - te same reguły egzekwuje apps/api (RegisterDto).
 function validate(values: Values, acceptTerms: boolean, acceptPrivacy: boolean): Errors {
@@ -285,7 +285,7 @@ export default function RegisterPage() {
                 className="mt-0.5 h-4 w-4 accent-accent"
               />
               <span>
-                Zapoznałem(-am) się z{' '}
+                Potwierdzam zapoznanie się z{' '}
                 <Link href="/polityka-prywatnosci" target="_blank" className="font-semibold text-accent-ink underline">
                   Polityką prywatności
                 </Link>
@@ -310,7 +310,7 @@ export default function RegisterPage() {
             disabled={isSubmitting}
             className="h-10 w-full rounded-btn bg-accent px-4 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-50"
           >
-            {isSubmitting ? 'Zakładanie konta...' : 'Załóż konto firmy'}
+            {isSubmitting ? 'Zakładanie konta…' : 'Załóż konto firmy'}
           </button>
         </form>
 

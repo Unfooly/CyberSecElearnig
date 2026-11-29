@@ -167,7 +167,7 @@ export default function CampaignResults({ campaignId, view, personalResultsEnabl
                 </SelectField>
               </label>
               <Button onClick={() => load(filter)} disabled={loading}>
-                {loading ? 'Ładowanie...' : 'Pokaż wyniki osobowe'}
+                {loading ? 'Ładowanie…' : 'Pokaż wyniki osobowe'}
               </Button>
               <a href={`/api/phishing/results/campaigns/${campaignId}/people.csv?filter=${filter}`} download className="pb-2 text-sm font-bold text-accent-ink hover:underline">
                 Pobierz CSV (audytowane)

@@ -90,7 +90,7 @@ export default function CampaignDetails({ campaign }: { campaign: Campaign }) {
                   Nie
                 </Button>
                 <Button onClick={cancel} disabled={busy}>
-                  {busy ? 'Anulowanie...' : 'Tak, anuluj kampanię'}
+                  {busy ? 'Anulowanie…' : 'Tak, anuluj kampanię'}
                 </Button>
               </>
             ) : (

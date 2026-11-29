@@ -161,7 +161,7 @@ describe('UserMenu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Menu użytkownika' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Wyloguj' }));
 
-    const item = await screen.findByRole('menuitem', { name: 'Wylogowywanie...' });
+    const item = await screen.findByRole('menuitem', { name: 'Wylogowywanie…' });
     expect(item).toBeDisabled();
     expect(pushMock).not.toHaveBeenCalled();
 

@@ -115,7 +115,9 @@ export default function PhishingResultsSettings({ initial, initialAudit }: { ini
                   {entry.justification && <div className="text-xs text-muted">Uzasadnienie: {entry.justification}</div>}
                   {entry.rowCount !== null && (
                     <div className="text-xs text-muted">
-                      Zakres: {PEOPLE_FILTER_LABELS[entry.filter as PeopleFilter] ?? entry.filter}, osób: {entry.rowCount}
+                      Zakres:{' '}
+                      {entry.filter === 'RISK_PEOPLE' ? 'Ryzyko osób (dashboard)' : (PEOPLE_FILTER_LABELS[entry.filter as PeopleFilter] ?? entry.filter)}, osób:{' '}
+                      {entry.rowCount}
                     </div>
                   )}
                 </li>

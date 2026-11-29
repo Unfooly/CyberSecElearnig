@@ -1,37 +1,21 @@
 import Link from 'next/link';
 import { ArrowRight, ShieldAlert } from 'lucide-react';
 import Card from '@/components/ui/Card';
-import Pill, { type PillTone } from '@/components/ui/Pill';
+import Pill from '@/components/ui/Pill';
 import { FOCUS_RING } from '@/components/ui/Button';
 import { plural } from '@/lib/plural';
 import type { RiskDriver, RiskLevel, RiskOverview, RiskRow } from '@/lib/dashboard-types';
 import RiskTrend from './RiskTrend';
+import RiskPeople from './RiskPeople';
+import { driverText, LEVEL_LABEL, LEVEL_TONE } from './risk-labels';
+
+export { driverText };
 
 // Wskaźnik ryzyka ludzkiego na dashboardzie (D-228, krok 2): wynik organizacji z poziomem i składowymi, działy od
 // najbardziej narażonych z głównym czynnikiem, do 3 podpowiedzi z odnośnikiem do miejsca, gdzie da się coś zrobić.
 
-export const LEVEL_LABEL: Record<RiskLevel, string> = { LOW: 'Niskie ryzyko', MEDIUM: 'Średnie ryzyko', HIGH: 'Wysokie ryzyko' };
-const LEVEL_TONE: Record<RiskLevel, PillTone> = { LOW: 'ok', MEDIUM: 'warn', HIGH: 'danger' };
 const LEVEL_BAR: Record<RiskLevel, string> = { LOW: 'bg-success', MEDIUM: 'bg-warning', HIGH: 'bg-danger' };
 const LEVEL_TEXT: Record<RiskLevel, string> = { LOW: 'text-[#17774F]', MEDIUM: 'text-[#8A5300]', HIGH: 'text-[#A8342A]' };
-
-const formatPercent = (value: number) => `${String(value).replace('.', ',')}%`;
-
-/** Czynnik ryzyka jako zdanie dla admina. */
-export function driverText(driver: RiskDriver): string {
-  switch (driver.code) {
-    case 'OVERDUE':
-      return `${driver.value} ${plural(driver.value, 'zaległe szkolenie', 'zaległe szkolenia', 'zaległych szkoleń')}`;
-    case 'INCOMPLETE':
-      return `${formatPercent(driver.value)} obowiązkowych szkoleń nieukończonych`;
-    case 'CLICKS':
-      return `${formatPercent(driver.value)} kliknęło w symulację phishingu`;
-    case 'SUBMITS':
-      return `${formatPercent(driver.value)} wpisało dane na fałszywej stronie`;
-    case 'LOW_REPORTING':
-      return driver.value === 0 ? 'nikt nie zgłosił symulacji jako podejrzanej' : `tylko ${formatPercent(driver.value)} zgłosiło symulację jako podejrzaną`;
-  }
-}
 
 /** Co zrobić z danym czynnikiem i gdzie. */
 const DRIVER_ACTION: Record<RiskDriver['code'], { text: string; href: string }> = {
@@ -191,6 +175,7 @@ export default function RiskPanel({ risk }: { risk: RiskOverview }) {
           </section>
         </div>
       </div>
+      <RiskPeople />
     </Card>
   );
 }

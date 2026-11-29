@@ -527,8 +527,12 @@ export default function CoursePlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- jak dotąd: fokus tylko przy zmianie bloku/wyniku/podsumowania.
   }, [displayedIndex, feedback, isSummaryMode]);
 
+  // Czy po tym bloku lektor następnego gra sam. Film (VIDEO) ma własny głos, więc liczy się jak blok z nagraniem: po „Dalej” pod filmem
+  // lektor czyta pierwsze pytanie (uwaga właściciela 2026-11-29, moduł 5).
   const hasAudio = (index: number) =>
-    preference.enabled && blockNarrations(blocks[index]).some((narration) => contentAssetUrl(contentBase, narration?.audioUrl, 'audio') !== null);
+    preference.enabled &&
+    (blocks[index]?.type === 'VIDEO' ||
+      blockNarrations(blocks[index]).some((narration) => contentAssetUrl(contentBase, narration?.audioUrl, 'audio') !== null));
   const keyOf = (index: number) => blockIdOf(blocks, index);
 
   // Ekran startu modułu (szablon, D-163): kurs jeszcze na pierwszym bloku, z danymi modułu z API (odpowiedź bez `moduleInfo` - starsze API,

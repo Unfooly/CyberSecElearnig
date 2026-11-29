@@ -886,7 +886,8 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   edycji jak przy zaproszeniu). Panel admina: wspólny dostępny `Modal` (pułapka fokusu, powrót fokusu) dla zaproszenia/edycji/importu; akcje w tabeli pracowników
   na telefonie (menu) i fokus po „Usuń”; stan listy w adresie URL (strona, filtr, sortowanie, skrzynka zgłoszeń); KPI dashboardu jako
   linki do przefiltrowanych list, neutralne podpisy zamiast zielonych; jeden widok działów zamiast wykresu i tabeli; ikona pobierania CSV.
-- (d) Phishing: kreator bez cicho wyłączonego „Dalej” (błędy przy polach, „Liczenie odbiorców…”, pusta lista szablonów); osobne kolory
+- (d) **Zrobione w D-224** (zostaje: ostrzeżenie o niezapisanych zmianach w szablonie, błędy API przy polach szablonu, polskie nazwy
+  pól w historii zmian, sticky pierwsza kolumna wyników na telefonie). Phishing: kreator bez cicho wyłączonego „Dalej” (błędy przy polach, „Liczenie odbiorców…”, pusta lista szablonów); osobne kolory
   statusów (zaplanowana/trwa, nieudane = `danger`), czerwony przycisk anulowania; link powrotu do listy; strona `/t` z nagłówkiem poza
   ramką, fokusem i językiem lekcji (też B-145 pkt 2), wysokość ramki na telefonie; brak ostrzeżenia o niezapisanych zmianach w szablonie.
 - Akceptacja: każdy punkt zrobiony w PR z testem albo świadomie odrzucony (wpis tutaj).

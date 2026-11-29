@@ -160,7 +160,8 @@ export default function UsersTable({
                       </span>
                       <button
                         type="button"
-                        disabled={busyUserId === user.id}
+                        // Jedna akcja naraz w całej tabeli (strona i tak ignoruje kolejne) - nieaktywne wszystkie, nie tylko ten wiersz.
+                        disabled={busyUserId !== null}
                         onClick={() => onResendInvite(user)}
                         className={`${ACTION} text-accent-ink disabled:opacity-50`}
                       >
@@ -171,7 +172,7 @@ export default function UsersTable({
                   <span aria-hidden="true" className="text-muted-2">
                     {' · '}
                   </span>
-                  <DeleteAction user={user} onConfirm={onDelete} disabled={busyUserId === user.id} />
+                  <DeleteAction user={user} onConfirm={onDelete} disabled={busyUserId !== null} />
                 </Td>
               </Tr>
             );

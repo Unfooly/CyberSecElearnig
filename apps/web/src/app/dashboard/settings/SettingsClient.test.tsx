@@ -137,8 +137,10 @@ describe('SettingsClient', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Wyloguj wszędzie' }));
       expect(screen.getByText('Na pewno? Wylogujesz też tę przeglądarkę.')).toBeInTheDocument();
       expect(fetchMock).not.toHaveBeenCalled();
+      // Fokus na bezpiecznej opcji, nie na <body> (przycisk z fokusem zniknął).
+      expect(screen.getByRole('button', { name: 'Anuluj' })).toHaveFocus();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Nie, zostań zalogowany' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Anuluj' }));
       expect(screen.getByRole('button', { name: 'Wyloguj wszędzie' })).toBeInTheDocument();
       expect(fetchMock).not.toHaveBeenCalled();
     });

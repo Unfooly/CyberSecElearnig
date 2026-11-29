@@ -294,8 +294,9 @@ export default function SettingsClient({ organization }: { organization: Organiz
               <Button variant="danger" onClick={handleLogoutAll} disabled={isLoggingOutAll}>
                 {isLoggingOutAll ? 'Wylogowywanie…' : 'Tak, wyloguj wszędzie'}
               </Button>
-              <Button variant="secondary" onClick={() => setConfirmLogoutAll(false)} disabled={isLoggingOutAll}>
-                Nie, zostań zalogowany
+              {/* autoFocus: przycisk „Wyloguj wszędzie” z fokusem zniknął - fokus na bezpieczną opcję, nie na <body>. */}
+              <Button variant="secondary" autoFocus onClick={() => setConfirmLogoutAll(false)} disabled={isLoggingOutAll}>
+                Anuluj
               </Button>
             </div>
           ) : (

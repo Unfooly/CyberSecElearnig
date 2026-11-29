@@ -872,7 +872,7 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   dashboard i resztę podstron” (3 przeglądy kodu wg `web-design-guidelines` + zrzuty stron publicznych). Zrobione w PR „podstawy”
   (D-220): fokus z klawiatury, przycisk `sm` 44 px na dotyku, kontrast pigułek, warianty `danger`, „Przejdź do treści”, „…”, teksty
   bez form rodzajowych w logowaniu i rejestracji. Do zrobienia, w kolejnych PR:
-- (a) Błędy: aktywacja konta wygląda jak reset hasła (`/reset-password` z maila rejestracji/zaproszenia); `claim-registration` pokazuje
+- (a) **Zrobione w D-221** (zostaje: wspólny `Modal`, akcje wiersza na telefonie - pkt c). Błędy: aktywacja konta wygląda jak reset hasła (`/reset-password` z maila rejestracji/zaproszenia); `claim-registration` pokazuje
   „Zarejestruj firmę ponownie” przed potwierdzeniem i każe się logować przed ustawieniem hasła; błąd ponownej wysyłki linku w logowaniu w
   zielonej ramce; lista pracowników przy błędzie pokazuje „zespół pusty” i „0 pracowników”, tabela dashboardu „Ładowanie” bez końca
   (stany błędu z „Spróbuj ponownie” w całym panelu); `WelcomeBanner` przy zerze kursów gratuluje ukończenia; komunikat strefy czasowej w

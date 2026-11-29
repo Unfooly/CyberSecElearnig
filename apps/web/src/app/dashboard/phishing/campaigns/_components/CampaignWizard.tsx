@@ -326,8 +326,13 @@ export default function CampaignWizard({
               <ul className="mt-2 list-disc space-y-1 pl-5">
                 <li>
                   {/* Odmiana z czasownikiem: 1 osoba dostanie, 2-4 osoby dostaną, 5+ osób dostanie (B-190). */}
-                  Wiadomość {plural(count ?? 0, 'dostanie', 'dostaną', 'dostanie')} <strong>{count ?? '?'}</strong>{' '}
-                  {plural(count ?? 0, 'osoba', 'osoby', 'osób')}.
+                  {count === null ? (
+                    'Liczenie odbiorców…'
+                  ) : (
+                    <>
+                      Wiadomość {plural(count, 'dostanie', 'dostaną', 'dostanie')} <strong>{count}</strong> {plural(count, 'osoba', 'osoby', 'osób')}.
+                    </>
+                  )}
                 </li>
                 <li>
                   Wysyłka w oknie: <strong>{formatDateTime(startDate.toISOString(), timeZone)}</strong> - <strong>{formatDateTime(endDate.toISOString(), timeZone)}</strong>, w losowych momentach.

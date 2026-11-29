@@ -121,6 +121,9 @@ export default function UsersPageClient() {
     try {
       const response = await fetch(`/api/users/${user.id}`, { method: 'DELETE' });
       if (response.ok) {
+        // Wiersz znika od razu (nie dopiero po odświeżeniu listy) - przy wolnej sieci drugie „Usuń” nie wyśle drugiego DELETE.
+        setUsers((current) => current.filter((item) => item.id !== user.id));
+        setTotal((current) => Math.max(0, current - 1));
         setNotice({ kind: 'success', text: `Usunięto konto ${user.email}.` });
         void fetchUsers();
         return;
@@ -188,7 +191,7 @@ export default function UsersPageClient() {
       <PageHeader
         title="Zespół"
         // Przy błędzie ładowania liczba jest nieznana - „0 pracowników” sugerowałoby pusty zespół (B-190).
-        subtitle={loadError ? undefined : `${total} ${plural(total, 'pracownik', 'pracowników', 'pracowników')}`}
+        subtitle={loadError || (isLoading && total === 0) ? undefined : `${total} ${plural(total, 'pracownik', 'pracowników', 'pracowników')}`}
         actions={
           <>
             <Button

@@ -128,7 +128,7 @@ export function Hero() {
             Umów 20-minutowe demo <ArrowRight size={18} strokeWidth={2.4} aria-hidden="true" />
           </ButtonLink>
           <ButtonLink href="#film" variant="secondary" className={`${BTN_LG} ${BTN_ON_DARK}`}>
-            Zobacz, jak to działa
+            Zobacz film
           </ButtonLink>
         </div>
         <ul className={`flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-semibold ${DARK.muted}`}>
@@ -226,7 +226,7 @@ export function GamificationSection() {
             Każdy moduł to krótka sprawa do rozwiązania: scena z biura, decyzje i lektor. Za ukończenie są punkty, poziomy i odznaki, więc
             ludzie wracają bez przypominania.
           </p>
-          <Checks items={['Sprawy po 5-12 minut, także na telefonie', 'Poziomy, odznaki i ranking w firmie', 'Certyfikat po ukończeniu ścieżki']} />
+          <Checks items={['Sprawy po 5-12 minut, także na telefonie', 'Poziomy, odznaki i ranking w firmie', 'Wynik każdej sprawy widoczny w raporcie']} />
         </div>
       </div>
     </section>
@@ -323,8 +323,8 @@ export function ComplianceSection() {
 
 const HUB = [
   { label: 'Import CSV', angle: -90 },
-  { label: 'Ścieżki nauki', angle: -30 },
-  { label: 'Przypomnienia', angle: 30 },
+  { label: 'Kursy obowiązkowe', angle: -30 },
+  { label: 'Działy', angle: 30 },
   { label: 'Raporty', angle: 90 },
   { label: 'Zgłoszenia', angle: 150, soon: true },
   { label: 'Kampanie', angle: 210, soon: true },
@@ -332,7 +332,7 @@ const HUB = [
 
 function HubDiagram() {
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[420px]" role="img" aria-label="Unfooly łączy import zespołu, ścieżki nauki, przypomnienia, raporty, a wkrótce także zgłoszenia i kampanie phishingowe">
+    <div className="relative mx-auto aspect-square w-full max-w-[420px]" role="img" aria-label="Unfooly łączy import zespołu, kursy obowiązkowe, działy, raporty, a wkrótce także zgłoszenia i kampanie phishingowe">
       <svg viewBox="0 0 400 400" className="absolute inset-0 h-full w-full" aria-hidden="true">
         <circle cx="200" cy="200" r="150" fill="none" stroke="rgba(108,92,231,.35)" strokeWidth="2" strokeDasharray="4 8" />
         {HUB.map(({ angle }) => {
@@ -349,13 +349,14 @@ function HubDiagram() {
           <span
             key={label}
             aria-hidden="true"
-            className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-bold ${
+            // Na wąskim ekranie „wkrótce” w drugiej linii i mniejsza czcionka - etykiety po bokach nie wychodzą poza ekran 360 px.
+            className={`absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center whitespace-nowrap rounded-2xl border px-2.5 py-1 text-[11px] font-bold leading-tight sm:px-3 sm:py-1.5 sm:text-xs ${
               soon ? 'border-white/15 bg-[#171C2A] text-[#A8AFC2]' : 'border-accent/50 bg-[#1E1A3A] text-white'
             }`}
             style={{ left: `${50 + 37.5 * Math.cos(rad)}%`, top: `${50 + 37.5 * Math.sin(rad)}%` }}
           >
             {label}
-            {soon && ' · wkrótce'}
+            {soon && <span className="font-semibold">wkrótce</span>}
           </span>
         );
       })}
@@ -373,10 +374,10 @@ export function AutomationSection() {
             Program szkoleń <Accent>bez ręcznej pracy</Accent>
           </h2>
           <p className={LEAD}>
-            Wgrywasz zespół, wybierasz kursy obowiązkowe i termin. Resztą zajmuje się platforma - od przypomnień po raport na koniec
-            kwartału.
+            Wgrywasz zespół, wybierasz kursy obowiązkowe i termin. Platforma przypisuje szkolenia i pokazuje, kto ma zaległości - bez
+            arkuszy i list obecności.
           </p>
-          <Checks items={['Import zespołu z CSV albo zaproszenia e-mailem', 'Działy, role i osobna ścieżka dla nowych osób', 'Automatyczne przypomnienia o terminach']} />
+          <Checks items={['Import zespołu z CSV albo zaproszenia e-mailem', 'Działy i role, kursy obowiązkowe z terminem', 'Zaległości według działów w jednym widoku']} />
         </div>
         <HubDiagram />
       </div>
@@ -387,11 +388,11 @@ export function AutomationSection() {
 /* ---------- Cennik ---------- */
 
 const PRICE_FEATURES = [
-  'Wszystkie kursy i ścieżki',
+  'Wszystkie kursy',
   'Nielimitowani administratorzy',
   'Raporty i eksport',
   'Import CSV i zaproszenia',
-  'Grywalizacja i certyfikaty',
+  'Grywalizacja: poziomy, odznaki, ranking',
   'Wsparcie e-mail w dni robocze',
 ];
 

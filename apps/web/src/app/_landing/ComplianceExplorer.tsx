@@ -25,8 +25,8 @@ const FRAMEWORKS: Framework[] = [
     kind: 'Dyrektywa',
     ref: 'Art. 20 i 21',
     title: 'Dyrektywa o bezpieczeństwie sieci i informacji',
-    asks: 'Regularne szkolenia z cyberbezpieczeństwa dla kadry zarządzającej i pracowników, z podstawową higieną cyfrową.',
-    helps: 'Ścieżki szkoleń dla całego zespołu, przypomnienia o terminach i raport ukończenia z datami - gotowy do kontroli.',
+    asks: 'Szkolenia z cyberbezpieczeństwa dla kadry zarządzającej i zachęta do regularnych szkoleń dla pracowników, w tym z podstawowej higieny cyfrowej.',
+    helps: 'Kursy obowiązkowe z terminem dla całego zespołu i raport ukończenia z datami - do pokazania przy kontroli.',
   },
   {
     id: 'iso27001',
@@ -45,7 +45,7 @@ const FRAMEWORKS: Framework[] = [
     kind: 'Rozporządzenie',
     ref: 'Art. 28 i 32',
     title: 'Ochrona danych osobowych',
-    asks: 'Odpowiednie środki organizacyjne, w tym szkolenie osób przetwarzających dane, i umowa z każdym podmiotem przetwarzającym.',
+    asks: 'Odpowiednie środki techniczne i organizacyjne - w praktyce także przeszkolenie osób, które przetwarzają dane - i umowa z każdym podmiotem przetwarzającym.',
     helps: 'Dane w UE, umowa powierzenia w standardzie, a szkolenia uczą, jak nie wydać danych oszustowi.',
   },
   {

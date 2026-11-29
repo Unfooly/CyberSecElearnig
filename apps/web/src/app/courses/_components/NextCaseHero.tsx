@@ -62,7 +62,7 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
       <div className="relative bg-[#1A1A20]">
         {hasThumbnail ? (
           <div className="h-full [&_img]:h-full [&_img]:rounded-none [&_img]:border-0">
-            <CourseThumbnail contentBase={contentBase} thumbnail={next.thumbnail} title="" />
+            <CourseThumbnail contentBase={contentBase} thumbnail={next.thumbnail} title={next.title} loading="eager" />
           </div>
         ) : (
           <div className="flex aspect-video h-full items-center justify-center p-6 [&>div]:w-full" aria-hidden="true">

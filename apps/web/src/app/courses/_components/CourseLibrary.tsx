@@ -62,7 +62,7 @@ export default function CourseLibrary({ courses, contentBase }: { courses: Cours
       </div>
 
       {/* Filtry jako przełączniki (aria-pressed), nie niepełny wzorzec tablist bez paneli i strzałek (B-190). */}
-      <div role="group" aria-label="Pokaż sprawy" className="mb-4 flex gap-1 overflow-x-auto border-b border-border">
+      <div role="group" aria-label="Pokaż sprawy" className="mb-4 flex flex-wrap gap-1 border-b border-border">
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -83,11 +83,8 @@ export default function CourseLibrary({ courses, contentBase }: { courses: Cours
           // Pusta zakładka „Zaległe” to dobra wiadomość, nie brak wyników (B-190).
           <EmptyState icon={Library} title="Brak zaległych spraw" description="Wszystko na czas. Tak trzymaj!" />
         ) : (
-          <EmptyState
-            icon={Library}
-            title={courses.length === 0 ? 'Nie masz jeszcze przypisanych spraw' : 'Brak spraw w tym widoku'}
-            description={courses.length === 0 ? 'Gdy administrator przypisze Ci szkolenie, pojawi się tutaj.' : 'Zmień filtr albo kategorię, żeby zobaczyć pozostałe szkolenia.'}
-          />
+          // Bez przypisań lista się nie pokazuje (EmployeeHome) - tu zawsze pusty wynik filtra.
+          <EmptyState icon={Library} title="Brak spraw w tym widoku" description="Zmień filtr albo kategorię, żeby zobaczyć pozostałe szkolenia." />
         )
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">

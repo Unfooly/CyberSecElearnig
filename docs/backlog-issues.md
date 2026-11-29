@@ -878,7 +878,8 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   (stany błędu z „Spróbuj ponownie” w całym panelu); `WelcomeBanner` przy zerze kursów gratuluje ukończenia; komunikat strefy czasowej w
   karcie dołączania; przełącznik `selfJoinEnabled` obiecuje nieistniejącą funkcję, notatka programisty przy strefie; „Wyloguj wszędzie”
   bez potwierdzenia; odmiana liczebników (import, kreator kampanii, wyniki); podwójne „wyślij ponownie”/„usuń” bez blokady.
-- (b) Strona pracownika: karta „Następna sprawa” na górze, XP do następnego poziomu, jedna lista kursów zamiast dwóch, kolejność na
+- (b) **Zrobione w D-222** (zostaje: `loading.tsx`/`error.tsx`, osiągnięcia i konto na `PageContainer`, podpisy awatarów, końcowy przycisk
+  modułu). Strona pracownika: karta „Następna sprawa” na górze, XP do następnego poziomu, jedna lista kursów zamiast dwóch, kolejność na
   telefonie (kurs przed ciekawostkami), bez nieaktywnego „Wystaw certyfikat”, końcowy przycisk modułu nie jako zablokowane „wkrótce”,
   `loading.tsx`/`error.tsx`, osiągnięcia i konto na wspólnym `PageContainer`, polskie podpisy awatarów zgodne z ikonami.
 - (c) Panel admina: wspólny dostępny `Modal` (pułapka fokusu, powrót fokusu) dla zaproszenia/edycji/importu; akcje w tabeli pracowników

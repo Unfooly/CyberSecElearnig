@@ -120,6 +120,7 @@ model Organization {
   pendingAdminClaims         PendingAdminClaim[]
   threatReportNotification   ThreatReportNotificationState?
   userAvatarImages           UserAvatarImage[]
+  riskScoreSnapshots         RiskScoreSnapshot[]
 
   // Job sprzątania szuka organizacji PENDING starszych niż N dni.
   @@index([status, createdAt])
@@ -876,6 +877,25 @@ model UserAvatarImage {
 
   @@index([organizationId])
   @@map("user_avatar_images")
+}
+
+// Dzienny zapis wskaźnika ryzyka ludzkiego organizacji (D-229) - źródło wykresu trendu na dashboardzie. Tylko liczby całej
+// organizacji (bez działów i osób); jeden wiersz na organizację i dzień (UTC), zapisywany przez job `risk-score-snapshot`.
+// null = za mało danych w danym dniu. Tabela z RLS (FORCE, bez bypassu).
+model RiskScoreSnapshot {
+  id             String   @id @default(cuid())
+  organizationId String
+  // Dzień (UTC) - data bez godziny.
+  day            DateTime @db.Date
+  score          Int?
+  trainingScore  Int?
+  phishingScore  Int?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, day])
+  @@map("risk_score_snapshots")
 }
 
 model UserBadge {

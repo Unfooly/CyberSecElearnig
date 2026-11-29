@@ -10,6 +10,7 @@ interface Fixture {
   users: { departmentId: string | null }[];
   assignments: { status: AssignmentStatus; dueDate: Date | null; user: { departmentId: string | null } }[];
   groups?: Group[];
+  snapshots?: { day: Date; score: number | null; trainingScore: number | null; phishingScore: number | null }[];
 }
 
 function service(fixture: Fixture) {
@@ -17,6 +18,7 @@ function service(fixture: Fixture) {
     department: { findMany: jest.fn().mockResolvedValue(fixture.departments) },
     user: { findMany: jest.fn().mockResolvedValue(fixture.users) },
     courseAssignment: { findMany: jest.fn().mockResolvedValue(fixture.assignments) },
+    riskScoreSnapshot: { findMany: jest.fn().mockResolvedValue(fixture.snapshots ?? []) },
   };
   const tenantPrisma = { runInOrgContext: jest.fn((organizationId: string, fn: (t: typeof tx) => unknown) => fn(tx)) };
   // Serwis wyników symulacji oddaje wiersze już po progu - tu liczone z tych samych funkcji co w prawdziwym serwisie.
@@ -107,6 +109,34 @@ describe('RiskService.overview (D-228)', () => {
     const result = await risk.overview(ADMIN, NOW);
     expect(result.departments).toEqual([]);
     expect(result.organization).toMatchObject({ people: 3, trainingScore: 50, phishingScore: null, score: 50, level: 'MEDIUM' });
+  });
+
+  it('historia (D-229): zapisane dni sprzed dziś rosnąco + dzisiejszy punkt z bieżącego wyniku', async () => {
+    const { risk, tx } = service({
+      departments: [],
+      users: people(null, 2),
+      assignments: [assignment(null, AssignmentStatus.COMPLETED), assignment(null, AssignmentStatus.NOT_STARTED)],
+      snapshots: [{ day: new Date('2026-11-27T00:00:00Z'), score: 80, trainingScore: 80, phishingScore: null }],
+    });
+    const result = await risk.overview(ADMIN, NOW);
+
+    expect(result.history).toEqual([
+      { day: '2026-11-27', score: 80, trainingScore: 80, phishingScore: null },
+      { day: '2026-11-29', score: 50, trainingScore: 50, phishingScore: null },
+    ]);
+    expect(tx.riskScoreSnapshot.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { organizationId: 'org-a', day: { gte: new Date('2026-08-31T00:00:00.000Z'), lt: new Date('2026-11-29T00:00:00.000Z') } } }),
+    );
+  });
+
+  it('organizationScore: wynik organizacji bez użytkownika (job) - szkolenia z przypisań + KPI phishingu', async () => {
+    const { risk, tx } = service({ departments: [], users: [], assignments: [assignment(null, AssignmentStatus.COMPLETED), assignment(null, AssignmentStatus.OVERDUE)] });
+    const kpi = { clickRate: 20, submitRate: 0, reportRate: 40 };
+    (risk as unknown as { phishingResults: { susceptibilityKpi: jest.Mock } }).phishingResults.susceptibilityKpi = jest.fn().mockResolvedValue(kpi);
+
+    // szkolenia: 100 × (1 + 0,5) / 2 = 75; phishing: 1,5 × 20 − 0,5 × 40 = 10; 0,4 × 75 + 0,6 × 10 = 36
+    expect(await risk.organizationScore('org-a', NOW)).toMatchObject({ score: 36, trainingScore: 75, phishingScore: 10, level: 'MEDIUM' });
+    expect(tx.courseAssignment.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ organizationId: 'org-a', mandatory: true, archivedAt: null }) }));
   });
 
   it('phishing działu poniżej progu wyników symulacji => tylko składowa szkoleń', async () => {

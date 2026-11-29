@@ -4,8 +4,8 @@ import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { PhishingResultsService, RESULTS_WINDOW_DAYS } from '../phishing/results/phishing-results.service';
 import { NO_DEPARTMENT_LABEL, OTHER_DEPARTMENTS_LABEL } from '../phishing/results/results-aggregation';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
-import { PhishingFacts, riskScore, TrainingFacts } from './risk-score';
-import { RiskOverviewDto, RiskRecommendationDto, RiskRowDto } from './dto/risk-overview.dto';
+import { PhishingFacts, RiskScore, riskScore, TrainingFacts } from './risk-score';
+import { RiskHistoryPointDto, RiskOverviewDto, RiskRecommendationDto, RiskRowDto } from './dto/risk-overview.dto';
 
 /**
  * Minimalna liczba pracowników w dziale, żeby dział miał WŁASNY wiersz ryzyka (D-228). Mniejsze działy łączymy w
@@ -28,6 +28,24 @@ interface Bucket {
 
 const emptyTraining = (): TrainingFacts => ({ mandatoryTotal: 0, mandatoryCompleted: 0, overdue: 0 });
 
+/** Ile dni wstecz pokazujemy trend wskaźnika. */
+export const RISK_HISTORY_DAYS = 90;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Dzień UTC jako „YYYY-MM-DD”. */
+export const dayKey = (date: Date) => date.toISOString().slice(0, 10);
+/** Północ UTC danego dnia (kolumna DATE). */
+export const utcDay = (date: Date) => new Date(`${dayKey(date)}T00:00:00.000Z`);
+
+// Tylko aktywne przypisania obowiązkowe (D-069) - bieżący stan, jak KPI ukończenia.
+const mandatoryActive = (organizationId: string) => ({ organizationId, mandatory: true, archivedAt: null });
+
+function countAssignment(training: TrainingFacts, assignment: { status: AssignmentStatus; dueDate: Date | null }, now: Date): void {
+  training.mandatoryTotal += 1;
+  if (assignment.status === AssignmentStatus.COMPLETED) training.mandatoryCompleted += 1;
+  else if (assignment.status === AssignmentStatus.OVERDUE || (assignment.dueDate !== null && assignment.dueDate < now)) training.overdue += 1;
+}
+
 function addTraining(target: TrainingFacts, source: TrainingFacts): void {
   target.mandatoryTotal += source.mandatoryTotal;
   target.mandatoryCompleted += source.mandatoryCompleted;
@@ -48,17 +66,21 @@ export class RiskService {
   async overview(user: AuthenticatedUser, now: Date = new Date()): Promise<RiskOverviewDto> {
     const organizationId = user.organizationId;
     const phishingRows = await this.phishingResults.organizationRowsForRisk(user, now);
-    const { departments, users, assignments } = await this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
-      const [departments, users, assignments] = await Promise.all([
+    const historySince = new Date(now.getTime() - RISK_HISTORY_DAYS * DAY_MS);
+    const { departments, users, assignments, snapshots } = await this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+      const [departments, users, assignments, snapshots] = await Promise.all([
         tx.department.findMany({ where: { organizationId }, select: { id: true, name: true } }),
         tx.user.findMany({ where: { organizationId }, select: { departmentId: true } }),
-        // Tylko aktywne przypisania obowiązkowe (D-069) - bieżący stan, jak KPI ukończenia.
-        tx.courseAssignment.findMany({
-          where: { organizationId, mandatory: true, archivedAt: null },
-          select: { status: true, dueDate: true, user: { select: { departmentId: true } } },
+        tx.courseAssignment.findMany({ where: mandatoryActive(organizationId), select: { status: true, dueDate: true, user: { select: { departmentId: true } } } }),
+        // Dzienne zapisy wskaźnika (D-229) - trend; dzisiejszy punkt dokłada się z bieżącego wyniku niżej.
+        tx.riskScoreSnapshot.findMany({
+          // Bez dzisiejszego dnia (dokładany z bieżącego wyniku) i bez dat z przyszłości (zły zegar joba) - kolejność zostaje rosnąca.
+          where: { organizationId, day: { gte: utcDay(historySince), lt: utcDay(now) } },
+          select: { day: true, score: true, trainingScore: true, phishingScore: true },
+          orderBy: { day: 'asc' },
         }),
       ]);
-      return { departments, users, assignments };
+      return { departments, users, assignments, snapshots };
     });
 
     const buckets = new Map<string, Bucket>();
@@ -73,12 +95,7 @@ export class RiskService {
       return bucket;
     };
     for (const user of users) bucketFor(user.departmentId).people += 1;
-    for (const assignment of assignments) {
-      const training = bucketFor(assignment.user.departmentId).training;
-      training.mandatoryTotal += 1;
-      if (assignment.status === AssignmentStatus.COMPLETED) training.mandatoryCompleted += 1;
-      else if (assignment.status === AssignmentStatus.OVERDUE || (assignment.dueDate !== null && assignment.dueDate < now)) training.overdue += 1;
-    }
+    for (const assignment of assignments) countAssignment(bucketFor(assignment.user.departmentId).training, assignment, now);
 
     // Wiersze phishingu po progu liczebności; tylko wiersze konkretnego działu (OTHER/ALL nie da się przypisać działowi).
     const phishingByDepartment = new Map<string, PhishingFacts>();
@@ -122,13 +139,38 @@ export class RiskService {
       ...riskScore(orgTraining, { clickRate: orgPhishingRow.clickRate, submitRate: orgPhishingRow.submitRate, reportRate: orgPhishingRow.reportRate }),
     };
 
+    // Trend: zapisane dni + dzisiejszy punkt z bieżącego wyniku (job zapisuje raz na dobę, więc dziś może jeszcze nie być wiersza).
+    const today = dayKey(now);
+    const history: RiskHistoryPointDto[] = snapshots.map((snapshot) => ({
+      day: dayKey(snapshot.day),
+      score: snapshot.score,
+      trainingScore: snapshot.trainingScore,
+      phishingScore: snapshot.phishingScore,
+    }));
+    history.push({ day: today, score: organization.score, trainingScore: organization.trainingScore, phishingScore: organization.phishingScore });
+
     return {
       organization,
       departments: rows,
       recommendations: this.recommendations(organization.drivers, rows),
+      history,
       minDepartmentSize: MIN_RISK_DEPARTMENT_SIZE,
       phishingWindowDays: RESULTS_WINDOW_DAYS,
     };
+  }
+
+  /**
+   * Wynik całej organizacji bez kontekstu użytkownika - dla dziennego zapisu (job). Te same dane co wiersz organizacji w overview:
+   * szkolenia z przypisań i KPI phishingu po progu liczebności (susceptibilityKpi). Bez działów i osób.
+   */
+  async organizationScore(organizationId: string, now: Date = new Date()): Promise<RiskScore> {
+    const kpi = await this.phishingResults.susceptibilityKpi(organizationId, now);
+    const assignments = await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
+      tx.courseAssignment.findMany({ where: mandatoryActive(organizationId), select: { status: true, dueDate: true } }),
+    );
+    const training = emptyTraining();
+    for (const assignment of assignments) countAssignment(training, assignment, now);
+    return riskScore(training, kpi);
   }
 
   /** Najważniejszy czynnik każdego z najbardziej narażonych działów (średnie i wysokie ryzyko); bez działów - czynniki organizacji. */

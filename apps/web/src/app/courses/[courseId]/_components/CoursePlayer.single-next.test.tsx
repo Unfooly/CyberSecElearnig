@@ -147,6 +147,18 @@ describe('CoursePlayer: jeden „Dalej” w każdym typie bloku (D-106)', () => 
     expect(inBlockNext()).toEqual([]);
   });
 
+  it('VIDEO: po „Dalej” pod filmem lektor następnego bloku gra sam (film ma własny głos; uwaga właściciela 2026-11-29)', async () => {
+    const narrated = { type: 'QUIZ', id: 'pytanie', prompt: 'Pierwsze pytanie?', options: [{ text: 'A' }, { text: 'B' }], narration: { text: 'Pierwsze pytanie?', audioUrl: 'audio/pytanie.mp3', durationMs: 2000 } } as unknown as ContentBlock;
+    stubProgress(video);
+    const play = vi.mocked(window.HTMLMediaElement.prototype.play);
+    render(<CoursePlayer courseId="course-1" initial={{ ...course(video), contentBlocks: [video, narrated] }} />);
+    fireEvent.ended(document.querySelector('video')!);
+    play.mockClear();
+    fireEvent.click(barNext());
+    await waitFor(() => expect(play).toHaveBeenCalled());
+    expect(document.querySelector('audio')?.getAttribute('src')).toContain('audio/pytanie.mp3');
+  });
+
   it.each([
     // Odpowiedź API dla przesłuchania bez sprzeczności (waga 0): rozstrzygnięcie z pustą listą kłamstw, bez punktów.
     ['przesłuchanie bez sprzeczności (waga 0) - od razu dalej', { type: 'INTERROGATION', detail: { contradictions: [] } }, null],

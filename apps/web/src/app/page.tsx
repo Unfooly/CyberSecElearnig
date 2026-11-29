@@ -9,16 +9,15 @@ import { comingSoonEnabled } from '@/lib/coming-soon';
 import { landingLocale } from '@/lib/landing-locale';
 import ComingSoon, { COMING_SOON_TEXT } from './_coming-soon/ComingSoon';
 import {
-  AudienceSection,
-  ComplianceBand,
-  FeaturesSection,
+  AutomationSection,
+  ComplianceSection,
   FinalCta,
+  GamificationSection,
   Hero,
-  HowSection,
   LandingFooter,
   LandingNav,
   PricingSection,
-  WhySection,
+  ReportsSection,
 } from './_landing/sections';
 import FilmSection from './_landing/FilmSection';
 
@@ -55,16 +54,16 @@ export default function HomePage() {
   if (comingSoonEnabled()) return <ComingSoon locale={landingLocale()} />;
 
   return (
-    <div className="min-h-screen bg-paper">
+    // Ciemny styl (D-226): tło strony granatowe; sekcje same ustawiają biały tekst, formularz demo zostaje jasną kartą.
+    <div className="min-h-screen bg-[#111520]">
       <LandingNav />
       <main>
         <Hero />
         <FilmSection />
-        <WhySection />
-        <HowSection />
-        <FeaturesSection />
-        <ComplianceBand />
-        <AudienceSection />
+        <GamificationSection />
+        <ReportsSection />
+        <ComplianceSection />
+        <AutomationSection />
         <PricingSection />
         <FinalCta />
       </main>

@@ -74,12 +74,12 @@ export default function FilmSection() {
   const showToggle = !userStarted && auto === 'playing';
 
   return (
-    <section aria-labelledby="film-heading" className="py-12 lg:py-16">
+    <section id="film" aria-labelledby="film-heading" className="scroll-mt-20 py-12 lg:py-16">
       <div className={`${WRAP} flex flex-col items-center gap-6`}>
-        <h2 id="film-heading" className="text-center text-[26px] font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-[32px]">
+        <h2 id="film-heading" className="text-center text-[26px] font-extrabold leading-[1.15] tracking-[-0.03em] text-white sm:text-[32px]">
           Tak wygląda jedno kliknięcie.
         </h2>
-        <div className="relative w-full max-w-[960px] overflow-hidden rounded-[20px] border border-border bg-surface shadow-card">
+        <div className="relative w-full max-w-[960px] overflow-hidden rounded-[20px] border border-[#283048] bg-[#171C2A] shadow-[0_40px_100px_-50px_rgba(108,92,231,.7)]">
           <video
             ref={videoRef}
             data-testid="landing-film"
@@ -119,8 +119,8 @@ export default function FilmSection() {
             </button>
           )}
         </div>
-        <details id="film-description" className="w-full max-w-[960px] text-sm text-muted">
-          <summary className="cursor-pointer font-semibold text-ink">Opis filmu</summary>
+        <details id="film-description" className="w-full max-w-[960px] text-sm text-[#A8AFC2]">
+          <summary className="cursor-pointer font-semibold text-white">Opis filmu</summary>
           {/* Opis wskazany wprost (lista, nie <details>) - czytnik poda pełny tekst także przy zwiniętym opisie. */}
           <ol id="film-description-text" className="mt-2 list-decimal space-y-1 pl-5">
             {FILM_DESCRIPTION.map((line) => (

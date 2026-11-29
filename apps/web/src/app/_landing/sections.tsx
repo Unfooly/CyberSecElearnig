@@ -1,229 +1,158 @@
 import type { ReactNode } from 'react';
 import { formatYear } from '@/lib/datetime';
-import {
-  ArrowRight,
-  BarChart3,
-  Check,
-  Clock,
-  Flag,
-  Globe,
-  Mail,
-  Play,
-  Route,
-  ShieldCheck,
-  Trophy,
-  Users,
-  type LucideIcon,
-} from 'lucide-react';
+import { ArrowRight, BarChart3, Check, Flag } from 'lucide-react';
 import Logo from '@/components/Logo';
 import { ButtonLink } from '@/components/ui/Button';
-import Pill from '@/components/ui/Pill';
-import { LANDING_PRICING } from '@/lib/landing-config';
-import DashboardPreview from './DashboardPreview';
+import ComplianceExplorer from './ComplianceExplorer';
 import DemoForm from './DemoForm';
-import { BTN_LG, WRAP } from './layout-constants';
+import { BTN_LG, BTN_ON_DARK, DARK, WRAP } from './layout-constants';
 
 export { LandingNav } from './LandingNav';
 
-const H2 = 'text-[30px] font-extrabold leading-[1.12] tracking-[-0.03em] sm:text-[36px] lg:text-[40px]';
-const LEAD = 'text-lg text-muted sm:text-xl';
+// Strona główna w ciemnym stylu Unfooly (D-226): układ wskazany przez właściciela na nagraniu („tak chciałbym, żeby wyglądało, tylko w
+// naszym stylu”) - wyśrodkowany nagłówek z kartami produktu, naprzemienne sekcje tekst + podgląd aplikacji, interaktywna zgodność,
+// diagram automatyzacji, ciemne zakończenie. Kolory, teksty i podglądy są nasze (żadnych cudzych tekstów, liczb klientów ani grafik).
+const H2 = 'text-[30px] font-extrabold leading-[1.12] tracking-[-0.02em] text-white [text-wrap:balance] sm:text-[38px] lg:text-[44px]';
+const LEAD = `text-lg ${DARK.muted}`;
+const CARD = `rounded-[20px] border ${DARK.border} ${DARK.surface}`;
 
-function Eyebrow({ children, light = false }: { children: ReactNode; light?: boolean }) {
+function Accent({ children }: { children: ReactNode }) {
+  return <span className="text-[#9D90FF]">{children}</span>;
+}
+
+function Eyebrow({ children }: { children: ReactNode }) {
+  return <p className={`text-xs font-bold uppercase tracking-[0.14em] ${DARK.accentText}`}>{children}</p>;
+}
+
+function Soon() {
+  return <span className="rounded-full border border-white/20 px-2 py-0.5 text-[11px] font-bold text-[#A8AFC2]">Wkrótce</span>;
+}
+
+function Checks({ items }: { items: string[] }) {
   return (
-    <span
-      className={`inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.12em] ${
-        light ? 'text-[#B8AEFF]' : 'text-accent-ink'
-      }`}
-    >
-      <span className={`h-2 w-2 rounded-full ${light ? 'bg-[#B8AEFF]' : 'bg-accent'}`} aria-hidden="true" />
-      {children}
-    </span>
+    <ul className="flex flex-col gap-3">
+      {items.map((item) => (
+        <li key={item} className="flex items-start gap-3 text-[15px] text-white">
+          <Check size={18} strokeWidth={2.6} className="mt-0.5 shrink-0 text-[#7FE0C3]" aria-hidden="true" />
+          {item}
+        </li>
+      ))}
+    </ul>
   );
 }
 
-function SectionHead({ eyebrow, title, lead, center = false }: { eyebrow: string; title: string; lead?: string; center?: boolean }) {
+/* ---------- Hero + karty produktu ---------- */
+
+// Miniaturowe podglądy aplikacji na kartach (ozdoba - treść karty jest w tytule i opisie, więc aria-hidden).
+function MiniCase() {
   return (
-    <div className={`mb-12 flex max-w-[720px] flex-col gap-3.5 ${center ? 'mx-auto items-center text-center' : ''}`}>
-      <Eyebrow>{eyebrow}</Eyebrow>
-      <h2 className={H2}>{title}</h2>
-      {lead && <p className={LEAD}>{lead}</p>}
+    <div className="space-y-2.5" aria-hidden="true">
+      <div className="flex items-center justify-between rounded-lg bg-[#23232A] px-3 py-2 text-xs font-bold text-white">
+        <span>Sprawa 3 z 5</span>
+        <span className="rounded-full bg-accent px-2 py-0.5">+120 XP</span>
+      </div>
+      <div className="h-1.5 rounded-full bg-white/10">
+        <div className="h-1.5 w-3/5 rounded-full bg-accent" />
+      </div>
+      <p className="text-[11px] font-semibold text-[#A8AFC2]">Poziom 3 · jeszcze 110 XP do poziomu 4</p>
     </div>
   );
 }
 
-function IconBox({ icon: Icon, dark = false }: { icon: LucideIcon; dark?: boolean }) {
+function MiniCalendar() {
+  const marked = [4, 9, 11, 16];
   return (
-    <span
-      className={`flex h-11 w-11 items-center justify-center rounded-xl ${dark ? 'bg-[#2A2A2A] text-white' : 'bg-accent-soft text-accent-ink'}`}
-      aria-hidden="true"
-    >
-      <Icon size={22} strokeWidth={2} />
-    </span>
+    <div className="grid grid-cols-7 gap-1" aria-hidden="true">
+      {Array.from({ length: 21 }, (_, index) => (
+        <span
+          key={index}
+          className={`flex h-6 items-center justify-center rounded text-[10px] font-semibold ${
+            marked.includes(index) ? 'bg-accent text-white' : 'bg-white/5 text-[#A8AFC2]'
+          }`}
+        >
+          {index + 1}
+        </span>
+      ))}
+    </div>
   );
 }
 
-const HERO_POINTS = ['Start w 1 dzień', 'Import zespołu z CSV', 'Dane w UE, zgodność z RODO'];
+function MiniReport() {
+  return (
+    <div className="space-y-2" aria-hidden="true">
+      <div className="flex items-center gap-2 rounded-lg bg-[#2A1A24] px-3 py-2 text-xs font-bold text-white">
+        <Flag size={13} className="text-[#FF8A80]" /> Faktura do zapłaty
+      </div>
+      <div className="rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-white">Zgłoś podejrzany mail</div>
+      <div className="rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-[#A8AFC2]">Przekaż do działu IT</div>
+    </div>
+  );
+}
+
+function MiniChart() {
+  return (
+    <div aria-hidden="true">
+      <p className="text-2xl font-extrabold text-white">
+        78% <span className="text-xs font-bold text-[#7FE0C3]">ukończenia</span>
+      </p>
+      <svg viewBox="0 0 200 60" className="mt-2 h-14 w-full" preserveAspectRatio="none">
+        <path d="M0 52 L30 46 L60 48 L90 36 L120 30 L150 22 L180 14 L200 10" fill="none" stroke="#6C5CE7" strokeWidth="3" strokeLinecap="round" />
+        <path d="M0 52 L30 46 L60 48 L90 36 L120 30 L150 22 L180 14 L200 10 L200 60 L0 60 Z" fill="rgba(108,92,231,.18)" />
+      </svg>
+    </div>
+  );
+}
+
+const PRODUCT = [
+  { title: 'Szkolenia jak sprawy', text: 'Scena, decyzje i lektor. 5-12 minut, punkty XP i odznaki.', mini: <MiniCase /> },
+  { title: 'Symulacje phishingu', text: 'Kampanie e-mail w zaplanowanym oknie, dla działów albo osób.', mini: <MiniCalendar />, soon: true },
+  { title: 'Zgłaszanie phishingu', text: 'Jeden przycisk dla pracownika, kolejka zgłoszeń dla IT.', mini: <MiniReport />, soon: true },
+  { title: 'Raport dla audytora', text: 'Ukończenie według działów i trend - pod NIS2 i ISO 27001.', mini: <MiniChart /> },
+];
 
 export function Hero() {
   return (
-    <section className={`${WRAP} grid items-center gap-12 pb-16 pt-12 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-16 lg:pt-[88px]`}>
-      <div className="flex flex-col gap-7">
-        <Eyebrow>Security awareness dla firm</Eyebrow>
-        <h1 className="text-[40px] font-extrabold leading-[1.05] tracking-[-0.035em] sm:text-[52px] lg:text-[64px]">
-          Pracownicy, których nie da się <span className="text-accent">nabrać</span>.
+    <section className="relative overflow-hidden">
+      <div className="pointer-events-none absolute left-1/2 top-[-200px] h-[600px] w-[1100px] -translate-x-1/2 rounded-full bg-accent/20 blur-[140px]" aria-hidden="true" />
+      <div className={`${WRAP} relative flex flex-col items-center gap-7 pb-16 pt-16 text-center lg:pt-24`}>
+        <Eyebrow>Platforma security awareness dla firm</Eyebrow>
+        <h1 className="max-w-[900px] text-[42px] font-extrabold leading-[1.04] tracking-[-0.03em] text-white [text-wrap:balance] sm:text-[56px] lg:text-[66px]">
+          Pracownicy, których nie da się <Accent>nabrać</Accent>.
         </h1>
-        <p className={LEAD}>
-          Unfooly to platforma krótkich szkoleń z cyberbezpieczeństwa i symulacji phishingu. Zespół uczy się w kilkanaście
-          minut, a Ty dostajesz raport, który możesz pokazać zarządowi i audytorowi.
+        <p className={`max-w-[680px] text-lg sm:text-xl ${DARK.muted}`}>
+          Krótkie szkolenia z cyberbezpieczeństwa, które zespół przechodzi jak grę, symulacje phishingu i raport, który pokażesz zarządowi
+          i audytorowi.
         </p>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
           <ButtonLink href="#demo" className={BTN_LG}>
             Umów 20-minutowe demo <ArrowRight size={18} strokeWidth={2.4} aria-hidden="true" />
           </ButtonLink>
-          <ButtonLink href="#jak" variant="secondary" className={BTN_LG}>
-            <Play size={18} strokeWidth={2.2} aria-hidden="true" /> Zobacz, jak to działa
+          <ButtonLink href="#film" variant="secondary" className={`${BTN_LG} ${BTN_ON_DARK}`}>
+            Zobacz, jak to działa
           </ButtonLink>
         </div>
-        <ul className="flex flex-wrap gap-x-5 gap-y-3 text-sm font-semibold text-muted">
-          {HERO_POINTS.map((point) => (
-            <li key={point} className="inline-flex items-center gap-2">
-              <Check size={18} strokeWidth={2.6} className="text-success" aria-hidden="true" />
-              {point}
+        <ul className={`flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-semibold ${DARK.muted}`}>
+          {['Start w 1 dzień', 'Import zespołu z CSV', 'Dane w UE, zgodność z RODO'].map((fact) => (
+            <li key={fact} className="inline-flex items-center gap-2">
+              <Check size={16} strokeWidth={2.8} className="text-[#7FE0C3]" aria-hidden="true" />
+              {fact}
             </li>
           ))}
         </ul>
       </div>
-      <DashboardPreview />
-    </section>
-  );
-}
 
-export function WhySection() {
-  return (
-    <section id="produkt" className="scroll-mt-20 py-16 lg:py-[104px]">
-      <div className={WRAP}>
-        <SectionHead
-          eyebrow="Dlaczego Unfooly"
-          title="Szkolenie, które ludzie kończą. Raport, któremu zarząd wierzy."
-          lead="Coroczna prezentacja o phishingu nie zmienia nawyków. Zmieniają je krótkie kursy, praktyczne testy i widoczny postęp."
-        />
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          <article className="flex flex-col gap-3.5 rounded-[20px] border border-border bg-surface p-7 shadow-card">
-            <IconBox icon={Clock} />
-            <h3 className="text-xl font-bold leading-[1.3] tracking-[-0.01em]">Mikroszkolenia 5–12 minut</h3>
-            <p className="text-[15px] text-muted">
-              Kursy w małych porcjach, z quizem na końcu i punktami XP. Pracownik widzi swój poziom, odznaki i miejsce w
-              rankingu, więc wraca sam, bez przypominania.
-            </p>
-          </article>
-          <article className="flex flex-col gap-3.5 rounded-[20px] border border-border bg-surface p-7 shadow-card">
-            <IconBox icon={Mail} />
-            <h3 className="text-xl font-bold leading-[1.3] tracking-[-0.01em]">Symulacje phishingu</h3>
-            <p className="text-[15px] text-muted">
-              Realistyczne kampanie e-mail, które testują odruch „stop, zanim kliknę”. Kto kliknął, dostaje krótką lekcję od
-              razu, a nie za pół roku. <Pill tone="off">Wkrótce</Pill>
-            </p>
-          </article>
-          <article className="flex flex-col gap-3.5 rounded-[20px] border border-ink bg-ink p-7 text-white shadow-card md:col-span-2 lg:col-span-1">
-            <IconBox icon={BarChart3} dark />
-            <h3 className="text-xl font-bold leading-[1.3] tracking-[-0.01em]">Raporty dla zarządu i audytora</h3>
-            <p className="text-[15px] text-[#B9B9B3]">
-              Ukończenie według działów, zaległości, trend w czasie. Gotowy dowód szkoleń pod NIS2 i ISO 27001, do pobrania
-              jednym kliknięciem.
-            </p>
-          </article>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-const STEPS = [
-  {
-    title: 'Zaproś zespół',
-    text: 'Wgraj plik CSV albo zaproś ludzi e-mailem. Podziel ich na działy i przypisz role: administrator, menedżer działu, pracownik.',
-  },
-  {
-    title: 'Przypisz ścieżkę nauki',
-    text: 'Wybierz kursy obowiązkowe i termin. Każdy pracownik widzi swoją ścieżkę krok po kroku, a przypomnienia wychodzą automatycznie.',
-  },
-  {
-    title: 'Mierz i raportuj',
-    text: 'Dashboard pokazuje ukończenie w czasie rzeczywistym. Eksportujesz raport dla zarządu, audytora albo ubezpieczyciela.',
-  },
-];
-
-export function HowSection() {
-  return (
-    <section id="jak" className="scroll-mt-20 py-14 lg:py-[72px]">
-      <div className={WRAP}>
-        <SectionHead eyebrow="Jak to działa" title="Trzy kroki do zespołu, który nie klika w byle co" center />
-        <ol className="grid grid-cols-1 gap-5 md:grid-cols-3">
-          {STEPS.map((step, index) => (
-            <li key={step.title} className="flex flex-col gap-3 rounded-[20px] border border-border bg-surface p-7">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-[15px] font-extrabold text-white" aria-hidden="true">
-                {index + 1}
-              </span>
-              <h3 className="text-xl font-bold leading-[1.3] tracking-[-0.01em]">{step.title}</h3>
-              <p className="text-[15px] text-muted">{step.text}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
-  );
-}
-
-const FEATURES: { title: string; text: string; icon: LucideIcon; soon?: boolean }[] = [
-  {
-    title: 'Ścieżki nauki',
-    icon: Route,
-    text: 'Kursy obowiązkowe i dodatkowe, terminy, kolejność kroków. Osobna ścieżka dla nowych pracowników.',
-  },
-  {
-    title: 'Gamifikacja',
-    icon: Trophy,
-    text: 'XP, poziomy, odznaki i ranking organizacji. Certyfikat po ukończeniu ścieżki, do pobrania przez pracownika.',
-  },
-  {
-    title: 'Zespół i działy',
-    icon: Users,
-    text: 'Import z CSV, zaproszenia e-mail, role i działy. Menedżer widzi tylko swój zespół, administrator całą firmę.',
-  },
-  {
-    title: 'Kampanie phishingowe',
-    icon: Mail,
-    soon: true,
-    text: 'Szablony realnych ataków, harmonogram kampanii, klikalność i zgłaszalność w raporcie.',
-  },
-  {
-    title: 'Zgłaszanie e-maili',
-    icon: Flag,
-    soon: true,
-    text: 'Przycisk „to phishing” w skrzynce pracownika i kolejka zgłoszeń dla działu IT.',
-  },
-  {
-    title: 'Wiele organizacji',
-    icon: Globe,
-    text: 'Jedno konto partnera, wiele firm klientów. Osobne dane, osobne raporty, jeden panel do zarządzania.',
-  },
-];
-
-export function FeaturesSection() {
-  return (
-    <section id="funkcje" className="scroll-mt-20 py-16 lg:py-[104px]">
-      <div className={WRAP}>
-        <SectionHead eyebrow="Funkcje" title="Wszystko, czego potrzebuje program security awareness" />
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(({ title, text, icon: Icon, soon }) => (
-            <article key={title} className="flex flex-col gap-2.5 rounded-2xl border border-border bg-surface p-[22px]">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="flex flex-wrap items-center gap-2 text-[17px] font-bold leading-[1.3]">
-                  {title} {soon && <Pill tone="off">Wkrótce</Pill>}
+      <div id="produkt" className={`${WRAP} relative scroll-mt-20 pb-20 lg:pb-28`}>
+        <h2 className="sr-only">Co jest w Unfooly</h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {PRODUCT.map((item) => (
+            <article key={item.title} className={`${CARD} flex flex-col gap-4 p-5 text-left transition-colors duration-fast hover:border-white/25`}>
+              <div className={`min-h-[120px] rounded-xl ${DARK.raised} p-3.5`}>{item.mini}</div>
+              <div className="flex flex-col gap-1.5">
+                <h3 className="flex flex-wrap items-center gap-2 text-[17px] font-bold text-white">
+                  {item.title} {item.soon && <Soon />}
                 </h3>
-                <Icon size={22} strokeWidth={2} className="shrink-0 text-accent-ink" aria-hidden="true" />
+                <p className={`text-sm ${DARK.muted}`}>{item.text}</p>
               </div>
-              <p className="text-sm text-muted">{text}</p>
             </article>
           ))}
         </div>
@@ -232,115 +161,255 @@ export function FeaturesSection() {
   );
 }
 
-const COMPLIANCE_POINTS = [
-  ['NIS2', 'art. 20 i 21: szkolenia kadry i pracowników'],
-  ['ISO 27001', 'kontrola A.6.3: świadomość, edukacja i szkolenia'],
-  ['RODO', 'dane w UE, umowa powierzenia w standardzie'],
-  ['Ubezpieczenie cyber', 'raport jako załącznik do wniosku'],
-];
+/* ---------- Grywalizacja (podgląd po lewej) ---------- */
 
-export function ComplianceBand() {
+const LEADERS = [
+  ['TW', 'Tomasz W.', 720],
+  ['KL', 'Kasia L.', 610],
+  ['AK', 'Anna K. (Ty)', 340],
+] as const;
+
+function GamificationMock() {
   return (
-    <section className="py-14 lg:py-[72px]">
-      <div className={WRAP}>
-        <div className="grid gap-10 rounded-[28px] bg-ink p-8 text-white sm:p-12 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center lg:gap-12 lg:p-16">
-          <div className="flex flex-col gap-5">
-            <Eyebrow light>Zgodność</Eyebrow>
-            <h2 className={`${H2} text-white`}>Szkolenie pracowników to obowiązek. Unfooly robi z niego dowód.</h2>
-            <p className="text-lg text-[#B9B9B3]">
-              NIS2 i ISO 27001 wymagają regularnych szkoleń z cyberbezpieczeństwa i ich dokumentowania. Zamiast listy
-              obecności w Excelu dostajesz raport z datami, wynikami i podpisem cyfrowym platformy.
-            </p>
+    <div className={`${CARD} p-5 shadow-[0_40px_100px_-50px_rgba(108,92,231,.7)]`} role="img" aria-label="Przykładowy ekran pracownika: następna sprawa, poziom i ranking organizacji">
+      <div className="flex items-center gap-1.5 border-b border-white/10 pb-3" aria-hidden="true">
+        <i className="h-2.5 w-2.5 rounded-full bg-white/20" />
+        <i className="h-2.5 w-2.5 rounded-full bg-white/20" />
+        <i className="h-2.5 w-2.5 rounded-full bg-white/20" />
+        <span className="ml-2 text-xs font-semibold text-[#A8AFC2]">Twoje szkolenia</span>
+      </div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]" aria-hidden="true">
+        <div className="rounded-xl bg-[#23232A] p-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#B8AEFF]">Następna sprawa · 3 z 5</p>
+          <p className="mt-1.5 text-lg font-extrabold text-white">Komunikatory i SMS-y</p>
+          <div className="mt-3 h-1.5 rounded-full bg-white/10">
+            <div className="h-1.5 w-1/3 rounded-full bg-accent" />
           </div>
-          <ul className="flex flex-col gap-3.5">
-            {COMPLIANCE_POINTS.map(([name, text]) => (
-              <li key={name} className="flex items-start gap-3 font-semibold">
-                <ShieldCheck size={22} strokeWidth={2} className="mt-0.5 shrink-0 text-[#7FE0C3]" aria-hidden="true" />
-                <span>
-                  <b>{name}</b> — {text}
-                </span>
-              </li>
+          <p className="mt-3 inline-flex rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-white">Kontynuuj sprawę →</p>
+        </div>
+        <div className="rounded-xl border border-white/10 p-4">
+          <p className="text-2xl font-extrabold text-white">Poziom 3</p>
+          <p className="text-xs font-semibold text-[#B8AEFF]">Jeszcze 110 XP do poziomu 4</p>
+          <div className="mt-3 flex gap-2">
+            {['osiagniecie-pierwsza-sprawa', 'osiagniecie-najpierw-pytam-it', 'osiagniecie-cisza-na-linii'].map((file) => (
+              // eslint-disable-next-line @next/next/no-img-element -- statyczna odznaka z public/achievements, ozdobna
+              <img key={file} src={`/achievements/pl/${file}.webp`} alt="" width={36} height={36} className="h-9 w-9 rounded-full" />
             ))}
-          </ul>
+          </div>
+        </div>
+      </div>
+      <ol className="mt-4 divide-y divide-white/10 rounded-xl border border-white/10" aria-hidden="true">
+        {LEADERS.map(([initials, name, xp], index) => (
+          <li key={name} className={`flex items-center gap-3 px-4 py-2.5 text-sm ${index === 2 ? 'bg-accent/15' : ''}`}>
+            <span className="w-4 font-bold text-[#A8AFC2]">{index + 1}</span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-[11px] font-bold text-white">{initials}</span>
+            <span className="flex-1 font-semibold text-white">{name}</span>
+            <span className="font-bold text-white [font-variant-numeric:tabular-nums]">{xp} XP</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+export function GamificationSection() {
+  return (
+    <section className="py-16 lg:py-24">
+      <div className={`${WRAP} grid items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16`}>
+        <GamificationMock />
+        <div className="flex flex-col gap-5">
+          <Eyebrow>Szkolenia, które ludzie kończą</Eyebrow>
+          <h2 className={H2}>
+            Szkolenie jak <Accent>gra</Accent>, a nie obowiązkowa prezentacja
+          </h2>
+          <p className={LEAD}>
+            Każdy moduł to krótka sprawa do rozwiązania: scena z biura, decyzje i lektor. Za ukończenie są punkty, poziomy i odznaki, więc
+            ludzie wracają bez przypominania.
+          </p>
+          <Checks items={['Sprawy po 5-12 minut, także na telefonie', 'Poziomy, odznaki i ranking w firmie', 'Certyfikat po ukończeniu ścieżki']} />
         </div>
       </div>
     </section>
   );
 }
 
-const AUDIENCE = [
-  {
-    title: 'Małe i średnie firmy',
-    tone: 'bg-accent-soft',
-    text: 'Bez działu bezpieczeństwa. Uruchamiasz w jeden dzień, platforma pilnuje reszty: przypomnienia, terminy, raport na koniec kwartału.',
-  },
-  {
-    title: 'Firmy pod NIS2 i ISO',
-    tone: 'bg-success-soft',
-    text: 'Potrzebujesz dowodu szkoleń dla audytora. Dostajesz go w formacie, który da się załączyć do dokumentacji.',
-  },
-  {
-    title: 'Partnerzy IT i MSP',
-    tone: 'bg-warning-soft',
-    text: 'Obsługujesz wielu klientów. Jedno konto, wiele organizacji, osobne raporty. Sprzedajesz szkolenia jako usługę pod własną opieką.',
-  },
-];
+/* ---------- Raport (podgląd po prawej) ---------- */
 
-export function AudienceSection() {
+function ReportMock() {
   return (
-    <section className="py-16 lg:py-[104px]">
-      <div className={WRAP}>
-        <SectionHead eyebrow="Dla kogo" title="Od 20 do 2000 pracowników" />
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {AUDIENCE.map((item) => (
-            <article key={item.title} className={`flex flex-col gap-2.5 rounded-[20px] p-7 ${item.tone}`}>
-              <h3 className="text-xl font-bold leading-[1.3] tracking-[-0.01em]">{item.title}</h3>
-              <p className="text-[15px] opacity-75">{item.text}</p>
-            </article>
+    <div className={`${CARD} p-5 shadow-[0_40px_100px_-50px_rgba(108,92,231,.7)]`} role="img" aria-label="Przykładowy raport: ukończenie szkoleń rośnie z kwartału na kwartał, ukończenie według działów">
+      <div className="flex items-center justify-between border-b border-white/10 pb-3" aria-hidden="true">
+        <span className="flex items-center gap-2 text-sm font-bold text-white">
+          <BarChart3 size={16} className="text-[#B8AEFF]" /> Raport
+        </span>
+        <span className="rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-bold text-[#A8AFC2]">Kwartał</span>
+      </div>
+      <div className="mt-4" aria-hidden="true">
+        <p className="text-xs font-semibold text-[#A8AFC2]">Ukończenie szkoleń obowiązkowych</p>
+        <p className="text-3xl font-extrabold text-white">
+          78% <span className="text-sm font-bold text-[#7FE0C3]">+12 pkt</span>
+        </p>
+        <svg viewBox="0 0 400 120" className="mt-3 h-32 w-full" preserveAspectRatio="none">
+          {[30, 60, 90].map((y) => (
+            <line key={y} x1="0" x2="400" y1={y} y2={y} stroke="rgba(255,255,255,.08)" />
+          ))}
+          <path d="M0 100 L60 92 L120 95 L180 74 L240 66 L300 46 L360 34 L400 24 L400 120 L0 120 Z" fill="rgba(108,92,231,.2)" />
+          <path d="M0 100 L60 92 L120 95 L180 74 L240 66 L300 46 L360 34 L400 24" fill="none" stroke="#9D90FF" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="400" cy="24" r="5" fill="#9D90FF" />
+        </svg>
+        <div className="mt-4 space-y-2.5">
+          {[
+            ['IT', 100],
+            ['Finanse', 88],
+            ['Sprzedaż', 64],
+          ].map(([name, value]) => (
+            <div key={name} className="grid grid-cols-[80px_minmax(0,1fr)_40px] items-center gap-3 text-xs font-semibold text-white">
+              <span>{name}</span>
+              <span className="h-1.5 rounded-full bg-white/10">
+                <span className={`block h-1.5 rounded-full ${Number(value) >= 80 ? 'bg-[#1E9E6A]' : 'bg-[#C77C0F]'}`} style={{ width: `${value}%` }} />
+              </span>
+              <span className="text-right [font-variant-numeric:tabular-nums]">{value}%</span>
+            </div>
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+export function ReportsSection() {
+  return (
+    <section id="raporty" className="scroll-mt-20 py-16 lg:py-24">
+      <div className={`${WRAP} grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-16`}>
+        <div className="flex flex-col gap-5">
+          <Eyebrow>Raporty</Eyebrow>
+          <h2 className={H2}>
+            Raport, który <Accent>pokażesz zarządowi</Accent>
+          </h2>
+          <p className={LEAD}>
+            Dashboard pokazuje ukończenie w czasie rzeczywistym, zaległości według działów i trend. Raport pobierasz jednym kliknięciem.
+          </p>
+          <Checks items={['Kto ukończył, kto ma zaległości - według działów', 'Trend ukończenia z miesiąca na miesiąc', 'Eksport raportu dla zarządu, audytora i ubezpieczyciela']} />
+          <ButtonLink href="#demo" className={`${BTN_LG} self-start`}>
+            Umów demo <ArrowRight size={18} strokeWidth={2.4} aria-hidden="true" />
+          </ButtonLink>
+        </div>
+        <ReportMock />
+      </div>
     </section>
   );
 }
+
+/* ---------- Zgodność ---------- */
+
+export function ComplianceSection() {
+  return (
+    <section id="zgodnosc" className="scroll-mt-20 py-16 lg:py-24">
+      <div className={WRAP}>
+        <div className="mx-auto mb-12 flex max-w-[760px] flex-col items-center gap-4 text-center">
+          <Eyebrow>Zgodność</Eyebrow>
+          <h2 className={H2}>
+            Szkolenia, które <Accent>przejdą audyt</Accent>
+          </h2>
+          <p className={LEAD}>Wybierz przepis albo normę i zobacz, czego wymaga i czym Unfooly to dokumentuje.</p>
+        </div>
+        <ComplianceExplorer />
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Automatyzacja (diagram) ---------- */
+
+const HUB = [
+  { label: 'Import CSV', angle: -90 },
+  { label: 'Ścieżki nauki', angle: -30 },
+  { label: 'Przypomnienia', angle: 30 },
+  { label: 'Raporty', angle: 90 },
+  { label: 'Zgłoszenia', angle: 150, soon: true },
+  { label: 'Kampanie', angle: 210, soon: true },
+];
+
+function HubDiagram() {
+  return (
+    <div className="relative mx-auto aspect-square w-full max-w-[420px]" role="img" aria-label="Unfooly łączy import zespołu, ścieżki nauki, przypomnienia, raporty, a wkrótce także zgłoszenia i kampanie phishingowe">
+      <svg viewBox="0 0 400 400" className="absolute inset-0 h-full w-full" aria-hidden="true">
+        <circle cx="200" cy="200" r="150" fill="none" stroke="rgba(108,92,231,.35)" strokeWidth="2" strokeDasharray="4 8" />
+        {HUB.map(({ angle }) => {
+          const rad = (angle * Math.PI) / 180;
+          return <line key={angle} x1="200" y1="200" x2={200 + 150 * Math.cos(rad)} y2={200 + 150 * Math.sin(rad)} stroke="rgba(255,255,255,.08)" />;
+        })}
+      </svg>
+      <div className="absolute left-1/2 top-1/2 flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-accent text-lg font-extrabold text-white shadow-[0_0_60px_-5px_rgba(108,92,231,.8)]" aria-hidden="true">
+        Unfooly
+      </div>
+      {HUB.map(({ label, angle, soon }) => {
+        const rad = (angle * Math.PI) / 180;
+        return (
+          <span
+            key={label}
+            aria-hidden="true"
+            className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-bold ${
+              soon ? 'border-white/15 bg-[#171C2A] text-[#A8AFC2]' : 'border-accent/50 bg-[#1E1A3A] text-white'
+            }`}
+            style={{ left: `${50 + 37.5 * Math.cos(rad)}%`, top: `${50 + 37.5 * Math.sin(rad)}%` }}
+          >
+            {label}
+            {soon && ' · wkrótce'}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+export function AutomationSection() {
+  return (
+    <section id="jak" className="scroll-mt-20 py-16 lg:py-24">
+      <div className={`${WRAP} grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16`}>
+        <div className="flex flex-col gap-5">
+          <Eyebrow>Dla administratora</Eyebrow>
+          <h2 className={H2}>
+            Program szkoleń <Accent>bez ręcznej pracy</Accent>
+          </h2>
+          <p className={LEAD}>
+            Wgrywasz zespół, wybierasz kursy obowiązkowe i termin. Resztą zajmuje się platforma - od przypomnień po raport na koniec
+            kwartału.
+          </p>
+          <Checks items={['Import zespołu z CSV albo zaproszenia e-mailem', 'Działy, role i osobna ścieżka dla nowych osób', 'Automatyczne przypomnienia o terminach']} />
+        </div>
+        <HubDiagram />
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Cennik ---------- */
 
 const PRICE_FEATURES = [
   'Wszystkie kursy i ścieżki',
   'Nielimitowani administratorzy',
   'Raporty i eksport',
   'Import CSV i zaproszenia',
-  'Gamifikacja i certyfikaty',
+  'Grywalizacja i certyfikaty',
   'Wsparcie e-mail w dni robocze',
 ];
 
+// Cennik bez kwot (decyzja właściciela 2026-11-29): wycena indywidualna, podawana na demo.
 export function PricingSection() {
-  const { pricePerEmployeeMonthly, smallTeamAnnualFee, smallTeamThreshold } = LANDING_PRICING;
   return (
-    <section id="cennik" className="scroll-mt-20 py-14 lg:py-[72px]">
-      <div className={WRAP}>
-        <SectionHead eyebrow="Cennik" title="Jedna cena za pracownika. Bez ukrytych modułów." />
-        <div className="grid gap-8 rounded-3xl border border-border bg-surface p-6 shadow-card sm:p-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
+    <section id="cennik" className="scroll-mt-20 py-16 lg:py-24">
+      <div className={`${WRAP}`}>
+        <div className={`${CARD} grid gap-10 p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14`}>
           <div className="flex flex-col gap-6">
+            <Eyebrow>Cennik</Eyebrow>
+            <h2 className={H2}>Jedna cena za pracownika, wszystkie moduły w planie</h2>
             <div>
-              <div className="text-[44px] font-extrabold leading-none tracking-[-0.04em] sm:text-[56px]">
-                {pricePerEmployeeMonthly} zł
-                <small className="ml-1.5 text-base font-semibold tracking-normal text-muted">/ pracownik / miesiąc</small>
-              </div>
-              <p className="mt-2 text-sm text-muted">
-                Rozliczenie roczne. Poniżej {smallTeamThreshold} osób: stała opłata {smallTeamAnnualFee} zł / rok.
-              </p>
+              <p className="text-[26px] font-extrabold tracking-[-0.02em] text-[#B8AEFF]">Wycena indywidualna</p>
+              <p className={`mt-2 text-base ${DARK.muted}`}>Cena zależy od liczby pracowników, rozliczenie roczne. Podamy ją na demo albo mailowo w 1 dzień roboczy.</p>
             </div>
-            <ul className="grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
-              {PRICE_FEATURES.map((feature) => (
-                <li key={feature} className="flex items-center gap-2.5 text-[15px] font-semibold">
-                  <Check size={18} strokeWidth={2.6} className="shrink-0 text-success" aria-hidden="true" />
-                  {feature}
-                </li>
-              ))}
-            </ul>
-            <p className="text-sm text-muted">
-              Kampanie phishingowe i zgłaszanie e-maili dołączą do planu bez dopłaty po premierze modułu.
-            </p>
+            <Checks items={PRICE_FEATURES} />
+            <p className={`text-sm ${DARK.muted}`}>Kampanie phishingowe i zgłaszanie e-maili dołączą do planu bez dopłaty po premierze modułu.</p>
           </div>
           <DemoForm />
         </div>
@@ -349,18 +418,22 @@ export function PricingSection() {
   );
 }
 
+/* ---------- Zakończenie i stopka ---------- */
+
 export function FinalCta() {
   return (
-    <section className="py-16 lg:py-[104px]">
-      <div className={`${WRAP} flex flex-col items-center gap-5 text-center`}>
-        <h2 className={`${H2} max-w-[800px]`}>Zrób z zespołu pierwszą linię obrony, a nie najsłabsze ogniwo.</h2>
-        <p className={LEAD}>Pierwsza ścieżka nauki gotowa w 24 godziny od podpisania umowy.</p>
-        <div className="flex flex-wrap justify-center gap-3">
+    <section className="relative overflow-hidden">
+      <div className="pointer-events-none absolute inset-x-0 bottom-[-160px] mx-auto h-[360px] max-w-[1100px] rounded-full bg-accent/25 blur-[140px]" aria-hidden="true" />
+      <div className={`${WRAP} relative flex flex-col items-start gap-6 py-20 lg:flex-row lg:items-center lg:justify-between lg:py-28`}>
+        <h2 className={`${H2} max-w-[640px]`}>
+          Chroń najczęstszy cel ataku: <Accent>ludzi</Accent>
+        </h2>
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
           <ButtonLink href="#demo" className={BTN_LG}>
             Umów demo <ArrowRight size={18} strokeWidth={2.4} aria-hidden="true" />
           </ButtonLink>
-          <ButtonLink href="#demo" variant="secondary" className={BTN_LG}>
-            Napisz do nas
+          <ButtonLink href="/register" variant="secondary" className={`${BTN_LG} ${BTN_ON_DARK}`}>
+            Załóż konto firmy
           </ButtonLink>
         </div>
       </div>
@@ -370,19 +443,27 @@ export function FinalCta() {
 
 export function LandingFooter() {
   return (
-    <footer className="border-t border-border py-10 text-sm text-muted">
+    <footer className={`border-t border-white/10 py-10 text-sm ${DARK.muted}`}>
       <div className={`${WRAP} flex flex-col gap-6 md:flex-row md:items-center md:justify-between`}>
-        <div className="flex flex-col gap-1.5">
-          <Logo variant="dark" height={28} />
-          <span>Unfooly (an-FU-li) — nie do nabrania.</span>
+        <div className="flex flex-col items-start gap-1.5">
+          <Logo variant="white" height={28} />
+          <span>
+            <span translate="no">Unfooly</span> (an-FU-li): nie do nabrania.
+          </span>
         </div>
         <nav aria-label="Stopka" className="flex flex-wrap gap-x-5 gap-y-2 font-semibold">
-          <a href="#produkt" className="hover:text-ink">Produkt</a>
-          <a href="#cennik" className="hover:text-ink">Cennik</a>
-          <a href="#demo" className="hover:text-ink">Kontakt</a>
-          <a href="/regulamin" className="hover:text-ink">Regulamin</a>
-          <a href="/polityka-prywatnosci" className="hover:text-ink">Polityka prywatności</a>
-          <a href="/bezpieczenstwo" className="hover:text-ink">Bezpieczeństwo</a>
+          {[
+            ['#produkt', 'Produkt'],
+            ['#cennik', 'Cennik'],
+            ['#demo', 'Kontakt'],
+            ['/regulamin', 'Regulamin'],
+            ['/polityka-prywatnosci', 'Polityka prywatności'],
+            ['/bezpieczenstwo', 'Bezpieczeństwo'],
+          ].map(([href, label]) => (
+            <a key={href} href={href} className="text-[#A8AFC2] hover:text-white hover:underline">
+              {label}
+            </a>
+          ))}
         </nav>
         <span>© {formatYear()} Unfooly</span>
       </div>

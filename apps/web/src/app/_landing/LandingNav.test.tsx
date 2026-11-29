@@ -13,14 +13,14 @@ describe('LandingNav', () => {
     expect(screen.getAllByRole('link', { name: 'Zaloguj się' })).toHaveLength(1);
   });
 
-  it('4 linki sekcji w pasku desktopowym (md+, zawsze w DOM) wskazują na #produkt/#jak/#funkcje/#cennik', () => {
+  it('4 linki sekcji w pasku desktopowym (md+, zawsze w DOM) wskazują na #produkt/#jak/#zgodnosc/#cennik', () => {
     render(<LandingNav />);
 
     const desktopNav = screen.getByRole('navigation', { name: 'Sekcje strony' });
     for (const [label, href] of [
       ['Produkt', '#produkt'],
       ['Jak to działa', '#jak'],
-      ['Funkcje', '#funkcje'],
+      ['Zgodność', '#zgodnosc'],
       ['Cennik', '#cennik'],
     ]) {
       expect(within(desktopNav).getByRole('link', { name: label })).toHaveAttribute('href', href);
@@ -36,7 +36,7 @@ describe('LandingNav', () => {
     expect(hamburger).toHaveAttribute('aria-expanded', 'true');
     const panel = screen.getByRole('navigation', { name: 'Sekcje strony (telefon)' });
     expect(within(panel).getByRole('link', { name: 'Produkt' })).toHaveFocus();
-    for (const label of ['Produkt', 'Jak to działa', 'Funkcje', 'Cennik']) {
+    for (const label of ['Produkt', 'Jak to działa', 'Zgodność', 'Cennik']) {
       expect(within(panel).getByRole('link', { name: label })).toBeInTheDocument();
     }
     expect(within(panel).getByRole('link', { name: 'Zaloguj się' })).toHaveAttribute('href', '/login');

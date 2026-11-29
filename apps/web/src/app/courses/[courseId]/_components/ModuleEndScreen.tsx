@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, type RefObject } from 'react';
 import Link from 'next/link';
-import { ChevronRight, Lock, Trophy, X } from 'lucide-react';
+import { ChevronRight, Trophy, X } from 'lucide-react';
 import { contentAssetUrl } from '@/lib/content-assets';
 import type { CourseCompletionReward, ModuleInfo } from '@/lib/courses-types';
 import { caseMinutes } from './CaseClosedScreen';
@@ -197,14 +197,16 @@ export default function ModuleEndScreen({
                 <ChevronRight aria-hidden="true" className="h-[18px] w-[18px]" />
               </Link>
             ) : (
-              <button
-                type="button"
-                aria-disabled="true"
-                className="inline-flex h-[50px] cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-border bg-paper px-[22px] text-base font-bold text-muted"
+              // Wszystko ukończone: główny przycisk prowadzi do osiągnięć zamiast zablokowanej „Następna sprawa · wkrótce” - koniec
+              // ostatniej sprawy nie kończy się martwym przyciskiem (B-190).
+              <Link
+                href="/courses/achievements"
+                data-testid="closing-achievements"
+                className="inline-flex h-[50px] items-center justify-center gap-2 rounded-xl bg-ink px-[22px] text-base font-bold text-white hover:bg-slate-800"
               >
-                <Lock aria-hidden="true" className="h-4 w-4" />
-                Następna sprawa · wkrótce
-              </button>
+                <Trophy aria-hidden="true" className="h-[18px] w-[18px]" />
+                Zobacz osiągnięcia
+              </Link>
             )}
             <Link
               href="/courses"

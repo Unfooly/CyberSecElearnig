@@ -95,7 +95,7 @@ export default function AchievementsProfile({ badges, displayName }: { badges: B
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="flex items-baseline gap-3 text-2xl font-semibold text-slate-900">
+          <h1 className="flex items-baseline gap-3 text-[24px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[28px]">
             Osiągnięcia
             <span className="text-base font-bold text-muted" data-testid="achievements-counter">
               {unlockedCount} / {badges.length}
@@ -142,14 +142,15 @@ export default function AchievementsProfile({ badges, displayName }: { badges: B
                   onDragEnd={() => setDragIndex(null)}
                   data-testid="pinned-item"
                   data-pinned-code={badge.code}
-                  className={`flex items-center gap-2 rounded-card border border-border bg-surface py-1.5 pl-1 pr-2 shadow-card ${dragIndex === index ? 'opacity-60' : ''}`}
+                  // min-w-0 max-w-full + zawijany tytuł: długa nazwa odznaki nie wypycha wiersza poza ekran 390 px (B-190).
+                  className={`flex min-w-0 max-w-full items-center gap-2 rounded-card border border-border bg-surface py-1.5 pl-1 pr-2 shadow-card ${dragIndex === index ? 'opacity-60' : ''}`}
                 >
                   <GripVertical aria-hidden="true" className="h-4 w-4 shrink-0 cursor-grab text-muted" />
                   {image && (
                     // eslint-disable-next-line @next/next/no-img-element -- statyczna grafika z public/achievements
                     <img src={image} alt="" width={36} height={36} className="h-9 w-9 rounded-full object-cover" />
                   )}
-                  <span className="text-sm font-semibold">
+                  <span className="min-w-0 break-words text-sm font-semibold">
                     <span className="sr-only">{index + 1}. </span>
                     {badge.title}
                   </span>

@@ -78,7 +78,9 @@ describe('CoursePlayer: ekran końca modułu (D-165)', () => {
     expect(screen.queryByTestId('player-bottombar')).not.toBeInTheDocument();
     expect(screen.queryByTestId('case-closed')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Wróć do biblioteki' })).toHaveAttribute('href', '/courses');
-    expect(screen.getByRole('button', { name: 'Następna sprawa · wkrótce' })).toHaveAttribute('aria-disabled', 'true');
+    // Bez kolejnej sprawy główny przycisk prowadzi do osiągnięć, nie do zablokowanego „wkrótce” (B-190).
+    expect(screen.getByRole('link', { name: 'Zobacz osiągnięcia' })).toHaveAttribute('href', '/courses/achievements');
+    expect(screen.queryByRole('button', { name: /wkrótce/ })).not.toBeInTheDocument();
   });
 
   it('następny kurs - link „Następna sprawa”; bez okładki - ciemne tło bez obrazu', () => {

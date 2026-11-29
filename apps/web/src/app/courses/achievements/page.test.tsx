@@ -112,13 +112,15 @@ describe('AchievementsPage', () => {
     expect(screen.getByTestId('achievements-counter')).toHaveTextContent('1 / 3');
   });
 
-  it('ma link powrotu do /courses', async () => {
+  it('powrót do kursów przez górne menu (bez małego linku „Wróć do kursów” poniżej 44 px, B-190); treść we wspólnym kontenerze', async () => {
     mockCookieValue('some-token');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => [] }));
 
     const jsx = await AchievementsPage();
-    render(jsx);
+    const { container } = render(jsx);
 
-    expect(screen.getByRole('link', { name: /wróć do kursów/i })).toHaveAttribute('href', '/courses');
+    expect(screen.getByRole('link', { name: 'Kursy' })).toHaveAttribute('href', '/courses');
+    expect(screen.queryByRole('link', { name: /wróć do kursów/i })).not.toBeInTheDocument();
+    expect(container.querySelector('main')).toHaveClass('max-w-[1280px]');
   });
 });

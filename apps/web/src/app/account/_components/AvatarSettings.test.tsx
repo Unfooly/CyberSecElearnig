@@ -12,7 +12,7 @@ describe('AvatarSettings (ustawienia konta)', () => {
     render(<AvatarSettings initialAvatarUrl="owl" />);
 
     expect(screen.getAllByRole('button', { pressed: false })).toHaveLength(7);
-    expect(screen.getByRole('button', { name: 'owl' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Avatar: Ptak' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('"Zapisz" jest nieaktywny, dopóki wybór nie różni się od zapisanego', () => {
@@ -20,7 +20,8 @@ describe('AvatarSettings (ustawienia konta)', () => {
 
     expect(screen.getByRole('button', { name: 'Zapisz' })).toBeDisabled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'fox' }));
+    // Polska nazwa zgodna z ikoną (preset „fox” ma ikonę kota, B-190).
+    fireEvent.click(screen.getByRole('button', { name: 'Avatar: Kot' }));
     expect(screen.getByRole('button', { name: 'Zapisz' })).toBeEnabled();
   });
 
@@ -29,7 +30,7 @@ describe('AvatarSettings (ustawienia konta)', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<AvatarSettings initialAvatarUrl="owl" />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'fox' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Avatar: Kot' }));
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Avatar zapisany.');
@@ -47,7 +48,7 @@ describe('AvatarSettings (ustawienia konta)', () => {
     window.addEventListener(AVATAR_CHANGED_EVENT, listener);
     render(<AvatarSettings initialAvatarUrl={null} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'wolf' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Avatar: Pies' }));
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }));
 
     await waitFor(() => expect(listener).toHaveBeenCalledTimes(1));
@@ -64,7 +65,7 @@ describe('AvatarSettings (ustawienia konta)', () => {
     window.addEventListener(AVATAR_CHANGED_EVENT, listener);
     render(<AvatarSettings initialAvatarUrl={null} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'ninja' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Avatar: Miecze' }));
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Nieprawidłowy avatar.');
@@ -77,7 +78,7 @@ describe('AvatarSettings (ustawienia konta)', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('net')));
     render(<AvatarSettings initialAvatarUrl={null} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'bear' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Avatar: Łapa' }));
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Nie udało się połączyć z serwerem. Spróbuj ponownie.');
@@ -150,7 +151,7 @@ describe('AvatarSettings (ustawienia konta)', () => {
 
       expect(await screen.findByRole('alert')).toHaveTextContent('Dozwolone są pliki PNG, JPEG lub WebP.');
       expect(screen.queryByRole('status')).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'owl' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button', { name: 'Avatar: Ptak' })).toHaveAttribute('aria-pressed', 'true');
     });
 
     it('przy presecie nie ma czego usuwać - przycisku usunięcia zdjęcia nie pokazujemy', () => {

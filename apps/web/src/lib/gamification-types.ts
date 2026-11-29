@@ -106,6 +106,18 @@ export type LeaderboardScope = 'organization' | 'department';
 // wystawia endpointu z metadanymi presetów (patrz README, backlog modułu
 // grywalizacji), więc mapowanie slug -> ikona żyje tu, po stronie frontendu.
 // Ikony liniowe Lucide zamiast emoji (BRAND.md); do bazy trafia wyłącznie slug.
+/** Polskie nazwy presetów zgodne z IKONĄ (B-190: czytnik czytał angielskie slugi, a „fox” to ikona kota). */
+export const AVATAR_LABELS: Record<string, string> = {
+  fox: 'Kot',
+  owl: 'Ptak',
+  wolf: 'Pies',
+  eagle: 'Pióro',
+  bear: 'Łapa',
+  shield: 'Tarcza',
+  robot: 'Robot',
+  ninja: 'Miecze',
+};
+
 export const AVATAR_PRESETS: Record<string, LucideIcon> = {
   fox: Cat,
   owl: Bird,

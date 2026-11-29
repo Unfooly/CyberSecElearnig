@@ -8,6 +8,7 @@ import { fetchOrganization } from '@/lib/organization';
 import PendingHeader from '@/components/PendingHeader';
 import Topbar from '@/components/Topbar';
 import PageHeader from '@/components/ui/PageHeader';
+import PageContainer from '@/components/ui/PageContainer';
 import PhishingResultsSettings from './PhishingResultsSettings';
 import SettingsClient from './SettingsClient';
 
@@ -41,7 +42,8 @@ export default async function SettingsPage() {
   return (
     <div className="min-h-dvh bg-paper">
       {isPending ? <PendingHeader /> : <Topbar userEmail={userEmail} />}
-      <main className="mx-auto max-w-3xl px-6 pb-12 pt-9">
+      {/* Wspólny kontener (B-190): margines i szerokość jak w reszcie panelu. */}
+      <PageContainer size={760}>
         <PageHeader title="Ustawienia organizacji" />
         {result.ok ? (
           <>
@@ -55,7 +57,7 @@ export default async function SettingsPage() {
             Nie udało się załadować ustawień. Spróbuj odświeżyć stronę za chwilę.
           </p>
         )}
-      </main>
+      </PageContainer>
     </div>
   );
 }

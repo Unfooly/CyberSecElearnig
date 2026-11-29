@@ -12,7 +12,7 @@
  * skala 1,15) - zmiana slotu wymaga poprawki tych scen.
  */
 import { P } from './palette.js';
-import type { PropFn } from './types.js';
+import type { PropFn, PropOutput } from './types.js';
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -180,7 +180,7 @@ export const graphiteDesk: PropFn<{ w?: number; h?: number; glowX?: number; glow
  * zbliżenia klockami `textBox` w slotach (jak w scenach telefonu, D-135). Rodzaje: `header` (nagłówek z nazwą + pasek „nieznany
  * numer”), `incoming` / `outgoing` (dymek + godzina), `file` (karta pliku), `smsHeader` (nadawca + data), `smsRow` (wiersz SMS-a).
  */
-export const chatZoom: PropFn<{ kind?: 'header' | 'incoming' | 'outgoing' | 'file' | 'smsHeader' | 'smsRow' }> = ({ kind = 'incoming' }) => {
+export const chatZoom: PropFn<{ kind?: 'header' | 'incoming' | 'outgoing' | 'file' | 'smsHeader' | 'smsRow' }> = ({ kind = 'incoming' }): PropOutput => {
   const header = (fill: string, pillFill: string, pill: Rect) =>
     `<rect width="640" height="150" rx="44" fill="${fill}"/>` +
     `<path d="M58 99 l-26 -24 l26 -24" fill="none" stroke="${P.white}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>` +

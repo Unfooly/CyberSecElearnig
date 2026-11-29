@@ -49,6 +49,9 @@ Tablica skutków, raport i okładki – bez zmian (poprzednia wersja).
 
 ## Lektor
 
+**Od 2026-11-29 (D-218): głos `lektor-siec`** - ten sam co w filmie modułu 5 (właściciel: „lektora używamy tylko tego jednego z filmu”);
+wszystkie nagrania modułu, także tablica i raport, przenagrane tym głosem. Niżej historia.
+
 **Nagrany 2026-11-28 (D-217, właściciel: „lektor rób”):** głos `komisarz` jest już dostępny, więc każdy ekran z tekstem i każde pytanie
 ma `narration` (12 nowych nagrań + tablica i raport jak dotąd). Liczby słownie (D-109: „czterdzieści tysięcy”), bez znaczników
 markdown; pytania czytane tekstem polecenia (zdanie pytające osobno). Pytanie `czat-ai` (D-216) też nagrane.

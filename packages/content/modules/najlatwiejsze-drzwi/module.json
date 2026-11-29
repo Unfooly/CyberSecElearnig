@@ -359,12 +359,12 @@
       },
       "illustration": {
         "image": {
-          "pl": "assets/najlatwiejsze-drzwi/images/quiz-wifi.cfe8aadf.webp",
-          "en": "assets/najlatwiejsze-drzwi/images/quiz-wifi.cfe8aadf.webp"
+          "pl": "assets/najlatwiejsze-drzwi/images/quiz-wifi.8136416e.webp",
+          "en": "assets/najlatwiejsze-drzwi/images/quiz-wifi.8136416e.webp"
         },
         "alt": {
-          "pl": "Pracowniczka wskazuje gościowi z laptopem osobny router z zielonym symbolem Wi-Fi; firmowa sieć obok jest zamknięta na kłódkę.",
-          "en": "An employee points a guest with a laptop to a separate router with a green Wi-Fi symbol; the company network next to it is padlocked."
+          "pl": "Jeden router nadaje dwie sieci: zielona sieć dla gości prowadzi do laptopa gościa, a firmowa sieć obok jest zamknięta na kłódkę. Pracowniczka wskazuje gościowi jego sieć.",
+          "en": "One router broadcasts two networks: the green guest network leads to the guest's laptop, while the company network next to it is padlocked. An employee points the guest to his network."
         }
       }
     },

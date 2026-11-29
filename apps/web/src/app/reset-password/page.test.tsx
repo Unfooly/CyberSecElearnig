@@ -125,4 +125,16 @@ describe('ResetPasswordPage', () => {
     // Wygasły link: od razu droga po nowy, zamiast formularza, którego nie da się wysłać (B-190).
     expect(screen.getByRole('link', { name: 'Poproś o nowy link' })).toHaveAttribute('href', '/forgot-password');
   });
+
+  it('błąd sieci nie podsuwa „Poproś o nowy link” (link z maila nadal działa)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('net')));
+    render(<ResetPasswordPage />);
+
+    fireEvent.change(screen.getByLabelText('Nowe hasło'), { target: { value: 'NoweHaslo123' } });
+    fireEvent.change(screen.getByLabelText('Powtórz nowe hasło'), { target: { value: 'NoweHaslo123' } });
+    fireEvent.click(screen.getByRole('button', { name: /zapisz hasło/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/połączyć z serwerem/);
+    expect(screen.queryByRole('link', { name: 'Poproś o nowy link' })).not.toBeInTheDocument();
+  });
 });

@@ -22,6 +22,7 @@ function ResetPasswordForm() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [linkUnusable, setLinkUnusable] = useState(false);
   const newPasswordRef = useRef<HTMLInputElement>(null);
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
 
@@ -64,12 +65,15 @@ function ResetPasswordForm() {
         // Komunikat przychodzi 1:1 z apps/api - już rozróżnia "już użyty" od
         // "nieprawidłowy/wygasł" (auth.service.ts), front go nie interpretuje.
         const data = await response.json().catch(() => null);
-        setFormError(data?.message ?? 'Nie udało się zresetować hasła.');
+        setFormError(data?.message ?? 'Nie udało się zapisać hasła.');
+        // 400 = link wygasł albo był użyty; przy 429/5xx link z maila nadal działa (a nowe żądanie by go unieważniło).
+        setLinkUnusable(response.status === 400);
         return;
       }
 
       router.push('/login?reset=success');
     } catch {
+      setLinkUnusable(false);
       setFormError('Nie udało się połączyć z serwerem. Spróbuj ponownie później.');
     } finally {
       setIsSubmitting(false);
@@ -155,9 +159,11 @@ function ResetPasswordForm() {
           <div role="alert" className="rounded-btn bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">
             <p>{formError}</p>
             {/* Link wygasł albo był już użyty: bez tego zostaje formularz, którego nie da się wysłać. */}
-            <Link href="/forgot-password" className="mt-1 inline-block underline">
-              Poproś o nowy link
-            </Link>
+            {linkUnusable && (
+              <Link href="/forgot-password" className="mt-1 inline-block underline">
+                Poproś o nowy link
+              </Link>
+            )}
           </div>
         )}
 

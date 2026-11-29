@@ -123,10 +123,9 @@ Zrzuty ekranu: `node docs/brand/screens/shoot.mjs <etap>` i `shoot-auth.mjs <eta
 
 ## Strona główna (`/`) i formularz "Umów demo"
 
-- Landing: `apps/web/src/app/_landing/` (sekcje wg `docs/brand/landing/index.html`). Zalogowani (obecny
+- Landing: `apps/web/src/app/_landing/` (ciemny styl, D-226; cennik bez kwot - „Wycena indywidualna”). Zalogowani (obecny
   refresh token) są przekierowani: ORG_ADMIN → `/dashboard`, pozostali → `/courses`.
-- **Do uzupełnienia:** ceny w `apps/web/src/lib/landing-config.ts` (`[CENA]`, `[KWOTA]`) oraz
-  zmienna `SALES_EMAIL` w `.env` API - adres, na który trafiają zgłoszenia. Bez niej
+- **Do uzupełnienia:** zmienna `SALES_EMAIL` w `.env` API - adres, na który trafiają zgłoszenia. Bez niej
   `POST /demo-requests` zwraca 503, a formularz pokazuje komunikat o niedostępności.
 - `POST /demo-requests` jest publiczny (bez JWT, bez bazy): limit 3 żądania/min na IP (in-memory,
   jak reszta throttlera), pułapka na boty (`website`), wysyłka szablonem `demo-request`.

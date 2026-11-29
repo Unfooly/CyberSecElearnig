@@ -57,6 +57,18 @@ describe('HomePage (landing)', () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
+  it('każda kotwica z menu, przycisków i stopki ma sekcję na stronie; podglądy aplikacji mają opis dla czytnika', () => {
+    mockCookies({});
+    const { container } = render(HomePage());
+
+    const anchors = new Set([...container.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute('href')!.slice(1)));
+    expect(anchors.size).toBeGreaterThanOrEqual(5);
+    for (const id of anchors) expect(container.querySelector(`#${id}`), `#${id}`).not.toBeNull();
+    expect(screen.getAllByRole('img', { name: /Przykładowy/ }).length).toBeGreaterThanOrEqual(2);
+    // Funkcje, których nie ma w produkcie (certyfikaty B-069, ścieżki, przypomnienia o terminach), nie są obiecywane (review D-226).
+    expect(container.textContent).not.toMatch(/[Cc]ertyfikat|[Śś]cieżki (nauki|szkoleń)|kursy i ścieżki|przypomnie/);
+  });
+
   it('zgodność: wybór przepisu pokazuje jego wymagania i to, jak pomaga Unfooly', () => {
     mockCookies({});
     render(HomePage());

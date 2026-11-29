@@ -127,6 +127,42 @@ describe('DashboardPage', () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
+  it('panel „Ryzyko ludzkie” (D-228): z danymi z /dashboard/risk jest na stronie jako region; awaria tylko go ukrywa', async () => {
+    const riskResponse = {
+      organization: { people: 10, score: 40, level: 'MEDIUM', trainingScore: 40, phishingScore: null, drivers: [] },
+      departments: [],
+      recommendations: [],
+      minDepartmentSize: 5,
+      phishingWindowDays: 90,
+    };
+    mockCookieValue('some-token');
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({ ok: true, json: async () => overviewResponse })
+        .mockResolvedValueOnce({ ok: true, json: async () => departmentsResponse })
+        .mockResolvedValueOnce({ ok: true, json: async () => trendsResponse })
+        .mockResolvedValueOnce({ ok: true, json: async () => riskResponse }),
+    );
+    const { unmount } = render(await DashboardPage());
+    expect(screen.getByRole('region', { name: 'Ryzyko ludzkie' })).toHaveTextContent('Średnie ryzyko');
+    unmount();
+
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({ ok: true, json: async () => overviewResponse })
+        .mockResolvedValueOnce({ ok: true, json: async () => departmentsResponse })
+        .mockResolvedValueOnce({ ok: true, json: async () => trendsResponse })
+        .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) }),
+    );
+    render(await DashboardPage());
+    expect(screen.queryByRole('region', { name: 'Ryzyko ludzkie' })).not.toBeInTheDocument();
+    expect(screen.getByText('Ukończenie szkoleń obowiązkowych')).toBeInTheDocument();
+  });
+
   it('KPI "Podatność na phishing": pokazuje procent kliknięć i formularzy z API (bez placeholdera)', async () => {
     mockCookieValue('some-token');
     vi.stubGlobal(

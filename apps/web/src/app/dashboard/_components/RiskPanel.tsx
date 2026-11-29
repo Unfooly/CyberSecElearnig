@@ -22,13 +22,13 @@ export function driverText(driver: RiskDriver): string {
     case 'OVERDUE':
       return `${driver.value} ${plural(driver.value, 'zaległe szkolenie', 'zaległe szkolenia', 'zaległych szkoleń')}`;
     case 'INCOMPLETE':
-      return `${formatPercent(driver.value)} szkoleń obowiązkowych nieukończonych`;
+      return `${formatPercent(driver.value)} obowiązkowych szkoleń nieukończonych`;
     case 'CLICKS':
       return `${formatPercent(driver.value)} kliknęło w symulację phishingu`;
     case 'SUBMITS':
       return `${formatPercent(driver.value)} wpisało dane na fałszywej stronie`;
     case 'LOW_REPORTING':
-      return `tylko ${formatPercent(driver.value)} zgłosiło symulację jako podejrzaną`;
+      return driver.value === 0 ? 'nikt nie zgłosił symulacji jako podejrzanej' : `tylko ${formatPercent(driver.value)} zgłosiło symulację jako podejrzaną`;
   }
 }
 
@@ -60,7 +60,7 @@ function ScoreGauge({ score, level }: { score: number; level: RiskLevel }) {
   );
 }
 
-function Component({ label, value }: { label: string; value: number | null }) {
+function ScorePart({ label, value }: { label: string; value: number | null }) {
   return (
     <div className="flex flex-col gap-0.5">
       <span className="text-xs font-semibold text-muted">{label}</span>
@@ -72,9 +72,10 @@ function Component({ label, value }: { label: string; value: number | null }) {
 function DepartmentRow({ row }: { row: RiskRow }) {
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 py-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto]">
-      <span className="min-w-0 truncate font-semibold" title={row.name}>
-        {row.name}
-        <span className="ml-1.5 text-xs font-normal text-muted">
+      {/* Nazwa do 2 linii (etykieta „Pozostałe działy (…)” z API jest długa); liczba osób osobno, żeby nie znikała w ucięciu. */}
+      <span className="flex min-w-0 flex-col">
+        <span className="line-clamp-2 break-words font-semibold">{row.name}</span>
+        <span className="text-xs text-muted">
           {row.people} {plural(row.people, 'osoba', 'osoby', 'osób')}
         </span>
       </span>
@@ -101,9 +102,9 @@ function DepartmentRow({ row }: { row: RiskRow }) {
 export default function RiskPanel({ risk }: { risk: RiskOverview }) {
   const { organization, departments, recommendations } = risk;
   return (
-    <Card className="mb-6 p-5 sm:p-6" aria-labelledby="risk-heading">
+    <Card role="region" className="mb-6 p-5 sm:p-6" aria-labelledby="risk-heading">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-10">
-        <section className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4">
           <h2 id="risk-heading" className="flex items-center gap-2 text-lg font-bold tracking-[-0.01em]">
             <ShieldAlert size={20} className="text-accent" aria-hidden="true" /> Ryzyko ludzkie
           </h2>
@@ -122,8 +123,8 @@ export default function RiskPanel({ risk }: { risk: RiskOverview }) {
                 </div>
               </div>
               <div className="flex gap-8">
-                <Component label="Szkolenia" value={organization.trainingScore} />
-                <Component label={`Phishing (${risk.phishingWindowDays} dni)`} value={organization.phishingScore} />
+                <ScorePart label="Szkolenia" value={organization.trainingScore} />
+                <ScorePart label={`Phishing (${risk.phishingWindowDays} dni)`} value={organization.phishingScore} />
               </div>
             </>
           ) : (
@@ -140,7 +141,7 @@ export default function RiskPanel({ risk }: { risk: RiskOverview }) {
               wynik nie wskazywał konkretnych ludzi.
             </p>
           </details>
-        </section>
+        </div>
 
         <div className="flex min-w-0 flex-col gap-6">
           {recommendations.length > 0 && (
@@ -149,11 +150,11 @@ export default function RiskPanel({ risk }: { risk: RiskOverview }) {
                 Co zrobić najpierw
               </h3>
               <ul className="flex flex-col gap-2">
-                {recommendations.map((recommendation) => {
+                {recommendations.map((recommendation, index) => {
                   const action = DRIVER_ACTION[recommendation.driver.code];
                   return (
                     <li
-                      key={`${recommendation.departmentName ?? 'org'}-${recommendation.driver.code}`}
+                      key={`${index}-${recommendation.driver.code}`}
                       className="flex flex-col gap-1 rounded-btn border border-border bg-paper px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
                     >
                       <span className="min-w-0 text-sm">

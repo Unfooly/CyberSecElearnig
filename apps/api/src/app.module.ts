@@ -15,6 +15,7 @@ import { DemoRequestsModule } from './demo-requests/demo-requests.module';
 import { OrganizationsModule } from './organizations/organizations.module';
 import { PhishingModule } from './phishing/phishing.module';
 import { ThreatReportsModule } from './threat-reports/threat-reports.module';
+import { CertificatesModule } from './certificates/certificates.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { ThreatReportsModule } from './threat-reports/threat-reports.module';
     OrganizationsModule,
     PhishingModule,
     ThreatReportsModule,
+    CertificatesModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ProxyAwareThrottlerGuard }],
 })

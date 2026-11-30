@@ -55,6 +55,11 @@ const PROTECTED: Row[] = [
   { route: './course-assignments/route.ts', method: 'POST', body: { courseId: 'c1', audience: 'ALL', mandatory: true } },
   { route: './course-assignments/[id]/route.ts', method: 'PATCH', params: { id: 'a1' }, body: { dueDate: null } },
   { route: './course-assignments/[id]/route.ts', method: 'DELETE', params: { id: 'a1' } },
+  // Ścieżki szkoleń (D-235)
+  { route: './learning-paths/route.ts', method: 'POST', body: { name: 'Onboarding', courses: [{ courseId: 'c1', dueInDays: 7 }] } },
+  { route: './learning-paths/[id]/route.ts', method: 'PUT', params: { id: 'p1' }, body: { name: 'Onboarding', courses: [{ courseId: 'c1', dueInDays: 7 }] } },
+  { route: './learning-paths/[id]/route.ts', method: 'DELETE', params: { id: 'p1' } },
+  { route: './learning-paths/[id]/assign/route.ts', method: 'POST', params: { id: 'p1' }, body: { audience: 'ALL' } },
   // Przełącznik przypomnień o terminach (D-233)
   { route: './course-assignments/settings/route.ts', method: 'PUT', body: { remindersEnabled: false } },
   // Pracownicy i konto (B-080)

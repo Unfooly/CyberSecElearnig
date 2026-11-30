@@ -35,6 +35,23 @@ export interface AssignCourseResult {
   skippedCompleted: number;
 }
 
+/** Ścieżka szkoleń (D-235). */
+export interface LearningPath {
+  id: string;
+  name: string;
+  description: string | null;
+  courses: { courseId: string; title: string; durationMinutes: number; dueInDays: number }[];
+  updatedAt: string;
+}
+
+export interface AssignLearningPathResult {
+  courses: number;
+  people: number;
+  created: number;
+  updated: number;
+  skippedCompleted: number;
+}
+
 /** Wartość pola <input type="date"> (YYYY-MM-DD) => ostatnia chwila tego dnia (23:59:59.999) w strefie organizacji (ISO) albo null. */
 export function endOfDayIso(date: string, toIso: (local: string) => string | null): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;

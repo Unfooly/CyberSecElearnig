@@ -900,6 +900,19 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   (okno to jeden dzień kalendarzowy); (6) treść maila zawsze po polsku (tytuły kursów w katalogu są PL - B-189).
 - Akceptacja: decyzje właściciela, test z zamrożonym zegarem.
 
+### B-195 Certyfikaty (D-234): odłożone
+- Etykiety: `P3`, `feature`, `mod:kursy` · Źródło: D-234.
+- Opis: (1) kod QR z adresem weryfikacji na PDF (dziś adres tekstem); (2) unieważnienie certyfikatu przez administratora (dziś certyfikat
+  znika tylko z kontem pracownika); (3) certyfikat po angielsku dla gracza EN (dziś PDF i strona weryfikacji po polsku); (4) zbiorcze
+  pobranie certyfikatów działu/kursu przez administratora (ZIP) i kolumna w raporcie zgodności; (5) pełna nazwa prawna firmy z
+  `organization_billing_details` zamiast nazwy wyświetlanej; (6) limit 30/min na weryfikację liczony na adres - przy WAF dodać limit na
+  brzegu - bez zaufanego proxy (`isProxyTrusted`) strona web woła API ze swojego adresu i limit jest wspólny dla wszystkich odwiedzających;
+  (7) imię i nazwisko z konta w chwili wystawienia - pracownik bez nazwiska dostaje komunikat (409), a uzupełnia je administrator;
+  (8) adres weryfikacji z `FRONTEND_URL` (domyślnie localhost jak w innych mailach) - walidacja zmiennej przy starcie produkcji, bo adres
+  trafia na wydrukowane PDF-y; (9) DPIA: certyfikat (i publiczną stronę) może wystawić administrator bez działania pracownika, a kod
+  weryfikacji jest w ścieżce URL - trafia do logów dostępowych (Cloudflare/Caddy/Next), retencja logów do uwzględnienia.
+- Akceptacja: decyzje właściciela, testy A/B.
+
 ### B-194 Niestabilny test `CoursePlayer.shell.test.tsx` („po błędzie serwera blokada jest zdjęta”)
 - Etykiety: `P3`, `test`, `tech-debt` · Źródło: CI PR #235 (2026-11-30) - przekroczony czas 5000 ms na CI, zielone po ponowieniu, lokalnie zielone.
 - Akceptacja: przyczyna (timery/oczekiwanie na stan) i stabilny test albo jawny dłuższy timeout z uzasadnieniem.
@@ -1458,6 +1471,8 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 ## D. Silnik szkoleń (scen) - odłożone i następne kroki
 
 ### B-069 Certyfikat ukończenia szkolenia (następne zadanie po silniku scen)
+- **Status: zrobione** (2026-11-30, D-234): PDF (imię i nazwisko, kurs, czas trwania, data, organizacja, numer; bez wyniku), wystawienie
+  przy pierwszym pobraniu, publiczna weryfikacja `/certyfikat/<kod>` z pełnym imieniem i nazwiskiem. Odłożone: B-195.
 - Etykiety: `P1`, `feature`, `decision-needed`, `mod:kursy` · Źródło: decyzja właściciela produktu 2026-09-21 (D-051)
 - Opis: certyfikat jest potrzebny do kwalifikacji „usługa szkoleniowa” (decyzja podatkowa); dziś nie ma go w produkcie (SUMMARY w silniku scen pokazuje raport z
   notatek i wynik, bez certyfikatu). To kolejne zadanie zaraz po silniku scen (PR 1-4).

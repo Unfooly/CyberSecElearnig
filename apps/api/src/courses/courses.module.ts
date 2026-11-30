@@ -8,10 +8,12 @@ import { EmailModule } from '../email/email.module';
 import { JobsModule } from '../jobs/jobs.module';
 import { TrainingRemindersService } from './reminders/training-reminders.service';
 import { TrainingReminderSettingsService } from './reminders/training-reminder-settings.service';
+import { LearningPathsController } from './paths/learning-paths.controller';
+import { LearningPathsService } from './paths/learning-paths.service';
 
 @Module({
   imports: [GamificationModule, EmailModule, JobsModule],
-  controllers: [CoursesController, CourseAssignmentsController],
-  providers: [CoursesService, CourseAssignmentsService, TrainingRemindersService, TrainingReminderSettingsService],
+  controllers: [CoursesController, CourseAssignmentsController, LearningPathsController],
+  providers: [CoursesService, CourseAssignmentsService, TrainingRemindersService, TrainingReminderSettingsService, LearningPathsService],
 })
 export class CoursesModule {}

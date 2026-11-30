@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Role } from '@cyberszkolo/shared';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
@@ -7,8 +7,9 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { SafeIdPipe } from '../../common/pipes/safe-id.pipe';
 import { AuthenticatedUser } from '../../auth/interfaces/jwt-payload.interface';
+import { TrainingReminderSettingsService } from '../reminders/training-reminder-settings.service';
 import { CourseAssignmentsService } from './course-assignments.service';
-import { AssignCourseDto, ListCourseAssignmentsQueryDto, UpdateCourseAssignmentDto } from './course-assignment.dto';
+import { AssignCourseDto, ListCourseAssignmentsQueryDto, UpdateCourseAssignmentDto, UpdateReminderSettingsDto } from './course-assignment.dto';
 
 // Przypisywanie kursów (D-232): wyłącznie ORG_ADMIN. DEPARTMENT_MANAGER nie ma jeszcze zawężenia do swojego działu (jak lista pracowników),
 // SUPER_ADMIN to operator platformy, nie administrator klienta.
@@ -16,11 +17,26 @@ import { AssignCourseDto, ListCourseAssignmentsQueryDto, UpdateCourseAssignmentD
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.ORG_ADMIN)
 export class CourseAssignmentsController {
-  constructor(private readonly assignments: CourseAssignmentsService) {}
+  constructor(
+    private readonly assignments: CourseAssignmentsService,
+    private readonly settings: TrainingReminderSettingsService,
+  ) {}
 
   @Get('courses')
   overview(@CurrentUser() user: AuthenticatedUser) {
     return this.assignments.overview(user.organizationId);
+  }
+
+  // Przypomnienia o terminach (D-233): odczyt i zmiana przełącznika organizacji.
+  @Get('settings')
+  reminderSettings(@CurrentUser() user: AuthenticatedUser) {
+    return this.settings.get(user.organizationId);
+  }
+
+  @Put('settings')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  updateReminderSettings(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateReminderSettingsDto) {
+    return this.settings.set(user.organizationId, dto.remindersEnabled, user.email);
   }
 
   @Get()

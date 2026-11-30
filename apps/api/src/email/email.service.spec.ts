@@ -262,6 +262,26 @@ describe('renderTemplate - branding', () => {
   });
 });
 
+describe('renderTemplate - training-reminder (D-233)', () => {
+  const base = { courseTitle: 'Łańcuszek', dueDate: '10 grudnia 2026', coursesUrl: 'https://app.test/courses' };
+
+  it('przed terminem: tytuł kursu, termin, link do szkoleń; imię escapowane', () => {
+    const rendered = renderTemplate('training-reminder', { ...base, kind: 'DUE_SOON', firstName: '<i>Anna</i>', durationMinutes: 12 });
+    expect(rendered?.html).toContain('Przypomnienie o terminie szkolenia');
+    expect(rendered?.html).toContain('trzeba ukończyć do 10 grudnia 2026. Zajmie około 12 min.');
+    expect(rendered?.html).toContain('&lt;i&gt;Anna&lt;/i&gt;');
+    expect(rendered?.html).not.toContain('<i>Anna</i>');
+    expect(rendered?.text).toContain('https://app.test/courses');
+  });
+
+  it('jutro i po terminie mają własne nagłówki; bez imienia zdanie zaczyna się wielką literą', () => {
+    expect(renderTemplate('training-reminder', { ...base, kind: 'DUE_TOMORROW' })?.html).toContain('Jutro mija termin szkolenia');
+    const overdue = renderTemplate('training-reminder', { ...base, kind: 'OVERDUE' });
+    expect(overdue?.html).toContain('Minął termin szkolenia');
+    expect(overdue?.text.startsWith('Termin ukończenia szkolenia „Łańcuszek” minął 10 grudnia 2026. Ukończ je jak najszybciej.')).toBe(true);
+  });
+});
+
 describe('renderTemplate - demo-request', () => {
   it('escapuje dane z formularza i pokazuje liczbę pracowników', () => {
     const rendered = renderTemplate('demo-request', { email: '<b>x</b>@firma.pl', employeeCount: 120 });

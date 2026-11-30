@@ -199,6 +199,25 @@ const renderers: Record<string, Renderer> = {
       text: `${what} w organizacji ${org}. Otwórz skrzynkę zgłoszeń (wiadomość nie zawiera treści zgłoszeń): ${String(data.reportsUrl)}`,
     };
   },
+  // Przypomnienie o terminie szkolenia (D-233): przed terminem albo dzień po nim. Tytuł kursu pochodzi z katalogu treści (nie od
+  // użytkownika), ale i tak jest escapowany jak każde pole.
+  'training-reminder': (data, options) => {
+    const course = plain(data.courseTitle ?? 'szkolenie');
+    const due = plain(data.dueDate ?? '');
+    const greeting = data.firstName ? `Cześć ${plain(data.firstName)}, ` : '';
+    const overdue = data.kind === 'OVERDUE';
+    const title = overdue ? 'Minął termin szkolenia' : data.kind === 'DUE_TOMORROW' ? 'Jutro mija termin szkolenia' : 'Przypomnienie o terminie szkolenia';
+    const minutes = Math.floor(Number(data.durationMinutes));
+    const length = Number.isFinite(minutes) && minutes > 0 ? ` Zajmie około ${minutes} min.` : '';
+    const body = overdue
+      ? `termin ukończenia szkolenia „${course}” minął ${due}. Ukończ je jak najszybciej.${length}`
+      : `szkolenie „${course}” trzeba ukończyć do ${due}.${length}`;
+    const sentence = greeting ? body : body.charAt(0).toUpperCase() + body.slice(1);
+    return {
+      html: layout(title, `<p>${escapeHtml(greeting + sentence)}</p>`, { label: 'Przejdź do szkoleń', url: String(data.coursesUrl) }, options),
+      text: `${greeting}${sentence} Przejdź do szkoleń: ${String(data.coursesUrl)}`,
+    };
+  },
   'user-invite': (data, options) => {
     const org = plain(data.organizationName ?? 'organizacji');
     const inviter = data.invitedBy ? plain(data.invitedBy) : null;

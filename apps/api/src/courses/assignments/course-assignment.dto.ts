@@ -60,6 +60,12 @@ export class UpdateCourseAssignmentDto {
   mandatory?: boolean;
 }
 
+/** Przełącznik przypomnień o terminach (D-233). */
+export class UpdateReminderSettingsDto {
+  @IsBoolean()
+  remindersEnabled!: boolean;
+}
+
 export class ListCourseAssignmentsQueryDto {
   @IsString()
   @Matches(SAFE_ID, { message: 'Nieprawidłowy identyfikator.' })

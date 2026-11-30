@@ -124,6 +124,8 @@ model Organization {
   trainingReminderSettings   TrainingReminderSettings?
   assignmentReminders        AssignmentReminder[]
   certificates               Certificate[]
+  learningPaths              LearningPath[]
+  learningPathCourses        LearningPathCourse[]
 
   // Job sprzątania szuka organizacji PENDING starszych niż N dni.
   @@index([status, createdAt])
@@ -972,6 +974,48 @@ model Certificate {
   @@map("certificates")
 }
 
+// Ścieżka szkoleń organizacji (D-235): nazwany, uporządkowany zestaw kursów z terminem „+N dni od przypisania” dla każdego. Przypisanie
+// ścieżki tworzy zwykłe przypisania kursów (wszystkie naraz - decyzja właściciela) - ścieżka nie jest stanem pracownika, tylko szablonem;
+// zmiana albo usunięcie ścieżki nie rusza już utworzonych przypisań.
+model LearningPath {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String   @db.VarChar(120)
+  description    String?  @db.VarChar(500)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  courses      LearningPathCourse[]
+
+  // Cel złożonego FK z learning_path_courses.
+  @@unique([organizationId, id])
+  @@index([organizationId])
+  @@map("learning_paths")
+}
+
+model LearningPathCourse {
+  id             String @id @default(cuid())
+  organizationId String
+  pathId         String
+  courseId       String
+  // Kolejność w ścieżce (0, 1, ...).
+  position       Int
+  // Termin = koniec dnia (strefa organizacji) N dni po przypisaniu ścieżki; 1-365 (CHECK w migracji).
+  dueInDays      Int
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  // Złożony FK: pozycja i ścieżka w tej samej organizacji (FK omijają RLS).
+  path         LearningPath @relation(fields: [organizationId, pathId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+  // Kurs globalny (katalog treści); kurs z pozycją w ścieżce można usunąć tylko razem z nią (kursy z przypisaniami i tak są RESTRICT).
+  course       Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([pathId, courseId])
+  @@index([organizationId])
+  @@index([courseId])
+  @@map("learning_path_courses")
+}
+
 model UserBadge {
   id             String   @id @default(uuid())
   userId         String
@@ -1064,8 +1108,9 @@ model Course {
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
-  assignments CourseAssignment[]
-  versions    CourseVersion[]
+  assignments         CourseAssignment[]
+  versions            CourseVersion[]
+  learningPathCourses LearningPathCourse[]
 
   @@map("courses")
 }

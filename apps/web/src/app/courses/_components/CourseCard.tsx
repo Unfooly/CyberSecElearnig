@@ -1,4 +1,5 @@
 import { ButtonLink } from '@/components/ui/Button';
+import CertificateDownload from '@/components/CertificateDownload';
 import Card from '@/components/ui/Card';
 import Pill from '@/components/ui/Pill';
 import type { CourseAssignmentSummary } from '@/lib/courses-types';
@@ -54,6 +55,10 @@ export default function CourseCard({ course, contentBase = LOCAL_CONTENT_BASE }:
 
       {course.status === 'COMPLETED' && course.score !== null && (
         <p className="text-xs font-semibold text-muted">Wynik: {course.score}%</p>
+      )}
+
+      {course.status === 'COMPLETED' && (
+        <CertificateDownload assignmentId={course.assignmentId} accessibleName={`Pobierz certyfikat: ${course.title}`} />
       )}
 
       <ButtonLink

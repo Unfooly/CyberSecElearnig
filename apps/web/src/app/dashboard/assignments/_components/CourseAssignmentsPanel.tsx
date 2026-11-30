@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Button from '@/components/ui/Button';
+import CertificateDownload from '@/components/CertificateDownload';
 import Pill, { type PillTone } from '@/components/ui/Pill';
 import { Table, Td, Th, Tr } from '@/components/ui/Table';
 import { formatDateShort, isoToZonedInput, zonedInputToIso } from '@/lib/datetime';
@@ -147,6 +148,7 @@ export default function CourseAssignmentsPanel({ courseId, onChanged }: { course
                     )}
                   </Td>
                   <Td className="text-right">
+                    {done && <CertificateDownload assignmentId={row.assignmentId} label="Certyfikat" accessibleName={`Pobierz certyfikat: ${name}`} />}
                     {!done && (
                       <div className="flex justify-end gap-2">
                         {isEditing ? (

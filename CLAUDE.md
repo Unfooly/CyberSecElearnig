@@ -41,8 +41,8 @@ To jest najważniejsza reguła w całym projekcie. Złamanie jej = wyciek danych
 
 ### Wyjątki od Zasady nr 1 (omijanie RLS): pełna lista
 
-Wyjątki 1-7 idą przez `TenantPrismaService` (sentinel `app.bypass_tenant_rls`, w politykach RLS wyłącznie w `USING`
-odczytu, nigdy w `WITH CHECK`); wyjątek 8 to rola bazodanowa poza aplikacją. Nowy wyjątek wymaga decyzji, opisu w kodzie i wpisu tutaj.
+Wyjątki 1-7 i 9 idą przez `TenantPrismaService` (sentinel `app.bypass_tenant_rls` albo własny sentinel wyjątku, w politykach RLS
+wyłącznie w `USING` odczytu, nigdy w `WITH CHECK`); wyjątek 8 to rola bazodanowa poza aplikacją. Nowy wyjątek wymaga decyzji, opisu w kodzie i wpisu tutaj.
 Zapisy zawsze przez `runInOrgContext(organizationId)` po odczycie.
 
 1. `runAuthLookup` - użytkownik po globalnym e-mailu/id (login, refresh, reset, rejestracja - tylko sprawdzenie istnienia;
@@ -67,6 +67,13 @@ Zapisy zawsze przez `runInOrgContext(organizationId)` po odczycie.
    postgres (`docker compose exec`), aplikacja nigdy się nią nie łączy. Dlaczego bezpieczne: zrzut jest szyfrowany kluczem publicznym przed
    opuszczeniem serwera (klucz prywatny tylko u właściciela), nic z niego nie trafia do API ani do klienta. Rolę tworzy
    `docker/postgres-init/02-create-backup-role.sh`; nie nadawaj jej innych uprawnień i nie używaj jej w kodzie aplikacji.
+9. `runCertificateLookup` (D-234) - publiczna weryfikacja certyfikatu ukończenia kursu (`GET /certificates/verify/:code`, strona
+   `/certyfikat/<kod>`): jeden certyfikat po kodzie z wydruku, zanim znamy organizację. WŁASNY sentinel `app.bypass_certificate_lookup`,
+   honorowany wyłącznie w polityce SELECT tabeli `certificates` (generyczny `runCrossOrgQuery` certyfikatów NIE widzi, inne tabele nie znają
+   tego sentinela). Sztywny `findUnique` po `verificationCode` i wąski `select` - tylko pola wydrukowane na certyfikacie (imię i nazwisko,
+   kurs, czas trwania, data z jej strefą, organizacja, numer), bez e-maila i identyfikatorów. Dlaczego bezpieczne: kod ma 128 bitów (nie do zgadnięcia),
+   endpoint ma limit żądań na adres, odpowiedź dla nieznanego i błędnego kodu jest ta sama (404), a ujawniane dane to dokładnie treść
+   dokumentu, który posiadacz sam pokazuje (decyzja właściciela 2026-11-30, w checkliście prywatności i DPIA).
 
 Nie jest wyjątkiem, ale wymaga tu wzmianki: `TenantPrismaService.runInOrgContextsSequence` (jedna transakcja, w której kolejne
 kroki idą pod RLS RÓŻNYCH organizacji; bez sentinela bypass, polityki bez zmian) służy **wyłącznie do przejęcia adresu**
@@ -93,7 +100,8 @@ Firmy zakładają konta same, bez udziału operatora. Przepływ (kod: `apps/api/
    (bez ujawniania przyczyny, także gdy domena jest już zweryfikowana w innej organizacji).
 4. **Guard PENDING (fail-closed).** Globalny `ActiveOrganizationGuard` zwraca 403 dla organizacji niezweryfikowanej na
    **każdym** endpoincie, chyba że oznaczono go `@AllowPendingOrganization()` (dziś: auth, `/organization/*`, avatar oraz publiczne `/t/*`
-   - śledzenie symulacji: trasa bez sesji i bez kontekstu organizacji wywołującego, oznaczona też `@SkipSessionCheck()`).
+   - śledzenie symulacji - i `/certificates/verify/:code` - weryfikacja certyfikatu, D-234: trasy bez sesji i bez kontekstu organizacji
+   wywołującego, oznaczone też `@SkipSessionCheck()`).
    Nowy endpoint jest więc domyślnie zablokowany dla PENDING - dodaj dekorator tylko, jeśli endpoint ma działać przed
    weryfikacją (i uzasadnij to). Przekierowania na `/onboarding` w `apps/web` to wyłącznie UX, ochrona jest w API.
 5. **Po weryfikacji:** organizacja `ACTIVE`, w ustawieniach można włączyć `selfJoinEnabled`.

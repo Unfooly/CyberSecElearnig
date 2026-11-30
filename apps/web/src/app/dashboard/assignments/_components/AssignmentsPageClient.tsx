@@ -8,6 +8,7 @@ import type { DepartmentOption } from '@/lib/users-types';
 import type { AssignCourseResult, CourseAssignmentOverview } from '@/lib/assignment-types';
 import AssignCourseModal, { assignSummary } from './AssignCourseModal';
 import CourseAssignmentsPanel from './CourseAssignmentsPanel';
+import LearningPathsSection from './LearningPathsSection';
 
 /** Przypisania kursów (D-232): lista kursów z licznikami dla organizacji, przypisanie, osoby przy kursie. */
 export default function AssignmentsPageClient() {
@@ -72,6 +73,19 @@ export default function AssignmentsPageClient() {
       )}
       {courses === null && !loadError && <p className="text-sm text-muted">Ładowanie kursów…</p>}
 
+      {courses && (
+        <LearningPathsSection
+          courses={courses}
+          departments={departments}
+          onAssigned={(message) => {
+            setNotice(message);
+            setPanelVersion((value) => value + 1);
+            void loadCourses();
+          }}
+        />
+      )}
+
+      {courses && <h2 className="mb-3 text-lg font-bold">Kursy</h2>}
       <div className="space-y-3">
         {courses?.map((course) => {
           const open = expanded === course.courseId;
@@ -80,7 +94,7 @@ export default function AssignmentsPageClient() {
             <Card key={course.courseId} className="overflow-hidden p-0">
               <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                 <div className="min-w-0">
-                  <h2 className="font-bold">{course.title}</h2>
+                  <h3 className="font-bold">{course.title}</h3>
                   <p className="mt-0.5 text-sm text-muted">
                     {course.durationMinutes} min · przypisania: {course.assigned} · ukończone: {course.completed}
                     {course.overdue > 0 && <span className="font-semibold text-[#8A5300]"> · po terminie: {course.overdue}</span>}

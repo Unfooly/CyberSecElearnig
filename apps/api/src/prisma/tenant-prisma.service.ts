@@ -17,6 +17,18 @@ export interface TrackingRecipientRef {
   claimedAt: Date | null;
 }
 
+/** Wynik runCertificateLookup: dokładnie to, co jest wydrukowane na certyfikacie (D-234). */
+export interface CertificatePublicView {
+  number: string;
+  holderName: string;
+  courseTitle: string;
+  courseDurationMinutes: number;
+  organizationName: string;
+  completedAt: Date;
+  /** Strefa, w której liczona jest data ukończenia na wydruku - strona pokazuje ten sam dzień. */
+  timeZone: string;
+}
+
 @Injectable()
 export class TenantPrismaService {
   constructor(private readonly prisma: PrismaService) {}
@@ -160,6 +172,31 @@ export class TenantPrismaService {
       return tx.phishingCampaignRecipient.findUnique({
         where: { tokenHash },
         select: { id: true, organizationId: true, campaignId: true, userId: true, claimedAt: true },
+      });
+    });
+  }
+
+  /**
+   * DZIEWIĄTY wąski wyjątek od Zasady nr 1 (D-234, CLAUDE.md) - WYŁĄCZNIE publiczna weryfikacja certyfikatu ukończenia kursu
+   * (`GET /certificates/verify/:code`). Odczyt jednego certyfikatu po nieodgadywalnym kodzie (128 bitów), zanim znamy organizację.
+   * WŁASNY sentinel `app.bypass_certificate_lookup`, honorowany wyłącznie w polityce SELECT tabeli `certificates` (inne tabele, w tym
+   * `users`, go nie znają - relacji nie da się przez niego dociągnąć). Sztywny `findUnique` po kodzie i wąski `select`: tylko pola
+   * drukowane na certyfikacie (imię i nazwisko - decyzja właściciela 2026-11-30), bez e-maila i identyfikatorów.
+   */
+  async runCertificateLookup(verificationCode: string): Promise<CertificatePublicView | null> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT set_config('app.bypass_certificate_lookup', 'on', true)`;
+      return tx.certificate.findUnique({
+        where: { verificationCode },
+        select: {
+          number: true,
+          holderName: true,
+          courseTitle: true,
+          courseDurationMinutes: true,
+          organizationName: true,
+          completedAt: true,
+          timeZone: true,
+        },
       });
     });
   }

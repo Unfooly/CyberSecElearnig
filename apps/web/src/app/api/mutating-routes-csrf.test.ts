@@ -51,6 +51,10 @@ const PROTECTED: Row[] = [
   { route: './courses/[courseId]/restart/route.ts', method: 'POST', params: { courseId: 'c1' } },
   // „Powtórz quiz” (D-207)
   { route: './courses/[courseId]/quiz/retry/route.ts', method: 'POST', params: { courseId: 'c1' } },
+  // Przypisania kursów przez administratora (D-232)
+  { route: './course-assignments/route.ts', method: 'POST', body: { courseId: 'c1', audience: 'ALL', mandatory: true } },
+  { route: './course-assignments/[id]/route.ts', method: 'PATCH', params: { id: 'a1' }, body: { dueDate: null } },
+  { route: './course-assignments/[id]/route.ts', method: 'DELETE', params: { id: 'a1' } },
   // Pracownicy i konto (B-080)
   { route: './users/route.ts', method: 'POST', body: { email: 'a@b.pl', firstName: 'A', lastName: 'B', role: 'EMPLOYEE' } },
   { route: './users/[id]/route.ts', method: 'PATCH', params: { id: 'u1' }, body: { firstName: 'A' } },

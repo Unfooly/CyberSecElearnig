@@ -31,6 +31,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', href: '/dashboard', built: true, adminOnly: true },
   { label: 'Zespół', href: '/dashboard/users', built: true, adminOnly: true },
+  { label: 'Przypisania', href: '/dashboard/assignments', built: true, adminOnly: true },
   { label: 'Kursy', href: '/courses', built: true },
   { label: 'Osiągnięcia', href: '/courses/achievements', built: true },
   { label: 'Ustawienia', href: '/dashboard/settings', built: true, adminOnly: true },

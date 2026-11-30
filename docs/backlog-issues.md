@@ -874,6 +874,19 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   nie ma FORCE albo którejś z polityk SELECT/INSERT/UPDATE/DELETE.
 - Akceptacja: test w `apps/api/test`, lista wyjątków w kodzie z uzasadnieniem.
 
+### B-192 Przypisania kursów (D-232): odłożone
+- Etykiety: `P2`, `feature`, `mod:kursy` · Źródło: D-232 (przypisywanie kursów przez administratora).
+- Opis: (1) ponowne przypisanie UKOŃCZONEGO kursu (coroczne odświeżenie) - dziś ukończone jest pomijane; potrzebny restart przypisania
+  z inicjatywy admina (archiwizacja jak D-069) i decyzja, co z wynikiem; (2) DEPARTMENT_MANAGER przypisujący swojemu działowi (jak lista
+  pracowników - brak zawężenia po dziale); (3) przypisanie nowej osobie dołączającej do działu „automatycznie” (reguła działu albo ścieżka);
+  (4) listy osób i podsumowanie bez paginacji (limit 5000 wierszy) - przy dużych organizacjach paginacja/wyszukiwanie; (5) „Rozpocznij
+  od nowa” (D-069) przepisuje `dueDate` i `mandatory` ze starego przypisania - przy terminie w przeszłości nowe przypisanie jest od razu
+  po terminie (dotąd rzadkie, z przypisaniami admina częstsze); (6) status `OVERDUE` (następny PR) musi się cofać przy wydłużeniu terminu
+  (`PATCH`, zaostrzenie nie dotyczy) i przy cofnięciu przypisania; (7) lista osób z wynikami szkoleń (`GET /course-assignments`) bez
+  wpisu w dzienniku wglądu - decyzja, czy wyniki szkoleń per osoba podlegają tej samej polityce co wyniki symulacji (D-230), i wpis w
+  checkliście prywatności.
+- Akceptacja: decyzje właściciela per punkt, testy A/B.
+
 ### B-190 Przegląd UI aplikacji 2026-11-29 (Web Interface Guidelines) - lista poprawek
 - Etykiety: `P2`, `a11y`, `ux`, `mod:panel`, `mod:kursy`, `mod:phishing`, `mod:auth` · Źródło: przegląd właściciela „przejrzyjcie
   dashboard i resztę podstron” (3 przeglądy kodu wg `web-design-guidelines` + zrzuty stron publicznych). Zrobione w PR „podstawy”

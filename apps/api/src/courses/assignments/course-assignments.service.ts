@@ -13,6 +13,19 @@ import {
 const INVALID_AUDIENCE = 'Nieprawidłowa lista odbiorców.';
 const INVALID_DUE_DATE = 'Termin musi być w przyszłości (najpóźniej za 2 lata).';
 const TOO_MANY = `Jednorazowo można przypisać kurs najwyżej ${ASSIGNMENT_LIMITS.maxUsers} osobom.`;
+
+/**
+ * Jedno przypisanie (kursu albo ścieżki) naraz na organizację (D-235, security review): blokada doradcza na czas transakcji, BEZ czekania.
+ * Równoległe przypisania tej samej organizacji czekałyby na blokady wierszy i każde trzymałoby połączenie z puli (wspólnej dla wszystkich
+ * organizacji) - przy dużych przypisaniach jedna organizacja mogłaby zająć całą pulę. Druga próba dostaje od razu 409. Przy okazji
+ * znika ryzyko zakleszczenia dwóch ścieżek z tymi samymi kursami w innej kolejności.
+ */
+export async function lockOrganizationAssignments(tx: Prisma.TransactionClient, organizationId: string): Promise<void> {
+  const [row] = await tx.$queryRaw<{ locked: boolean }[]>`SELECT pg_try_advisory_xact_lock(hashtext(${`course-assign:${organizationId}`})) AS locked`;
+  if (!row?.locked) {
+    throw new ConflictException({ message: 'Trwa inne przypisanie w Twojej organizacji - spróbuj za chwilę.', code: 'ASSIGNMENT_IN_PROGRESS' });
+  }
+}
 const MAX_DUE_AHEAD_MS = 2 * 366 * 24 * 60 * 60 * 1000;
 
 // Kto może dostać przypisanie: konta organizacji poza operatorem platformy (SUPER_ADMIN nie przechodzi szkoleń - D-065). Także INVITED:
@@ -101,54 +114,19 @@ export class CourseAssignmentsService {
   async assign(organizationId: string, dto: AssignCourseDto, now: Date = new Date()): Promise<AssignCourseResult> {
     const dueDate = dto.dueDate === undefined ? null : parseDueDate(dto.dueDate, now);
     return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+      await lockOrganizationAssignments(tx, organizationId);
       const course = await tx.course.findUnique({ where: { id: dto.courseId }, select: { id: true } });
       if (!course) {
         throw new NotFoundException('Kurs nie istnieje.');
       }
       const userIds = await this.resolveAudience(tx, organizationId, dto);
-      if (userIds.length === 0) {
-        return { created: 0, updated: 0, skippedCompleted: 0 };
-      }
-
-      const existing = await tx.courseAssignment.findMany({
-        where: { organizationId, courseId: course.id, archivedAt: null, userId: { in: userIds } },
-        select: { id: true, userId: true, status: true },
-      });
-      const completed = existing.filter((row) => row.status === 'COMPLETED');
-      const open = existing.filter((row) => row.status !== 'COMPLETED');
-
-      const taken = new Set(existing.map((row) => row.userId));
-      const fresh = userIds.filter((id) => !taken.has(id));
-      // skipDuplicates: równoległe samodzielne rozpoczęcie tego kursu (częściowy unikalny indeks aktywnego przypisania) nie wywraca całości;
-      // taki wiersz dostaje obowiązek i termin w zaostrzeniu niżej (obejmuje wszystkich odbiorców, nie tylko `open`).
-      const created = fresh.length
-        ? await tx.courseAssignment.createMany({
-            data: fresh.map((userId) => ({ organizationId, userId, courseId: course.id, mandatory: dto.mandatory, dueDate })),
-            skipDuplicates: true,
-          })
-        : { count: 0 };
-
-      // Istniejące przypisania tylko ZAOSTRZAMY, nigdy nie luzujemy (luzowanie wyłącznie świadomie przez PATCH /:id): obowiązek tylko
-      // włączamy, termin tylko skracamy (wcześniejszy z dwóch - np. kurs po symulacji phishingowej ma już swój). Warunek statusu w zapisie:
-      // ukończenie w międzyczasie nie dostaje terminu.
-      const openScope = { organizationId, courseId: course.id, userId: { in: userIds }, archivedAt: null, status: { not: 'COMPLETED' as const } };
-      if (dto.mandatory) {
-        await tx.courseAssignment.updateMany({ where: { ...openScope, mandatory: false }, data: { mandatory: true } });
-        // Ukończony dobrowolnie przed przypisaniem obowiązkowym wlicza się do zgodności (bez terminu - jest już zrobiony).
-        await tx.courseAssignment.updateMany({
-          where: { organizationId, courseId: course.id, userId: { in: userIds }, archivedAt: null, status: 'COMPLETED', mandatory: false },
-          data: { mandatory: true },
-        });
-      }
-      if (dueDate) {
-        await tx.courseAssignment.updateMany({
-          where: { ...openScope, OR: [{ dueDate: null }, { dueDate: { gt: dueDate } }] },
-          data: { dueDate },
-        });
-      }
-
-      return { created: created.count, updated: open.length, skippedCompleted: completed.length };
+      return assignCourseToUsers(tx, organizationId, course.id, userIds, dto.mandatory, dueDate);
     });
+  }
+
+  /** Odbiorcy (id) z organizacji wywołującego - wspólne dla przypisania kursu i ścieżki (D-235). */
+  resolveAudienceIds(tx: Prisma.TransactionClient, organizationId: string, audience: Pick<AssignCourseDto, 'audience' | 'departmentIds' | 'userIds'>) {
+    return this.resolveAudience(tx, organizationId, audience);
   }
 
   async update(organizationId: string, assignmentId: string, dto: UpdateCourseAssignmentDto, now: Date = new Date()) {
@@ -228,7 +206,11 @@ export class CourseAssignmentsService {
   }
 
   /** Odbiorcy z organizacji wywołującego; obce lub nieistniejące id => ten sam błąd (bez ujawniania, co istnieje gdzie indziej). */
-  private async resolveAudience(tx: Prisma.TransactionClient, organizationId: string, dto: AssignCourseDto): Promise<string[]> {
+  private async resolveAudience(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    dto: Pick<AssignCourseDto, 'audience' | 'departmentIds' | 'userIds'>,
+  ): Promise<string[]> {
     const select = { id: true } as const;
     const take = ASSIGNMENT_LIMITS.maxUsers + 1;
     let users: { id: string }[];
@@ -262,6 +244,60 @@ export class CourseAssignmentsService {
     }
     return users.map((user) => user.id);
   }
+}
+
+/**
+ * Przypisanie JEDNEGO kursu podanym osobom w bieżącej transakcji (kontekst organizacji) - rdzeń `assign` i przypisania ścieżki (D-235).
+ * Postępu nie rusza; istniejące przypisania tylko ZAOSTRZA (obowiązek włącza, termin skraca), ukończone dostają najwyżej obowiązek.
+ */
+export async function assignCourseToUsers(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  courseId: string,
+  userIds: string[],
+  mandatory: boolean,
+  dueDate: Date | null,
+): Promise<AssignCourseResult> {
+  if (userIds.length === 0) {
+    return { created: 0, updated: 0, skippedCompleted: 0 };
+  }
+  const existing = await tx.courseAssignment.findMany({
+    where: { organizationId, courseId, archivedAt: null, userId: { in: userIds } },
+    select: { id: true, userId: true, status: true },
+  });
+  const completed = existing.filter((row) => row.status === 'COMPLETED');
+  const open = existing.filter((row) => row.status !== 'COMPLETED');
+
+  const taken = new Set(existing.map((row) => row.userId));
+  const fresh = userIds.filter((id) => !taken.has(id));
+  // skipDuplicates: równoległe samodzielne rozpoczęcie tego kursu (częściowy unikalny indeks aktywnego przypisania) nie wywraca całości;
+  // taki wiersz dostaje obowiązek i termin w zaostrzeniu niżej (obejmuje wszystkich odbiorców, nie tylko `open`).
+  const created = fresh.length
+    ? await tx.courseAssignment.createMany({
+        data: fresh.map((userId) => ({ organizationId, userId, courseId, mandatory, dueDate })),
+        skipDuplicates: true,
+      })
+    : { count: 0 };
+
+  // Istniejące przypisania tylko ZAOSTRZAMY, nigdy nie luzujemy (luzowanie wyłącznie świadomie przez PATCH /:id): obowiązek tylko
+  // włączamy, termin tylko skracamy (wcześniejszy z dwóch - np. kurs po symulacji phishingowej ma już swój). Warunek statusu w zapisie:
+  // ukończenie w międzyczasie nie dostaje terminu.
+  const openScope = { organizationId, courseId, userId: { in: userIds }, archivedAt: null, status: { not: 'COMPLETED' as const } };
+  if (mandatory) {
+    await tx.courseAssignment.updateMany({ where: { ...openScope, mandatory: false }, data: { mandatory: true } });
+    // Ukończony dobrowolnie przed przypisaniem obowiązkowym wlicza się do zgodności (bez terminu - jest już zrobiony).
+    await tx.courseAssignment.updateMany({
+      where: { organizationId, courseId, userId: { in: userIds }, archivedAt: null, status: 'COMPLETED', mandatory: false },
+      data: { mandatory: true },
+    });
+  }
+  if (dueDate) {
+    await tx.courseAssignment.updateMany({
+      where: { ...openScope, OR: [{ dueDate: null }, { dueDate: { gt: dueDate } }] },
+      data: { dueDate },
+    });
+  }
+  return { created: created.count, updated: open.length, skippedCompleted: completed.length };
 }
 
 function parseDueDate(value: string, now: Date): Date {

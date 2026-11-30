@@ -49,7 +49,7 @@ export class DashboardService {
    * organizationId pochodzi WYŁĄCZNIE z tokena JWT wywołującego (zob.
    * DashboardController) — endpointy świadomie nie przyjmują go od klienta.
    */
-  async getOverview(organizationId: string): Promise<DashboardOverviewDto> {
+  async getOverview(organizationId: string, now: Date = new Date()): Promise<DashboardOverviewDto> {
     // KPI symulacji: tylko zagregowany procent całej organizacji z progiem minimalnej liczebności (null = za mało
     // danych albo brak kampanii); żadnych danych osobowych.
     const phishing = await this.phishingResults.susceptibilityKpi(organizationId);
@@ -70,8 +70,17 @@ export class DashboardService {
               archivedAt: null,
             },
           }),
+          // Po terminie = nieukończone z terminem w przeszłości (D-233, B-030). Statusu OVERDUE nic nie ustawia celowo (pole `status`
+          // steruje odtwarzaczem), ale stare wiersze z tym statusem też się liczą.
           tx.courseAssignment.count({
-            where: { organizationId, status: AssignmentStatus.OVERDUE, archivedAt: null },
+            where: {
+              organizationId,
+              archivedAt: null,
+              OR: [
+                { status: AssignmentStatus.OVERDUE },
+                { status: { not: AssignmentStatus.COMPLETED }, dueDate: { lt: now } },
+              ],
+            },
           }),
           tx.courseAssignment.findMany({
             where: {

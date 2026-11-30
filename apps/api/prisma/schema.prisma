@@ -121,6 +121,8 @@ model Organization {
   threatReportNotification   ThreatReportNotificationState?
   userAvatarImages           UserAvatarImage[]
   riskScoreSnapshots         RiskScoreSnapshot[]
+  trainingReminderSettings   TrainingReminderSettings?
+  assignmentReminders        AssignmentReminder[]
 
   // Job sprzątania szuka organizacji PENDING starszych niż N dni.
   @@index([status, createdAt])
@@ -898,6 +900,41 @@ model RiskScoreSnapshot {
   @@map("risk_score_snapshots")
 }
 
+// Ustawienia przypomnień o terminach szkoleń (D-233). Brak wiersza = przypomnienia WŁĄCZONE (domyślne zachowanie). Tabela z RLS -
+// ustawienia firmowe nie trafiają do `organizations`.
+model TrainingReminderSettings {
+  id               String   @id @default(cuid())
+  organizationId   String   @unique
+  remindersEnabled Boolean  @default(true)
+  changedByEmail   String   @db.VarChar(254)
+  updatedAt        DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("training_reminder_settings")
+}
+
+// Wysłane przypomnienie o terminie kursu (D-233): jeden wiersz na (przypisanie, rodzaj, termin) - unikalność to atomowe "zajęcie"
+// wysyłki, więc dwa równoległe biegi joba nie wyślą tego samego maila dwa razy. Nowy termin (zmiana przez admina) = nowe przypomnienia.
+// Bez treści maila i bez adresu (dane osobowe zostają w users).
+model AssignmentReminder {
+  id             String   @id @default(cuid())
+  organizationId String
+  assignmentId   String
+  // 'DUE_SOON' (termin za 2-7 dni) | 'DUE_TOMORROW' (termin jutro) | 'OVERDUE' (termin minął) - dni kalendarzowe strefy organizacji; CHECK w migracji.
+  kind           String   @db.VarChar(16)
+  dueDate        DateTime
+  createdAt      DateTime @default(now())
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  // Złożony FK: przypisanie z TEJ SAMEJ organizacji (FK omijają RLS).
+  assignment   CourseAssignment @relation(fields: [organizationId, assignmentId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([assignmentId, kind, dueDate])
+  @@index([organizationId])
+  @@map("assignment_reminders")
+}
+
 model UserBadge {
   id             String   @id @default(uuid())
   userId         String
@@ -1076,8 +1113,12 @@ model CourseAssignment {
   course        Course         @relation(fields: [courseId], references: [id], onDelete: Restrict)
   courseVersion CourseVersion? @relation(fields: [courseVersionId], references: [id], onDelete: Restrict)
 
+  reminders AssignmentReminder[]
+
   // Uwaga: userId+courseId NIE jest tu już unikalne (restart tworzy kolejne wiersze) - prawdziwa unikalność
   // (jedno aktywne przypisanie) to częściowy indeks w migracji, patrz komentarz przy archivedAt.
+  // Cel złożonego FK z assignment_reminders (przypomnienie i przypisanie w tej samej organizacji - D-233).
+  @@unique([organizationId, id])
   @@index([userId, courseId])
   @@index([courseVersionId])
   @@index([organizationId])

@@ -913,6 +913,18 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   weryfikacji jest w ścieżce URL - trafia do logów dostępowych (Cloudflare/Caddy/Next), retencja logów do uwzględnienia.
 - Akceptacja: decyzje właściciela, testy A/B.
 
+### B-196 Ścieżki szkoleń (D-235): odłożone
+- Etykiety: `P3`, `feature`, `mod:kursy` · Źródło: D-235.
+- Opis: (1) automatyczne przypisanie ścieżki nowej osobie w dziale (reguła „dział → ścieżka”, onboarding bez klikania); (2) wariant „po
+  kolei” (odblokowanie następnego kursu po ukończeniu poprzedniego) - dziś wszystkie naraz; (3) postęp ścieżki w panelu (kto ukończył całą
+  ścieżkę) i widok ścieżki u pracownika; (4) gotowe ścieżki od Unfooly (szablony globalne, np. „Onboarding”, „Odświeżenie roczne”);
+  (5) przypisanie ścieżki tworzy przypisania bez śladu, z której ścieżki pochodzą (kolumna `learningPathId` w przypisaniu, jeśli (3));
+  (6) pula połączeń między organizacjami: blokada D-235 daje najwyżej jedno ciężkie przypisanie NA organizację, ale 10 organizacji naraz
+  (pula `connection_limit=10`) nadal może ją zająć - globalny limit równoległych przypisań (np. 3 sloty `pg_try_advisory_xact_lock`) i pomiar
+  czasu 20 × 5000 na stagingu, potem niższy timeout transakcji; (7) `hashtext` w kluczach blokad doradczych jest 32-bitowy i dzielony z innymi
+  przestrzeniami (`user-import:`, `seats:`) - kolizja daje najwyżej fałszywe 409; ewentualnie wariant `(int4, int4)` z numerem przestrzeni.
+- Akceptacja: decyzje właściciela, testy A/B.
+
 ### B-194 Niestabilny test `CoursePlayer.shell.test.tsx` („po błędzie serwera blokada jest zdjęta”)
 - Etykiety: `P3`, `test`, `tech-debt` · Źródło: CI PR #235 (2026-11-30) - przekroczony czas 5000 ms na CI, zielone po ponowieniu, lokalnie zielone.
 - Akceptacja: przyczyna (timery/oczekiwanie na stan) i stabilny test albo jawny dłuższy timeout z uzasadnieniem.

@@ -55,6 +55,8 @@ const PROTECTED: Row[] = [
   { route: './course-assignments/route.ts', method: 'POST', body: { courseId: 'c1', audience: 'ALL', mandatory: true } },
   { route: './course-assignments/[id]/route.ts', method: 'PATCH', params: { id: 'a1' }, body: { dueDate: null } },
   { route: './course-assignments/[id]/route.ts', method: 'DELETE', params: { id: 'a1' } },
+  // Przełącznik przypomnień o terminach (D-233)
+  { route: './course-assignments/settings/route.ts', method: 'PUT', body: { remindersEnabled: false } },
   // Pracownicy i konto (B-080)
   { route: './users/route.ts', method: 'POST', body: { email: 'a@b.pl', firstName: 'A', lastName: 'B', role: 'EMPLOYEE' } },
   { route: './users/[id]/route.ts', method: 'PATCH', params: { id: 'u1' }, body: { firstName: 'A' } },

@@ -10,6 +10,7 @@ import Topbar from '@/components/Topbar';
 import PageHeader from '@/components/ui/PageHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import PhishingResultsSettings from './PhishingResultsSettings';
+import TrainingReminderSettings from './TrainingReminderSettings';
 import SettingsClient from './SettingsClient';
 
 // Ustawienia organizacji (ORG_ADMIN - middleware.ts + API). Działają także dla
@@ -31,13 +32,14 @@ export default async function SettingsPage() {
 
   // Ustawienia wyników osobowych symulacji: tylko dla organizacji ACTIVE (API blokuje PENDING).
   const init = { headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store' as const };
-  const [resultsSettings, resultsAudit] =
+  const [resultsSettings, resultsAudit, reminderSettings] =
     result.ok && !isPending
       ? await Promise.all([
           fetchJson<PersonalResultsSettings>(`${API_URL}/phishing/results/settings`, init),
           fetchJson<VisibilityAuditEntry[]>(`${API_URL}/phishing/results/settings/audit`, init),
+          fetchJson<{ remindersEnabled: boolean }>(`${API_URL}/course-assignments/settings`, init),
         ])
-      : [null, null];
+      : [null, null, null];
 
   return (
     <div className="min-h-dvh bg-paper">
@@ -48,6 +50,7 @@ export default async function SettingsPage() {
         {result.ok ? (
           <>
             <SettingsClient organization={result.data} />
+            {reminderSettings?.ok && <TrainingReminderSettings initialEnabled={reminderSettings.data.remindersEnabled} />}
             {resultsSettings?.ok && (
               <PhishingResultsSettings initial={resultsSettings.data} initialAudit={resultsAudit?.ok ? resultsAudit.data : []} />
             )}

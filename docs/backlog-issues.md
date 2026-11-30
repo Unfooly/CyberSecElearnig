@@ -162,6 +162,9 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 ## D. E-learning, dashboard, gamifikacja
 
 ### B-030 Job oznaczający przypisania jako `OVERDUE`
+- **Status: zamknięte inaczej** (2026-11-30, D-233): statusu nie zapisujemy (pole `status` steruje odtwarzaczem - `NOT_STARTED` = nierozpoczęte,
+  m.in. przepinanie wersji D-177), „po terminie” liczymy wszędzie z `dueDate`; `overdueCount` w dashboardzie poprawiony. Job
+  `training-reminders` wysyła przypomnienia.
 - Etykiety: `P2`, `feature`, `mod:dashboard`, `mod:kursy` · Źródło: README „Backlog modułu dashboard/raporty”
 - Opis: nic nie ustawia statusu `OVERDUE`, więc `overdueCount` jest praktycznie zawsze 0 (termin w przeszłości jest wykrywany po `dueDate`).
 - Akceptacja: cykliczny job wg wzorca z CLAUDE.md „Zadania w tle” (idempotentny, `runInOrgContext`, test z zamrożonym zegarem, izolacja A/B).
@@ -886,6 +889,20 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   wpisu w dzienniku wglądu - decyzja, czy wyniki szkoleń per osoba podlegają tej samej polityce co wyniki symulacji (D-230), i wpis w
   checkliście prywatności.
 - Akceptacja: decyzje właściciela per punkt, testy A/B.
+
+### B-193 Przypomnienia o terminach (D-233): odłożone
+- Etykiety: `P3`, `feature`, `mod:kursy` · Źródło: D-233.
+- Opis: (1) retencja `assignment_reminders` (dziś usuwane tylko kaskadą z przypisaniem) - np. sprzątanie wpisów starszych niż rok;
+  (2) mail zbiorczy, gdy pracownik ma kilka kursów w tym samym oknie (dziś mail na kurs); (3) mail „masz nowe szkolenie” w chwili
+  przypisania (dziś pierwszy mail przychodzi najwcześniej 7 dni przed terminem, a przypisanie bez terminu nie wysyła nic);
+  (4) przypomnienia dla kierownika/administratora o zaległościach zespołu; (5) przepustowość: 500 maili na organizację i bieg × 10 biegów
+  w godzinach 8-18 = ok. 5000 maili „jutro” na dzień - przy większej liczbie terminów jednego dnia reszta nie dostanie `DUE_TOMORROW`
+  (okno to jeden dzień kalendarzowy); (6) treść maila zawsze po polsku (tytuły kursów w katalogu są PL - B-189).
+- Akceptacja: decyzje właściciela, test z zamrożonym zegarem.
+
+### B-194 Niestabilny test `CoursePlayer.shell.test.tsx` („po błędzie serwera blokada jest zdjęta”)
+- Etykiety: `P3`, `test`, `tech-debt` · Źródło: CI PR #235 (2026-11-30) - przekroczony czas 5000 ms na CI, zielone po ponowieniu, lokalnie zielone.
+- Akceptacja: przyczyna (timery/oczekiwanie na stan) i stabilny test albo jawny dłuższy timeout z uzasadnieniem.
 
 ### B-190 Przegląd UI aplikacji 2026-11-29 (Web Interface Guidelines) - lista poprawek
 - Etykiety: `P2`, `a11y`, `ux`, `mod:panel`, `mod:kursy`, `mod:phishing`, `mod:auth` · Źródło: przegląd właściciela „przejrzyjcie

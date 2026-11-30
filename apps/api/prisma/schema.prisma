@@ -123,6 +123,7 @@ model Organization {
   riskScoreSnapshots         RiskScoreSnapshot[]
   trainingReminderSettings   TrainingReminderSettings?
   assignmentReminders        AssignmentReminder[]
+  certificates               Certificate[]
 
   // Job sprzątania szuka organizacji PENDING starszych niż N dni.
   @@index([status, createdAt])
@@ -799,6 +800,7 @@ model User {
   // NIE usuwaj go przy generowaniu kolejnych migracji (`migrate dev`).
   department              Department?              @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   courseAssignments       CourseAssignment[]
+  certificates            Certificate[]
   passwordResetTokens     PasswordResetToken[]
   emailVerificationTokens EmailVerificationToken[]
   unlockedBadges          UserBadge[]
@@ -933,6 +935,41 @@ model AssignmentReminder {
   @@unique([assignmentId, kind, dueDate])
   @@index([organizationId])
   @@map("assignment_reminders")
+}
+
+// Certyfikat ukończenia kursu (D-234, B-069): wystawiany raz na ukończone przypisanie (przy pierwszym pobraniu), z NIEMUTOWALNYM
+// zapisem danych z chwili wystawienia (imię i nazwisko, kurs, czas trwania, data ukończenia, firma) - późniejsza zmiana nazwiska czy
+// tytułu kursu nie zmienia wydanego dokumentu. `verificationCode` (128 bitów, base64url) to adres publicznej strony weryfikacji
+// `/certyfikat/<kod>`; odczyt po kodzie bez kontekstu organizacji idzie WYŁĄCZNIE przez TenantPrismaService.runCertificateLookup
+// (osobny sentinel honorowany tylko w polityce SELECT tej tabeli - CLAUDE.md, wyjątek 9). Usunięcie konta usuwa certyfikat (kaskada).
+model Certificate {
+  id                    String   @id @default(cuid())
+  organizationId        String
+  userId                String
+  assignmentId          String   @unique
+  // Numer czytelny dla człowieka, np. UNF-2026-7K3M9Q2X.
+  number                String   @unique @db.VarChar(32)
+  verificationCode      String   @unique @db.VarChar(32)
+  holderName            String   @db.VarChar(201)
+  courseTitle           String   @db.VarChar(300)
+  courseDurationMinutes Int
+  organizationName      String   @db.VarChar(200)
+  completedAt           DateTime
+  // Strefa organizacji z chwili wystawienia - data ukończenia na PDF i na stronie weryfikacji jest liczona w niej (zmiana strefy
+  // organizacji nie zmienia wydanego dokumentu).
+  timeZone              String   @db.VarChar(64)
+  issuedAt              DateTime @default(now())
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  // Złożone FK: osoba i przypisanie z TEJ SAMEJ organizacji (FK omijają RLS).
+  user         User             @relation(fields: [organizationId, userId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+  assignment   CourseAssignment @relation(fields: [organizationId, assignmentId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  // Wymagane przez relację 1:1 po złożonym kluczu (assignmentId i tak jest unikalne).
+  @@unique([organizationId, assignmentId])
+  @@index([organizationId])
+  @@index([userId])
+  @@map("certificates")
 }
 
 model UserBadge {
@@ -1113,7 +1150,8 @@ model CourseAssignment {
   course        Course         @relation(fields: [courseId], references: [id], onDelete: Restrict)
   courseVersion CourseVersion? @relation(fields: [courseVersionId], references: [id], onDelete: Restrict)
 
-  reminders AssignmentReminder[]
+  reminders   AssignmentReminder[]
+  certificate Certificate?
 
   // Uwaga: userId+courseId NIE jest tu już unikalne (restart tworzy kolejne wiersze) - prawdziwa unikalność
   // (jedno aktywne przypisanie) to częściowy indeks w migracji, patrz komentarz przy archivedAt.

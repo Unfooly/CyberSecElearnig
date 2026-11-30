@@ -1,0 +1,148 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { TenantPrismaService } from '../../prisma/tenant-prisma.service';
+import { safeTimeZone, zonedDayStart } from '../../common/zoned-day';
+import { CourseAssignmentsService, assignCourseToUsers, lockOrganizationAssignments } from '../assignments/course-assignments.service';
+import { AssignLearningPathDto, AssignLearningPathResult, LearningPathView, PATH_LIMITS, SaveLearningPathDto } from './learning-path.dto';
+
+// Przypisanie ścieżki: do 20 kursów × do 5000 osób w jednej transakcji - dłuższy limit niż domyślne 5 s. Bezpieczne dla wspólnej puli
+// połączeń, bo organizacja ma naraz najwyżej jedno przypisanie (lockOrganizationAssignments, bez czekania).
+const ASSIGN_TX_OPTIONS = { maxWait: 5_000, timeout: 60_000 };
+
+/** Termin kursu ze ścieżki: koniec dnia (23:59:59.999) `days` dni po dniu `now` w strefie organizacji - jak termin wybrany w UI (D-232). */
+export function pathDueDate(now: Date, timeZone: string, days: number): Date {
+  return new Date(zonedDayStart(now, timeZone, days + 1).getTime() - 1);
+}
+
+/**
+ * Ścieżki szkoleń organizacji (D-235). Szablon kursów z terminami „+N dni”; przypisanie ścieżki = zwykłe przypisanie każdego kursu
+ * (wszystkie naraz, obowiązkowe, termin = koniec dnia N dni po dziś w strefie organizacji), tą samą regułą co pojedynczy kurs (D-232):
+ * postęp bez zmian, istniejące przypisania tylko zaostrzane. Całość pod RLS organizacji wywołującego, bez wyjątków od Zasady nr 1.
+ */
+@Injectable()
+export class LearningPathsService {
+  constructor(
+    private readonly tenantPrisma: TenantPrismaService,
+    private readonly assignments: CourseAssignmentsService,
+  ) {}
+
+  list(organizationId: string): Promise<LearningPathView[]> {
+    return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+      const paths = await tx.learningPath.findMany({
+        where: { organizationId },
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true,
+          name: true,
+          description: true,
+          updatedAt: true,
+          courses: {
+            orderBy: { position: 'asc' },
+            select: { courseId: true, dueInDays: true, course: { select: { title: true, durationMinutes: true } } },
+          },
+        },
+      });
+      return paths.map((path) => ({
+        id: path.id,
+        name: path.name,
+        description: path.description,
+        updatedAt: path.updatedAt,
+        courses: path.courses.map((item) => ({
+          courseId: item.courseId,
+          title: item.course.title,
+          durationMinutes: item.course.durationMinutes,
+          dueInDays: item.dueInDays,
+        })),
+      }));
+    });
+  }
+
+  create(organizationId: string, dto: SaveLearningPathDto): Promise<{ id: string }> {
+    return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+      // Limit miękki: równoległe tworzenie może go przekroczyć o kilka ścieżek (bez serializacji; skalę ogranicza limit żądań) - świadomie.
+      if ((await tx.learningPath.count({ where: { organizationId } })) >= PATH_LIMITS.maxPaths) {
+        throw new BadRequestException(`Organizacja może mieć najwyżej ${PATH_LIMITS.maxPaths} ścieżek.`);
+      }
+      await this.ensureCoursesExist(tx, dto);
+      const path = await tx.learningPath.create({
+        data: { organizationId, name: dto.name, description: dto.description || null },
+        select: { id: true },
+      });
+      await this.writeCourses(tx, organizationId, path.id, dto);
+      return path;
+    });
+  }
+
+  update(organizationId: string, pathId: string, dto: SaveLearningPathDto): Promise<{ id: string }> {
+    return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+      // Blokada wiersza ścieżki: równoległe edycje i usunięcie idą po kolei (zamiast konfliktu unikalności albo FK, czyli 500).
+      const locked = await tx.$queryRaw<{ id: string }[]>`
+        SELECT "id" FROM "learning_paths" WHERE "id" = ${pathId} AND "organizationId" = ${organizationId} FOR UPDATE`;
+      if (locked.length === 0) throw new NotFoundException('Ścieżka nie istnieje.');
+      await this.ensureCoursesExist(tx, dto);
+      await tx.learningPath.updateMany({
+        where: { organizationId, id: pathId },
+        data: { name: dto.name, description: dto.description || null },
+      });
+      await tx.learningPathCourse.deleteMany({ where: { organizationId, pathId } });
+      await this.writeCourses(tx, organizationId, pathId, dto);
+      return { id: pathId };
+    });
+  }
+
+  /** Usunięcie ścieżki nie rusza przypisań, które z niej powstały (to zwykłe przypisania kursów). */
+  remove(organizationId: string, pathId: string): Promise<{ id: string }> {
+    return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+      const deleted = await tx.learningPath.deleteMany({ where: { organizationId, id: pathId } });
+      if (deleted.count === 0) throw new NotFoundException('Ścieżka nie istnieje.');
+      return { id: pathId };
+    });
+  }
+
+  assign(organizationId: string, pathId: string, dto: AssignLearningPathDto, now: Date = new Date()): Promise<AssignLearningPathResult> {
+    return this.tenantPrisma.runInOrgContext(
+      organizationId,
+      async (tx) => {
+        await lockOrganizationAssignments(tx, organizationId);
+        const path = await this.findPath(tx, organizationId, pathId);
+        const items = await tx.learningPathCourse.findMany({
+          where: { organizationId, pathId: path.id },
+          orderBy: { position: 'asc' },
+          select: { courseId: true, dueInDays: true },
+        });
+        // Pusta ścieżka (np. jej kursy usunięto z katalogu) - błąd zamiast cichego „przypisano 0 kursów”.
+        if (items.length === 0) throw new BadRequestException('Ścieżka nie ma kursów - dodaj kursy przed przypisaniem.');
+        const userIds = await this.assignments.resolveAudienceIds(tx, organizationId, dto);
+        const organization = await tx.organization.findUnique({ where: { id: organizationId }, select: { timezone: true } });
+        const timeZone = safeTimeZone(organization?.timezone);
+        const result: AssignLearningPathResult = { courses: items.length, people: userIds.length, created: 0, updated: 0, skippedCompleted: 0 };
+        for (const item of items) {
+          const courseResult = await assignCourseToUsers(tx, organizationId, item.courseId, userIds, true, pathDueDate(now, timeZone, item.dueInDays));
+          result.created += courseResult.created;
+          result.updated += courseResult.updated;
+          result.skippedCompleted += courseResult.skippedCompleted;
+        }
+        return result;
+      },
+      ASSIGN_TX_OPTIONS,
+    );
+  }
+
+  private async findPath(tx: Prisma.TransactionClient, organizationId: string, pathId: string) {
+    const path = await tx.learningPath.findFirst({ where: { organizationId, id: pathId }, select: { id: true } });
+    if (!path) throw new NotFoundException('Ścieżka nie istnieje.');
+    return path;
+  }
+
+  private async ensureCoursesExist(tx: Prisma.TransactionClient, dto: SaveLearningPathDto) {
+    const ids = dto.courses.map((item) => item.courseId);
+    const found = await tx.course.count({ where: { id: { in: ids } } });
+    if (found !== ids.length) throw new BadRequestException('Nieznany kurs w ścieżce.');
+  }
+
+  private async writeCourses(tx: Prisma.TransactionClient, organizationId: string, pathId: string, dto: SaveLearningPathDto) {
+    await tx.learningPathCourse.createMany({
+      data: dto.courses.map((item, position) => ({ organizationId, pathId, courseId: item.courseId, position, dueInDays: item.dueInDays })),
+    });
+  }
+}

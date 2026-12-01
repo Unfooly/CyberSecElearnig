@@ -40,6 +40,8 @@ export interface LearningPath {
   id: string;
   name: string;
   description: string | null;
+  /** Ścieżka NIS2 dla zarządu (D-241) - najwyżej jedna w organizacji. */
+  isBoardPath: boolean;
   courses: { courseId: string; title: string; durationMinutes: number; dueInDays: number }[];
   updatedAt: string;
 }

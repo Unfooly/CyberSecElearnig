@@ -137,8 +137,12 @@ export default function UsersTable({
                   <div className="flex items-center gap-2.5">
                     <InitialsAvatar initials={initialsFrom(user.firstName, user.lastName, user.email)} />
                     <div>
-                      <div className="whitespace-nowrap font-semibold">
-                        {fullName ? fullName : <span className="font-medium text-muted">Nie uzupełniono</span>}
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="whitespace-nowrap font-semibold">
+                          {fullName ? fullName : <span className="font-medium text-muted">Nie uzupełniono</span>}
+                        </span>
+                        {/* Kierownictwo (D-241) - liczone w szkoleniach NIS2 dla zarządu na dashboardzie. */}
+                        {user.isManagement && <Pill tone="acc">Kierownictwo</Pill>}
                       </div>
                       {/* Kolumna E-mail jest ukryta poniżej md (item 2) - bez imienia/nazwiska wiersz nie miałby na
                           telefonie NIC odróżniającego go od innych ("Nie uzupełniono" + status + akcje wszędzie

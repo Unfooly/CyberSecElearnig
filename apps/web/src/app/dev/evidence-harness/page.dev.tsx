@@ -42,7 +42,19 @@ const DEMO: DashboardEvidence = {
   paths: [
     { pathId: 'p1', name: 'Start w firmie', enrolled: 12, certificatesValid: 9 },
     { pathId: 'p2', name: 'Podstawy cyberbezpieczeństwa', enrolled: 48, certificatesValid: 31 },
+    { pathId: 'p3', name: 'NIS2 dla zarządu', enrolled: 5, certificatesValid: 3 },
   ],
+  // Kierownictwo (D-241): ważny certyfikat, ukończona bez pobranego certyfikatu, brak ukończenia; e-mail zamiast brakującego imienia.
+  management: {
+    boardPath: { id: 'p3', name: 'NIS2 dla zarządu' },
+    rows: [
+      { name: 'Anna Kowalska', departmentName: 'Zarząd', certificateNumber: 'UNF-2026-7K3M9Q2X', completedAt: '2026-10-14T10:00:00.000Z' },
+      { name: 'Ewa Wiśniewska', departmentName: 'Zarząd', certificateNumber: 'UNF-2026-B6NC4X9Z', completedAt: '2026-09-22T08:00:00.000Z' },
+      { name: 'Marek Lewandowski', departmentName: 'Zarząd', certificateNumber: 'UNF-2026-H4PR8T2W', completedAt: '2026-11-03T12:00:00.000Z' },
+      { name: 'Piotr Nowak', departmentName: 'Finanse', certificateNumber: null, completedAt: '2026-11-25T09:00:00.000Z' },
+      { name: 'prezes@firma.pl', departmentName: null, certificateNumber: null, completedAt: null },
+    ],
+  },
 };
 
 const EMPTY: DashboardEvidence = {
@@ -52,6 +64,7 @@ const EMPTY: DashboardEvidence = {
   completions: { rows: [], total: 0, truncated: false, limit: 5000 },
   campaigns: { minDelivered: 3, rows: [] },
   paths: [],
+  management: { boardPath: null, rows: [] },
 };
 
 export default function EvidenceHarnessPage({ searchParams = {} }: { searchParams?: { data?: string; days?: string } }) {

@@ -1,12 +1,14 @@
 'use client';
 
 import { useRef, useState, type KeyboardEvent } from 'react';
+import Link from 'next/link';
 import { CheckSquare, FileText, ShieldCheck } from 'lucide-react';
 import Card from '@/components/ui/Card';
 import { ButtonLink, FOCUS_RING } from '@/components/ui/Button';
 import { plural } from '@/lib/plural';
-import type { ComplianceNormCode, DashboardCompliance } from '@/lib/dashboard-standing-types';
-import { IN_UNFOOLY, NORM_BY_CODE, NORMS, SAME_SCOPE_NOTE } from './compliance-copy';
+import type { ComplianceNormCode, DashboardCompliance, ManagementCoverage } from '@/lib/dashboard-standing-types';
+import { IN_UNFOOLY, managementSummary, NIS2_BAR_NOTE, NORM_BY_CODE, NORMS, SAME_SCOPE_NOTE } from './compliance-copy';
+import { MANAGEMENT_SETUP } from './risk-groups-copy';
 
 // „Zgodność i audyt” (D-240, etap B2): kafelki norm z paskiem = % osób w zakresie z ukończonymi wymaganymi szkoleniami (dziś ten sam zakres
 // dla każdej normy) i panel „Czego wymaga” / „Co masz w Unfooly” dla wybranej normy. Kafelki to zakładki WAI-ARIA (tablist / tab z
@@ -39,6 +41,31 @@ function RateBar({ rate }: { rate: number | null }) {
         <span className="text-xs font-bold text-ink-2 [font-variant-numeric:tabular-nums]">{`${rate}%`}</span>
       )}
     </span>
+  );
+}
+
+/**
+ * Szkolenie kierownictwa w panelu NIS2 (D-241): „Kierownictwo: X z Y osób ma ukończoną ścieżkę NIS2 dla zarządu (nazwa)”; bez wskazanej
+ * ścieżki albo bez oznaczonego kierownictwa - wskazówka z odnośnikiem (te same teksty co w grupach ryzyka).
+ */
+function ManagementLine({ management }: { management: ManagementCoverage }) {
+  const { boardPath } = management;
+  if (boardPath === null || management.people === 0) {
+    const setup = boardPath === null ? MANAGEMENT_SETUP.NO_BOARD_PATH : MANAGEMENT_SETUP.NO_MANAGEMENT;
+    return (
+      <p className="mt-1 text-sm text-ink-2">
+        Szkolenie kierownictwa:{' '}
+        <Link href={setup.href} className={`rounded font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}>
+          {setup.text}
+        </Link>
+        .
+      </p>
+    );
+  }
+  return (
+    <p className="mt-1 text-sm font-semibold text-ink" data-management-line>
+      {managementSummary(management.completed, management.people, boardPath.name)}
+    </p>
   );
 }
 
@@ -153,6 +180,7 @@ export default function ComplianceCard({ compliance }: { compliance: DashboardCo
                     <p className="text-xs font-bold uppercase tracking-[0.08em] text-muted">Co masz w Unfooly</p>
                     <p className="text-sm text-ink-2">{IN_UNFOOLY}</p>
                     {norm.note && <p className="mt-1 text-sm text-ink-2">{norm.note}</p>}
+                    {selected === 'NIS2' && <ManagementLine management={compliance.management} />}
                   </div>
                 </div>
               </div>
@@ -160,6 +188,7 @@ export default function ComplianceCard({ compliance }: { compliance: DashboardCo
                 {compliance.rate === null
                   ? 'Pasek pojawi się, gdy w organizacji będą aktywne osoby.'
                   : `Pasek: ${compliance.rate}% osób (${compliance.covered} z ${compliance.scopePeople}) ma ukończone wszystkie obowiązkowe szkolenia.`}{' '}
+                {selected === 'NIS2' && `${NIS2_BAR_NOTE} `}
                 {SAME_SCOPE_NOTE}
               </p>
             </div>

@@ -1,14 +1,16 @@
+import Link from 'next/link';
 import { BarChart3 } from 'lucide-react';
 import Card from '@/components/ui/Card';
+import { FOCUS_RING } from '@/components/ui/Button';
 import { plural } from '@/lib/plural';
 import { visibilityDelayNote } from '@/lib/dashboard-format';
 import type { RiskGroupRow, RiskGroups } from '@/lib/dashboard-insights-types';
 import RiskGroupPeople from './RiskGroupPeople';
-import { GROUP_COPY } from './risk-groups-copy';
+import { GROUP_COPY, MANAGEMENT_SETUP } from './risk-groups-copy';
 
 // „Grupy ryzyka” (D-239, etap B1): ile osób jest w każdej grupie (agregat organizacji, pasek = odsetek wszystkich osób). Liczba od 3 osób
-// (0 też) - 1-2 osoby API zwraca jako null i pokazujemy „mniej niż 3 osoby”. Kierownictwo bez ścieżki NIS2 nie ma jeszcze danych (brak
-// oznaczenia kierownictwa) - wiersz z zapowiedzią, bez liczby. Kliknięcia z opóźnieniem widoczności (API). Automatyczne reakcje
+// (0 też) - 1-2 osoby API zwraca jako null i pokazujemy „mniej niż 3 osoby”. Kierownictwo bez ścieżki NIS2 (D-241): bez wskazanej ścieżki
+// zarządu albo oznaczonego kierownictwa - wiersz ze wskazówką i odnośnikiem, bez liczby. Kliknięcia z opóźnieniem widoczności (API). Automatyczne reakcje
 // (przypisanie kursu, przypomnienie) to etap C. Lista osób - tylko przez bramkę wyników osobowych (RiskGroupPeople).
 
 const peopleWord = (count: number) => plural(count, 'osoba', 'osoby', 'osób');
@@ -16,13 +18,21 @@ const peopleWord = (count: number) => plural(count, 'osoba', 'osoby', 'osób');
 function GroupRow({ group, total, minCount }: { group: RiskGroupRow; total: number; minCount: number }) {
   const copy = GROUP_COPY[group.kind];
   if (!group.available) {
+    // Kierownictwo (D-241): brak ścieżki zarządu albo oznaczonego kierownictwa - wskazówka z odnośnikiem zamiast liczby.
+    const setup = group.unavailableReason ? MANAGEMENT_SETUP[group.unavailableReason] : null;
     return (
       <li className="grid grid-cols-1 gap-1 py-3" data-unavailable="true">
         <span className="text-sm font-semibold text-ink-2">
           {copy.label}
           <span className="sr-only"> (niedostępne)</span>
         </span>
-        <span className="text-xs text-muted">{copy.detail}</span>
+        {setup ? (
+          <Link href={setup.href} className={`w-fit rounded text-xs font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}>
+            {setup.text}
+          </Link>
+        ) : (
+          <span className="text-xs text-muted">{copy.detail}</span>
+        )}
       </li>
     );
   }

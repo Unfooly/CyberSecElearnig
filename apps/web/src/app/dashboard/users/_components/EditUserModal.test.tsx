@@ -14,6 +14,7 @@ const user: UserListItem = {
   role: Role.EMPLOYEE,
   status: UserStatus.ACTIVE,
   department: { id: 'd1', name: 'IT' },
+  isManagement: false,
   createdAt: new Date().toISOString(),
 };
 
@@ -47,9 +48,31 @@ describe('EditUserModal', () => {
       '/api/users/u1',
       expect.objectContaining({
         method: 'PATCH',
-        body: JSON.stringify({ firstName: 'Janusz', lastName: 'Kowalski', departmentId: 'd1', role: 'EMPLOYEE' }),
+        body: JSON.stringify({ firstName: 'Janusz', lastName: 'Kowalski', departmentId: 'd1', role: 'EMPLOYEE', isManagement: false }),
       }),
     );
+  });
+
+  it('kierownictwo (D-241): pole zaznaczone wg danych osoby, z opisem; zmiana wysyła isManagement', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ...user, isManagement: true }) });
+    vi.stubGlobal('fetch', fetchMock);
+    const onSaved = vi.fn();
+
+    render(<EditUserModal user={user} departments={departments} onClose={vi.fn()} onSaved={onSaved} />);
+
+    const checkbox = screen.getByRole('checkbox', { name: 'Kierownictwo (organ zarządzający - szkolenia NIS2)' });
+    expect(checkbox).not.toBeChecked();
+    expect(checkbox).toHaveAccessibleDescription(/ścieżkę NIS2 dla zarządu/);
+    fireEvent.click(checkbox);
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ isManagement: true });
+  });
+
+  it('kierownictwo: osoba już oznaczona - pole zaznaczone', () => {
+    render(<EditUserModal user={{ ...user, isManagement: true }} departments={departments} onClose={vi.fn()} onSaved={vi.fn()} />);
+    expect(screen.getByRole('checkbox', { name: /Kierownictwo/ })).toBeChecked();
   });
 
   it('wysyła departmentId: null, gdy wybrano "Bez działu"', async () => {

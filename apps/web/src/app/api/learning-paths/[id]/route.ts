@@ -8,7 +8,7 @@ const badId = () => NextResponse.json({ message: 'Nieprawidłowy identyfikator.'
 
 export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
   if (!isSafeId(params.id)) return badId();
-  const body = pickFields(await request.json().catch(() => null), ['name', 'description', 'courses']);
+  const body = pickFields(await request.json().catch(() => null), ['name', 'description', 'courses', 'isBoardPath']);
   if (!body) return NextResponse.json({ message: 'Nieprawidłowe żądanie.' }, { status: 400 });
   return proxyAuthenticated('PUT', `/learning-paths/${params.id}`, body);
 }

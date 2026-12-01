@@ -14,16 +14,16 @@ const groups = (): RiskGroups => ({
   people: 20,
   minCount: 3,
   groups: [
-    { kind: 'FIRST_CLICK', available: true, count: 5 },
-    { kind: 'REPEAT_CLICK', available: true, count: null },
-    { kind: 'OVERDUE_TRAINING', available: true, count: 0 },
-    { kind: 'NEW_EMPLOYEES', available: true, count: 4 },
-    { kind: 'MANAGEMENT_NIS2', available: false, count: null },
+    { kind: 'FIRST_CLICK', available: true, unavailableReason: null, count: 5 },
+    { kind: 'REPEAT_CLICK', available: true, unavailableReason: null, count: null },
+    { kind: 'OVERDUE_TRAINING', available: true, unavailableReason: null, count: 0 },
+    { kind: 'NEW_EMPLOYEES', available: true, unavailableReason: null, count: 4 },
+    { kind: 'MANAGEMENT_NIS2', available: false, unavailableReason: 'NO_BOARD_PATH', count: null },
   ],
 });
 
 describe('Grupy ryzyka (D-239)', () => {
-  it('liczba od progu, 1-2 osoby jako „mniej niż 3 osoby”, 0 jako 0; kierownictwo z zapowiedzią, bez liczby; notka o opóźnieniu', () => {
+  it('liczba od progu, 1-2 osoby jako „mniej niż 3 osoby”, 0 jako 0; kierownictwo bez ścieżki zarządu - wskazówka, bez liczby; notka o opóźnieniu', () => {
     render(<RiskGroupsCard riskGroups={groups()} delayMinutes={60} />);
     const card = screen.getByRole('region', { name: 'Grupy ryzyka' });
     expect(card).toHaveTextContent('pasek = odsetek wszystkich osób (20)');
@@ -33,16 +33,33 @@ describe('Grupy ryzyka (D-239)', () => {
     expect(items[1]).toHaveTextContent('2+ razy w ciągu 6 miesięcy');
     expect(items[1]).not.toHaveTextContent(/\d+%/);
     expect(items[2]).toHaveTextContent(/Zaległe szkolenia.*0 osób/);
-    expect(items[4]).toHaveTextContent('Wymaga oznaczenia kierownictwa - pojawi się w kolejnym etapie');
+    expect(within(items[4]).getByRole('link', { name: 'Wskaż ścieżkę NIS2 dla zarządu w Przypisaniach' })).toHaveAttribute('href', '/dashboard/assignments');
     expect(items[4]).toHaveTextContent('(niedostępne)');
     // Bez przyciemnienia całego wiersza (kontrast tekstu).
     expect(items[4].className).not.toMatch(/opacity/);
-    expect(items[4].textContent?.replace('NIS2', '')).not.toMatch(/\d/);
+    expect(items[4].textContent?.replaceAll('NIS2', '')).not.toMatch(/\d/);
     // Bez przełączników automatycznych reakcji (etap C) - tylko zapowiedź.
     expect(within(card).queryByRole('switch')).toBeNull();
     expect(card).toHaveTextContent('Dane z opóźnieniem do 1 h.');
     expect(card).toHaveTextContent('Liczbę pokazujemy od 3 osób,');
     expect(within(card).getByText(/Automatyczne reakcje dla grup - wkrótce/)).toBeInTheDocument();
+  });
+
+  it('kierownictwo (D-241): bez oznaczonego kierownictwa - odnośnik do Zespołu; dostępna grupa - liczba jak w innych grupach', () => {
+    const noManagement = groups();
+    noManagement.groups[4] = { kind: 'MANAGEMENT_NIS2', available: false, unavailableReason: 'NO_MANAGEMENT', count: null };
+    render(<RiskGroupsCard riskGroups={noManagement} delayMinutes={0} />);
+    let row = within(screen.getByRole('region', { name: 'Grupy ryzyka' })).getAllByRole('listitem')[4];
+    expect(within(row).getByRole('link', { name: 'Oznacz kierownictwo w zakładce Zespół' })).toHaveAttribute('href', '/dashboard/users');
+    cleanup();
+
+    const available = groups();
+    available.groups[4] = { kind: 'MANAGEMENT_NIS2', available: true, unavailableReason: null, count: 3 };
+    render(<RiskGroupsCard riskGroups={available} delayMinutes={0} />);
+    row = within(screen.getByRole('region', { name: 'Grupy ryzyka' })).getAllByRole('listitem')[4];
+    expect(row).toHaveTextContent(/Kierownictwo bez ścieżki NIS2.*bez ukończonej ścieżki NIS2 dla zarządu.*3 osoby, 15% wszystkich osób/);
+    expect(row).not.toHaveAttribute('data-unavailable');
+    expect(within(row).queryByRole('link')).toBeNull();
   });
 
   it('błąd API - komunikat zamiast grup', () => {
@@ -75,6 +92,8 @@ describe('Grupy ryzyka (D-239)', () => {
             { kind: 'REPEAT_CLICK', total: 0, people: [] },
             { kind: 'OVERDUE_TRAINING', total: 1, people: [{ userId: 'u2', name: null, email: 'jan@firma.pl', departmentName: null }] },
             { kind: 'NEW_EMPLOYEES', total: 0, people: [] },
+            // Kierownictwo (D-241) - tylko gdy grupę da się policzyć.
+            { kind: 'MANAGEMENT_NIS2', total: 1, people: [{ userId: 'u3', name: 'Zofia Prezes', email: null, departmentName: 'Zarząd' }] },
           ],
         }),
       }),
@@ -82,6 +101,8 @@ describe('Grupy ryzyka (D-239)', () => {
     render(<RiskGroupsCard riskGroups={groups()} delayMinutes={0} />);
     fireEvent.click(screen.getByRole('button', { name: 'Pokaż osoby' }));
     expect(await screen.findByText('Ola Nowa')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Kierownictwo bez ścieżki NIS2 · 1' })).toBeInTheDocument();
+    expect(screen.getByText('Zofia Prezes')).toBeInTheDocument();
     expect(screen.getByText('jan@firma.pl')).toBeInTheDocument();
     expect(screen.getByText('Bez działu')).toBeInTheDocument();
     expect(screen.getByText('Pokazujemy 1 z 60 osób.')).toBeInTheDocument();

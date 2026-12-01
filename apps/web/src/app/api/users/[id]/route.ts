@@ -10,7 +10,7 @@ const badId = () => NextResponse.json({ message: 'Nieprawidłowy identyfikator.'
 
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
   if (!isSafeId(params.id)) return badId();
-  const body = pickFields(await request.json().catch(() => null), ['firstName', 'lastName', 'departmentId', 'role']);
+  const body = pickFields(await request.json().catch(() => null), ['firstName', 'lastName', 'departmentId', 'role', 'isManagement']);
   if (!body) {
     return NextResponse.json({ message: 'Nieprawidłowe żądanie.' }, { status: 400 });
   }

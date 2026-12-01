@@ -32,7 +32,7 @@ export const NORMS: NormCopy[] = [
     title: 'NIS2 i ustawa o KSC',
     reference: 'art. 21 ust. 2 lit. g',
     requires: 'Szkolenia kierownictwa oraz cyberhigiena i szkolenia pracowników (art. 20 ust. 2 i art. 21 ust. 2 lit. g dyrektywy NIS2).',
-    note: 'Szkoleń kierownictwa nie pokazujemy jeszcze osobno - wymaga to oznaczenia kierownictwa (kolejny etap).',
+    // Linia „Kierownictwo: X z Y…” (D-241) - z danych API, w ComplianceCard (`ManagementLine`), nie stała.
   },
   {
     code: 'RODO',
@@ -79,6 +79,17 @@ export const IN_UNFOOLY =
   'Dowody szkoleń: ukończenia z datą dla każdej osoby, zbiorcze wyniki symulacji i ścieżki z certyfikatami (pakiet do druku lub PDF). Pomaga udokumentować szkolenia przed audytem.';
 
 export const SAME_SCOPE_NOTE = 'Ten sam zakres dla wszystkich norm - wybór zakresu per norma wkrótce.';
+
+/** Zastrzeżenie sekcji zarządu w pakiecie dowodów (D-241) - widoczne też na wydruku. */
+export const MANAGEMENT_EVIDENCE_NOTE = 'Listę kierownictwa ustala administrator organizacji (oznaczenie w zakładce Zespół); liczone są aktywne konta.';
+
+/** Panel NIS2 (D-241): co znaczy pasek, a co linia kierownictwa. */
+export const NIS2_BAR_NOTE = 'Pasek NIS2 dotyczy szkoleń wszystkich pracowników; szkolenie kierownictwa pokazuje osobno linia „Kierownictwo”.';
+
+/** Linia kierownictwa w panelu NIS2 (D-241): X z Y osób z kierownictwa z ukończoną ścieżką zarządu. */
+export function managementSummary(completed: number, people: number, pathName: string): string {
+  return `Kierownictwo: ${completed} z ${people} ${people === 1 ? 'osoby' : 'osób'} ma ukończoną ścieżkę NIS2 dla zarządu („${pathName}”).`;
+}
 
 export const EVIDENCE_DISCLAIMER = 'Pakiet pomaga udokumentować szkolenia; nie jest oceną zgodności i nie zastępuje audytu.';
 

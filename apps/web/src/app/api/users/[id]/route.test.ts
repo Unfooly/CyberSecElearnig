@@ -61,6 +61,22 @@ describe('PATCH /api/users/[id]', () => {
       }),
     );
   });
+
+  it('przekazuje isManagement (D-241), a pola spoza allowlisty odrzuca', async () => {
+    mockCookie('token-a');
+    const fetchMock = vi.fn().mockResolvedValue({ status: 200, json: async () => ({ id: 'u1' }) });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await PATCH(
+      new NextRequest('http://localhost:3000/api/users/u1', {
+        method: 'PATCH',
+        body: JSON.stringify({ isManagement: true, organizationId: 'org-b' }),
+      }),
+      { params: { id: 'u1' } },
+    );
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ isManagement: true });
+  });
 });
 
 describe('DELETE /api/users/[id]', () => {

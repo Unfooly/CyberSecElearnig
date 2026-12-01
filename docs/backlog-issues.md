@@ -953,6 +953,17 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   poniżej progu, a wynik 0/3 albo 3/3 jest jednorodny (wszyscy albo nikt) - niezmiennik przy kolejnych kartach.
 - Akceptacja: decyzja właściciela (1), test BFF (2), wpis w dokumentacji (3).
 
+### B-199 Dashboard C1 (D-241): dziennik zmian ustawień organizacji
+- Etykiety: `P2`, `privacy`, `audit`, `mod:panel` · Źródło: dashboard etap C1 (oznaczenie kierownictwa, ścieżka NIS2 dla zarządu).
+- Opis: w aplikacji nie ma ogólnego dziennika zmian ustawień organizacji (jest tylko dziennik wyników osobowych
+  `phishing_result_visibility_audit`, przeznaczony wyłącznie do wglądów w wyniki i przełączania flagi). Zmiany `users.isManagement` i
+  `learning_paths.isBoardPath` (D-241) nie zostawiają więc śladu „kto i kiedy” - a te ustawienia wpływają na to, co widać w karcie zgodności i
+  pakiecie dowodów (np. odznaczenie kogoś z kierownictwa poprawia linię „X z Y”). Do decyzji: jedna tabela `organization_settings_audit`
+  (RLS z FORCE, tylko dopisywanie - REVOKE UPDATE/DELETE, aktor + kopia e-maila jak w dzienniku wyników, rodzaj zmiany, identyfikator
+  obiektu, stara/nowa wartość bez danych osobowych) i podpięcie pod nią: kierownictwo, ścieżka zarządu, `selfJoinEnabled`, `leaderboardEnabled`,
+  przypomnienia, strefa czasowa; widok „Historia zmian” w Ustawieniach; wpis w checkliście prywatności (retencja dziennika).
+- Akceptacja: decyzja właściciela (zakres i retencja), migracja z RLS, testy (izolacja A/B, brak UPDATE/DELETE dla roli aplikacji).
+
 ### B-194 Niestabilny test `CoursePlayer.shell.test.tsx` („po błędzie serwera blokada jest zdjęta”)
 - Etykiety: `P3`, `test`, `tech-debt` · Źródło: CI PR #235 (2026-11-30) - przekroczony czas 5000 ms na CI, zielone po ponowieniu, lokalnie zielone.
 - Akceptacja: przyczyna (timery/oczekiwanie na stan) i stabilny test albo jawny dłuższy timeout z uzasadnieniem.

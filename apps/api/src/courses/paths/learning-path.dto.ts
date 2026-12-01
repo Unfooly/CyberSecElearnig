@@ -93,4 +93,6 @@ export interface AssignLearningPathResult {
   created: number;
   updated: number;
   skippedCompleted: number;
+  /** Certyfikaty ścieżki, które straciły ważność, bo ścieżka przyszła z nowym kursem (D-236). */
+  invalidatedCertificates: number;
 }

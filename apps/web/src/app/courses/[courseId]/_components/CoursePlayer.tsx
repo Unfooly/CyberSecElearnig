@@ -1207,7 +1207,6 @@ export default function CoursePlayer({
         restartError={restartError}
         headingRef={summaryHeadingRef}
         fresh={completedNow}
-        certificateAssignmentId={initial.assignmentId}
       />
       </>
     );

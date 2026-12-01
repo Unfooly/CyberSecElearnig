@@ -4,18 +4,16 @@ import { useState } from 'react';
 import { Award } from 'lucide-react';
 
 /**
- * Pobranie PDF certyfikatu ukończenia (D-234) przez trasę BFF. Fetch zamiast zwykłego linku: błąd (np. brak nazwiska na koncie)
- * pokazujemy jako komunikat obok przycisku, a nie surowy JSON w nowej karcie.
+ * Pobranie PDF certyfikatu ukończenia ścieżki szkoleń (D-234, D-236) przez trasę BFF. Fetch zamiast zwykłego linku: błąd (np. brak
+ * nazwiska na koncie) pokazujemy jako komunikat obok przycisku, a nie surowy JSON w nowej karcie.
  */
 export default function CertificateDownload({
-  assignmentId,
+  enrollmentId,
   label = 'Pobierz certyfikat',
-  className,
   accessibleName,
 }: {
-  assignmentId: string;
+  enrollmentId: string;
   label?: string;
-  className?: string;
   accessibleName?: string;
 }) {
   const [busy, setBusy] = useState(false);
@@ -26,7 +24,7 @@ export default function CertificateDownload({
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch(`/api/certificates/${encodeURIComponent(assignmentId)}/pdf`);
+      const response = await fetch(`/api/certificates/${encodeURIComponent(enrollmentId)}/pdf`);
       if (!response.ok) {
         const data = await response.json().catch(() => null);
         setError(typeof data?.message === 'string' ? data.message : 'Nie udało się pobrać certyfikatu.');
@@ -57,10 +55,7 @@ export default function CertificateDownload({
         aria-disabled={busy}
         aria-busy={busy}
         aria-label={accessibleName && busy ? `Pobieranie: ${accessibleName}` : accessibleName}
-        className={
-          className ??
-          'inline-flex h-8 items-center justify-center gap-1.5 rounded-btn border border-border bg-surface px-3 text-[13px] font-bold text-ink hover:bg-paper [@media(pointer:coarse)]:h-11'
-        }
+        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-btn border border-border bg-surface px-3 text-[13px] font-bold text-ink hover:bg-paper [@media(pointer:coarse)]:h-11"
       >
         <Award aria-hidden="true" className="h-4 w-4" />
         {busy ? 'Pobieranie…' : label}

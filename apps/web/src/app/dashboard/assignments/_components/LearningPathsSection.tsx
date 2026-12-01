@@ -9,8 +9,9 @@ import type { DepartmentOption } from '@/lib/users-types';
 import type { AssignLearningPathResult, CourseAssignmentOverview, LearningPath } from '@/lib/assignment-types';
 import LearningPathEditor from './LearningPathEditor';
 import AssignPathModal, { pathAssignSummary } from './AssignPathModal';
+import PathPeoplePanel from './PathPeoplePanel';
 
-/** Ścieżki szkoleń (D-235): lista, tworzenie, edycja, usunięcie i przypisanie. */
+/** Ścieżki szkoleń (D-235): lista, tworzenie, edycja, usunięcie i przypisanie; osoby ze ścieżką i ich certyfikaty (D-236). */
 export default function LearningPathsSection({
   courses,
   departments,
@@ -24,6 +25,7 @@ export default function LearningPathsSection({
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<LearningPath | 'new' | null>(null);
   const [assigning, setAssigning] = useState<LearningPath | null>(null);
+  const [peopleOf, setPeopleOf] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -45,7 +47,7 @@ export default function LearningPathsSection({
   }, [load]);
 
   async function remove(path: LearningPath) {
-    if (!window.confirm(`Usunąć ścieżkę „${path.name}”? Przypisane już kursy zostaną bez zmian.`)) return;
+    if (!window.confirm(`Usunąć ścieżkę „${path.name}”? Przypisane już kursy i wydane certyfikaty zostaną bez zmian.`)) return;
     const response = await fetch(`/api/learning-paths/${encodeURIComponent(path.id)}`, { method: 'DELETE' }).catch(() => null);
     if (!response?.ok) {
       setError('Nie udało się usunąć ścieżki.');
@@ -109,6 +111,19 @@ export default function LearningPathsSection({
               <Button size="sm" variant="ghost" onClick={() => void remove(path)} aria-label={`Usuń ścieżkę: ${path.name}`}>
                 Usuń
               </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setPeopleOf((current) => (current === path.id ? null : path.id))}
+                aria-expanded={peopleOf === path.id}
+                aria-controls={`osoby-${path.id}`}
+                aria-label={`Osoby i certyfikaty: ${path.name}`}
+              >
+                Osoby i certyfikaty
+              </Button>
+            </div>
+            <div id={`osoby-${path.id}`} hidden={peopleOf !== path.id}>
+              {peopleOf === path.id && <PathPeoplePanel pathId={path.id} pathName={path.name} />}
             </div>
           </Card>
         ))}

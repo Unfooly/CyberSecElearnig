@@ -4,7 +4,6 @@ import { useEffect, useId, useState, type RefObject } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Trophy, X } from 'lucide-react';
 import { contentAssetUrl } from '@/lib/content-assets';
-import CertificateDownload from '@/components/CertificateDownload';
 import type { CourseCompletionReward, ModuleInfo } from '@/lib/courses-types';
 import { caseMinutes } from './CaseClosedScreen';
 import { SimpleInline } from './simple-markdown';
@@ -42,8 +41,6 @@ export interface ModuleEndScreenProps {
   headingRef?: RefObject<HTMLHeadingElement>;
   /** Ukończenie w tej sesji - pieczątka „wbija się” (bez reduced-motion). */
   fresh?: boolean;
-  /** Przypisanie do pobrania certyfikatu ukończenia (D-234); brak (np. podgląd bez backendu) - bez przycisku. */
-  certificateAssignmentId?: string;
 }
 
 export default function ModuleEndScreen({
@@ -64,7 +61,6 @@ export default function ModuleEndScreen({
   restartError = false,
   headingRef,
   fresh = false,
-  certificateAssignmentId,
 }: ModuleEndScreenProps) {
   const landscape = contentAssetUrl(contentBase, info.cover?.end, 'image');
   const portrait = contentAssetUrl(contentBase, info.cover?.endPortrait ?? undefined, 'image');
@@ -218,13 +214,6 @@ export default function ModuleEndScreen({
             >
               Wróć do biblioteki
             </Link>
-            {certificateAssignmentId && (
-              // Lekki link jak „Zagraj jeszcze raz” - bez kolejnego pełnego przycisku w przyklejonym pasku na telefonie.
-              <CertificateDownload
-                assignmentId={certificateAssignmentId}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 self-center px-1 text-[15px] font-semibold text-accent-ink underline underline-offset-2 hover:text-ink"
-              />
-            )}
             <button
               type="button"
               onClick={onRestart}

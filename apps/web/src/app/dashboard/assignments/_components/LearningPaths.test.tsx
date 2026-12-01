@@ -106,8 +106,11 @@ describe('Ścieżki szkoleń (D-235)', () => {
     await waitFor(() => expect(onAssigned).toHaveBeenCalled());
     expect(fetchMock.mock.calls[0][0]).toBe('/api/learning-paths/p1/assign');
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ audience: 'DEPARTMENTS', departmentIds: ['d1'] });
-    expect(pathAssignSummary({ courses: 2, people: 3, created: 5, updated: 1, skippedCompleted: 0 })).toBe(
+    expect(pathAssignSummary({ courses: 2, people: 3, created: 5, updated: 1, skippedCompleted: 0, invalidatedCertificates: 0 })).toBe(
       'Ścieżka przypisana 3 osobom (2 kursy); nowych przypisań: 5; już rozpoczęte lub przypisane: 1.',
+    );
+    expect(pathAssignSummary({ courses: 2, people: 1, created: 1, updated: 0, skippedCompleted: 1, invalidatedCertificates: 1 })).toBe(
+      'Ścieżka przypisana 1 osobie (2 kursy); nowych przypisań: 1; ukończone wcześniej: 1; certyfikaty, które straciły ważność: 1.',
     );
   });
 
@@ -125,5 +128,30 @@ describe('Ścieżki szkoleń (D-235)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Usuń ścieżkę: Onboarding' }));
     expect(await screen.findByText('Nie masz jeszcze żadnej ścieżki.')).toBeInTheDocument();
     expect(fetchMock.mock.calls[1]).toEqual(['/api/learning-paths/p1', { method: 'DELETE' }]);
+  });
+
+  it('osoby i certyfikaty (D-236): komplet - przycisk certyfikatu, w toku - postęp; zwinięte domyślnie', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => [path] })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => [
+          { enrollmentId: 'e1', name: 'Anna Nowak', email: 'anna@firma.pl', completed: 2, total: 2, certificateReady: true },
+          { enrollmentId: 'e2', name: '', email: 'jan@firma.pl', completed: 1, total: 2, certificateReady: false },
+        ],
+      });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<LearningPathsSection courses={courses} departments={[]} onAssigned={() => {}} />);
+
+    const toggle = await screen.findByRole('button', { name: 'Osoby i certyfikaty: Onboarding' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+    expect(await screen.findByRole('button', { name: 'Pobierz certyfikat: Anna Nowak' })).toBeInTheDocument();
+    expect(screen.getByText('Ukończone 1 z 2')).toBeInTheDocument();
+    expect(screen.getByText('jan@firma.pl')).toBeInTheDocument();
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/learning-paths/p1/people');
   });
 });

@@ -15,6 +15,8 @@ export function pathAssignSummary(result: AssignLearningPathResult): string {
   ];
   if (result.updated > 0) parts.push(`już rozpoczęte lub przypisane: ${result.updated}`);
   if (result.skippedCompleted > 0) parts.push(`ukończone wcześniej: ${result.skippedCompleted}`);
+  // Ścieżka z nowym kursem - wcześniejsze certyfikaty tej ścieżki straciły ważność (D-236).
+  if (result.invalidatedCertificates > 0) parts.push(`certyfikaty, które straciły ważność: ${result.invalidatedCertificates}`);
   return `${parts.join('; ')}.`;
 }
 

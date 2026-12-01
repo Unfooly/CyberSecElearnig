@@ -24,7 +24,7 @@ describe('CertificateDownload (D-234)', () => {
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
-    render(<CertificateDownload assignmentId="a1" accessibleName="Pobierz certyfikat: Łańcuszek" />);
+    render(<CertificateDownload enrollmentId="a1" accessibleName="Pobierz certyfikat: Łańcuszek" />);
     fireEvent.click(screen.getByRole('button', { name: 'Pobierz certyfikat: Łańcuszek' }));
 
     await waitFor(() => expect(click).toHaveBeenCalled());
@@ -38,7 +38,7 @@ describe('CertificateDownload (D-234)', () => {
       'fetch',
       vi.fn().mockResolvedValue({ ok: false, json: async () => ({ message: 'Na certyfikacie musi być imię i nazwisko.', code: 'CERTIFICATE_NAME_MISSING' }) }),
     );
-    render(<CertificateDownload assignmentId="a1" />);
+    render(<CertificateDownload enrollmentId="a1" />);
     fireEvent.click(screen.getByRole('button', { name: 'Pobierz certyfikat' }));
     expect(await screen.findByText('Na certyfikacie musi być imię i nazwisko.')).toHaveAttribute('role', 'alert');
   });

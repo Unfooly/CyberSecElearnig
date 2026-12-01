@@ -103,6 +103,11 @@ export interface SummaryInput {
   lastSentAt: Date | null;
   courses: SummaryCourse[];
   hardestQuestion: HardestQuestion | null;
+  /**
+   * Kliknięcia późniejsze nie liczą się do REPEAT_CLICKERS (opóźnienie widoczności RESULTS_CACHE_TTL_SECONDS, D-239 5a - ta sama liczba
+   * co karta grup ryzyka). Pozostałe KPI phishingu bez opóźnienia (D-238). Brak = now.
+   */
+  clicksVisibleUntil?: Date;
 }
 
 interface Window {
@@ -262,22 +267,40 @@ export function phishingTrend(recipients: readonly SummaryRecipient[], now: Date
 
 /**
  * Osoby, które kliknęły w co najmniej dwóch RÓŻNYCH kampaniach wysłanych w ostatnich REPEAT_CLICKERS_WINDOW_DAYS dniach - tylko
- * liczba. `delivered` - dostarczone w tym oknie (próg MIN_GROUP_SIZE dla rekomendacji).
+ * liczba. `delivered` - dostarczone w tym oknie (próg MIN_GROUP_SIZE dla rekomendacji). Kliknięcia po `clickedUntil` (opóźnienie
+ * widoczności, D-239 5a) się nie liczą.
  */
-export function repeatClickers(recipients: readonly SummaryRecipient[], now: Date): { count: number; delivered: number } {
+export function repeatClickers(recipients: readonly SummaryRecipient[], now: Date, clickedUntil?: Date): { count: number; delivered: number } {
+  const { byUser, delivered } = clickedCampaignsByUser(recipients, now, clickedUntil);
+  const count = [...byUser.values()].filter((campaigns) => campaigns.size >= 2).length;
+  return { count, delivered };
+}
+
+export type ClickFacts = Pick<SummaryRecipient, 'campaignId' | 'userId' | 'sentAt' | 'clickedAt' | 'reportedAt'>;
+
+/**
+ * WSPÓLNA podstawa „powtórnego kliknięcia” (rekomendacja REPEAT_CLICKERS) i grup ryzyka (D-239): dla każdej osoby kliknięte kampanie
+ * (kampania -> data wysyłki w ms) z wiadomości dostarczonych i WYSŁANYCH w ostatnich REPEAT_CLICKERS_WINDOW_DAYS dniach. `delivered` -
+ * dostarczone w tym oknie. `clickedUntil` (opcjonalnie) - kliknięcia późniejsze się nie liczą (opóźnienie widoczności grup).
+ */
+export function clickedCampaignsByUser(
+  recipients: readonly ClickFacts[],
+  now: Date,
+  clickedUntil?: Date,
+): { byUser: Map<string, Map<string, number>>; delivered: number } {
   const window = { from: now.getTime() - REPEAT_CLICKERS_WINDOW_DAYS * DAY_MS, to: now.getTime() };
-  const campaignsByUser = new Map<string, Set<string>>();
+  const byUser = new Map<string, Map<string, number>>();
   let delivered = 0;
   for (const recipient of recipients) {
     if (!isDelivered(recipient) || !inWindow(recipient.sentAt, window)) continue;
     delivered += 1;
     if (recipient.clickedAt === null || recipient.userId === null) continue;
-    const campaigns = campaignsByUser.get(recipient.userId) ?? new Set<string>();
-    campaigns.add(recipient.campaignId);
-    campaignsByUser.set(recipient.userId, campaigns);
+    if (clickedUntil && recipient.clickedAt > clickedUntil) continue;
+    const campaigns = byUser.get(recipient.userId) ?? new Map<string, number>();
+    campaigns.set(recipient.campaignId, Math.max(campaigns.get(recipient.campaignId) ?? 0, recipient.sentAt.getTime()));
+    byUser.set(recipient.userId, campaigns);
   }
-  const count = [...campaignsByUser.values()].filter((campaigns) => campaigns.size >= 2).length;
-  return { count, delivered };
+  return { byUser, delivered };
 }
 
 // --- Moduły i najtrudniejsze pytanie ----------------------------------------------------------------------------------------
@@ -515,7 +538,7 @@ export function buildSummary(input: SummaryInput): DashboardSummaryDto {
     recommendations: recommendations({
       now,
       people: input.people,
-      repeatClickers: repeatClickers(recipients, now),
+      repeatClickers: repeatClickers(recipients, now, input.clicksVisibleUntil),
       overduePeople: new Set(mandatoryOverdue.map((assignment) => assignment.userId)).size,
       overdueOldestDays: oldestOverdueDays(mandatoryOverdue, end),
       lastSentAt: input.lastSentAt,

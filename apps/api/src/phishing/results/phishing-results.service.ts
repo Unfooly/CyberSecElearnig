@@ -323,14 +323,20 @@ export class PhishingResultsService {
   }
 
   /**
-   * Inny odczyt danych osobowych pod TĄ SAMĄ ochroną co people() (D-230, ryzyko osób na dashboardzie): w jednej transakcji rola
+   * Inny odczyt danych osobowych pod TĄ SAMĄ ochroną co people() (D-230 ryzyko osób, D-239 osoby w grupach ryzyka): w jednej transakcji rola
    * ORG_ADMIN i status ACTIVE z bazy -> flaga wyników osobowych z bazy (FOR SHARE) -> `read` -> wpis audytu VIEWED z zakresem
    * `scope` i liczbą zwróconych osób. Brak flagi = 403 bez odczytu i bez wpisu; błąd audytu cofa całość.
    * `read` NIE może mieć efektów ubocznych poza zwróceniem wierszy (żadnego zapisu danych na zewnątrz, kolejek itp.) - dane mogą
    * opuścić serwis dopiero po commicie razem z wpisem w dzienniku. Nowy zakres = nowy literał typu (kolumna `filter` ma 20 znaków).
    */
-  async readPersonalAudited<T>(user: AuthenticatedUser, scope: 'RISK_PEOPLE', read: (tx: Prisma.TransactionClient) => Promise<T[]>): Promise<T[]> {
-    return this.tenantPrisma.runInOrgContext(user.organizationId, async (tx) => {
+  async readPersonalAudited<T>(
+    user: AuthenticatedUser,
+    scope: 'RISK_PEOPLE' | 'RISK_GROUPS',
+    read: (tx: Prisma.TransactionClient) => Promise<T[]>,
+    // Dłuższy limit transakcji dla odczytów z kilkoma większymi zapytaniami (osoby w grupach ryzyka, D-239).
+    txOptions?: { maxWait?: number; timeout?: number },
+  ): Promise<T[]> {
+    const run = async (tx: Prisma.TransactionClient) => {
       const actor = await this.loadActor(tx, user);
       if (actor.role !== Role.ORG_ADMIN) {
         throw new ForbiddenException('Brak uprawnień do tego zasobu');
@@ -345,7 +351,8 @@ export class PhishingResultsService {
         data: { organizationId: user.organizationId, action: 'VIEWED', campaignId: null, filter: scope, rowCount: rows.length, actorUserId: user.userId, actorEmail: actor.email },
       });
       return rows;
-    });
+    };
+    return txOptions ? this.tenantPrisma.runInOrgContext(user.organizationId, run, txOptions) : this.tenantPrisma.runInOrgContext(user.organizationId, run);
   }
 
   /** CSV wyników osobowych (audyt EXPORTED, ta sama ochrona co people()). */

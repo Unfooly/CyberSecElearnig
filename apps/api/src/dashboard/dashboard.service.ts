@@ -1,7 +1,9 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { AssignmentStatus, Role } from '@prisma/client';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
+import { ConfigService } from '@nestjs/config';
 import { PhishingResultsService } from '../phishing/results/phishing-results.service';
+import { resolveResultsCacheTtlMs } from '../phishing/results/results-snapshot-cache';
 import { DashboardOverviewDto } from './dto/dashboard-overview.dto';
 import { DepartmentCompletionDto } from './dto/department-completion.dto';
 import { OrganizationOverviewDto } from './dto/organization-overview.dto';
@@ -48,10 +50,16 @@ function latestDate(dates: Date[]): Date | null {
 
 @Injectable()
 export class DashboardService {
+  /** Opóźnienie widoczności kliknięć dla REPEAT_CLICKERS (RESULTS_CACHE_TTL_SECONDS, D-239 5a); pozostałe KPI bez opóźnienia (D-238). */
+  private readonly clicksDelayMs: number;
+
   constructor(
     private readonly tenantPrisma: TenantPrismaService,
     private readonly phishingResults: PhishingResultsService,
-  ) {}
+    config: ConfigService,
+  ) {
+    this.clicksDelayMs = resolveResultsCacheTtlMs(config);
+  }
 
   /**
    * organizationId pochodzi WYŁĄCZNIE z tokena JWT wywołującego (zob.
@@ -268,7 +276,7 @@ export class DashboardService {
       };
     }, SUMMARY_TX_OPTIONS);
 
-    return buildSummary({ now, days, ...data });
+    return buildSummary({ now, days, ...data, clicksVisibleUntil: new Date(now.getTime() - this.clicksDelayMs) });
   }
 
   /**

@@ -211,6 +211,24 @@ describe('KPI phishingu', () => {
     ];
     expect(repeatClickers(list, NOW)).toEqual({ count: 1, delivered: 4 });
   });
+
+  it('klikający wielokrotnie z opóźnieniem widoczności (D-239 5a): kliknięcie po clickedUntil się nie liczy, dostarczone bez zmian', () => {
+    const list = [
+      recipient({ userId: 'a', campaignId: 'k1', sentAt: daysAgo(10), clickedAt: daysAgo(10) }),
+      recipient({ userId: 'a', campaignId: 'k2', sentAt: daysAgo(1), clickedAt: new Date(NOW.getTime() - 10 * 60_000) }),
+    ];
+    expect(repeatClickers(list, NOW)).toEqual({ count: 1, delivered: 2 });
+    expect(repeatClickers(list, NOW, new Date(NOW.getTime() - 3_600_000))).toEqual({ count: 0, delivered: 2 });
+    // buildSummary przekazuje clicksVisibleUntil tylko do REPEAT_CLICKERS.
+    const base = { now: NOW, days: 30 as const, people: 10, departmentsCount: 1, assignments: [], lastSentAt: daysAgo(1), courses: [], hardestQuestion: null };
+    const clickers = (summary: ReturnType<typeof buildSummary>) => summary.recommendations.find((item) => item.kind === 'REPEAT_CLICKERS');
+    const many = ['a', 'b', 'c'].flatMap((userId) => list.map((item) => ({ ...item, userId })));
+    expect(clickers(buildSummary({ ...base, recipients: many }))?.value).toBe(3);
+    const delayed = buildSummary({ ...base, recipients: many, clicksVisibleUntil: new Date(NOW.getTime() - 3_600_000) });
+    expect(clickers(delayed)).toBeUndefined();
+    // Wskaźnik kliknięć (D-238) bez opóźnienia - świeże kliknięcie wciąż się liczy.
+    expect(delayed.kpis.clickRate.value).toBe(buildSummary({ ...base, recipients: many }).kpis.clickRate.value);
+  });
 });
 
 describe('moduły', () => {

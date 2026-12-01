@@ -515,6 +515,8 @@ describe('Dashboard i raporty (e2e)', () => {
 
       // 7 obowiązkowych, 3 ukończone, 1 zaległe: 100 × (4 + 0,5) / 7 = 64; bez kampanii => tylko szkolenia.
       expect(response.body.organization).toMatchObject({ people: 4, trainingScore: 64, phishingScore: null, score: 64, level: 'MEDIUM' });
+      // Składowe obok wyniku (dashboard A2): 3/7 ukończonych obowiązkowych; bez kampanii - brak procentów phishingu.
+      expect(response.body.organization).toMatchObject({ completionRate: 43, clickRate: null, reportRate: null });
       expect(response.body.departments).toEqual([]);
       expect(response.body.minDepartmentSize).toBe(5);
       expect(JSON.stringify(response.body)).not.toMatch(/@|employee/);
@@ -527,6 +529,7 @@ describe('Dashboard i raporty (e2e)', () => {
         .expect(200);
 
       expect(response.body.organization).toMatchObject({ people: 2, score: null, level: null, trainingScore: null, phishingScore: null });
+      expect(response.body.organization).toMatchObject({ completionRate: null, clickRate: null, reportRate: null });
       expect(response.body.departments).toEqual([]);
       expect(response.body.recommendations).toEqual([]);
       // Trend (D-229): bez zapisów B ma tylko dzisiejszy punkt - nic z historii A.

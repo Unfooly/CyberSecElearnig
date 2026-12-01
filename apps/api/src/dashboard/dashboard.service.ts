@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { AssignmentStatus } from '@prisma/client';
+import { AssignmentStatus, Role } from '@prisma/client';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { PhishingResultsService } from '../phishing/results/phishing-results.service';
 import { DashboardOverviewDto } from './dto/dashboard-overview.dto';
@@ -13,8 +13,16 @@ import {
   UsersStatusQueryDto,
 } from './dto/users-status-query.dto';
 import { buildMonthlyTrend, sortRows, summarizeUser } from './dashboard-metrics';
+import { DashboardSummaryDto, DEFAULT_SUMMARY_PERIOD, SummaryPeriodDays } from './dto/dashboard-summary.dto';
+import { buildSummary, DAY_MS, HARDEST_CANDIDATES, hardestCandidates, pickHardestQuestion, summaryDataSince } from './dashboard-summary';
 
 const NO_DEPARTMENT_LABEL = 'Brak działu';
+/** Górny limit odbiorców symulacji w podsumowaniu (jak MAX_RECIPIENT_ROWS w wynikach symulacji). */
+const SUMMARY_MAX_RECIPIENT_ROWS = 100_000;
+/** Górny limit przypisań z postępem (JSON) czytanych do najtrudniejszego pytania - najnowsze z 12 miesięcy. */
+const SUMMARY_MAX_ANSWER_ROWS = 20_000;
+/** Podsumowanie dużej organizacji to kilka większych odczytów - dłuższy limit transakcji niż domyślne 5 s (bez blokad, tylko odczyty). */
+const SUMMARY_TX_OPTIONS = { maxWait: 5_000, timeout: 15_000 };
 
 function percentage(completed: number, total: number): number | null {
   return total > 0 ? Math.round((completed / total) * 100) : null;
@@ -171,6 +179,96 @@ export class DashboardService {
       }),
     );
     return buildMonthlyTrend(assignments, now);
+  }
+
+  /**
+   * Podsumowanie dashboardu (etap A2): KPI z porównaniem do poprzedniego okresu i mini wykresami, trendy 12 miesięcy, moduły,
+   * najtrudniejsze pytanie i rekomendacje - same agregaty organizacji (organizationId WYŁĄCZNIE z JWT, patrz DashboardController).
+   * Kilka zapytań z wąskimi `select`, reszta w pamięci (dashboard-summary.ts) - skala MVP.
+   */
+  async getSummary(organizationId: string, days: SummaryPeriodDays = DEFAULT_SUMMARY_PERIOD, now: Date = new Date()): Promise<DashboardSummaryDto> {
+    const since = summaryDataSince(now, days);
+    const data = await this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+      const [people, departmentsCount, assignments, answerRows, recipients, lastSent] = await Promise.all([
+        // Operatorzy platformy nie są pracownikami organizacji.
+        tx.user.count({ where: { organizationId, role: { not: Role.SUPER_ADMIN } } }),
+        tx.department.count({ where: { organizationId } }),
+        // Wszystkie przypisania, także zarchiwizowane restartem: KPI stanu w przeszłości i trend to historia (jak getCompletionTrends);
+        // bieżące zaległe i moduły filtrują aktywne w dashboard-summary.ts.
+        tx.courseAssignment.findMany({
+          where: { organizationId },
+          select: {
+            userId: true,
+            courseId: true,
+            mandatory: true,
+            status: true,
+            createdAt: true,
+            startedAt: true,
+            completedAt: true,
+            dueDate: true,
+            archivedAt: true,
+          },
+        }),
+        // Odpowiedzi (najtrudniejsze pytanie): tylko przypisania z przypiętą wersją treści - blok rozpoznajemy po (wersja, blockId).
+        // `progress` to JSON - czytamy tylko przypisania zmienione w ostatnich 12 miesiącach i najwyżej SUMMARY_MAX_ANSWER_ROWS
+        // najnowszych (security review D-238: bez limitu duża organizacja wczytywała cały postęp przy każdym wejściu na dashboard).
+        // Tylko aktywne przypisania: jedna osoba z kilkoma restartami kursu nie może dać kilku „odpowiedzi” (próg 5 odpowiedzi).
+        tx.courseAssignment.findMany({
+          where: {
+            organizationId,
+            archivedAt: null,
+            courseVersionId: { not: null },
+            updatedAt: { gte: new Date(now.getTime() - 365 * DAY_MS) },
+          },
+          select: { courseVersionId: true, progress: true },
+          orderBy: { updatedAt: 'desc' },
+          take: SUMMARY_MAX_ANSWER_ROWS,
+        }),
+        tx.phishingCampaignRecipient.findMany({
+          where: { organizationId, OR: [{ sentAt: { gte: since } }, { reportedAt: { gte: since } }] },
+          select: { campaignId: true, userId: true, sentAt: true, clickedAt: true, submittedAt: true, reportedAt: true },
+          orderBy: { createdAt: 'desc' }, // przy przekroczeniu limitu zostają najnowsze
+          take: SUMMARY_MAX_RECIPIENT_ROWS,
+        }),
+        tx.phishingCampaignRecipient.aggregate({ where: { organizationId }, _max: { sentAt: true } }),
+      ]);
+
+      // Katalog kursów jest globalny - czytamy tylko kursy, które organizacja ma aktywnie przypisane.
+      const courseIds = [...new Set(assignments.filter((a) => a.archivedAt === null).map((a) => a.courseId))];
+      const courses =
+        courseIds.length === 0
+          ? []
+          : await tx.course.findMany({ where: { id: { in: courseIds } }, select: { id: true, title: true, category: true } });
+
+      // Treść ładujemy tylko dla kilku kandydatów na najtrudniejsze pytanie (wersje to duże JSON-y).
+      const candidates = hardestCandidates(answerRows).slice(0, HARDEST_CANDIDATES);
+      const versionIds = [...new Set(candidates.map((candidate) => candidate.courseVersionId))];
+      const versions =
+        versionIds.length === 0
+          ? []
+          : await tx.courseVersion.findMany({
+              where: { id: { in: versionIds } },
+              select: { id: true, schemaVersion: true, contentBlocks: true, course: { select: { title: true } } },
+            });
+      const versionsById = new Map(
+        versions.map((version) => [
+          version.id,
+          { schemaVersion: version.schemaVersion, contentBlocks: version.contentBlocks, courseTitle: version.course.title },
+        ]),
+      );
+
+      return {
+        people,
+        departmentsCount,
+        assignments,
+        recipients,
+        lastSentAt: lastSent._max.sentAt,
+        courses,
+        hardestQuestion: pickHardestQuestion(candidates, versionsById),
+      };
+    }, SUMMARY_TX_OPTIONS);
+
+    return buildSummary({ now, days, ...data });
   }
 
   /**

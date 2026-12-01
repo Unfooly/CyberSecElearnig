@@ -76,6 +76,11 @@ describe('RiskService.overview (D-228)', () => {
     expect(result.recommendations).toEqual([{ departmentName: 'Sprzedaż', driver: { code: 'SUBMITS', value: 16.7 } }]);
     expect(result.organization.people).toBe(11);
     expect(result.minDepartmentSize).toBe(MIN_RISK_DEPARTMENT_SIZE);
+    // Składowe obok wyniku (dashboard A2): % ukończonych obowiązkowych i procenty phishingu z wierszy po progu.
+    expect(sales).toMatchObject({ completionRate: 25, clickRate: 50, reportRate: 0 });
+    expect(result.departments[1]).toMatchObject({ completionRate: 100, clickRate: 0, reportRate: 80 });
+    // Organizacja: 6/9 ukończonych; phishing 3/11 kliknęło, 4/11 zgłosiło.
+    expect(result.organization).toMatchObject({ completionRate: 67, clickRate: 27.3, reportRate: 36.4 });
   });
 
   it('małe działy razem w „Pozostałe”; za mały wiersz zbiorczy wciąga najmniejszy widoczny dział (bez różnicy organizacja − działy)', async () => {
@@ -98,6 +103,10 @@ describe('RiskService.overview (D-228)', () => {
     ]);
     expect(result.departments.some((row) => row.name === 'C' || row.name === 'B')).toBe(false);
     expect(result.departments[0].phishingScore).toBeNull();
+    // Wiersz zbiorczy nie ma phishingu; ukończenie z przypisań połączonych działów (C: 0 z 1).
+    expect(result.departments[0]).toMatchObject({ completionRate: 0, clickRate: null, reportRate: null });
+    // Dział bez przypisań: brak procentu ukończenia (nie 0).
+    expect(result.departments[1].completionRate).toBeNull();
   });
 
   it('cała organizacja poniżej progu: brak wierszy działów, tylko wynik organizacji', async () => {
@@ -125,7 +134,7 @@ describe('RiskService.overview (D-228)', () => {
       { day: '2026-11-29', score: 50, trainingScore: 50, phishingScore: null },
     ]);
     expect(tx.riskScoreSnapshot.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { organizationId: 'org-a', day: { gte: new Date('2026-08-31T00:00:00.000Z'), lt: new Date('2026-11-29T00:00:00.000Z') } } }),
+      expect.objectContaining({ where: { organizationId: 'org-a', day: { gte: new Date('2025-11-29T00:00:00.000Z'), lt: new Date('2026-11-29T00:00:00.000Z') } } }),
     );
   });
 
@@ -191,7 +200,8 @@ describe('RiskService.overview (D-228)', () => {
       groups: [{ key: 'a', departmentId: 'a', name: 'A', stats: stats(2, 2, 2, 0) }],
     });
     const result = await risk.overview(ADMIN, NOW);
-    expect(result.departments[0]).toMatchObject({ phishingScore: null, trainingScore: 0, score: 0 });
+    expect(result.departments[0]).toMatchObject({ phishingScore: null, trainingScore: 0, score: 0, clickRate: null, reportRate: null });
     expect(result.organization.phishingScore).toBeNull();
+    expect(result.organization).toMatchObject({ completionRate: 100, clickRate: null, reportRate: null });
   });
 });

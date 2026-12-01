@@ -32,8 +32,8 @@ const emptyTraining = (): TrainingFacts => ({ mandatoryTotal: 0, mandatoryComple
 export const RISK_PEOPLE_LIMIT = 50;
 export const RISK_PEOPLE_AUDIT_SCOPE = 'RISK_PEOPLE' as const;
 
-/** Ile dni wstecz pokazujemy trend wskaźnika. */
-export const RISK_HISTORY_DAYS = 90;
+/** Ile dni wstecz pokazujemy trend wskaźnika (dashboard A2: trend 12 miesięcy). Zapisów nie kasuje żaden job retencji. */
+export const RISK_HISTORY_DAYS = 365;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Dzień UTC jako „YYYY-MM-DD”. */
@@ -48,6 +48,18 @@ function countAssignment(training: TrainingFacts, assignment: { status: Assignme
   training.mandatoryTotal += 1;
   if (assignment.status === AssignmentStatus.COMPLETED) training.mandatoryCompleted += 1;
   else if (assignment.status === AssignmentStatus.OVERDUE || (assignment.dueDate !== null && assignment.dueDate < now)) training.overdue += 1;
+}
+
+/**
+ * Składowe pokazywane obok wyniku (dashboard A2): % ukończonych obowiązkowych (null bez przypisań) i procenty phishingu z wiersza
+ * wyników symulacji JUŻ po progu liczebności (null poniżej progu i dla wiersza „Pozostałe”, który nie ma phishingu).
+ */
+export function riskRates(training: TrainingFacts, phishing: PhishingFacts): Pick<RiskRowDto, 'completionRate' | 'clickRate' | 'reportRate'> {
+  return {
+    completionRate: training.mandatoryTotal > 0 ? Math.round((training.mandatoryCompleted / training.mandatoryTotal) * 100) : null,
+    clickRate: phishing.clickRate,
+    reportRate: phishing.reportRate,
+  };
 }
 
 function addTraining(target: TrainingFacts, source: TrainingFacts): void {
@@ -120,27 +132,40 @@ export class RiskService {
       small.push(visible.shift() as Bucket);
     }
 
-    const rows: RiskRowDto[] = visible.map((bucket) => ({
-      kind: bucket.departmentId === null ? 'NO_DEPARTMENT' : 'DEPARTMENT',
-      departmentId: bucket.departmentId,
-      name: bucket.name,
-      people: bucket.people,
-      ...riskScore(bucket.training, phishingByDepartment.get(bucket.departmentId ?? NO_DEPARTMENT_KEY) ?? noPhishing),
-    }));
+    const rows: RiskRowDto[] = visible.map((bucket) => {
+      const phishing = phishingByDepartment.get(bucket.departmentId ?? NO_DEPARTMENT_KEY) ?? noPhishing;
+      return {
+        kind: bucket.departmentId === null ? 'NO_DEPARTMENT' : 'DEPARTMENT',
+        departmentId: bucket.departmentId,
+        name: bucket.name,
+        people: bucket.people,
+        ...riskScore(bucket.training, phishing),
+        ...riskRates(bucket.training, phishing),
+      };
+    });
     // Wiersz zbiorczy bez phishingu: „Pozostałe” w wynikach symulacji obejmuje inny zbiór działów.
     if (rows.length > 0 && peopleIn(small) >= MIN_RISK_DEPARTMENT_SIZE) {
       const training = emptyTraining();
       small.forEach((bucket) => addTraining(training, bucket.training));
-      rows.push({ kind: 'OTHER', departmentId: null, name: OTHER_DEPARTMENTS_LABEL, people: peopleIn(small), ...riskScore(training, noPhishing) });
+      rows.push({
+        kind: 'OTHER',
+        departmentId: null,
+        name: OTHER_DEPARTMENTS_LABEL,
+        people: peopleIn(small),
+        ...riskScore(training, noPhishing),
+        ...riskRates(training, noPhishing),
+      });
     }
     rows.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
 
     const orgTraining = emptyTraining();
     buckets.forEach((bucket) => addTraining(orgTraining, bucket.training));
     const orgPhishingRow = phishingRows.total;
+    const orgPhishing: PhishingFacts = { clickRate: orgPhishingRow.clickRate, submitRate: orgPhishingRow.submitRate, reportRate: orgPhishingRow.reportRate };
     const organization = {
       people: users.length,
-      ...riskScore(orgTraining, { clickRate: orgPhishingRow.clickRate, submitRate: orgPhishingRow.submitRate, reportRate: orgPhishingRow.reportRate }),
+      ...riskScore(orgTraining, orgPhishing),
+      ...riskRates(orgTraining, orgPhishing),
     };
 
     // Trend: zapisane dni + dzisiejszy punkt z bieżącego wyniku (job zapisuje raz na dobę, więc dziś może jeszcze nie być wiersza).

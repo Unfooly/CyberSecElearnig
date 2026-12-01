@@ -928,6 +928,20 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   przestrzeniami (`user-import:`, `seats:`) - kolizja daje najwyżej fałszywe 409; ewentualnie wariant `(int4, int4)` z numerem przestrzeni.
 - Akceptacja: decyzje właściciela, testy A/B.
 
+### B-197 Dashboard - podsumowanie (D-238): odłożone z review
+- Etykiety: `P3`, `privacy`, `performance`, `mod:panel` · Źródło: security review i code review PR dashboardu etap A2.
+- Opis: (1) najtrudniejsze pytanie od 5 odpowiedzi - przy 5-9 odpowiedziach jedna nowa odpowiedź zmienia % o 10-17 pp, więc mimo
+  zaokrąglenia do 10% admin, który wie, kto właśnie ukończył kurs, może wnioskować o jej poprawności (ryzyko niskie: jedno pytanie, jeden
+  blok); rozważyć próg 10-20 odpowiedzi; (2) okna przesuwne z dokładnością do milisekundy - zaokrąglić `now` do pełnej doby/godziny dla
+  okien phishingu (różnicowanie po granicy okna; realnie wymaga znajomości indywidualnych `sentAt`); (3) mediana czasu do zgłoszenia przy
+  dokładnie 3 zgłoszeniach to czas jednej, anonimowej osoby - rozważyć próg 5; (4) indeks `(organizationId, updatedAt)` na
+  `course_assignments` (zapytanie o odpowiedzi sortuje w pamięci; wymaga migracji); (5) ciche obcięcie do 100 tys. odbiorców / 20 tys.
+  przypisań z postępem - log bez danych osobowych albo flaga w odpowiedzi; (6) drugi test A/B, w którym organizacja B ma własny kurs;
+  (7) `phishingRates` liczy po `sentAt`, a wyniki kampanii (`isDelivered`) liczą też zdarzenia bez `sentAt` - drobna rozbieżność;
+  (8) mediana czasu modułu ma podobne (słabsze niż średnia) ryzyko różnicowe co usunięty średni wynik - czas to mniej wrażliwa informacja,
+  do potwierdzenia przez właściciela albo usunięcia.
+- Akceptacja: decyzje właściciela (1, 3, 8), testy.
+
 ### B-194 Niestabilny test `CoursePlayer.shell.test.tsx` („po błędzie serwera blokada jest zdjęta”)
 - Etykiety: `P3`, `test`, `tech-debt` · Źródło: CI PR #235 (2026-11-30) - przekroczony czas 5000 ms na CI, zielone po ponowieniu, lokalnie zielone.
 - Akceptacja: przyczyna (timery/oczekiwanie na stan) i stabilny test albo jawny dłuższy timeout z uzasadnieniem.

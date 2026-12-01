@@ -911,13 +911,16 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   (8) adres weryfikacji z `FRONTEND_URL` (domyślnie localhost jak w innych mailach) - walidacja zmiennej przy starcie produkcji, bo adres
   trafia na wydrukowane PDF-y; (9) DPIA: certyfikat (i publiczną stronę) może wystawić administrator bez działania pracownika, a kod
   weryfikacji jest w ścieżce URL - trafia do logów dostępowych (Cloudflare/Caddy/Next), retencja logów do uwzględnienia.
+  Po D-236 (certyfikat za całą ścieżkę): (10) lista osób ścieżki w panelu bez stronicowania (do 5000 osób w jednej odpowiedzi);
+  (11) zapisy osób usuniętej ścieżki widzi tylko pracownik - administrator nie ma ich listy (ścieżka zniknęła z panelu); (12) powiadomienie
+  mailem „certyfikat ścieżki gotowy” i „certyfikat stracił ważność”.
 - Akceptacja: decyzje właściciela, testy A/B.
 
 ### B-196 Ścieżki szkoleń (D-235): odłożone
 - Etykiety: `P3`, `feature`, `mod:kursy` · Źródło: D-235.
 - Opis: (1) automatyczne przypisanie ścieżki nowej osobie w dziale (reguła „dział → ścieżka”, onboarding bez klikania); (2) wariant „po
-  kolei” (odblokowanie następnego kursu po ukończeniu poprzedniego) - dziś wszystkie naraz; (3) postęp ścieżki w panelu (kto ukończył całą
-  ścieżkę) i widok ścieżki u pracownika; (4) gotowe ścieżki od Unfooly (szablony globalne, np. „Onboarding”, „Odświeżenie roczne”);
+  kolei” (odblokowanie następnego kursu po ukończeniu poprzedniego) - dziś wszystkie naraz; (3) ~~postęp ścieżki w panelu i widok ścieżki u
+  pracownika~~ - zrobione w D-236 (zapis ścieżki osoby, „Osoby i certyfikaty”, „Twoje ścieżki szkoleń”); (4) gotowe ścieżki od Unfooly (szablony globalne, np. „Onboarding”, „Odświeżenie roczne”);
   (5) przypisanie ścieżki tworzy przypisania bez śladu, z której ścieżki pochodzą (kolumna `learningPathId` w przypisaniu, jeśli (3));
   (6) pula połączeń między organizacjami: blokada D-235 daje najwyżej jedno ciężkie przypisanie NA organizację, ale 10 organizacji naraz
   (pula `connection_limit=10`) nadal może ją zająć - globalny limit równoległych przypisań (np. 3 sloty `pg_try_advisory_xact_lock`) i pomiar
@@ -1483,8 +1486,9 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 ## D. Silnik szkoleń (scen) - odłożone i następne kroki
 
 ### B-069 Certyfikat ukończenia szkolenia (następne zadanie po silniku scen)
-- **Status: zrobione** (2026-11-30, D-234): PDF (imię i nazwisko, kurs, czas trwania, data, organizacja, numer; bez wyniku), wystawienie
-  przy pierwszym pobraniu, publiczna weryfikacja `/certyfikat/<kod>` z pełnym imieniem i nazwiskiem. Odłożone: B-195.
+- **Status: zrobione** (2026-11-30, D-234; 2026-12-01 zmienione w D-236 na certyfikat za całą ścieżkę szkoleń): PDF (imię i nazwisko,
+  ścieżka z listą kursów, łączny czas, data, organizacja, numer; bez wyniku), wystawienie przy pierwszym pobraniu, publiczna weryfikacja
+  `/certyfikat/<kod>` z pełnym imieniem i nazwiskiem i informacją o utracie ważności. Odłożone: B-195.
 - Etykiety: `P1`, `feature`, `decision-needed`, `mod:kursy` · Źródło: decyzja właściciela produktu 2026-09-21 (D-051)
 - Opis: certyfikat jest potrzebny do kwalifikacji „usługa szkoleniowa” (decyzja podatkowa); dziś nie ma go w produkcie (SUMMARY w silniku scen pokazuje raport z
   notatek i wynik, bez certyfikatu). To kolejne zadanie zaraz po silniku scen (PR 1-4).

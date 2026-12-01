@@ -67,11 +67,11 @@ Zapisy zawsze przez `runInOrgContext(organizationId)` po odczycie.
    postgres (`docker compose exec`), aplikacja nigdy się nią nie łączy. Dlaczego bezpieczne: zrzut jest szyfrowany kluczem publicznym przed
    opuszczeniem serwera (klucz prywatny tylko u właściciela), nic z niego nie trafia do API ani do klienta. Rolę tworzy
    `docker/postgres-init/02-create-backup-role.sh`; nie nadawaj jej innych uprawnień i nie używaj jej w kodzie aplikacji.
-9. `runCertificateLookup` (D-234) - publiczna weryfikacja certyfikatu ukończenia kursu (`GET /certificates/verify/:code`, strona
+9. `runCertificateLookup` (D-234, D-236) - publiczna weryfikacja certyfikatu ukończenia ścieżki szkoleń (`GET /certificates/verify/:code`, strona
    `/certyfikat/<kod>`): jeden certyfikat po kodzie z wydruku, zanim znamy organizację. WŁASNY sentinel `app.bypass_certificate_lookup`,
    honorowany wyłącznie w polityce SELECT tabeli `certificates` (generyczny `runCrossOrgQuery` certyfikatów NIE widzi, inne tabele nie znają
    tego sentinela). Sztywny `findUnique` po `verificationCode` i wąski `select` - tylko pola wydrukowane na certyfikacie (imię i nazwisko,
-   kurs, czas trwania, data z jej strefą, organizacja, numer), bez e-maila i identyfikatorów. Dlaczego bezpieczne: kod ma 128 bitów (nie do zgadnięcia),
+   ścieżka z listą kursów i czasami, łączny czas, data z jej strefą, organizacja, numer) i data utraty ważności, bez e-maila i identyfikatorów. Dlaczego bezpieczne: kod ma 128 bitów (nie do zgadnięcia),
    endpoint ma limit żądań na adres, odpowiedź dla nieznanego i błędnego kodu jest ta sama (404), a ujawniane dane to dokładnie treść
    dokumentu, który posiadacz sam pokazuje (decyzja właściciela 2026-11-30, w checkliście prywatności i DPIA).
 

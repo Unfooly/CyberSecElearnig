@@ -12,6 +12,11 @@ export class RiskRowDto {
   trainingScore!: number | null;
   phishingScore!: number | null;
   drivers!: RiskDriver[];
+  /** % ukończonych aktywnych przypisań obowiązkowych (null = brak przypisań). */
+  completionRate!: number | null;
+  /** % kliknęło / % zgłosiło z wyników symulacji po progu liczebności (null = poniżej progu, brak kampanii, wiersz OTHER). */
+  clickRate!: number | null;
+  reportRate!: number | null;
 }
 
 export class RiskRecommendationDto {

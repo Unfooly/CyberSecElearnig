@@ -9,6 +9,7 @@ import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import { DashboardService } from './dashboard.service';
 import { RiskService } from './risk.service';
 import { ExportQueryDto } from './dto/export-query.dto';
+import { DashboardSummaryQueryDto, DEFAULT_SUMMARY_PERIOD } from './dto/dashboard-summary.dto';
 import { UsersStatusQueryDto } from './dto/users-status-query.dto';
 
 @Controller('dashboard')
@@ -29,6 +30,13 @@ export class DashboardController {
   @Roles(Role.ORG_ADMIN)
   getDepartmentBreakdown(@CurrentUser() user: AuthenticatedUser) {
     return this.dashboardService.getDepartmentBreakdown(user.organizationId);
+  }
+
+  // Podsumowanie dashboardu (etap A2): KPI z poprzednim okresem i mini wykresami, trendy, moduły, rekomendacje - same agregaty.
+  @Get('summary')
+  @Roles(Role.ORG_ADMIN)
+  getSummary(@CurrentUser() user: AuthenticatedUser, @Query() query: DashboardSummaryQueryDto) {
+    return this.dashboardService.getSummary(user.organizationId, query.days ?? DEFAULT_SUMMARY_PERIOD);
   }
 
   @Get('stats/trends')

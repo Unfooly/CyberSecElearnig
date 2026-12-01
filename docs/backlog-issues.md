@@ -942,6 +942,17 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   do potwierdzenia przez właściciela albo usunięcia.
 - Akceptacja: decyzje właściciela (1, 3, 8), testy.
 
+### B-198 Dashboard B1 (D-239): odłożone z security review
+- Etykiety: `P2`, `privacy`, `security`, `mod:phishing`, `mod:panel` · Źródło: security review PR dashboardu etap B1.
+- Opis: (1) **minimalna liczba odbiorców kampanii** (np. od 3) albo opóźnienie i progi także dla KPI phishingu z D-238 - kampania do
+  1 osoby to źródło wszystkich ataków różnicowych (kalendarz, licznik zgłoszeń `total`, KPI na żywo, dobijanie progu kontami admina);
+  jedna zmiana zamyka cały kanał zamiast łatania kolejnych kart - wymaga decyzji właściciela (zmienia produkt); (2) BFF endpointów, które
+  zapisują wpis w dzienniku wglądów (`/api/dashboard/risk/people`, `/api/dashboard/risk-groups/people`): sprawdzać `Sec-Fetch-Site:
+  same-origin` - link z obcej strony (SameSite=Lax) może dziś wygenerować wpis w dzienniku w imieniu admina (bez wyniesienia danych);
+  (3) dokumentacja w `docs/phishing-simulations.md`: różne podziały tych samych odbiorców (dzień × dział × kampania) mogą się przecinać
+  poniżej progu, a wynik 0/3 albo 3/3 jest jednorodny (wszyscy albo nikt) - niezmiennik przy kolejnych kartach.
+- Akceptacja: decyzja właściciela (1), test BFF (2), wpis w dokumentacji (3).
+
 ### B-194 Niestabilny test `CoursePlayer.shell.test.tsx` („po błędzie serwera blokada jest zdjęta”)
 - Etykiety: `P3`, `test`, `tech-debt` · Źródło: CI PR #235 (2026-11-30) - przekroczony czas 5000 ms na CI, zielone po ponowieniu, lokalnie zielone.
 - Akceptacja: przyczyna (timery/oczekiwanie na stan) i stabilny test albo jawny dłuższy timeout z uzasadnieniem.

@@ -55,7 +55,7 @@ export default function CertificateDownload({
         aria-disabled={busy}
         aria-busy={busy}
         aria-label={accessibleName && busy ? `Pobieranie: ${accessibleName}` : accessibleName}
-        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-btn border border-border bg-surface px-3 text-[13px] font-bold text-ink hover:bg-paper [@media(pointer:coarse)]:h-11"
+        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-btn border border-border bg-surface px-3 text-[13px] font-bold text-ink hover:bg-hover [@media(pointer:coarse)]:h-11"
       >
         <Award aria-hidden="true" className="h-4 w-4" />
         {busy ? 'Pobieranie…' : label}

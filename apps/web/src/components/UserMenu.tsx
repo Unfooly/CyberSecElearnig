@@ -108,7 +108,7 @@ export default function UserMenu({
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
         aria-label="Menu użytkownika"
-        className="flex h-10 items-center gap-2.5 rounded-btn px-1.5 text-muted hover:bg-paper focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="flex h-10 items-center gap-2.5 rounded-btn px-1.5 text-muted hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         {/* Bez avatara AvatarDisplay rysuje inicjały w tych samych klasach - jeden punkt prawdy o wyglądzie. */}
         <AvatarDisplay
@@ -134,7 +134,7 @@ export default function UserMenu({
             href="/account"
             role="menuitem"
             onClick={close}
-            className="flex w-full items-center gap-2 px-3 py-2 text-sm font-semibold text-ink hover:bg-paper"
+            className="flex w-full items-center gap-2 px-3 py-2 text-sm font-semibold text-ink hover:bg-hover"
           >
             <Settings size={16} strokeWidth={2} aria-hidden="true" />
             Ustawienia konta
@@ -145,7 +145,7 @@ export default function UserMenu({
             role="menuitem"
             onClick={handleLogout}
             disabled={isLoggingOut}
-            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-semibold text-ink hover:bg-paper disabled:cursor-default disabled:opacity-50"
+            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-semibold text-ink hover:bg-hover disabled:cursor-default disabled:opacity-50"
           >
             <LogOut size={16} strokeWidth={2} aria-hidden="true" />
             {isLoggingOut ? 'Wylogowywanie…' : 'Wyloguj'}

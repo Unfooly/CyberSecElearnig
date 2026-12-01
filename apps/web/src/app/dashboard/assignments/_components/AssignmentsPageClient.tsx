@@ -62,7 +62,7 @@ export default function AssignmentsPageClient() {
       <PageHeader title="Przypisania kursów" subtitle="Przypisz kursy osobom, działom albo całej firmie i ustaw termin." />
 
       {notice && (
-        <p role="status" className="mb-4 rounded-btn bg-success-soft px-3 py-2 text-sm text-[#17774F]">
+        <p role="status" className="mb-4 rounded-btn bg-success-soft px-3 py-2 text-sm text-success-ink">
           {notice}
         </p>
       )}
@@ -97,7 +97,7 @@ export default function AssignmentsPageClient() {
                   <h3 className="font-bold">{course.title}</h3>
                   <p className="mt-0.5 text-sm text-muted">
                     {course.durationMinutes} min · przypisania: {course.assigned} · ukończone: {course.completed}
-                    {course.overdue > 0 && <span className="font-semibold text-[#8A5300]"> · po terminie: {course.overdue}</span>}
+                    {course.overdue > 0 && <span className="font-semibold text-warning-ink"> · po terminie: {course.overdue}</span>}
                   </p>
                 </div>
                 <div className="flex gap-2">

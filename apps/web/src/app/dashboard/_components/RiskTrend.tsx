@@ -3,6 +3,7 @@
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatDateShort } from '@/lib/datetime';
 import type { RiskHistoryPoint } from '@/lib/dashboard-types';
+import { CHART, CHART_TOOLTIP } from '@/lib/chart-theme';
 
 // Trend wskaźnika ryzyka (D-229): dzienne zapisy z ostatnich 90 dni, ostatni punkt to dziś. Wykres jest ozdobą (aria-hidden) -
 // zmianę opisuje zdanie pod nim. Dzień to data UTC; środek dnia, żeby strefa organizacji nie przesunęła daty.
@@ -34,8 +35,8 @@ export default function RiskTrend({ points }: { points: RiskHistoryPoint[] }) {
           <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
             <XAxis dataKey="label" hide />
             <YAxis domain={[0, 100]} hide />
-            <Tooltip formatter={(value) => [value === null || value === undefined ? 'Brak danych' : `${value} / 100`, 'Ryzyko']} />
-            <Area type="monotone" dataKey="score" stroke="#6C5CE7" strokeWidth={2} fill="#6C5CE7" fillOpacity={0.12} connectNulls isAnimationActive={false} />
+            <Tooltip {...CHART_TOOLTIP} formatter={(value) => [value === null || value === undefined ? 'Brak danych' : `${value} / 100`, 'Ryzyko']} />
+            <Area type="monotone" dataKey="score" stroke={CHART.accent} strokeWidth={2} fill={CHART.accent} fillOpacity={0.12} connectNulls isAnimationActive={false} />
           </AreaChart>
         </ResponsiveContainer>
       </div>

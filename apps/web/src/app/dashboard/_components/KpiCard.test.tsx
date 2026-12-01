@@ -28,7 +28,7 @@ describe('KpiCard', () => {
 
   it('podpis: ostrzeżenie w ciemnym bursztynie, a opis bez oceny neutralny (nie zielony, D-223)', () => {
     const { rerender } = render(<KpiCard label="Zaległe szkolenia" value="9" hint="w 4 działach" hintTone="warn" />);
-    expect(screen.getByText('w 4 działach')).toHaveClass('text-[#8A5300]');
+    expect(screen.getByText('w 4 działach')).toHaveClass('text-warning-ink');
 
     rerender(<KpiCard label="Zgłaszalność" value="40" hint="Zgłosiło wiadomość (90 dni)" />);
     expect(screen.getByText('Zgłosiło wiadomość (90 dni)')).toHaveClass('text-muted');
@@ -39,6 +39,6 @@ describe('KpiCard', () => {
 
     const link = screen.getByRole('link', { name: /Zaległe szkolenia/ });
     expect(link).toHaveAttribute('href', '#status-pracownikow');
-    expect(screen.getByText('7')).toHaveClass('text-[#8A5300]');
+    expect(screen.getByText('7')).toHaveClass('text-warning-ink');
   });
 });

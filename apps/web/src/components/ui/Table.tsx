@@ -27,7 +27,7 @@ export function Tr({ className = '', ...rest }: HTMLAttributes<HTMLTableRowEleme
 export function Td({ className = '', ...rest }: TdHTMLAttributes<HTMLTableCellElement>) {
   return (
     <td
-      className={`border-b border-border px-5 py-3.5 align-middle group-hover:bg-[#FAFAF8] group-last:border-b-0 ${className}`}
+      className={`border-b border-border px-5 py-3.5 align-middle group-hover:bg-raised group-last:border-b-0 ${className}`}
       {...rest}
     />
   );

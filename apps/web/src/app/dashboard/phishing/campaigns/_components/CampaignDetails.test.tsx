@@ -64,7 +64,7 @@ describe('CampaignDetails', () => {
     render(<CampaignDetails campaign={campaign} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Anuluj kampanię' }));
-    expect(screen.getByRole('button', { name: 'Tak, anuluj kampanię' })).toHaveClass('bg-[#B83A2F]');
+    expect(screen.getByRole('button', { name: 'Tak, anuluj kampanię' })).toHaveClass('bg-danger-fill');
     fireEvent.click(screen.getByRole('button', { name: 'Nie, zostaw' }));
     expect(screen.getByRole('button', { name: 'Anuluj kampanię' })).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();

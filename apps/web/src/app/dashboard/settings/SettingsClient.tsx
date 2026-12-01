@@ -15,7 +15,7 @@ function StatusMessage({ message }: { message: { kind: 'error' | 'success'; text
   return (
     <p
       role={message.kind === 'error' ? 'alert' : 'status'}
-      className={`mt-2 rounded-btn px-3 py-2 text-sm font-semibold ${message.kind === 'error' ? 'bg-danger-soft text-danger' : 'bg-success-soft text-[#17774F]'}`}
+      className={`mt-2 rounded-btn px-3 py-2 text-sm font-semibold ${message.kind === 'error' ? 'bg-danger-soft text-danger-ink' : 'bg-success-soft text-success-ink'}`}
     >
       {message.text}
     </p>

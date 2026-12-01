@@ -237,7 +237,7 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
                     </Td>
                     <Td>
                       {row.completionPercentage === null ? (
-                        <span className="text-muted-2">Brak przypisań</span>
+                        <span className="text-muted">Brak przypisań</span>
                       ) : (
                         <div className="flex items-center gap-3">
                           <div className="w-28">

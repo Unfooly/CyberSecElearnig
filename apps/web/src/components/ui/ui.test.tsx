@@ -16,7 +16,7 @@ describe('Button', () => {
     render(<Button onClick={onClick}>Zapisz</Button>);
     const button = screen.getByRole('button', { name: 'Zapisz' });
     expect(button).toHaveAttribute('type', 'button');
-    expect(button).toHaveClass('bg-accent', 'h-10');
+    expect(button).toHaveClass('bg-accent-fill', 'h-10');
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalled();
   });
@@ -33,7 +33,7 @@ describe('Button', () => {
   it('każdy wariant ma widoczny fokus z klawiatury; danger to ciemna czerwień z białym tekstem', () => {
     render(<Button variant="danger">Anuluj kampanię</Button>);
     const button = screen.getByRole('button', { name: 'Anuluj kampanię' });
-    expect(button).toHaveClass('focus-visible:outline-2', 'focus-visible:outline-accent', 'bg-[#B83A2F]', 'text-white');
+    expect(button).toHaveClass('focus-visible:outline-2', 'focus-visible:outline-accent', 'bg-danger-fill', 'text-white');
   });
 
   it('disabled blokuje klik', () => {
@@ -70,13 +70,13 @@ describe('Pill', () => {
     expect(container.querySelector('[data-pill-dot]')).not.toBeNull();
   });
 
-  it('tekst pigułek ok/warn/danger w ciemnym odcieniu (kontrast >= 4.5:1 przy 12 px)', () => {
+  it('tekst pigułek ok/warn/danger w tokenach *-ink (kontrast >= 4.5:1 w obu motywach - theme-contrast.test.ts)', () => {
     const { rerender } = render(<Pill tone="ok">Ukończony</Pill>);
-    expect(screen.getByText('Ukończony')).toHaveClass('text-[#17774F]');
+    expect(screen.getByText('Ukończony')).toHaveClass('text-success-ink');
     rerender(<Pill tone="warn">Zaległy</Pill>);
-    expect(screen.getByText('Zaległy')).toHaveClass('text-[#8A5300]');
+    expect(screen.getByText('Zaległy')).toHaveClass('text-warning-ink');
     rerender(<Pill tone="danger">Nieudane</Pill>);
-    expect(screen.getByText('Nieudane')).toHaveClass('bg-danger-soft', 'text-[#A8342A]');
+    expect(screen.getByText('Nieudane')).toHaveClass('bg-danger-soft', 'text-danger-ink');
   });
 });
 

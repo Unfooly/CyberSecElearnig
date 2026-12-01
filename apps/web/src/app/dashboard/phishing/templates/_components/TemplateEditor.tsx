@@ -224,7 +224,7 @@ export default function TemplateEditor({ template, edits }: { template: Phishing
             Wróć do listy
           </Link>
           {dirty && (
-            <span role="status" className="inline-flex h-10 items-center text-sm font-semibold text-[#8A5300]">
+            <span role="status" className="inline-flex h-10 items-center text-sm font-semibold text-warning-ink">
               Niezapisane zmiany
             </span>
           )}

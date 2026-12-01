@@ -201,7 +201,7 @@ export default function Topbar({
           if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
           main.focus();
         }}
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-btn focus:bg-accent focus:px-4 focus:py-2.5 focus:font-bold focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-btn focus:bg-accent-fill focus:px-4 focus:py-2.5 focus:font-bold focus:text-white"
       >
         Przejdź do treści
       </a>
@@ -214,7 +214,8 @@ export default function Topbar({
           {/* Strona startowa roli (D-144): /dashboard jest tylko dla ORG_ADMIN-a, a link na ekranie Next prefetchuje. Bez roli (strony
               /dashboard/* nie przekazują jej - jak w visibleNavItems: brak roli = widok admina) - /dashboard; strony pracownika rolę przekazują. */}
           <Link href={role === undefined ? '/dashboard' : homePathForRole(role)} className="shrink-0" aria-label="Unfooly - strona główna">
-            <Logo variant="dark" />
+            {/* Kolor liter z tokenu tekstu - ciemne na jasnym panelu pracownika, białe w ciemnym panelu administratora (D-237). */}
+            <Logo variant="theme" />
           </Link>
 
           {/* min-w-0 + przewijanie poziome WEWNĄTRZ paska (od lg w górę - poniżej lg pasek zastępuje hamburger). */}
@@ -282,7 +283,7 @@ export default function Topbar({
               aria-label={drawerOpen ? 'Zamknij menu' : 'Otwórz menu'}
               aria-expanded={drawerOpen}
               aria-controls={drawerId}
-              className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-btn text-muted hover:bg-paper focus:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:hidden"
+              className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-btn text-muted hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:hidden"
             >
               {drawerOpen ? <X aria-hidden="true" className="h-5 w-5" /> : <Menu aria-hidden="true" className="h-5 w-5" />}
             </button>
@@ -345,7 +346,7 @@ export default function Topbar({
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => setDrawerOpen(false)}
                 tabIndex={drawerOpen ? undefined : -1}
-                className={`flex min-h-11 items-center rounded-btn px-3 font-semibold ${isActive ? 'bg-accent-soft text-ink' : 'text-muted hover:bg-paper hover:text-ink'}`}
+                className={`flex min-h-11 items-center rounded-btn px-3 font-semibold ${isActive ? 'bg-accent-soft text-ink' : 'text-muted hover:bg-hover hover:text-ink'}`}
               >
                 {item.label}
               </Link>
@@ -392,7 +393,7 @@ function DrawerUserSection({
         href="/report"
         onClick={onNavigate}
         tabIndex={drawerOpen ? undefined : -1}
-        className="flex min-h-11 items-center rounded-btn px-3 font-semibold text-muted hover:bg-paper hover:text-ink"
+        className="flex min-h-11 items-center rounded-btn px-3 font-semibold text-muted hover:bg-hover hover:text-ink"
       >
         Zgłoś podejrzany mail
       </Link>
@@ -400,7 +401,7 @@ function DrawerUserSection({
         href="/account"
         onClick={onNavigate}
         tabIndex={drawerOpen ? undefined : -1}
-        className="flex min-h-11 items-center gap-2 rounded-btn px-3 font-semibold text-muted hover:bg-paper hover:text-ink"
+        className="flex min-h-11 items-center gap-2 rounded-btn px-3 font-semibold text-muted hover:bg-hover hover:text-ink"
       >
         <Settings size={16} strokeWidth={2} aria-hidden="true" />
         Ustawienia konta
@@ -411,7 +412,7 @@ function DrawerUserSection({
         onClick={handleLogout}
         disabled={isLoggingOut}
         tabIndex={drawerOpen ? undefined : -1}
-        className="flex min-h-11 w-full items-center gap-2 rounded-btn px-3 text-left font-semibold text-muted hover:bg-paper hover:text-ink disabled:cursor-default disabled:opacity-50"
+        className="flex min-h-11 w-full items-center gap-2 rounded-btn px-3 text-left font-semibold text-muted hover:bg-hover hover:text-ink disabled:cursor-default disabled:opacity-50"
       >
         <LogOut size={16} strokeWidth={2} aria-hidden="true" />
         {isLoggingOut ? 'Wylogowywanie…' : 'Wyloguj'}

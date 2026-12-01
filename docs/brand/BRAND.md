@@ -48,6 +48,11 @@ Zasady:
 }
 ```
 
+**Ciemny motyw panelu administratora (D-237):** te same nazwy tokenów, inne wartości pod `[data-theme='dark']` (globals.css): tło #0E0E10,
+powierzchnia #17171A, podniesiona #1E1E22, linie #2A2A2F/#36363C, tekst #F2F2EF, muted #8E8E89, akcent #8B7FF0 (przycisk główny
+`accent-fill` #6C5CE7), lilac #B8AEFF, mint (success) #7FE0C3, warning #F2B04A, danger #F0705F; „soft” = kolor z alfą ~0,13. Tekst w
+kolorze stanu zawsze przez `success-ink`/`warning-ink`/`danger-ink`, nigdy hex na sztywno. Wydruk zawsze jasny.
+
 Semantyka: **accent** = akcja i postęp, **success** = komplet/ukończone, **warning** = zaległe/terminy, **danger** = tylko akcje destrukcyjne (Usuń) oraz pieczątki w treści szkoleń (POUFNE, PRIORYTET). Nie używaj zieleni jako koloru marki — zieleń zostaje wyłącznie statusem. **highlight** to kolor funkcyjny zakreślacza, nie tło ani akcent interfejsu.
 
 Teczka sprawy (odtwarzacz, D-083): teczka `accent-soft` z krawędzią `border`, arkusze `surface`, aktywna przekładka `accent`, pieczątka POUFNE `danger`, zakreślony wiersz `highlight`; treść dokumentów w Courier Prime (`font-typewriter`).

@@ -98,6 +98,7 @@ describe('Ścieżki szkoleń: /learning-paths (e2e)', () => {
   afterEach(async () => {
     for (const org of [orgA, orgB]) {
       await tenantPrisma.runInOrgContext(org.id, async (tx) => {
+        await tx.learningPathEnrollment.deleteMany({ where: { organizationId: org.id } });
         await tx.courseAssignment.deleteMany({ where: { organizationId: org.id, courseId: { in: courseIds } } });
         await tx.learningPath.deleteMany({ where: { organizationId: org.id } });
       });
@@ -155,7 +156,10 @@ describe('Ścieżki szkoleń: /learning-paths (e2e)', () => {
     const pathId = await createPath(orgA, body([7, 14]));
     const now = new Date('2030-06-01T10:00:00Z'); // 12:00 w Warszawie
     const result = await app.get(LearningPathsService).assign(orgA.id, pathId, { audience: 'DEPARTMENTS', departmentIds: [orgA.departmentId] }, now);
-    expect(result).toEqual({ courses: 2, people: 1, created: 2, updated: 0, skippedCompleted: 0 });
+    expect(result).toEqual({ courses: 2, people: 1, created: 2, updated: 0, skippedCompleted: 0, invalidatedCertificates: 0 });
+    // Zapis ścieżki osoby (D-236) - migawka nazwy i kursów.
+    const enrollments = await tenantPrisma.runInOrgContext(orgA.id, (tx) => tx.learningPathEnrollment.findMany({ where: { organizationId: orgA.id } }));
+    expect(enrollments).toEqual([expect.objectContaining({ userId: orgA.users.nowy, pathId, pathName: 'Onboarding', courseIds: [courseIds[0], courseIds[1]] })]);
 
     const rows = await assignmentsOf(orgA);
     expect(rows.every((row) => row.userId === orgA.users.nowy && row.mandatory && row.status === 'NOT_STARTED')).toBe(true);
@@ -180,7 +184,7 @@ describe('Ścieżki szkoleń: /learning-paths (e2e)', () => {
       .set('Authorization', `Bearer ${orgA.adminToken}`)
       .send({ audience: 'USERS', userIds: [orgA.users.stary] })
       .expect(200);
-    expect(response.body).toEqual({ courses: 2, people: 1, created: 0, updated: 1, skippedCompleted: 1 });
+    expect(response.body).toEqual({ courses: 2, people: 1, created: 0, updated: 1, skippedCompleted: 1, invalidatedCertificates: 0 });
 
     const byCourse = new Map((await assignmentsOf(orgA)).map((row) => [row.courseId, row]));
     expect(byCourse.get(courseIds[0])).toMatchObject({ status: 'IN_PROGRESS', currentBlockIndex: 4, mandatory: true });

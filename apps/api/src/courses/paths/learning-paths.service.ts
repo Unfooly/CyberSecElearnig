@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { TenantPrismaService } from '../../prisma/tenant-prisma.service';
 import { safeTimeZone, zonedDayStart } from '../../common/zoned-day';
 import { CourseAssignmentsService, assignCourseToUsers, lockOrganizationAssignments } from '../assignments/course-assignments.service';
+import { recordPathEnrollments } from './path-enrollments';
 import { AssignLearningPathDto, AssignLearningPathResult, LearningPathView, PATH_LIMITS, SaveLearningPathDto } from './learning-path.dto';
 
 // Przypisanie ścieżki: do 20 kursów × do 5000 osób w jednej transakcji - dłuższy limit niż domyślne 5 s. Bezpieczne dla wspólnej puli
@@ -90,7 +91,10 @@ export class LearningPathsService {
     });
   }
 
-  /** Usunięcie ścieżki nie rusza przypisań, które z niej powstały (to zwykłe przypisania kursów). */
+  /**
+   * Usunięcie ścieżki nie rusza przypisań, które z niej powstały (to zwykłe przypisania kursów), ani zapisów osób i wydanych certyfikatów
+   * ścieżki (D-236: zapis ma kopię nazwy i listy kursów, `pathId` bez klucza obcego).
+   */
   remove(organizationId: string, pathId: string): Promise<{ id: string }> {
     return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
       const deleted = await tx.learningPath.deleteMany({ where: { organizationId, id: pathId } });
@@ -115,13 +119,30 @@ export class LearningPathsService {
         const userIds = await this.assignments.resolveAudienceIds(tx, organizationId, dto);
         const organization = await tx.organization.findUnique({ where: { id: organizationId }, select: { timezone: true } });
         const timeZone = safeTimeZone(organization?.timezone);
-        const result: AssignLearningPathResult = { courses: items.length, people: userIds.length, created: 0, updated: 0, skippedCompleted: 0 };
+        const result: AssignLearningPathResult = {
+          courses: items.length,
+          people: userIds.length,
+          created: 0,
+          updated: 0,
+          skippedCompleted: 0,
+          invalidatedCertificates: 0,
+        };
         for (const item of items) {
           const courseResult = await assignCourseToUsers(tx, organizationId, item.courseId, userIds, true, pathDueDate(now, timeZone, item.dueInDays));
           result.created += courseResult.created;
           result.updated += courseResult.updated;
           result.skippedCompleted += courseResult.skippedCompleted;
         }
+        // Zapis ścieżki osoby - podstawa certyfikatu ścieżki (D-236).
+        const enrollments = await recordPathEnrollments(
+          tx,
+          organizationId,
+          path,
+          items.map((item) => item.courseId),
+          userIds,
+          now,
+        );
+        result.invalidatedCertificates = enrollments.invalidatedCertificates;
         return result;
       },
       ASSIGN_TX_OPTIONS,
@@ -129,7 +150,7 @@ export class LearningPathsService {
   }
 
   private async findPath(tx: Prisma.TransactionClient, organizationId: string, pathId: string) {
-    const path = await tx.learningPath.findFirst({ where: { organizationId, id: pathId }, select: { id: true } });
+    const path = await tx.learningPath.findFirst({ where: { organizationId, id: pathId }, select: { id: true, name: true } });
     if (!path) throw new NotFoundException('Ścieżka nie istnieje.');
     return path;
   }

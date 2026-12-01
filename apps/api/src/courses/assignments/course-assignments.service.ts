@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { TenantPrismaService } from '../../prisma/tenant-prisma.service';
+import { removeCourseFromEnrollments } from '../paths/path-enrollments';
 import {
   ASSIGNMENT_LIMITS,
   AssignCourseDto,
@@ -181,6 +182,7 @@ export class CourseAssignmentsService {
         },
       });
       if (deleted.count > 0) {
+        await removeCourseFromEnrollments(tx, organizationId, assignment.userId, assignment.courseId);
         return { result: 'deleted' as const };
       }
       const released = await tx.courseAssignment.updateMany({
@@ -190,6 +192,8 @@ export class CourseAssignmentsService {
       if (released.count === 0) {
         throw new ConflictException('Ukończonego kursu nie można cofnąć.');
       }
+      // Cofnięty kurs znika z zapisów ścieżek tej osoby - bez tego certyfikatu ścieżki nie dałoby się zdobyć (D-236).
+      await removeCourseFromEnrollments(tx, organizationId, assignment.userId, assignment.courseId);
       return { result: 'released' as const };
     });
   }
@@ -197,7 +201,7 @@ export class CourseAssignmentsService {
   private async findActive(tx: Prisma.TransactionClient, organizationId: string, assignmentId: string) {
     const assignment = await tx.courseAssignment.findFirst({
       where: { organizationId, id: assignmentId, archivedAt: null },
-      select: { id: true, status: true, mandatory: true, dueDate: true },
+      select: { id: true, userId: true, courseId: true, status: true, mandatory: true, dueDate: true },
     });
     if (!assignment) {
       throw new NotFoundException('Przypisanie nie istnieje.');

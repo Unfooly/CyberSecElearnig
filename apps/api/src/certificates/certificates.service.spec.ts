@@ -1,32 +1,43 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { issueCertificate } from './certificates.service';
+import { certificateCourses, issueCertificate } from './certificates.service';
 
-// Ścieżka SAVEPOINT / P2002 przy wystawianiu certyfikatu (D-234) - na atrapie transakcji.
+describe('certificateCourses', () => {
+  it('zostawia tylko poprawne pozycje { title, durationMinutes }', () => {
+    expect(certificateCourses([{ title: 'A', durationMinutes: 5 }, { title: 1 }, null, 'x', { title: 'B', durationMinutes: 7, extra: true }])).toEqual([
+      { title: 'A', durationMinutes: 5 },
+      { title: 'B', durationMinutes: 7 },
+    ]);
+    expect(certificateCourses({ title: 'A' })).toEqual([]);
+  });
+});
+
+// Ścieżka SAVEPOINT / P2002 przy wystawianiu certyfikatu (D-234, D-236) - na atrapie transakcji.
 describe('issueCertificate', () => {
   const snapshot = {
     organizationId: 'org',
     userId: 'u1',
-    assignmentId: 'a1',
+    enrollmentId: 'e1',
     holderName: 'Anna Nowak',
-    courseTitle: 'Kurs',
-    courseDurationMinutes: 10,
+    pathName: 'Onboarding',
+    courses: [{ title: 'Kurs', durationMinutes: 10 }],
+    totalDurationMinutes: 10,
     organizationName: 'Firma',
     completedAt: new Date('2026-11-30T10:00:00Z'),
     timeZone: 'Europe/Warsaw',
   };
   const p2002 = () => new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: 'test' });
 
-  function fakeTx(create: jest.Mock, findUnique: jest.Mock = jest.fn().mockResolvedValue(null)) {
+  function fakeTx(create: jest.Mock, findFirst: jest.Mock = jest.fn().mockResolvedValue(null)) {
     const statements: string[] = [];
     const tx = {
       $executeRaw: jest.fn((strings: TemplateStringsArray) => {
         statements.push(strings.join('?'));
         return Promise.resolve(0);
       }),
-      certificate: { create, findUnique },
+      certificate: { create, findFirst },
     } as unknown as Prisma.TransactionClient;
-    return { tx, statements };
+    return { tx, statements, findFirst };
   }
 
   it('zapisuje z numerem UNF-RRRR-XXXXXXXX i 22-znakowym kodem, w SAVEPOINT', async () => {
@@ -47,12 +58,13 @@ describe('issueCertificate', () => {
     expect(statements).toContain('ROLLBACK TO SAVEPOINT certificate_issue');
   });
 
-  it('równoległe wystawienie dla tego samego przypisania - zwraca certyfikat zapisany przez drugie żądanie', async () => {
+  it('równoległe wystawienie dla tego samego zapisu ścieżki - zwraca ważny certyfikat zapisany przez drugie żądanie', async () => {
     const existing = { id: 'c1', number: 'UNF-2026-AAAAAAAA' };
     const create = jest.fn().mockRejectedValue(p2002());
-    const { tx } = fakeTx(create, jest.fn().mockResolvedValue(existing));
+    const { tx, findFirst } = fakeTx(create, jest.fn().mockResolvedValue(existing));
     await expect(issueCertificate(tx, snapshot)).resolves.toBe(existing);
     expect(create).toHaveBeenCalledTimes(1);
+    expect(findFirst).toHaveBeenCalledWith({ where: { organizationId: 'org', enrollmentId: 'e1', invalidatedAt: null } });
   });
 
   it('błąd inny niż unikalność wychodzi na zewnątrz; ciągłe kolizje - 409 po 5 próbach', async () => {

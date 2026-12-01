@@ -11,20 +11,37 @@ import { SafeIdPipe } from '../common/pipes/safe-id.pipe';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import { CertificatesService } from './certificates.service';
 
-/** Pobranie PDF certyfikatu (D-234): właściciel przypisania albo ORG_ADMIN jego organizacji. SUPER_ADMIN nie (operator platformy). */
+/**
+ * Certyfikaty ścieżek szkoleń (D-234, D-236): własne ścieżki z postępem, lista osób ścieżki (ORG_ADMIN) i PDF - właściciel zapisu albo
+ * ORG_ADMIN jego organizacji. SUPER_ADMIN nie (operator platformy).
+ */
 @Controller('certificates')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class CertificatesController {
   constructor(private readonly certificates: CertificatesService) {}
 
-  @Get('assignments/:assignmentId/pdf')
+  @Get('my-paths')
+  @Roles(Role.EMPLOYEE, Role.DEPARTMENT_MANAGER, Role.ORG_ADMIN)
+  @Header('Cache-Control', 'private, no-store')
+  myPaths(@CurrentUser() user: AuthenticatedUser) {
+    return this.certificates.myPaths({ userId: user.userId, organizationId: user.organizationId, role: user.role });
+  }
+
+  @Get('paths/:pathId/people')
+  @Roles(Role.ORG_ADMIN)
+  @Header('Cache-Control', 'private, no-store')
+  pathPeople(@CurrentUser() user: AuthenticatedUser, @Param('pathId', SafeIdPipe) pathId: string) {
+    return this.certificates.pathPeople(user.organizationId, pathId);
+  }
+
+  @Get('enrollments/:enrollmentId/pdf')
   @Roles(Role.EMPLOYEE, Role.DEPARTMENT_MANAGER, Role.ORG_ADMIN)
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @Header('Cache-Control', 'private, no-store')
-  async pdf(@CurrentUser() user: AuthenticatedUser, @Param('assignmentId', SafeIdPipe) assignmentId: string): Promise<StreamableFile> {
-    const certificate = await this.certificates.pdfForAssignment(
+  async pdf(@CurrentUser() user: AuthenticatedUser, @Param('enrollmentId', SafeIdPipe) enrollmentId: string): Promise<StreamableFile> {
+    const certificate = await this.certificates.pdfForEnrollment(
       { userId: user.userId, organizationId: user.organizationId, role: user.role },
-      assignmentId,
+      enrollmentId,
     );
     return new StreamableFile(Buffer.from(certificate.bytes), {
       type: 'application/pdf',

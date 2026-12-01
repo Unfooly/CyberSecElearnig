@@ -17,16 +17,20 @@ export interface TrackingRecipientRef {
   claimedAt: Date | null;
 }
 
-/** Wynik runCertificateLookup: dokładnie to, co jest wydrukowane na certyfikacie (D-234). */
+/** Wynik runCertificateLookup: dokładnie to, co jest wydrukowane na certyfikacie (D-234, D-236), plus znacznik utraty ważności. */
 export interface CertificatePublicView {
   number: string;
   holderName: string;
-  courseTitle: string;
-  courseDurationMinutes: number;
+  pathName: string;
+  /** [{ title, durationMinutes }] - lista kursów z wydruku. */
+  courses: Prisma.JsonValue;
+  totalDurationMinutes: number;
   organizationName: string;
   completedAt: Date;
   /** Strefa, w której liczona jest data ukończenia na wydruku - strona pokazuje ten sam dzień. */
   timeZone: string;
+  /** Data utraty ważności (ścieżka rozszerzona o nowy kurs) albo null - certyfikat ważny. */
+  invalidatedAt: Date | null;
 }
 
 @Injectable()
@@ -177,11 +181,12 @@ export class TenantPrismaService {
   }
 
   /**
-   * DZIEWIĄTY wąski wyjątek od Zasady nr 1 (D-234, CLAUDE.md) - WYŁĄCZNIE publiczna weryfikacja certyfikatu ukończenia kursu
+   * DZIEWIĄTY wąski wyjątek od Zasady nr 1 (D-234, D-236, CLAUDE.md) - WYŁĄCZNIE publiczna weryfikacja certyfikatu ukończenia ścieżki
    * (`GET /certificates/verify/:code`). Odczyt jednego certyfikatu po nieodgadywalnym kodzie (128 bitów), zanim znamy organizację.
    * WŁASNY sentinel `app.bypass_certificate_lookup`, honorowany wyłącznie w polityce SELECT tabeli `certificates` (inne tabele, w tym
    * `users`, go nie znają - relacji nie da się przez niego dociągnąć). Sztywny `findUnique` po kodzie i wąski `select`: tylko pola
-   * drukowane na certyfikacie (imię i nazwisko - decyzja właściciela 2026-11-30), bez e-maila i identyfikatorów.
+   * drukowane na certyfikacie (imię i nazwisko - decyzja właściciela 2026-11-30; ścieżka i lista kursów) oraz data utraty ważności,
+   * bez e-maila i identyfikatorów.
    */
   async runCertificateLookup(verificationCode: string): Promise<CertificatePublicView | null> {
     return this.prisma.$transaction(async (tx) => {
@@ -191,11 +196,13 @@ export class TenantPrismaService {
         select: {
           number: true,
           holderName: true,
-          courseTitle: true,
-          courseDurationMinutes: true,
+          pathName: true,
+          courses: true,
+          totalDurationMinutes: true,
           organizationName: true,
           completedAt: true,
           timeZone: true,
+          invalidatedAt: true,
         },
       });
     });

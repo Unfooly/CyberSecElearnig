@@ -124,6 +124,7 @@ model Organization {
   trainingReminderSettings   TrainingReminderSettings?
   assignmentReminders        AssignmentReminder[]
   certificates               Certificate[]
+  learningPathEnrollments    LearningPathEnrollment[]
   learningPaths              LearningPath[]
   learningPathCourses        LearningPathCourse[]
 
@@ -803,6 +804,7 @@ model User {
   department              Department?              @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   courseAssignments       CourseAssignment[]
   certificates            Certificate[]
+  learningPathEnrollments LearningPathEnrollment[]
   passwordResetTokens     PasswordResetToken[]
   emailVerificationTokens EmailVerificationToken[]
   unlockedBadges          UserBadge[]
@@ -939,39 +941,70 @@ model AssignmentReminder {
   @@map("assignment_reminders")
 }
 
-// Certyfikat ukończenia kursu (D-234, B-069): wystawiany raz na ukończone przypisanie (przy pierwszym pobraniu), z NIEMUTOWALNYM
-// zapisem danych z chwili wystawienia (imię i nazwisko, kurs, czas trwania, data ukończenia, firma) - późniejsza zmiana nazwiska czy
-// tytułu kursu nie zmienia wydanego dokumentu. `verificationCode` (128 bitów, base64url) to adres publicznej strony weryfikacji
-// `/certyfikat/<kod>`; odczyt po kodzie bez kontekstu organizacji idzie WYŁĄCZNIE przez TenantPrismaService.runCertificateLookup
-// (osobny sentinel honorowany tylko w polityce SELECT tej tabeli - CLAUDE.md, wyjątek 9). Usunięcie konta usuwa certyfikat (kaskada).
+// Certyfikat ukończenia ŚCIEŻKI szkoleń (D-234, D-236): wystawiany przy pierwszym pobraniu, gdy wszystkie kursy z zapisu ścieżki osoby
+// są ukończone, z NIEMUTOWALNYM zapisem danych z chwili wystawienia (imię i nazwisko, ścieżka, lista kursów z czasami, data ukończenia
+// ostatniego kursu, firma) - późniejsza zmiana nazwiska czy ścieżki nie zmienia wydanego dokumentu. Ponowne przypisanie ścieżki z nowym
+// kursem ustawia `invalidatedAt` (decyzja właściciela: stary traci ważność); najwyżej jeden WAŻNY certyfikat na zapis - częściowy indeks
+// unikalny `certificates_enrollment_valid_key` (WHERE "invalidatedAt" IS NULL) istnieje tylko w SQL migracji.
+// `verificationCode` (128 bitów, base64url) to adres publicznej strony weryfikacji `/certyfikat/<kod>`; odczyt po kodzie bez kontekstu
+// organizacji idzie WYŁĄCZNIE przez TenantPrismaService.runCertificateLookup (osobny sentinel honorowany tylko w polityce SELECT tej
+// tabeli - CLAUDE.md, wyjątek 9). Usunięcie konta usuwa certyfikat (kaskada).
 model Certificate {
-  id                    String   @id @default(cuid())
-  organizationId        String
-  userId                String
-  assignmentId          String   @unique
+  id                   String    @id @default(cuid())
+  organizationId       String
+  userId               String
+  enrollmentId         String
   // Numer czytelny dla człowieka, np. UNF-2026-7K3M9Q2X.
-  number                String   @unique @db.VarChar(32)
-  verificationCode      String   @unique @db.VarChar(32)
-  holderName            String   @db.VarChar(201)
-  courseTitle           String   @db.VarChar(300)
-  courseDurationMinutes Int
-  organizationName      String   @db.VarChar(200)
-  completedAt           DateTime
+  number               String    @unique @db.VarChar(32)
+  verificationCode     String    @unique @db.VarChar(32)
+  holderName           String    @db.VarChar(201)
+  pathName             String    @db.VarChar(120)
+  // [{ title, durationMinutes }] w kolejności ścieżki, 1-20 pozycji (CHECK w migracji).
+  courses              Json
+  totalDurationMinutes Int
+  organizationName     String    @db.VarChar(200)
+  completedAt          DateTime
   // Strefa organizacji z chwili wystawienia - data ukończenia na PDF i na stronie weryfikacji jest liczona w niej (zmiana strefy
   // organizacji nie zmienia wydanego dokumentu).
-  timeZone              String   @db.VarChar(64)
-  issuedAt              DateTime @default(now())
+  timeZone             String    @db.VarChar(64)
+  issuedAt             DateTime  @default(now())
+  invalidatedAt        DateTime?
 
-  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  // Złożone FK: osoba i przypisanie z TEJ SAMEJ organizacji (FK omijają RLS).
-  user         User             @relation(fields: [organizationId, userId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
-  assignment   CourseAssignment @relation(fields: [organizationId, assignmentId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+  organization Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  // Złożone FK: osoba i zapis ścieżki z TEJ SAMEJ organizacji (FK omijają RLS).
+  user         User                   @relation(fields: [organizationId, userId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+  enrollment   LearningPathEnrollment @relation(fields: [organizationId, enrollmentId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
 
-  // Wymagane przez relację 1:1 po złożonym kluczu (assignmentId i tak jest unikalne).
-  @@unique([organizationId, assignmentId])
   @@index([organizationId])
   @@index([userId])
+  @@index([organizationId, enrollmentId])
   @@map("certificates")
+}
+
+// Zapis „osoba dostała ścieżkę” (D-236) - podstawa certyfikatu ścieżki. `courseIds` to migawka kursów ścieżki z chwili OSTATNIEGO jej
+// przypisania tej osobie (cofnięcie kursu przez administratora usuwa go z listy). `pathId` celowo bez klucza obcego: ścieżka jest
+// szablonem, jej usunięcie nie kasuje zapisów ani wydanych certyfikatów (nazwa skopiowana do `pathName`).
+model LearningPathEnrollment {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String
+  pathId         String
+  pathName       String   @db.VarChar(120)
+  courseIds      String[]
+  assignedAt     DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User          @relation(fields: [organizationId, userId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+  certificates Certificate[]
+
+  @@unique([organizationId, userId, pathId])
+  // Cel złożonego FK z certificates.
+  @@unique([organizationId, id])
+  @@index([organizationId])
+  @@index([userId])
+  @@index([organizationId, pathId])
+  @@map("learning_path_enrollments")
 }
 
 // Ścieżka szkoleń organizacji (D-235): nazwany, uporządkowany zestaw kursów z terminem „+N dni od przypisania” dla każdego. Przypisanie
@@ -1195,8 +1228,7 @@ model CourseAssignment {
   course        Course         @relation(fields: [courseId], references: [id], onDelete: Restrict)
   courseVersion CourseVersion? @relation(fields: [courseVersionId], references: [id], onDelete: Restrict)
 
-  reminders   AssignmentReminder[]
-  certificate Certificate?
+  reminders AssignmentReminder[]
 
   // Uwaga: userId+courseId NIE jest tu już unikalne (restart tworzy kolejne wiersze) - prawdziwa unikalność
   // (jedno aktywne przypisanie) to częściowy indeks w migracji, patrz komentarz przy archivedAt.

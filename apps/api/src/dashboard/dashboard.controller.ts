@@ -8,6 +8,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import { DashboardService } from './dashboard.service';
 import { RiskService } from './risk.service';
+import { InsightsService } from './insights.service';
 import { ExportQueryDto } from './dto/export-query.dto';
 import { DashboardSummaryQueryDto, DEFAULT_SUMMARY_PERIOD } from './dto/dashboard-summary.dto';
 import { UsersStatusQueryDto } from './dto/users-status-query.dto';
@@ -18,6 +19,7 @@ export class DashboardController {
   constructor(
     private readonly dashboardService: DashboardService,
     private readonly riskService: RiskService,
+    private readonly insightsService: InsightsService,
   ) {}
 
   @Get('overview')
@@ -37,6 +39,22 @@ export class DashboardController {
   @Roles(Role.ORG_ADMIN)
   getSummary(@CurrentUser() user: AuthenticatedUser, @Query() query: DashboardSummaryQueryDto) {
     return this.dashboardService.getSummary(user.organizationId, query.days ?? DEFAULT_SUMMARY_PERIOD);
+  }
+
+  // Karty etapu B1 (D-239): grupy ryzyka (liczby od progu), kalendarz symulacji bieżącego miesiąca, zgłoszenia od zespołu - bez osób.
+  @Get('insights')
+  @Roles(Role.ORG_ADMIN)
+  getInsights(@CurrentUser() user: AuthenticatedUser, @Query() query: DashboardSummaryQueryDto) {
+    return this.insightsService.getInsights(user.organizationId, query.days ?? DEFAULT_SUMMARY_PERIOD);
+  }
+
+  // Osoby w grupach ryzyka (D-239): tylko przy włączonych wynikach osobowych, każdy odczyt w dzienniku wglądów (zakres RISK_GROUPS).
+  @Get('risk-groups/people')
+  @Roles(Role.ORG_ADMIN)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } }) // jak ryzyko osób - dziennik nie do zalania
+  @Header('Cache-Control', 'no-store') // dane osobowe - bez cache przeglądarki i pośredników
+  getRiskGroupPeople(@CurrentUser() user: AuthenticatedUser) {
+    return this.insightsService.riskGroupPeople(user);
   }
 
   @Get('stats/trends')

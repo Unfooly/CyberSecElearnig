@@ -96,7 +96,9 @@ describe('DashboardService.getSummary', () => {
       },
     };
     const tenantPrisma = { runInOrgContext: jest.fn((organizationId: string, fn: (t: typeof tx) => unknown) => fn(tx)) };
-    return { dashboard: new DashboardService(tenantPrisma as never, {} as never), tenantPrisma, tx };
+    // Konfiguracja testowa: NODE_ENV=test => bez opóźnienia widoczności kliknięć (RESULTS_CACHE_TTL_SECONDS).
+    const config = { get: (key: string) => (key === 'NODE_ENV' ? 'test' : undefined) };
+    return { dashboard: new DashboardService(tenantPrisma as never, {} as never, config as never), tenantPrisma, tx };
   }
 
   it('czyta wyłącznie w kontekście organizacji z JWT, każde zapytanie na danych klienta filtruje po organizationId', async () => {

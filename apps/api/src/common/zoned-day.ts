@@ -35,6 +35,21 @@ export function zonedDayStart(date: Date, timeZone: string, offsetDays = 0): Dat
   return new Date(guess);
 }
 
+/** Dzień kalendarzowy chwili `date` w strefie jako „YYYY-MM-DD”. */
+export function zonedDateKey(date: Date, timeZone: string): string {
+  const p = partsIn(date, timeZone);
+  return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
+}
+
+/** Początek (północ dnia 1.) miesiąca chwili `date` + `offsetMonths` w strefie, jako moment UTC. */
+export function zonedMonthStart(date: Date, timeZone: string, offsetMonths = 0): Date {
+  const p = partsIn(date, timeZone);
+  const wallAsUtc = Date.UTC(p.year, p.month - 1 + offsetMonths, 1, 0, 0, 0);
+  let guess = wallAsUtc - offsetMs(new Date(wallAsUtc), timeZone);
+  guess = wallAsUtc - offsetMs(new Date(guess), timeZone);
+  return new Date(guess);
+}
+
 /** Strefa z bazy, jeśli poprawna dla Intl; inaczej Europe/Warsaw. */
 export function safeTimeZone(timeZone: string | null | undefined): string {
   if (!timeZone) return 'Europe/Warsaw';

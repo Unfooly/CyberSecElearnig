@@ -5,6 +5,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { TrendPoint } from '@/lib/dashboard-types';
 import { formatMonthLabel } from '@/lib/datetime';
+import { CHART, CHART_TICK, CHART_TOOLTIP } from '@/lib/chart-theme';
 
 export default function CompletionTrendChart({ points }: { points: TrendPoint[] }) {
   const hasData = points.some((point) => point.completionRate !== null);
@@ -26,10 +27,11 @@ export default function CompletionTrendChart({ points }: { points: TrendPoint[] 
           <div className="h-64 w-full" aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E6E6E2" />
-                <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-                <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 12 }} width={44} />
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
+                <XAxis dataKey="label" tick={CHART_TICK} stroke={CHART.grid} />
+                <YAxis domain={[0, 100]} unit="%" tick={CHART_TICK} stroke={CHART.grid} width={44} />
                 <Tooltip
+                  {...CHART_TOOLTIP}
                   formatter={(value) => [
                     value === null || value === undefined ? 'Brak danych' : `${value}%`,
                     'Ukończenie',
@@ -38,10 +40,11 @@ export default function CompletionTrendChart({ points }: { points: TrendPoint[] 
                 <Area
                   type="monotone"
                   dataKey="completionRate"
-                  stroke="#6C5CE7"
+                  stroke={CHART.accent}
                   strokeWidth={2}
-                  fill="#EEEBFF"
-                  dot={{ r: 4, fill: '#6C5CE7', strokeWidth: 0 }}
+                  fill={CHART.accent}
+                  fillOpacity={0.14}
+                  dot={{ r: 4, fill: CHART.accent, strokeWidth: 0 }}
                   connectNulls={false}
                   isAnimationActive={false}
                 />

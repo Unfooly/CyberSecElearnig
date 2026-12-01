@@ -4,13 +4,14 @@ import type { ReactNode } from 'react';
 export type PillTone = 'ok' | 'warn' | 'acc' | 'off' | 'danger';
 
 // Tekst 12 px na jasnym tle musi mieć kontrast >= 4.5:1 (przegląd UI 2026-11-29): zieleń i bursztyn marki na swoich jasnych tłach
-// miały ~3:1, więc tekst pigułki to ich ciemniejsze odcienie (#17774F ~5:1, #8A5300 ~6:1, #A8342A ~5.6:1).
+// miały ~3:1, więc tekst pigułki to ich ciemniejsze odcienie (tokeny `*-ink`: #17774F ~5:1, #8A5300 ~6:1, #A8342A ~5.6:1; w ciemnym motywie
+// jasne odcienie stanów - D-237, src/lib/theme-contrast.test.ts).
 const TONES: Record<PillTone, string> = {
-  ok: 'bg-success-soft text-[#17774F]',
-  warn: 'bg-warning-soft text-[#8A5300]',
+  ok: 'bg-success-soft text-success-ink',
+  warn: 'bg-warning-soft text-warning-ink',
   acc: 'bg-accent-soft text-accent-ink',
   off: 'border border-border bg-paper text-muted',
-  danger: 'bg-danger-soft text-[#A8342A]',
+  danger: 'bg-danger-soft text-danger-ink',
 };
 
 export default function Pill({

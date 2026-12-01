@@ -75,7 +75,7 @@ export default function Modal({
   const sheet = layout === 'sheet';
   return (
     <div
-      className={`fixed inset-0 z-50 flex justify-center overscroll-contain bg-black/40 ${sheet ? 'items-end p-0 sm:items-center sm:p-4' : 'items-center p-4'}`}
+      className={`fixed inset-0 z-50 flex justify-center overscroll-contain bg-black/40 dark:bg-black/70 ${sheet ? 'items-end p-0 sm:items-center sm:p-4' : 'items-center p-4'}`}
       // Klik w samo tło (nie w panel) zamyka - mousedown, żeby zaznaczanie tekstu w polu z puszczeniem myszy na tle nie zamykało okna.
       onMouseDown={(event) => {
         if (closeOnBackdrop && event.target === event.currentTarget) onCloseRef.current();

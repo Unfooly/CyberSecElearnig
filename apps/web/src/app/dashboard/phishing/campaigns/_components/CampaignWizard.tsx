@@ -201,7 +201,7 @@ export default function CampaignWizard({
           <li
             key={label}
             aria-current={index === step ? 'step' : undefined}
-            className={`rounded-full px-3 py-1 font-bold ${index === step ? 'bg-accent text-white' : index < step ? 'bg-accent-soft text-accent-ink' : 'bg-surface text-muted'}`}
+            className={`rounded-full px-3 py-1 font-bold ${index === step ? 'bg-accent-fill text-white' : index < step ? 'bg-accent-soft text-accent-ink' : 'bg-surface text-muted'}`}
           >
             {index + 1}. {label}
           </li>
@@ -269,7 +269,7 @@ export default function CampaignWizard({
               {templates.map((item, index) => (
                 <label
                   key={item.id}
-                  className="flex cursor-pointer items-start gap-3 rounded-btn border border-border p-3 text-sm hover:bg-paper has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
+                  className="flex cursor-pointer items-start gap-3 rounded-btn border border-border p-3 text-sm hover:bg-hover has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
                 >
                   <input
                     ref={index === 0 ? firstTemplateRef : undefined}

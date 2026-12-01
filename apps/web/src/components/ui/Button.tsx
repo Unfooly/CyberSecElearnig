@@ -4,11 +4,11 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'reac
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'border-transparent bg-accent text-white hover:bg-accent-hover',
-  secondary: 'border-border bg-surface text-ink hover:bg-paper',
+  primary: 'border-transparent bg-accent-fill text-white hover:bg-accent-hover',
+  secondary: 'border-border bg-surface text-ink hover:bg-hover',
   ghost: 'border-transparent bg-transparent text-accent-ink hover:bg-accent-soft',
   // Akcja nieodwracalna (anulowanie kampanii, usunięcie): ciemniejszy odcień czerwieni marki, biały tekst >= 4.5:1 (#B83A2F ~5.6:1).
-  danger: 'border-transparent bg-[#B83A2F] text-white hover:bg-[#9E3128]',
+  danger: 'border-transparent bg-danger-fill text-white hover:bg-danger-fill-hover',
 };
 
 // Widoczny fokus z klawiatury (przegląd UI 2026-11-29): domyślny obrys przeglądarki bywał niewidoczny na fiolecie.

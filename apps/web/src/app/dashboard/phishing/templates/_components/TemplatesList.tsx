@@ -80,7 +80,7 @@ export default function TemplatesList({ initialTemplates }: { initialTemplates: 
                     <div className="flex justify-end gap-2">
                       <Link
                         href={`/dashboard/phishing/templates/${template.id}`}
-                        className="inline-flex h-8 items-center rounded-btn border border-border bg-surface px-3 text-[13px] font-bold hover:bg-paper"
+                        className="inline-flex h-8 items-center rounded-btn border border-border bg-surface px-3 text-[13px] font-bold hover:bg-hover"
                       >
                         {template.scope === 'GLOBAL' ? 'Podgląd' : 'Edytuj'}
                       </Link>

@@ -15,7 +15,7 @@ export { driverText };
 // najbardziej narażonych z głównym czynnikiem, do 3 podpowiedzi z odnośnikiem do miejsca, gdzie da się coś zrobić.
 
 const LEVEL_BAR: Record<RiskLevel, string> = { LOW: 'bg-success', MEDIUM: 'bg-warning', HIGH: 'bg-danger' };
-const LEVEL_TEXT: Record<RiskLevel, string> = { LOW: 'text-[#17774F]', MEDIUM: 'text-[#8A5300]', HIGH: 'text-[#A8342A]' };
+const LEVEL_TEXT: Record<RiskLevel, string> = { LOW: 'text-success-ink', MEDIUM: 'text-warning-ink', HIGH: 'text-danger-ink' };
 
 /** Co zrobić z danym czynnikiem i gdzie. */
 const DRIVER_ACTION: Record<RiskDriver['code'], { text: string; href: string }> = {

@@ -1,12 +1,15 @@
 // Logotyp Unfooly jako inline SVG (docs/brand/BRAND.md) - własne liternictwo,
 // nie font. Kropka zawsze w kolorze akcentu, poza wariantem mono, który
 // dziedziczy kolor tekstu przez currentColor.
-export type LogoVariant = 'dark' | 'white' | 'mono';
+// `theme` - litery w kolorze tokenu tekstu (--c-ink): ciemne w jasnym motywie, białe w ciemnym panelu administratora (D-237).
+export type LogoVariant = 'dark' | 'white' | 'mono' | 'theme';
 
 const COLORS: Record<LogoVariant, { letters: string; dot: string }> = {
   dark: { letters: '#131313', dot: '#6C5CE7' },
   white: { letters: '#F6F6F4', dot: '#6C5CE7' },
   mono: { letters: 'currentColor', dot: 'currentColor' },
+  // currentColor z klasą text-ink na <svg> - bez polegania na var() w atrybutach prezentacji SVG.
+  theme: { letters: 'currentColor', dot: '#6C5CE7' },
 };
 
 const LETTER_PATHS = [
@@ -25,7 +28,7 @@ export default function Logo({ variant = 'dark', height = 26, className }: { var
     <svg
       viewBox="0 0 855 278"
       style={{ height, width: 'auto', display: 'block' }}
-      className={className}
+      className={variant === 'theme' ? `text-ink ${className ?? ''}` : className}
       role="img"
       aria-label="Unfooly"
     >

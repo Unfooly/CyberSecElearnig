@@ -27,7 +27,7 @@ interface KpiCardProps {
   compact?: boolean;
 }
 
-const HINT_TONES = { ok: 'text-[#17774F]', warn: 'text-[#8A5300]', muted: 'text-muted' } as const;
+const HINT_TONES = { ok: 'text-success-ink', warn: 'text-warning-ink', muted: 'text-muted' } as const;
 
 export default function KpiCard({
   label,
@@ -61,7 +61,7 @@ export default function KpiCard({
       <p className="text-[13px] font-semibold text-muted">{label}</p>
       <p
         className={`${compact ? 'text-[26px]' : 'text-[32px]'} font-extrabold leading-none tracking-[-0.03em] [font-variant-numeric:tabular-nums] ${
-          valueTone === 'warn' ? 'text-[#8A5300]' : ''
+          valueTone === 'warn' ? 'text-warning-ink' : ''
         }`}
       >
         {value}

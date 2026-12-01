@@ -24,6 +24,38 @@
   --danger-soft: #fdecea;
   --highlight: #ffe066;
 
+  /* Kanały RGB dla Tailwinda (`rgb(var(--c-*) / <alpha-value>)`, tailwind.config.ts) - motyw zmienia się jednym atrybutem
+     `data-theme` (D-237). Wartości jasne = dotychczasowe tokeny marki; ciemne niżej, pod [data-theme='dark']. */
+  --c-ink: 19 19 19;
+  --c-ink-2: 61 61 58;
+  --c-paper: 246 246 244;
+  --c-surface: 255 255 255;
+  --c-raised: 250 250 248;
+  /* Tło elementu pod kursorem (przycisk drugorzędny, pozycja menu) - w jasnym motywie = paper (jak przed D-237). */
+  --c-hover: 246 246 244;
+  --c-border: 230 230 226;
+  --c-border-strong: 214 214 209;
+  --c-muted: 111 111 107;
+  --c-muted-2: 154 154 150;
+  --c-accent: 108 92 231;
+  --c-accent-fill: 108 92 231;
+  --c-accent-hover: 91 75 214;
+  --c-accent-ink: 63 50 181;
+  --c-lilac: 108 92 231;
+  --c-success: 30 158 106;
+  --c-success-ink: 23 119 79;
+  --c-warning: 199 124 15;
+  --c-warning-ink: 138 83 0;
+  --c-danger: 217 72 59;
+  --c-danger-ink: 168 52 42;
+  --c-danger-fill: 184 58 47;
+  --c-danger-fill-hover: 158 49 40;
+  /* Warianty „soft” jako gotowe kolory (w ciemnym motywie z przezroczystością) - bez modyfikatora /alpha. */
+  --accent-soft-c: #eeebff;
+  --success-soft-c: #e6f6ee;
+  --warning-soft-c: #fff3df;
+  --danger-soft-c: #fdecea;
+
   --r-card: 16px;
   --r-btn: 10px;
   --shadow-card: 0 1px 2px rgba(19, 19, 19, 0.04), 0 8px 24px -16px rgba(19, 19, 19, 0.18);
@@ -33,6 +65,71 @@
   --motion-slow: 400ms;
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Ciemny motyw panelu administratora (D-237): ustawia go app/dashboard/layout.tsx na kontenerze strony. Panel pracownika i odtwarzacz
+   zostają jasne. Kontrast tekstu (AA) sprawdza src/lib/theme-contrast.test.ts. */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --c-ink: 242 242 239;
+  --c-ink-2: 201 201 196;
+  --c-paper: 14 14 16;
+  --c-surface: 23 23 26;
+  --c-raised: 30 30 34;
+  --c-hover: 30 30 34;
+  --c-border: 42 42 47;
+  --c-border-strong: 54 54 60;
+  --c-muted: 142 142 137;
+  --c-muted-2: 110 110 106;
+  --c-accent: 139 127 240;
+  --c-accent-fill: 108 92 231;
+  /* Przycisk główny pod kursorem: ciemniej, nie jaśniej - biały tekst zostaje >= 4.5:1. */
+  --c-accent-hover: 91 75 214;
+  --c-accent-ink: 184 174 255;
+  --c-lilac: 184 174 255;
+  --c-success: 127 224 195;
+  --c-success-ink: 127 224 195;
+  --c-warning: 242 176 74;
+  --c-warning-ink: 242 176 74;
+  --c-danger: 240 112 95;
+  --c-danger-ink: 240 112 95;
+  --c-danger-fill: 184 58 47;
+  --c-danger-fill-hover: 201 66 54;
+  --accent-soft-c: rgb(139 127 240 / 0.14);
+  --success-soft-c: rgb(127 224 195 / 0.13);
+  --warning-soft-c: rgb(242 176 74 / 0.13);
+  --danger-soft-c: rgb(240 112 95 / 0.13);
+
+  /* Zmienne hex dla stylów spoza Tailwinda (np. wykresy SVG: stroke="var(--accent)"). */
+  --ink: #f2f2ef;
+  --paper: #0e0e10;
+  --surface: #17171a;
+  --border: #2a2a2f;
+  --muted: #8e8e89;
+  --muted-2: #6e6e6a;
+  --accent: #8b7ff0;
+  --accent-hover: #5b4bd6;
+  --accent-soft: rgb(139 127 240 / 0.14);
+  --accent-ink: #b8aeff;
+  --success: #7fe0c3;
+  --success-soft: rgb(127 224 195 / 0.13);
+  --warning: #f2b04a;
+  --warning-soft: rgb(242 176 74 / 0.13);
+  --danger: #f0705f;
+  --danger-soft: rgb(240 112 95 / 0.13);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
+
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Tło całej strony pod ciemnym panelem (przewinięcie poza treść, gumka na iOS) i ciemny pasek przewijania strony - color-scheme musi
+   być na <html> (Web Interface Guidelines: „color-scheme: dark on <html>”), sam kontener nie zmienia paska okna. */
+html:has([data-theme='dark']) {
+  color-scheme: dark;
+}
+body:has([data-theme='dark']) {
+  background: #0e0e10;
 }
 
 @layer base {
@@ -55,6 +152,63 @@
   }
   body {
     background: white !important;
+  }
+  /* Wydruk raportu zawsze jasny (D-237) - PEŁNA lista jasnych tokenów także pod ciemnym motywem panelu (kompletność względem :root pilnuje
+     theme-contrast.test.ts). Jedyna różnica od :root: tło strony białe zamiast #F6F6F4 (papier). */
+  [data-theme='dark'] {
+    color-scheme: light;
+    --c-ink: 19 19 19;
+    --c-ink-2: 61 61 58;
+    --c-paper: 255 255 255;
+    --c-surface: 255 255 255;
+    --c-raised: 250 250 248;
+    --c-hover: 246 246 244;
+    --c-border: 230 230 226;
+    --c-border-strong: 214 214 209;
+    --c-muted: 111 111 107;
+    --c-muted-2: 154 154 150;
+    --c-accent: 108 92 231;
+    --c-accent-fill: 108 92 231;
+    --c-accent-hover: 91 75 214;
+    --c-accent-ink: 63 50 181;
+    --c-lilac: 108 92 231;
+    --c-success: 30 158 106;
+    --c-success-ink: 23 119 79;
+    --c-warning: 199 124 15;
+    --c-warning-ink: 138 83 0;
+    --c-danger: 217 72 59;
+    --c-danger-ink: 168 52 42;
+    --c-danger-fill: 184 58 47;
+    --c-danger-fill-hover: 158 49 40;
+    --accent-soft-c: #eeebff;
+    --success-soft-c: #e6f6ee;
+    --warning-soft-c: #fff3df;
+    --danger-soft-c: #fdecea;
+    --ink: #131313;
+    --paper: #ffffff;
+    --surface: #ffffff;
+    --border: #e6e6e2;
+    --muted: #6f6f6b;
+    --muted-2: #9a9a96;
+    --accent: #6c5ce7;
+    --accent-hover: #5b4bd6;
+    --accent-soft: #eeebff;
+    --accent-ink: #3f32b5;
+    --success: #1e9e6a;
+    --success-soft: #e6f6ee;
+    --warning: #c77c0f;
+    --warning-soft: #fff3df;
+    --danger: #d9483b;
+    --danger-soft: #fdecea;
+    --shadow-card: none;
+    background: white !important;
+    color: #131313;
+  }
+  body:has([data-theme='dark']) {
+    background: white !important;
+  }
+  html:has([data-theme='dark']) {
+    color-scheme: light;
   }
 }
 

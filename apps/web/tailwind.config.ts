@@ -1,21 +1,33 @@
 import type { Config } from 'tailwindcss';
 
-// Tokeny marki Unfooly - patrz docs/brand/BRAND.md. Te same wartości są
-// zdublowane jako zmienne CSS w globals.css (dla stylów spoza Tailwinda).
+// Tokeny marki Unfooly - patrz docs/brand/BRAND.md. Kolory czytane ze zmiennych CSS (kanały RGB w globals.css): jasne wartości w :root,
+// ciemny motyw panelu administratora pod [data-theme='dark'] (D-237) - motyw przełącza jeden atrybut, a modyfikatory /alpha działają.
+const channel = (name: string) => `rgb(var(--c-${name}) / <alpha-value>)`;
+
 const config: Config = {
   content: ['./src/**/*.{js,ts,jsx,tsx,mdx}'],
+  // Wariant `dark:` = wewnątrz [data-theme="dark"] (panel administratora, D-237) - tylko dla wyjątków, których nie załatwiają tokeny
+  // (np. mocniejsze przyciemnienie tła pod oknem). Kolory zwykłych elementów idą przez tokeny, nie przez `dark:`.
+  darkMode: ['selector', '[data-theme="dark"]'],
   theme: {
     extend: {
       colors: {
-        ink: '#131313',
-        paper: '#F6F6F4',
-        surface: '#FFFFFF',
-        border: '#E6E6E2',
-        muted: { DEFAULT: '#6F6F6B', 2: '#9A9A96' },
-        accent: { DEFAULT: '#6C5CE7', hover: '#5B4BD6', soft: '#EEEBFF', ink: '#3F32B5' },
-        success: { DEFAULT: '#1E9E6A', soft: '#E6F6EE' },
-        warning: { DEFAULT: '#C77C0F', soft: '#FFF3DF' },
-        danger: { DEFAULT: '#D9483B', soft: '#FDECEA' },
+        ink: { DEFAULT: channel('ink'), 2: channel('ink-2') },
+        paper: channel('paper'),
+        surface: channel('surface'),
+        // Podniesiona powierzchnia (wiersz pod kursorem, kafelek w karcie).
+        raised: channel('raised'),
+        // Tło pod kursorem (przycisk drugorzędny, pozycja menu): jasny = paper, ciemny = raised.
+        hover: channel('hover'),
+        border: { DEFAULT: channel('border'), strong: channel('border-strong') },
+        muted: { DEFAULT: channel('muted'), 2: channel('muted-2') },
+        // `accent` - akcent tekstu i wykresów; `accent-fill` - tło przycisku głównego (w ciemnym motywie ciemniejsze niż akcent, biały tekst AA).
+        accent: { DEFAULT: channel('accent'), fill: channel('accent-fill'), hover: channel('accent-hover'), soft: 'var(--accent-soft-c)', ink: channel('accent-ink') },
+        lilac: channel('lilac'),
+        // `*-ink` - tekst w kolorze stanu (na tle `*-soft` i na powierzchni), z kontrastem AA w obu motywach.
+        success: { DEFAULT: channel('success'), soft: 'var(--success-soft-c)', ink: channel('success-ink') },
+        warning: { DEFAULT: channel('warning'), soft: 'var(--warning-soft-c)', ink: channel('warning-ink') },
+        danger: { DEFAULT: channel('danger'), soft: 'var(--danger-soft-c)', ink: channel('danger-ink'), fill: channel('danger-fill'), 'fill-hover': channel('danger-fill-hover') },
         // Zakreślacz (kolor funkcyjny, D-083): wyłącznie zakreślony wiersz-dowód w teczce sprawy - nie tło ani akcent UI.
         highlight: '#FFE066',
         // Rangi osiągnięć (D-111): tło rewersu karty, ciemne odcienie wstęg z grafik trofeów (biały tekst, kontrast >= 4.5:1 - legendary 6.4:1, pozostałe >= 8.8:1).
@@ -31,7 +43,8 @@ const config: Config = {
       },
       borderRadius: { card: '16px', btn: '10px' },
       boxShadow: {
-        card: '0 1px 2px rgba(19,19,19,.04), 0 8px 24px -16px rgba(19,19,19,.18)',
+        // Ze zmiennej (globals.css): w ciemnym motywie bez jasnej poświaty.
+        card: 'var(--shadow-card)',
       },
       // Ruch (BRAND.md, „Ruch”; D-090): czasy i krzywe - te same wartości w src/lib/motion.ts (animacje z JS) i globals.css (--motion-*).
       // Animować wyłącznie transform/opacity; każda animacja pod motion-safe albo z obsługą prefers-reduced-motion.

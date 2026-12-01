@@ -208,7 +208,7 @@ export default function InviteUserModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="h-10 rounded-btn bg-accent px-4 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-50"
+              className="h-10 rounded-btn bg-accent-fill px-4 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-50"
             >
               {isSubmitting ? 'Zapraszanie…' : 'Zaproś'}
             </button>

@@ -246,11 +246,12 @@ describe('Karty dashboardu B1 /dashboard/insights (e2e)', () => {
       people: 6,
       minCount: 3,
       groups: [
-        { kind: 'FIRST_CLICK', available: true, count: null },
-        { kind: 'REPEAT_CLICK', available: true, count: 3 },
-        { kind: 'OVERDUE_TRAINING', available: true, count: 4 },
-        { kind: 'NEW_EMPLOYEES', available: true, count: 3 },
-        { kind: 'MANAGEMENT_NIS2', available: false, count: null },
+        { kind: 'FIRST_CLICK', available: true, unavailableReason: null, count: null },
+        { kind: 'REPEAT_CLICK', available: true, unavailableReason: null, count: 3 },
+        { kind: 'OVERDUE_TRAINING', available: true, unavailableReason: null, count: 4 },
+        { kind: 'NEW_EMPLOYEES', available: true, unavailableReason: null, count: 3 },
+        // Bez wskazanej ścieżki NIS2 dla zarządu (D-241) - wskazówka zamiast liczby.
+        { kind: 'MANAGEMENT_NIS2', available: false, unavailableReason: 'NO_BOARD_PATH', count: null },
       ],
     });
 
@@ -332,8 +333,8 @@ describe('Karty dashboardu B1 /dashboard/insights (e2e)', () => {
     expect(a.visibilityDelayMinutes).toBe(60);
     // Kliknięcia sprzed minuty (kampania „teraz”) niewidoczne: e1-e3 mają tylko kampanię sprzed 40 dni => pierwsze kliknięcie, nie powtórne.
     expect(a.riskGroups.groups.slice(0, 2)).toEqual([
-      { kind: 'FIRST_CLICK', available: true, count: 3 },
-      { kind: 'REPEAT_CLICK', available: true, count: 0 },
+      { kind: 'FIRST_CLICK', available: true, unavailableReason: null, count: 3 },
+      { kind: 'REPEAT_CLICK', available: true, unavailableReason: null, count: 0 },
     ]);
     const sentKey = zonedDateKey(sentNow, 'Europe/Warsaw');
     if (sentKey.startsWith(a.calendar.month)) {

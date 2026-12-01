@@ -3,23 +3,41 @@ import { InsightsService } from './insights.service';
 const NOW = new Date('2026-12-10T12:00:00Z');
 const ADMIN = { userId: 'u-admin', organizationId: 'org-a', role: 'ORG_ADMIN', email: 'admin@a.test' } as never;
 
-function service(ttlSeconds?: string) {
+interface BoardMock {
+  boardPath: { id: string; name: string } | null;
+  management: { id: string; email: string; firstName: string | null; lastName: string | null; department: { name: string } | null }[];
+  enrollments: { id: string; userId: string; courseIds: string[] }[];
+  completed: { userId: string; courseId: string; completedAt: Date }[];
+  certificates: { enrollmentId: string; number: string; completedAt: Date }[];
+}
+
+const NO_BOARD: BoardMock = { boardPath: null, management: [], enrollments: [], completed: [], certificates: [] };
+
+function service(ttlSeconds?: string, board: BoardMock = NO_BOARD) {
+  const identities = [
+    { id: 'u1', email: 'u1@a.test', firstName: 'Ola', lastName: 'Nowa', department: { name: 'IT' } },
+    { id: 'u2', email: 'u2@a.test', firstName: null, lastName: null, department: null },
+    ...board.management,
+  ];
   const tx = {
     organization: { findUnique: jest.fn().mockResolvedValue({ timezone: 'Europe/Warsaw' }) },
     user: {
-      findMany: jest
-        .fn()
+      findMany: jest.fn().mockImplementation(async (args: { where: Record<string, unknown> }) => {
+        // Kierownictwo (D-241).
+        if (args.where.isManagement === true) return board.management;
+        // Tożsamości członków grup (tylko w liście osób).
+        if ('id' in args.where) return identities.filter((row) => (args.where.id as { in: string[] }).in.includes(row.id));
         // Fakty grup: konta.
-        .mockResolvedValueOnce([
+        return [
           { id: 'u1', status: 'ACTIVE', emailVerifiedAt: new Date('2026-12-08T00:00:00Z'), createdAt: new Date('2026-12-01T00:00:00Z') },
           { id: 'u2', status: 'ACTIVE', emailVerifiedAt: new Date('2025-01-01T00:00:00Z'), createdAt: new Date('2025-01-01T00:00:00Z') },
-        ])
-        // Tożsamości członków grup (tylko w liście osób).
-        .mockResolvedValueOnce([
-          { id: 'u1', email: 'u1@a.test', firstName: 'Ola', lastName: 'Nowa', department: { name: 'IT' } },
-          { id: 'u2', email: 'u2@a.test', firstName: null, lastName: null, department: null },
-        ]),
+          ...board.management.map((row) => ({ id: row.id, status: 'ACTIVE', emailVerifiedAt: new Date('2025-01-01T00:00:00Z'), createdAt: new Date('2025-01-01T00:00:00Z') })),
+        ];
+      }),
     },
+    learningPath: { findFirst: jest.fn().mockResolvedValue(board.boardPath) },
+    learningPathEnrollment: { findMany: jest.fn().mockResolvedValue(board.enrollments) },
+    certificate: { findMany: jest.fn().mockResolvedValue(board.certificates) },
     phishingCampaignRecipient: {
       findMany: jest.fn().mockImplementation(async (args: { where: Record<string, unknown> }) => {
         if ('clickedAt' in args.where) return [{ userId: 'u2', campaignId: 'c1', sentAt: new Date('2026-12-05T08:00:00Z'), clickedAt: new Date('2026-12-05T09:00:00Z'), reportedAt: null }];
@@ -27,7 +45,12 @@ function service(ttlSeconds?: string) {
       }),
     },
     phishingCampaign: { findMany: jest.fn().mockResolvedValue([]) },
-    courseAssignment: { findMany: jest.fn().mockResolvedValue([{ userId: 'u2', status: 'NOT_STARTED', dueDate: new Date('2026-12-01T00:00:00Z') }]) },
+    courseAssignment: {
+      findMany: jest.fn().mockImplementation(async (args: { where: Record<string, unknown> }) =>
+        // Postęp ścieżki zarządu (enrollmentProgress) albo zaległe obowiązkowe (fakty grup).
+        args.where.status === 'COMPLETED' ? board.completed : [{ userId: 'u2', status: 'NOT_STARTED', dueDate: new Date('2026-12-01T00:00:00Z') }],
+      ),
+    },
     threatReport: {
       count: jest.fn().mockResolvedValue(1),
       findMany: jest.fn().mockResolvedValue([{ id: 't1', status: 'NEW', subject: 'Faktura', contentPurgedAt: null, createdAt: new Date('2026-12-09T08:00:00Z') }]),
@@ -52,6 +75,7 @@ describe('InsightsService.getInsights (D-239)', () => {
     expect(tx.organization.findUnique).toHaveBeenCalledWith({ where: { id: 'org-a' }, select: { timezone: true } });
     for (const call of [
       ...tx.user.findMany.mock.calls,
+      ...tx.learningPath.findFirst.mock.calls,
       ...tx.phishingCampaignRecipient.findMany.mock.calls,
       ...tx.phishingCampaign.findMany.mock.calls,
       ...tx.courseAssignment.findMany.mock.calls,
@@ -61,6 +85,11 @@ describe('InsightsService.getInsights (D-239)', () => {
       expect(call[0]).toEqual(scoped);
     }
     expect(tx.user.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { organizationId: 'org-a', role: { not: 'SUPER_ADMIN' } } }));
+    // Kierownictwo (D-241): tylko aktywne konta organizacji z flagą, bez operatorów platformy; ścieżka zarządu po organizationId.
+    expect(tx.user.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { organizationId: 'org-a', isManagement: true, status: 'ACTIVE', role: { not: 'SUPER_ADMIN' } } }),
+    );
+    expect(tx.learningPath.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { organizationId: 'org-a', isBoardPath: true } }));
     expect(tx.courseAssignment.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ mandatory: true, archivedAt: null }) }));
     // Bez opóźnienia (NODE_ENV=test): okres zgłoszeń z ?days, do teraz.
     expect(tx.threatReport.count).toHaveBeenCalledWith({ where: { organizationId: 'org-a', createdAt: { gte: new Date('2026-11-10T12:00:00Z'), lte: NOW } } });
@@ -107,11 +136,73 @@ describe('InsightsService.riskGroupPeople (D-239)', () => {
     expect(phishingResults.readPersonalAudited).toHaveBeenCalledWith(ADMIN, 'RISK_GROUPS', expect.any(Function), { maxWait: 5_000, timeout: 15_000 });
     expect(tx.user.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ where: { organizationId: 'org-a', id: { in: ['u2', 'u1'] } } }));
     expect(result.limit).toBe(50);
+    // Bez ścieżki zarządu - grupy kierownictwa nie ma na liście (nie da się jej policzyć).
     expect(result.groups).toEqual([
       { kind: 'FIRST_CLICK', total: 1, people: [{ userId: 'u2', name: null, email: 'u2@a.test', departmentName: null }] },
       { kind: 'REPEAT_CLICK', total: 0, people: [] },
       { kind: 'OVERDUE_TRAINING', total: 1, people: [{ userId: 'u2', name: null, email: 'u2@a.test', departmentName: null }] },
       { kind: 'NEW_EMPLOYEES', total: 1, people: [{ userId: 'u1', name: 'Ola Nowa', email: null, departmentName: 'IT' }] },
     ]);
+  });
+
+  it('kierownictwo bez ścieżki NIS2 (D-241): lista tylko osób bez ukończonej ścieżki zarządu (ważny certyfikat albo wszystkie kursy = ukończona)', async () => {
+    const { insights, tx } = service(undefined, BOARD);
+    const result = await insights.riskGroupPeople(ADMIN, NOW);
+    expect(result.groups.map((group) => group.kind)).toEqual(['FIRST_CLICK', 'REPEAT_CLICK', 'OVERDUE_TRAINING', 'NEW_EMPLOYEES', 'MANAGEMENT_NIS2']);
+    expect(result.groups[4]).toEqual({
+      kind: 'MANAGEMENT_NIS2',
+      total: 2,
+      people: [
+        { userId: 'm3', name: 'Celina Trzecia', email: null, departmentName: null },
+        { userId: 'm4', name: 'Dawid Czwarty', email: null, departmentName: 'Zarząd' },
+      ],
+    });
+    // Postęp i certyfikaty tylko z zapisów ścieżki zarządu tej organizacji.
+    expect(tx.learningPathEnrollment.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { organizationId: 'org-a', pathId: 'board', userId: { in: ['m1', 'm2', 'm3', 'm4'] } } }),
+    );
+    expect(tx.certificate.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ organizationId: 'org-a', invalidatedAt: null }) }));
+  });
+});
+
+// Kierownictwo: m1 - ważny certyfikat; m2 - ukończone wszystkie kursy (certyfikat jeszcze nie pobrany); m3 - 1 z 2 kursów; m4 - bez zapisu.
+const BOARD: BoardMock = {
+  boardPath: { id: 'board', name: 'NIS2 dla zarządu' },
+  management: [
+    { id: 'm1', email: 'm1@a.test', firstName: 'Adam', lastName: 'Pierwszy', department: { name: 'Zarząd' } },
+    { id: 'm2', email: 'm2@a.test', firstName: 'Beata', lastName: 'Druga', department: { name: 'Zarząd' } },
+    { id: 'm3', email: 'm3@a.test', firstName: 'Celina', lastName: 'Trzecia', department: null },
+    { id: 'm4', email: 'm4@a.test', firstName: 'Dawid', lastName: 'Czwarty', department: { name: 'Zarząd' } },
+  ],
+  enrollments: [
+    { id: 'e1', userId: 'm1', courseIds: ['c1', 'c2'] },
+    { id: 'e2', userId: 'm2', courseIds: ['c1', 'c2'] },
+    { id: 'e3', userId: 'm3', courseIds: ['c1', 'c2'] },
+  ],
+  completed: [
+    { userId: 'm1', courseId: 'c1', completedAt: new Date('2026-11-01T10:00:00Z') },
+    { userId: 'm1', courseId: 'c2', completedAt: new Date('2026-11-02T10:00:00Z') },
+    { userId: 'm2', courseId: 'c1', completedAt: new Date('2026-11-03T10:00:00Z') },
+    { userId: 'm2', courseId: 'c2', completedAt: new Date('2026-11-04T10:00:00Z') },
+    { userId: 'm3', courseId: 'c1', completedAt: new Date('2026-11-05T10:00:00Z') },
+  ],
+  certificates: [{ enrollmentId: 'e1', number: 'UNF-2026-AAAA2222', completedAt: new Date('2026-11-02T10:00:00Z') }],
+};
+
+describe('InsightsService.getInsights - kierownictwo (D-241)', () => {
+  it('bez ścieżki zarządu - grupa niedostępna z powodem NO_BOARD_PATH; ścieżka bez kierownictwa - NO_MANAGEMENT', async () => {
+    const none = await service().insights.getInsights('org-a', 30, NOW);
+    expect(none.riskGroups.groups[4]).toEqual({ kind: 'MANAGEMENT_NIS2', available: false, unavailableReason: 'NO_BOARD_PATH', count: null });
+    const noPeople = await service(undefined, { ...NO_BOARD, boardPath: { id: 'board', name: 'NIS2' } }).insights.getInsights('org-a', 30, NOW);
+    expect(noPeople.riskGroups.groups[4]).toEqual({ kind: 'MANAGEMENT_NIS2', available: false, unavailableReason: 'NO_MANAGEMENT', count: null });
+  });
+
+  it('liczba = kierownictwo bez ukończonej ścieżki zarządu, z progiem (2 osoby => null); bez ukończeń 4 osoby => 4', async () => {
+    const two = await service(undefined, BOARD).insights.getInsights('org-a', 30, NOW);
+    expect(two.riskGroups.groups[4]).toEqual({ kind: 'MANAGEMENT_NIS2', available: true, unavailableReason: null, count: null });
+    const three = await service(undefined, { ...BOARD, certificates: [], completed: [] }).insights.getInsights('org-a', 30, NOW);
+    // m1 bez certyfikatu i bez ukończeń, m2-m4 też - 4 osoby bez ścieżki.
+    expect(three.riskGroups.groups[4]).toMatchObject({ available: true, count: 4 });
+    expect(JSON.stringify(two)).not.toMatch(/@|m1|m2|m3|m4/);
   });
 });

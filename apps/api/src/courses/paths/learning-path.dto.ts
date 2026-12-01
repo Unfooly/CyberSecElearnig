@@ -4,6 +4,7 @@ import {
   ArrayMinSize,
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -56,6 +57,12 @@ export class SaveLearningPathDto {
   @ValidateNested({ each: true })
   @Type(() => LearningPathCourseDto)
   courses!: LearningPathCourseDto[];
+
+  // Ścieżka NIS2 dla zarządu (D-241): true = ta ścieżka (poprzednia traci oznaczenie w tej samej transakcji), false = zdejmij oznaczenie,
+  // undefined = bez zmian (przy tworzeniu: false).
+  @IsOptional()
+  @IsBoolean()
+  isBoardPath?: boolean;
 }
 
 export class AssignLearningPathDto {
@@ -83,6 +90,8 @@ export interface LearningPathView {
   id: string;
   name: string;
   description: string | null;
+  /** Ścieżka NIS2 dla zarządu (D-241) - najwyżej jedna w organizacji. */
+  isBoardPath: boolean;
   courses: { courseId: string; title: string; durationMinutes: number; dueInDays: number }[];
   updatedAt: Date;
 }

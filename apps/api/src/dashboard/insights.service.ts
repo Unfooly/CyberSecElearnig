@@ -13,15 +13,17 @@ import {
   calendarRange,
   CLICK_HISTORY_DAYS,
   COUNTABLE_GROUPS,
-  CountableGroup,
   GroupFacts,
+  managementStatus,
   RECENT_REPORTS,
   recentReports,
+  RISK_GROUP_ORDER,
   RISK_GROUP_PEOPLE_LIMIT,
   RISK_GROUPS_AUDIT_SCOPE,
   riskGroupMembers,
 } from './dashboard-insights';
-import { DashboardInsightsDto, RiskGroupPerson, RiskGroupsPeopleDto } from './dto/dashboard-insights.dto';
+import { loadBoardPathStatus, managementFacts } from './board-path';
+import { DashboardInsightsDto, RiskGroupKind, RiskGroupPerson, RiskGroupsPeopleDto } from './dto/dashboard-insights.dto';
 import { DEFAULT_SUMMARY_PERIOD, SummaryPeriodDays } from './dto/dashboard-summary.dto';
 
 /** Górny limit wierszy odbiorców w jednym odczycie (jak w podsumowaniu). */
@@ -58,6 +60,7 @@ export class InsightsService {
         const month = calendarRange(now, timeZone);
 
         const facts = await this.loadGroupFacts(tx, organizationId, now, visibleUntil);
+        const board = await loadBoardPathStatus(tx, organizationId);
         const [sent, campaigns] = await Promise.all([
           tx.phishingCampaignRecipient.findMany({
             where: { organizationId, sentAt: { gte: month.from, lt: month.to } },
@@ -102,7 +105,7 @@ export class InsightsService {
           periodDays: days,
           timezone: timeZone,
           visibilityDelayMinutes: Math.round(this.visibilityDelayMs / 60_000),
-          riskGroups: buildRiskGroups(facts.users.length, facts, now, visibleUntil),
+          riskGroups: buildRiskGroups(facts.users.length, facts, now, visibleUntil, managementFacts(board)),
           calendar: buildCalendar({
             now,
             timeZone,
@@ -126,13 +129,19 @@ export class InsightsService {
   async riskGroupPeople(user: AuthenticatedUser, now: Date = new Date()): Promise<RiskGroupsPeopleDto> {
     const organizationId = user.organizationId;
     const visibleUntil = new Date(now.getTime() - this.visibilityDelayMs);
-    const totals = new Map<CountableGroup, number>();
+    const totals = new Map<RiskGroupKind, number>();
+    let kinds: RiskGroupKind[] = COUNTABLE_GROUPS;
     const rows = await this.phishingResults.readPersonalAudited(
       user,
       RISK_GROUPS_AUDIT_SCOPE,
       async (tx) => {
-        const members = riskGroupMembers(await this.loadGroupFacts(tx, organizationId, now, visibleUntil), now, visibleUntil);
-        const ids = [...new Set(COUNTABLE_GROUPS.flatMap((kind) => [...members[kind]]))];
+        const counted = riskGroupMembers(await this.loadGroupFacts(tx, organizationId, now, visibleUntil), now, visibleUntil);
+        // Kierownictwo bez ścieżki NIS2 (D-241) - ta sama funkcja co liczba na karcie; lista tylko, gdy grupę da się policzyć.
+        const board = managementStatus(managementFacts(await loadBoardPathStatus(tx, organizationId)));
+        const members: Partial<Record<RiskGroupKind, Set<string>>> = { ...counted };
+        if (board.unavailableReason === null) members.MANAGEMENT_NIS2 = board.pending;
+        kinds = RISK_GROUP_ORDER.filter((kind) => members[kind] !== undefined);
+        const ids = [...new Set(kinds.flatMap((kind) => [...(members[kind] ?? [])]))];
         const identities =
           ids.length === 0
             ? []
@@ -147,8 +156,8 @@ export class InsightsService {
             return [identity.id, { userId: identity.id, name: name || null, email: name ? null : identity.email, departmentName: identity.department?.name ?? null }];
           }),
         );
-        return COUNTABLE_GROUPS.flatMap((kind) => {
-          const list = [...members[kind]]
+        return kinds.flatMap((kind) => {
+          const list = [...(members[kind] ?? [])]
             .map((id) => people.get(id))
             .filter((person): person is RiskGroupPerson => person !== undefined)
             .sort((a, b) => (a.name ?? a.email ?? '').localeCompare(b.name ?? b.email ?? '', 'pl'));
@@ -159,7 +168,7 @@ export class InsightsService {
       INSIGHTS_TX_OPTIONS,
     );
     return {
-      groups: COUNTABLE_GROUPS.map((kind) => ({
+      groups: kinds.map((kind) => ({
         kind,
         total: totals.get(kind) ?? 0,
         people: rows.filter((row) => row.kind === kind).map((row) => row.person),

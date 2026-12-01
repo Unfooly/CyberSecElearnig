@@ -792,6 +792,10 @@ model User {
   // access tokeny wydane wcześniej są odrzucane (guard), a refresh tokeny unieważnione.
   // Źródło prawdy; odbicie z TTL w Redisie służy tylko szybkiemu sprawdzeniu w guardzie.
   sessionsRevokedAt DateTime?
+  // Kierownictwo / organ zarządzający (D-241): osoba objęta szkoleniem kierownictwa z NIS2 (art. 20 ust. 2). Ustawia WYŁĄCZNIE
+  // ORG_ADMIN tej organizacji (PATCH /users/:id), nigdy dla SUPER_ADMIN. Grupa ryzyka „Kierownictwo bez ścieżki NIS2”, karta zgodności i
+  // pakiet dowodów liczą konta ACTIVE z tą flagą względem ścieżki oznaczonej `LearningPath.isBoardPath`.
+  isManagement      Boolean    @default(false)
   createdAt         DateTime   @default(now())
 
   organization            Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -1015,6 +1019,10 @@ model LearningPath {
   organizationId String
   name           String   @db.VarChar(120)
   description    String?  @db.VarChar(500)
+  // Ścieżka NIS2 dla zarządu (D-241): najwyżej jedna w organizacji - częściowy indeks unikalny
+  // `learning_paths_one_board_path_key` (WHERE "isBoardPath") istnieje tylko w SQL migracji (Prisma nie wyraża WHERE w @@unique).
+  // Zmienia ją WYŁĄCZNIE LearningPathsService (ustawienie zdejmuje oznaczenie z poprzedniej w tej samej transakcji).
+  isBoardPath    Boolean  @default(false)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

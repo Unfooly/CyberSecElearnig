@@ -52,9 +52,23 @@ export interface ComplianceCoverage {
   rate: number | null;
 }
 
+/**
+ * Szkolenie kierownictwa (NIS2 art. 20 ust. 2, D-241): ile osób z kierownictwa (konta ACTIVE z `isManagement`, bez operatorów platformy)
+ * ma ukończoną ścieżkę oznaczoną jako NIS2 dla zarządu. `boardPath` null = ścieżki nie wskazano (wtedy `completed` = 0).
+ */
+export interface ManagementCoverage {
+  boardPath: { id: string; name: string } | null;
+  /** Y - osoby z kierownictwa. */
+  people: number;
+  /** X - z nich z ukończoną ścieżką zarządu (ważny certyfikat albo wszystkie kursy zapisu ukończone). */
+  completed: number;
+}
+
 export interface DashboardComplianceDto extends ComplianceCoverage {
   /** Dziś ten sam zakres dla każdej normy (wybór zakresu per norma - wkrótce); kolejność kafelków. */
   norms: { code: ComplianceNormCode; rate: number | null }[];
+  /** Kierownictwo i ścieżka NIS2 dla zarządu (panel NIS2). */
+  management: ManagementCoverage;
 }
 
 export class DashboardStandingDto {
@@ -107,6 +121,17 @@ export interface EvidencePath {
   certificatesValid: number;
 }
 
+/** Osoba z kierownictwa w pakiecie dowodów (D-241) - te same dane, które administrator widzi przy ścieżce („Osoby i certyfikaty”). */
+export interface EvidenceManagementRow {
+  /** Imię i nazwisko; e-mail tylko zamiast brakującego imienia i nazwiska. */
+  name: string;
+  departmentName: string | null;
+  /** Numer ważnego certyfikatu ścieżki zarządu; null = brak (np. ukończona, a certyfikat jeszcze nie pobrany). */
+  certificateNumber: string | null;
+  /** Data ukończenia ścieżki zarządu; null = brak ukończenia. */
+  completedAt: string | null;
+}
+
 export class DashboardEvidenceDto {
   organizationName!: string;
   timezone!: string;
@@ -119,4 +144,6 @@ export class DashboardEvidenceDto {
   completions!: { rows: EvidenceCompletion[]; total: number; truncated: boolean; limit: number };
   campaigns!: { minDelivered: number; rows: EvidenceCampaign[] };
   paths!: EvidencePath[];
+  /** Ścieżka NIS2 dla zarządu: stan na dziś dla każdej osoby z kierownictwa (aktywne konta). `boardPath` null = ścieżki nie wskazano. */
+  management!: { boardPath: { id: string; name: string } | null; rows: EvidenceManagementRow[] };
 }

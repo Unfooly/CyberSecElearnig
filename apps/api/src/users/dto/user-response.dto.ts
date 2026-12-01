@@ -8,5 +8,7 @@ export class UserResponseDto {
   role!: Role;
   status!: UserStatus;
   department!: { id: string; name: string } | null;
+  /** Kierownictwo / organ zarządzający (D-241). */
+  isManagement!: boolean;
   createdAt!: Date;
 }

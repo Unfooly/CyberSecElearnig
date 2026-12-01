@@ -16,6 +16,27 @@ export function pathDueDate(now: Date, timeZone: string, days: number): Date {
 }
 
 /**
+ * Zmiany ścieżki NIS2 dla zarządu (D-241) idą w organizacji po kolei: blokada doradcza transakcji (z czekaniem - zmiana jest krótka). Bez niej
+ * dwie równoległe zmiany (np. dwie nowe ścieżki zarządu) zdjęłyby stare oznaczenie i obie ustawiły nowe - częściowy indeks unikalny
+ * odrzuciłby drugą jako błąd 500.
+ *
+ * NIEZMIENNIK: każdy zapis ustawiający `isBoardPath = true` bierze `lockBoardPath` PRZED `FOR UPDATE` wiersza ścieżki (odwrotna kolejność
+ * blokad w dwóch transakcjach = zakleszczenie). Nowa ścieżka zapisu oznaczenia musi zachować tę kolejność.
+ */
+async function lockBoardPath(tx: Prisma.TransactionClient, organizationId: string): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`board-path:${organizationId}`}))`;
+}
+
+/** Zdejmuje oznaczenie ścieżki zarządu z pozostałych ścieżek organizacji (pod blokadą `lockBoardPath`). */
+async function clearBoardPath(tx: Prisma.TransactionClient, organizationId: string, exceptPathId?: string): Promise<void> {
+  await lockBoardPath(tx, organizationId);
+  await tx.learningPath.updateMany({
+    where: { organizationId, isBoardPath: true, ...(exceptPathId ? { id: { not: exceptPathId } } : {}) },
+    data: { isBoardPath: false },
+  });
+}
+
+/**
  * Ścieżki szkoleń organizacji (D-235). Szablon kursów z terminami „+N dni”; przypisanie ścieżki = zwykłe przypisanie każdego kursu
  * (wszystkie naraz, obowiązkowe, termin = koniec dnia N dni po dziś w strefie organizacji), tą samą regułą co pojedynczy kurs (D-232):
  * postęp bez zmian, istniejące przypisania tylko zaostrzane. Całość pod RLS organizacji wywołującego, bez wyjątków od Zasady nr 1.
@@ -36,6 +57,7 @@ export class LearningPathsService {
           id: true,
           name: true,
           description: true,
+          isBoardPath: true,
           updatedAt: true,
           courses: {
             orderBy: { position: 'asc' },
@@ -47,6 +69,7 @@ export class LearningPathsService {
         id: path.id,
         name: path.name,
         description: path.description,
+        isBoardPath: path.isBoardPath,
         updatedAt: path.updatedAt,
         courses: path.courses.map((item) => ({
           courseId: item.courseId,
@@ -65,8 +88,9 @@ export class LearningPathsService {
         throw new BadRequestException(`Organizacja może mieć najwyżej ${PATH_LIMITS.maxPaths} ścieżek.`);
       }
       await this.ensureCoursesExist(tx, dto);
+      if (dto.isBoardPath === true) await clearBoardPath(tx, organizationId);
       const path = await tx.learningPath.create({
-        data: { organizationId, name: dto.name, description: dto.description || null },
+        data: { organizationId, name: dto.name, description: dto.description || null, isBoardPath: dto.isBoardPath === true },
         select: { id: true },
       });
       await this.writeCourses(tx, organizationId, path.id, dto);
@@ -76,14 +100,18 @@ export class LearningPathsService {
 
   update(organizationId: string, pathId: string, dto: SaveLearningPathDto): Promise<{ id: string }> {
     return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+      // Oznaczenie ścieżki zarządu: blokada organizacji PRZED blokadą wiersza (ta sama kolejność co przy tworzeniu) - inaczej dwie
+      // równoległe zmiany ścieżki zarządu mogłyby się zakleszczyć na wierszach ścieżek.
+      if (dto.isBoardPath === true) await lockBoardPath(tx, organizationId);
       // Blokada wiersza ścieżki: równoległe edycje i usunięcie idą po kolei (zamiast konfliktu unikalności albo FK, czyli 500).
       const locked = await tx.$queryRaw<{ id: string }[]>`
         SELECT "id" FROM "learning_paths" WHERE "id" = ${pathId} AND "organizationId" = ${organizationId} FOR UPDATE`;
       if (locked.length === 0) throw new NotFoundException('Ścieżka nie istnieje.');
       await this.ensureCoursesExist(tx, dto);
+      if (dto.isBoardPath === true) await clearBoardPath(tx, organizationId, pathId);
       await tx.learningPath.updateMany({
         where: { organizationId, id: pathId },
-        data: { name: dto.name, description: dto.description || null },
+        data: { name: dto.name, description: dto.description || null, ...(dto.isBoardPath !== undefined ? { isBoardPath: dto.isBoardPath } : {}) },
       });
       await tx.learningPathCourse.deleteMany({ where: { organizationId, pathId } });
       await this.writeCourses(tx, organizationId, pathId, dto);

@@ -5,6 +5,8 @@ import {
   buildCalendar,
   buildRiskGroups,
   GroupFacts,
+  ManagementFacts,
+  managementStatus,
   ReportRow,
   recentReports,
   riskGroupMembers,
@@ -118,24 +120,56 @@ describe('grupy ryzyka (D-239)', () => {
     expect([...riskGroupMembers(facts, NOW).NEW_EMPLOYEES].sort()).toEqual(['fresh', 'noVerify']);
   });
 
-  it('próg liczebności: 0 i od 3 - liczba, 1-2 => null; kierownictwo zawsze niedostępne bez liczby', () => {
+  it('próg liczebności: 0 i od 3 - liczba, 1-2 => null; kierownictwo bez wskazanej ścieżki zarządu niedostępne bez liczby', () => {
     expect([0, 1, 2, 3, 10].map(thresholdCount)).toEqual([0, null, null, 3, 10]);
     const facts: GroupFacts = {
       users: ['a', 'b', 'c', 'd'].map((id) => user(id, { emailVerifiedAt: daysAgo(1) })),
       clicks: [click('a', 'c1', 5)],
       assignments: [],
     };
-    expect(buildRiskGroups(4, facts, NOW)).toEqual({
+    expect(buildRiskGroups(4, facts, NOW, NOW, { boardPathSet: false, members: [] })).toEqual({
       people: 4,
       minCount: 3,
       groups: [
-        { kind: 'FIRST_CLICK', available: true, count: null },
-        { kind: 'REPEAT_CLICK', available: true, count: 0 },
-        { kind: 'OVERDUE_TRAINING', available: true, count: 0 },
-        { kind: 'NEW_EMPLOYEES', available: true, count: 4 },
-        { kind: 'MANAGEMENT_NIS2', available: false, count: null },
+        { kind: 'FIRST_CLICK', available: true, unavailableReason: null, count: null },
+        { kind: 'REPEAT_CLICK', available: true, unavailableReason: null, count: 0 },
+        { kind: 'OVERDUE_TRAINING', available: true, unavailableReason: null, count: 0 },
+        { kind: 'NEW_EMPLOYEES', available: true, unavailableReason: null, count: 4 },
+        { kind: 'MANAGEMENT_NIS2', available: false, unavailableReason: 'NO_BOARD_PATH', count: null },
       ],
     });
+  });
+});
+
+describe('kierownictwo bez ścieżki NIS2 (D-241)', () => {
+  const facts: GroupFacts = { users: [], clicks: [], assignments: [] };
+  const members = (completed: boolean[]) => completed.map((done, index) => ({ userId: `m${index}`, completed: done }));
+  const row = (management: ManagementFacts) => buildRiskGroups(10, facts, NOW, NOW, management).groups.find((group) => group.kind === 'MANAGEMENT_NIS2');
+
+  it('najpierw brak ścieżki zarządu (nawet przy oznaczonym kierownictwie), potem brak kierownictwa', () => {
+    expect(row({ boardPathSet: false, members: members([false, false, false]) })).toEqual({
+      kind: 'MANAGEMENT_NIS2',
+      available: false,
+      unavailableReason: 'NO_BOARD_PATH',
+      count: null,
+    });
+    expect(row({ boardPathSet: true, members: [] })).toEqual({ kind: 'MANAGEMENT_NIS2', available: false, unavailableReason: 'NO_MANAGEMENT', count: null });
+  });
+
+  it('liczba = kierownictwo bez ukończonej ścieżki, z tym samym progiem co inne grupy (0 widoczne, 1-2 => null)', () => {
+    expect(row({ boardPathSet: true, members: members([true, true]) })).toMatchObject({ available: true, count: 0 });
+    expect(row({ boardPathSet: true, members: members([true, false, false]) })).toMatchObject({ available: true, count: null });
+    expect(row({ boardPathSet: true, members: members([false, false, false, true]) })).toMatchObject({ available: true, count: 3 });
+  });
+
+  it('managementStatus: X z Y (ukończone z wszystkich); bez ścieżki - 0 ukończonych i pusta lista', () => {
+    expect(managementStatus({ boardPathSet: true, members: members([true, false, true]) })).toEqual({
+      unavailableReason: null,
+      pending: new Set(['m1']),
+      people: 3,
+      completed: 2,
+    });
+    expect(managementStatus({ boardPathSet: false, members: members([true]) })).toEqual({ unavailableReason: 'NO_BOARD_PATH', pending: new Set(), people: 1, completed: 0 });
   });
 });
 

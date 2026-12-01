@@ -64,6 +64,7 @@ const USER_SELECT = {
   lastName: true,
   role: true,
   status: true,
+  isManagement: true,
   createdAt: true,
   department: { select: { id: true, name: true } },
 } satisfies Prisma.UserSelect;
@@ -264,6 +265,7 @@ export class UsersService {
         lastName: dto.lastName,
         role: dto.role,
         status: UserStatus.INVITED,
+        isManagement: false,
         createdAt: new Date(),
         department,
         inviteEmailSent: true,
@@ -368,6 +370,11 @@ export class UsersService {
         }
       }
 
+      // Kierownictwo (D-241): operator platformy nie jest członkiem organu zarządzającego klienta (i nie przechodzi szkoleń - D-065).
+      if (dto.isManagement === true && existing.role === Role.SUPER_ADMIN) {
+        throw new BadRequestException('Tego konta nie można oznaczyć jako kierownictwo.');
+      }
+
       return tx.user.update({
         where: { id: targetId },
         data: {
@@ -375,6 +382,7 @@ export class UsersService {
           ...(dto.lastName !== undefined ? { lastName: dto.lastName } : {}),
           ...(dto.departmentId !== undefined ? { departmentId: dto.departmentId } : {}),
           ...(dto.role !== undefined ? { role: dto.role } : {}),
+          ...(dto.isManagement !== undefined ? { isManagement: dto.isManagement } : {}),
         },
         select: USER_SELECT,
       });

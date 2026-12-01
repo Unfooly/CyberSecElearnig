@@ -14,9 +14,12 @@ import {
   EVIDENCE_COMPLETIONS_LIMIT,
   EVIDENCE_MIN_DELIVERED,
   CampaignCounts,
+  managementCoverage,
+  managementEvidenceRows,
   personName,
   quarterRange,
 } from './dashboard-standing';
+import { loadBoardPathStatus, managementFacts } from './board-path';
 import { DashboardEvidenceDto, DashboardStandingDto, DEFAULT_EVIDENCE_PERIOD, EvidencePeriodDays, EvidencePath } from './dto/dashboard-standing.dto';
 
 /** Osoby w zakresie kart B2: konta ACTIVE bez operatorów platformy. */
@@ -64,6 +67,8 @@ export class StandingService {
           tx.courseAssignment.findMany({ where: { organizationId, mandatory: true, archivedAt: null }, select: { userId: true, status: true } }),
         ]);
 
+        const board = await loadBoardPathStatus(tx, organizationId);
+
         return {
           timezone: timeZone,
           league: buildLeague({
@@ -75,7 +80,10 @@ export class StandingService {
             completions,
             badges: badges.map((row) => ({ code: row.badge.code, secret: row.badge.hidden || row.badge.rank === 'SECRET' })),
           }),
-          compliance: buildCompliance(complianceCoverage(members.map((member) => member.id), mandatory)),
+          compliance: buildCompliance(
+            complianceCoverage(members.map((member) => member.id), mandatory),
+            managementCoverage(board.boardPath, managementFacts(board)),
+          ),
         };
       },
       INSIGHTS_TX_OPTIONS,
@@ -126,6 +134,8 @@ export class StandingService {
           tx.certificate.findMany({ where: { organizationId, invalidatedAt: null }, select: { enrollment: { select: { pathId: true } } } }),
         ]);
 
+        // Ścieżka NIS2 dla zarządu (D-241): kierownictwo z numerem certyfikatu i datą ukończenia - stan na dziś, jak liczby ścieżek.
+        const board = await loadBoardPathStatus(tx, organizationId);
         const counts = await this.campaignCounts(
           tx,
           organizationId,
@@ -165,6 +175,7 @@ export class StandingService {
             }),
           },
           paths: pathRows,
+          management: { boardPath: board.boardPath, rows: managementEvidenceRows(board.members) },
         };
       },
       INSIGHTS_TX_OPTIONS,

@@ -6,10 +6,18 @@ import type { SummaryPeriodDays } from './dashboard-summary.dto';
 
 export type RiskGroupKind = 'FIRST_CLICK' | 'REPEAT_CLICK' | 'OVERDUE_TRAINING' | 'NEW_EMPLOYEES' | 'MANAGEMENT_NIS2';
 
+/**
+ * Dlaczego grupy „Kierownictwo bez ścieżki NIS2” nie da się policzyć (D-241): NO_BOARD_PATH - organizacja nie wskazała ścieżki NIS2 dla
+ * zarządu (Przypisania); NO_MANAGEMENT - nikt (aktywny) nie jest oznaczony jako kierownictwo (Zespół). Najpierw ścieżka, potem kierownictwo.
+ */
+export type ManagementUnavailableReason = 'NO_BOARD_PATH' | 'NO_MANAGEMENT';
+
 export interface RiskGroupRow {
   kind: RiskGroupKind;
-  /** false = grupy nie da się jeszcze policzyć (kierownictwo: brak oznaczenia w danych) - bez liczby. */
+  /** false = grupy nie da się policzyć (kierownictwo: brak ścieżki zarządu albo oznaczonego kierownictwa) - bez liczby. */
   available: boolean;
+  /** Powód niedostępności (tylko MANAGEMENT_NIS2); null, gdy grupa jest dostępna. */
+  unavailableReason: ManagementUnavailableReason | null;
   /** Liczba osób: 0 albo od MIN_GROUP_COUNT; 1-2 => null („mniej niż 3”); null także, gdy `available` = false. */
   count: number | null;
 }
@@ -104,7 +112,8 @@ export interface RiskGroupPerson {
 }
 
 export class RiskGroupsPeopleDto {
-  groups!: { kind: Exclude<RiskGroupKind, 'MANAGEMENT_NIS2'>; total: number; people: RiskGroupPerson[] }[];
+  /** Grupy w kolejności karty; MANAGEMENT_NIS2 tylko, gdy da się ją policzyć (ścieżka zarządu wskazana i kierownictwo oznaczone). */
+  groups!: { kind: RiskGroupKind; total: number; people: RiskGroupPerson[] }[];
   /** Najwyżej tyle osób na grupę. */
   limit!: number;
 }

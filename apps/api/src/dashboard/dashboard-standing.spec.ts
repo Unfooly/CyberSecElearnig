@@ -1,5 +1,15 @@
 import { ACHIEVEMENT_CODES } from '../gamification/gamification.constants';
-import { buildCompliance, buildLeague, campaignEvidence, complianceCoverage, personName, quarterRange, SCORE_BASED_ACHIEVEMENTS } from './dashboard-standing';
+import {
+  buildCompliance,
+  buildLeague,
+  campaignEvidence,
+  complianceCoverage,
+  managementCoverage,
+  managementEvidenceRows,
+  personName,
+  quarterRange,
+  SCORE_BASED_ACHIEVEMENTS,
+} from './dashboard-standing';
 
 const TZ = 'Europe/Warsaw';
 const NOW = new Date('2026-12-10T12:00:00Z');
@@ -142,13 +152,35 @@ describe('zgodność i audyt (D-240)', () => {
 
   it('pusty zakres => rate null; ten sam procent dla każdej normy w kolejności kafelków', () => {
     expect(complianceCoverage([], [])).toEqual({ scopePeople: 0, covered: 0, rate: null });
-    const compliance = buildCompliance({ scopePeople: 3, covered: 2, rate: 66 });
+    const compliance = buildCompliance({ scopePeople: 3, covered: 2, rate: 66 }, { boardPath: null, people: 0, completed: 0 });
     expect(compliance.norms).toEqual([
       { code: 'NIS2', rate: 66 },
       { code: 'RODO', rate: 66 },
       { code: 'ISO27001', rate: 66 },
       { code: 'DORA', rate: 66 },
       { code: 'INTERNAL', rate: 66 },
+    ]);
+    // Linia kierownictwa przechodzi bez zmian.
+    expect(compliance.management).toEqual({ boardPath: null, people: 0, completed: 0 });
+  });
+
+  it('kierownictwo (D-241): X z Y osób z ukończoną ścieżką zarządu; bez ścieżki X = 0', () => {
+    const facts = { boardPathSet: true, members: [{ userId: 'a', completed: true }, { userId: 'b', completed: false }, { userId: 'c', completed: true }] };
+    expect(managementCoverage({ id: 'p', name: 'NIS2' }, facts)).toEqual({ boardPath: { id: 'p', name: 'NIS2' }, people: 3, completed: 2 });
+    expect(managementCoverage(null, { ...facts, boardPathSet: false })).toEqual({ boardPath: null, people: 3, completed: 0 });
+    expect(buildCompliance({ scopePeople: 1, covered: 1, rate: 100 }, { boardPath: null, people: 2, completed: 0 }).management.people).toBe(2);
+  });
+
+  it('pakiet dowodów - kierownictwo (D-241): numer certyfikatu i data albo brak; e-mail tylko zamiast imienia i nazwiska', () => {
+    const member = { userId: 'x', email: 'a@b.test', departmentName: 'Zarząd', completedAt: null, certificateNumber: null };
+    expect(
+      managementEvidenceRows([
+        { ...member, firstName: 'Jan', lastName: 'Kowal', completedAt: new Date('2026-11-20T09:00:00Z'), certificateNumber: 'UNF-2026-ABCDEFGH' },
+        { ...member, firstName: null, lastName: null },
+      ]),
+    ).toEqual([
+      { name: 'Jan Kowal', departmentName: 'Zarząd', certificateNumber: 'UNF-2026-ABCDEFGH', completedAt: '2026-11-20T09:00:00.000Z' },
+      { name: 'a@b.test', departmentName: 'Zarząd', certificateNumber: null, completedAt: null },
     ]);
   });
 });

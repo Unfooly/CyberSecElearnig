@@ -13,7 +13,18 @@
 import { ACHIEVEMENT_CODES } from '../gamification/gamification.constants';
 import { MIN_GROUP_SIZE, rate } from '../phishing/results/results-aggregation';
 import { zonedDateKey, zonedMonthStart } from '../common/zoned-day';
-import { ComplianceCoverage, ComplianceNormCode, DashboardComplianceDto, DepartmentLeagueDto, EvidenceCampaign, LeagueDepartment } from './dto/dashboard-standing.dto';
+import type { BoardPathMember } from './board-path';
+import { ManagementFacts, managementStatus } from './dashboard-insights';
+import {
+  ComplianceCoverage,
+  ComplianceNormCode,
+  DashboardComplianceDto,
+  DepartmentLeagueDto,
+  EvidenceCampaign,
+  EvidenceManagementRow,
+  LeagueDepartment,
+  ManagementCoverage,
+} from './dto/dashboard-standing.dto';
 
 /** Dział w lidze od tylu AKTYWNYCH osób (jak tabela działów, D-228). */
 export const LEAGUE_MIN_DEPARTMENT_SIZE = 5;
@@ -141,8 +152,25 @@ export function complianceCoverage(scope: readonly string[], assignments: readon
   return { scopePeople: inScope.size, covered, rate: inScope.size === 0 ? null : Math.floor((covered / inScope.size) * 100) };
 }
 
-export function buildCompliance(coverage: ComplianceCoverage): DashboardComplianceDto {
-  return { ...coverage, norms: COMPLIANCE_NORMS.map((code) => ({ code, rate: coverage.rate })) };
+// Linia kierownictwa obowiązkowa (bez domyślnej wartości): zapomniane przekazanie dałoby po cichu „brak ścieżki zarządu”.
+export function buildCompliance(coverage: ComplianceCoverage, management: ManagementCoverage): DashboardComplianceDto {
+  return { ...coverage, norms: COMPLIANCE_NORMS.map((code) => ({ code, rate: coverage.rate })), management };
+}
+
+/** Linia kierownictwa w panelu NIS2 (D-241): X z Y osób z kierownictwa z ukończoną ścieżką zarządu; bez ścieżki - X = 0. */
+export function managementCoverage(boardPath: { id: string; name: string } | null, facts: ManagementFacts): ManagementCoverage {
+  const status = managementStatus(facts);
+  return { boardPath, people: status.people, completed: status.completed };
+}
+
+/** Wiersze pakietu dowodów: każda osoba z kierownictwa z numerem ważnego certyfikatu i datą ukończenia (albo brakiem). */
+export function managementEvidenceRows(members: readonly BoardPathMember[]): EvidenceManagementRow[] {
+  return members.map((member) => ({
+    name: personName(member),
+    departmentName: member.departmentName,
+    certificateNumber: member.certificateNumber,
+    completedAt: member.completedAt ? member.completedAt.toISOString() : null,
+  }));
 }
 
 // --- Pakiet dowodów: kampanie ----------------------------------------------------------------------------------------------------

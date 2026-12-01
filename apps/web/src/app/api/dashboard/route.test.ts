@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { GET as getUsersStatus } from './users-status/route';
 import { GET as getExport } from './export/route';
 import { GET as getRiskPeople } from './risk/people/route';
+import { GET as getRiskGroupPeople } from './risk-groups/people/route';
 
 vi.mock('next/headers', () => ({ cookies: vi.fn() }));
 
@@ -67,6 +68,28 @@ describe('BFF /api/dashboard/*', () => {
     expect(response.headers.get('cache-control')).toBe('no-store');
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).toMatch(/\/dashboard\/risk\/people$/);
+    expect(init.headers.Authorization).toBe('Bearer tok');
+  });
+
+  it('risk-groups/people (D-239): 401 bez cookie i bez backendu; stała ścieżka z Bearer; 403 z kodem przekazany; zawsze no-store', async () => {
+    mockCookie(undefined);
+    const unused = vi.fn();
+    vi.stubGlobal('fetch', unused);
+    const anonymous = await getRiskGroupPeople();
+    expect(anonymous.status).toBe(401);
+    expect(anonymous.headers.get('cache-control')).toBe('no-store');
+    expect(unused).not.toHaveBeenCalled();
+
+    mockCookie('tok');
+    const fetchMock = vi.fn().mockResolvedValue({ status: 403, json: async () => ({ code: 'PERSONAL_RESULTS_DISABLED' }) });
+    vi.stubGlobal('fetch', fetchMock);
+    const response = await getRiskGroupPeople();
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ code: 'PERSONAL_RESULTS_DISABLED' });
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toMatch(/\/dashboard\/risk-groups\/people$/);
     expect(init.headers.Authorization).toBe('Bearer tok');
   });
 

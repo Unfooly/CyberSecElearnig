@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { delta, parsePeriod, sparkPoints, sparklineSegments } from './dashboard-format';
+import { delta, parsePeriod, sparkPoints, sparklineSegments, visibilityDelayNote } from './dashboard-format';
+
+describe('visibilityDelayNote (D-239)', () => {
+  it('godziny, minuty, brak opóźnienia - brak notki', () => {
+    expect(visibilityDelayNote(60)).toBe('Dane z opóźnieniem do 1 h');
+    expect(visibilityDelayNote(30)).toBe('Dane z opóźnieniem do 30 min');
+    expect(visibilityDelayNote(0)).toBeNull();
+  });
+});
 
 describe('parsePeriod (D-238)', () => {
   it('tylko 30/90/365; inne wartości i brak - 90', () => {

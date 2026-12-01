@@ -5,7 +5,19 @@ import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative, sep } from 'path';
 import CampaignsList from '@/app/dashboard/phishing/campaigns/_components/CampaignsList';
 import type { Campaign } from '@/lib/phishing-types';
-import { DEFAULT_TIMEZONE, formatDateLong, formatDateTime, formatMonthLabel, formatYear, isoToZonedInput, zonedInputToIso } from './datetime';
+import {
+  DEFAULT_TIMEZONE,
+  formatDateLong,
+  formatDateTime,
+  formatDayMonth,
+  formatDayTimeShort,
+  formatMonthLabel,
+  formatMonthName,
+  formatYear,
+  isoToZonedInput,
+  weekdayFromMonday,
+  zonedInputToIso,
+} from './datetime';
 
 const originalTz = process.env.TZ;
 afterEach(() => {
@@ -51,6 +63,18 @@ describe('formatDateTime: jawna strefa, niezależna od strefy procesu (SSR vs pr
     for (const zone of PROCESS_ZONES) {
       process.env.TZ = zone;
       expect(formatMonthLabel('2026-09')).toBe('wrz 2026');
+    }
+  });
+
+  it('dni kalendarza symulacji (D-239): nazwa miesiąca, dzień, dzień tygodnia od poniedziałku - niezależnie od TZ procesu', () => {
+    for (const zone of PROCESS_ZONES) {
+      process.env.TZ = zone;
+      expect(formatMonthName('2026-12')).toBe('grudzień');
+      expect(formatDayMonth('2026-12-01')).toBe('1 grudnia');
+      expect(weekdayFromMonday('2026-12-01')).toBe(1);
+      expect(weekdayFromMonday('2026-12-06')).toBe(6);
+      expect(weekdayFromMonday('2026-12-07')).toBe(0);
+      expect(formatDayTimeShort('2026-12-14T08:00:00.000Z')).toBe('pon., 14 gru, 09:00');
     }
   });
 });

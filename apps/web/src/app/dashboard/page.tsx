@@ -11,6 +11,7 @@ import { redirectIfPending } from '@/lib/organization';
 import { parsePeriod } from '@/lib/dashboard-format';
 import type { DepartmentRow, RiskOverview } from '@/lib/dashboard-types';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
+import type { DashboardInsights } from '@/lib/dashboard-insights-types';
 import DashboardView from './_components/DashboardView';
 
 function fetchFromApi<T>(path: string, accessToken: string) {
@@ -21,7 +22,8 @@ function fetchFromApi<T>(path: string, accessToken: string) {
   });
 }
 
-// Dashboard administratora (D-238): okres z ?days=30|90|365 (domyślnie 90), dane z /dashboard/summary, /dashboard/risk i listy działów
+// Dashboard administratora (D-238, B1: D-239): okres z ?days=30|90|365 (domyślnie 90), dane z /dashboard/summary, /dashboard/risk,
+// /dashboard/insights (grupy ryzyka, kalendarz symulacji, zgłoszenia) i listy działów
 // (filtr tabeli statusu pracowników). Każda część degraduje się osobno - awaria jednej karty nie zasłania reszty.
 // Bez domyślnego argumentu całej funkcji: `next build` sprawdza sygnaturę strony (PageProps) i odrzuca typ z `| undefined`.
 export default async function DashboardPage({ searchParams = {} }: { searchParams?: { days?: string | string[] } }) {
@@ -33,14 +35,15 @@ export default async function DashboardPage({ searchParams = {} }: { searchParam
   const userEmail = decodeJwtPayload(accessToken)?.email ?? null;
   const days = parsePeriod(searchParams.days);
 
-  const [summaryResult, riskResult, departmentsResult] = await Promise.all([
+  const [summaryResult, riskResult, departmentsResult, insightsResult] = await Promise.all([
     fetchFromApi<DashboardSummary>(`/dashboard/summary?days=${days}`, accessToken),
     fetchFromApi<RiskOverview>('/dashboard/risk', accessToken),
     fetchFromApi<DepartmentRow[]>('/dashboard/departments', accessToken),
+    fetchFromApi<DashboardInsights>(`/dashboard/insights?days=${days}`, accessToken),
   ]);
 
   // 401 = token rzeczywiście nieważny - prawdziwe „zaloguj się ponownie”.
-  if ([summaryResult, riskResult, departmentsResult].some((result) => !result.ok && result.status === 401)) {
+  if ([summaryResult, riskResult, departmentsResult, insightsResult].some((result) => !result.ok && result.status === 401)) {
     redirect('/login');
   }
   // 403 z guarda organizacji PENDING => ekran weryfikacji domeny.
@@ -74,6 +77,7 @@ export default async function DashboardPage({ searchParams = {} }: { searchParam
         <DashboardView
           summary={summaryResult.ok ? summaryResult.data : null}
           risk={riskResult.ok ? riskResult.data : null}
+          insights={insightsResult.ok ? insightsResult.data : null}
           days={days}
           today={now.toISOString().slice(0, 10)}
           // „Dziś” wg strefy organizacji (nie strefy serwera): o północy UTC serwer bywa o dzień przed użytkownikiem.

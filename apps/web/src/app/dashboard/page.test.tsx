@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import DashboardPage from './page';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
+import type { DashboardInsights } from '@/lib/dashboard-insights-types';
 
 vi.mock('./_components/UsersComplianceTable', () => ({
   default: () => <div data-testid="users-compliance-table" />,
@@ -59,11 +60,31 @@ const risk = {
   phishingWindowDays: 90,
 };
 
+const insights: DashboardInsights = {
+  periodDays: 90,
+  timezone: 'Europe/Warsaw',
+  visibilityDelayMinutes: 60,
+  riskGroups: {
+    people: 4,
+    minCount: 3,
+    groups: [
+      { kind: 'FIRST_CLICK', available: true, count: 0 },
+      { kind: 'REPEAT_CLICK', available: true, count: 0 },
+      { kind: 'OVERDUE_TRAINING', available: true, count: null },
+      { kind: 'NEW_EMPLOYEES', available: true, count: 4 },
+      { kind: 'MANAGEMENT_NIS2', available: false, count: null },
+    ],
+  },
+  calendar: { month: '2026-12', today: '2026-12-01', minCount: 3, days: [{ date: '2026-12-01', sent: null, scheduled: false }], nextCampaign: null },
+  reports: { total: 0, realThreats: 0, awaitingReview: 0, recent: [] },
+};
+
 function api(overrides: Record<string, { ok: boolean; status: number; body?: unknown }> = {}) {
   const fetchMock = vi.fn().mockImplementation(async (url: string) => {
     const key = Object.keys(overrides).find((path) => url.includes(path));
     if (key) return { ok: overrides[key].ok, status: overrides[key].status, json: async () => overrides[key].body ?? {} };
     if (url.includes('/dashboard/summary')) return { ok: true, status: 200, json: async () => summary };
+    if (url.includes('/dashboard/insights')) return { ok: true, status: 200, json: async () => insights };
     if (url.includes('/dashboard/risk')) return { ok: true, status: 200, json: async () => risk };
     if (url.includes('/dashboard/departments')) return { ok: true, status: 200, json: async () => [{ departmentId: 'd1', departmentName: 'IT', completionRate: 80, mandatoryTotal: 5, mandatoryCompleted: 4 }] };
     return { ok: false, status: 404, json: async () => ({}) };
@@ -88,6 +109,7 @@ describe('DashboardPage (D-238)', () => {
     const fetchMock = api();
     render(await DashboardPage({ searchParams: { days: '30' } }));
     expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/dashboard/summary?days=30'))).toBe(true);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/dashboard/insights?days=30'))).toBe(true);
     expect(screen.getByRole('link', { name: '30 dni' })).toHaveAttribute('aria-current', 'page');
 
     fetchMock.mockClear();
@@ -143,6 +165,23 @@ describe('DashboardPage (D-238)', () => {
     expect(screen.getByText(/Porównanie działów pojawi się/)).toBeInTheDocument();
     expect(screen.getByText(/Statystyki modułów pojawią się/)).toBeInTheDocument();
     expect(screen.getByTestId('users-compliance-table')).toBeInTheDocument();
+
+    // Karty B1 (D-239): grupy po progu, kalendarz z pustym stanem, zgłoszenia z pustym stanem.
+    const groups = screen.getByRole('region', { name: 'Grupy ryzyka' });
+    expect(within(groups).getByText('mniej niż 3 osoby')).toBeInTheDocument();
+    expect(groups).toHaveTextContent('Dane z opóźnieniem do 1 h.');
+    expect(screen.getByRole('region', { name: /Symulacje · grudzień/ })).toHaveTextContent('Brak zaplanowanej kampanii.');
+    expect(screen.getByRole('region', { name: 'Zgłoszenia od zespołu' })).toHaveTextContent(/Brak zgłoszeń prawdziwych wiadomości w tym okresie/);
+  });
+
+  it('awaria samego /dashboard/insights - karty B1 z komunikatem, reszta działa', async () => {
+    mockCookieValue('token');
+    api({ '/dashboard/insights': { ok: false, status: 500 } });
+    render(await DashboardPage({}));
+    expect(screen.getByText(/Nie udało się wczytać grup ryzyka/)).toBeInTheDocument();
+    expect(screen.getByText(/Nie udało się wczytać kalendarza symulacji/)).toBeInTheDocument();
+    expect(screen.getByText(/Nie udało się wczytać zgłoszeń/)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /Ryzyko ludzkie/ })).toBeInTheDocument();
   });
 
   it('awaria samego /dashboard/summary nie zasłania wskaźnika ryzyka', async () => {

@@ -80,7 +80,7 @@ describe('DashboardPage (D-238)', () => {
 
   it('przekierowuje do /login, gdy brak cookie access_token', async () => {
     mockCookieValue(undefined);
-    await expect(DashboardPage()).rejects.toThrow('REDIRECT:/login');
+    await expect(DashboardPage({})).rejects.toThrow('REDIRECT:/login');
   });
 
   it('okres z ?days= idzie do API; nieznana wartość - domyślne 90 dni', async () => {
@@ -105,19 +105,19 @@ describe('DashboardPage (D-238)', () => {
           : { ok: false, status: 403, json: async () => ({}) },
       ),
     );
-    await expect(DashboardPage()).rejects.toThrow('REDIRECT:/onboarding');
+    await expect(DashboardPage({})).rejects.toThrow('REDIRECT:/onboarding');
   });
 
   it('401 z API => /login', async () => {
     mockCookieValue('token');
     api({ '/dashboard/summary': { ok: false, status: 401 } });
-    await expect(DashboardPage()).rejects.toThrow('REDIRECT:/login');
+    await expect(DashboardPage({})).rejects.toThrow('REDIRECT:/login');
   });
 
   it('awaria całego API - komunikat zamiast przekierowania', async () => {
     mockCookieValue('token');
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')));
-    render(await DashboardPage());
+    render(await DashboardPage({}));
     expect(screen.getByText(/nie udało się załadować danych dashboardu/i)).toBeInTheDocument();
     expect(redirect).not.toHaveBeenCalled();
   });
@@ -125,7 +125,7 @@ describe('DashboardPage (D-238)', () => {
   it('organizacja z małą ilością danych: nagłówek z liczbą osób, KPI, puste stany phishingu zamiast zer, ryzyko i rekomendacja', async () => {
     mockCookieValue('token');
     api();
-    render(await DashboardPage());
+    render(await DashboardPage({}));
 
     expect(screen.getByText(/4 osoby, 1 dział/)).toBeInTheDocument();
     expect(screen.getByRole('region', { name: /Ryzyko ludzkie/ })).toBeInTheDocument();
@@ -148,7 +148,7 @@ describe('DashboardPage (D-238)', () => {
   it('awaria samego /dashboard/summary nie zasłania wskaźnika ryzyka', async () => {
     mockCookieValue('token');
     api({ '/dashboard/summary': { ok: false, status: 500 } });
-    render(await DashboardPage());
+    render(await DashboardPage({}));
     expect(screen.getByRole('region', { name: /Ryzyko ludzkie/ })).toBeInTheDocument();
     expect(screen.getByText(/Nie udało się wczytać liczb dashboardu/)).toBeInTheDocument();
   });

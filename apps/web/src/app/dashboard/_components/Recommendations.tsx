@@ -1,0 +1,133 @@
+import Link from 'next/link';
+import { Check, Zap } from 'lucide-react';
+import Card from '@/components/ui/Card';
+import { buttonClasses } from '@/components/ui/Button';
+import { plural } from '@/lib/plural';
+import type { DashboardRecommendation } from '@/lib/dashboard-summary-types';
+
+// „Co zrobić najpierw” (D-238): do 4 rekomendacji z API (tylko liczby dla całej organizacji, bez osób i działów), każda z przyciskiem do
+// istniejącego ekranu. Teksty i adresy tutaj - API zwraca rodzaj i liczby. Gdy nic do zrobienia - jedna zielona pozycja.
+
+interface Copy {
+  title: string;
+  detail: string;
+  action: { label: string; href: string } | null;
+}
+
+export function recommendationCopy(item: DashboardRecommendation): Copy {
+  const value = item.value ?? 0;
+  switch (item.kind) {
+    case 'REPEAT_CLICKERS':
+      return {
+        // Liczba tylko od 3 osób (API, D-238) - poniżej bez liczby, żeby nie wskazywać konkretnych ludzi.
+        title:
+          item.value === null
+            ? 'Niektóre osoby kliknęły w symulację co najmniej dwa razy'
+            : `${value} ${plural(value, 'osoba kliknęła', 'osoby kliknęły', 'osób kliknęło')} w symulację co najmniej dwa razy`,
+        detail: 'W ciągu ostatnich 6 miesięcy. Przypisz krótki kurs o rozpoznawaniu phishingu.',
+        action: { label: 'Przypisz kurs', href: '/dashboard/assignments' },
+      };
+    case 'OVERDUE':
+      return {
+        title: `${value} ${plural(value, 'osoba ma', 'osoby mają', 'osób ma')} zaległe szkolenie obowiązkowe`,
+        detail:
+          item.detailValue !== null
+            ? `Najstarsza zaległość: ${item.detailValue} ${plural(item.detailValue, 'dzień', 'dni', 'dni')} po terminie. Sprawdź, kogo dotyczy.`
+            : 'Sprawdź, kogo dotyczy.',
+        action: { label: 'Zobacz zaległe', href: '#status-pracownikow' },
+      };
+    case 'NO_RECENT_SIMULATION':
+      return {
+        title:
+          item.value === null
+            ? 'Organizacja nie miała jeszcze symulacji phishingu'
+            : `Od ostatniej symulacji ${plural(value, 'minął', 'minęły', 'minęło')} ${value} ${plural(value, 'dzień', 'dni', 'dni')}`,
+        detail: 'Regularne kampanie co 4-6 tygodni utrzymują czujność zespołu.',
+        action: { label: 'Zaplanuj kampanię', href: '/dashboard/phishing/campaigns/new' },
+      };
+    case 'LOW_REPORTING':
+      return {
+        title: `Tylko ${value}% symulacji zostało zgłoszonych`,
+        detail: 'Przypomnij zespołowi, jak zgłaszać podejrzane wiadomości - przycisk „Zgłoś podejrzany mail” jest u góry każdej strony.',
+        action: { label: 'Wyniki kampanii', href: '/dashboard/phishing/campaigns' },
+      };
+    case 'NO_MANDATORY_TRAINING':
+      return {
+        title: 'Nikt nie ma jeszcze przypisanych szkoleń obowiązkowych',
+        detail: 'Przypisz zespołowi kurs albo ścieżkę szkoleń z terminem ukończenia - wtedy zobaczysz tu postęp i zaległości.',
+        action: { label: 'Przypisz szkolenia', href: '/dashboard/assignments' },
+      };
+    case 'LOW_COMPLETION':
+      return {
+        title: `Szkolenia obowiązkowe ukończone w ${value}%`,
+        detail: 'Sprawdź, kto jeszcze nie zaczął, i ustaw terminy w Przypisaniach.',
+        action: { label: 'Przypisania', href: '/dashboard/assignments' },
+      };
+    case 'ALL_GOOD':
+      return { title: 'Nic pilnego na dziś', detail: 'Nowe rekomendacje pojawią się tutaj, gdy coś będzie wymagało uwagi.', action: null };
+  }
+}
+
+const PRIORITY_STYLE: Record<1 | 2 | 3, string> = {
+  1: 'bg-danger-soft text-danger-ink',
+  2: 'bg-warning-soft text-warning-ink',
+  3: 'bg-accent-soft text-accent-ink',
+};
+
+export default function Recommendations({ items }: { items: DashboardRecommendation[] | null }) {
+  const actionable = items?.filter((item) => item.kind !== 'ALL_GOOD') ?? [];
+  return (
+    <Card role="region" aria-labelledby="todo-heading" className="flex flex-col gap-4 p-5 sm:p-6">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="todo-heading" className="flex items-center gap-2 text-lg font-bold tracking-[-0.01em]">
+          <Zap size={20} className="text-accent" aria-hidden="true" /> Co zrobić najpierw
+        </h2>
+        {actionable.length > 0 && (
+          <span className="text-xs text-muted">
+            {actionable.length} {plural(actionable.length, 'rekomendacja', 'rekomendacje', 'rekomendacji')}
+          </span>
+        )}
+      </div>
+      {items === null ? (
+        <p className="text-sm text-muted">Nie udało się wczytać rekomendacji. Odśwież stronę za chwilę.</p>
+      ) : (
+        <ol className="flex flex-col gap-2.5">
+          {items.map((item, index) => {
+            const copy = recommendationCopy(item);
+            const done = item.kind === 'ALL_GOOD';
+            return (
+              <li
+                key={`${item.kind}-${index}`}
+                className={`flex flex-col gap-3 rounded-btn border bg-raised px-4 py-3.5 sm:flex-row sm:items-center ${index === 0 && !done ? 'border-border-strong' : 'border-border'}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold ${done ? 'bg-success-soft text-success-ink' : PRIORITY_STYLE[item.priority]}`}
+                >
+                  {done ? <Check size={16} strokeWidth={2.6} /> : item.priority}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold">
+                    {!done && <span className="sr-only">Priorytet {item.priority}: </span>}
+                    {copy.title}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted">{copy.detail}</span>
+                </span>
+                {copy.action &&
+                  (copy.action.href.startsWith('#') ? (
+                    <a href={copy.action.href} className={`shrink-0 self-start sm:self-center ${buttonClasses(index === 0 ? 'primary' : 'secondary', 'sm')}`}>
+                      {copy.action.label}
+                    </a>
+                  ) : (
+                    <Link href={copy.action.href} className={`shrink-0 self-start sm:self-center ${buttonClasses(index === 0 ? 'primary' : 'secondary', 'sm')}`}>
+                      {copy.action.label}
+                    </Link>
+                  ))}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </Card>
+  );
+}

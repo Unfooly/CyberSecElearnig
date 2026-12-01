@@ -50,6 +50,9 @@
   --c-danger-ink: 168 52 42;
   --c-danger-fill: 184 58 47;
   --c-danger-fill-hover: 158 49 40;
+  /* Serie wykresów o znaczeniu (kliknięcia vs zgłoszenia, D-238) - para sprawdzona walidatorem palety (dataviz) w obu motywach. */
+  --c-series-bad: 217 72 59;
+  --c-series-good: 30 158 106;
   /* Warianty „soft” jako gotowe kolory (w ciemnym motywie z przezroczystością) - bez modyfikatora /alpha. */
   --accent-soft-c: #eeebff;
   --success-soft-c: #e6f6ee;
@@ -95,6 +98,9 @@
   --c-danger-ink: 240 112 95;
   --c-danger-fill: 184 58 47;
   --c-danger-fill-hover: 201 66 54;
+  /* Mięta serii ciemniejsza niż #7FE0C3 - jaśniejsza wypada poza pasmo jasności wykresu na ciemnym tle (validate_palette, L 0.48-0.70). */
+  --c-series-bad: 240 112 95;
+  --c-series-good: 48 173 136;
   --accent-soft-c: rgb(139 127 240 / 0.14);
   --success-soft-c: rgb(127 224 195 / 0.13);
   --warning-soft-c: rgb(242 176 74 / 0.13);
@@ -180,6 +186,8 @@ body:has([data-theme='dark']) {
     --c-danger-ink: 168 52 42;
     --c-danger-fill: 184 58 47;
     --c-danger-fill-hover: 158 49 40;
+    --c-series-bad: 217 72 59;
+    --c-series-good: 30 158 106;
     --accent-soft-c: #eeebff;
     --success-soft-c: #e6f6ee;
     --warning-soft-c: #fff3df;

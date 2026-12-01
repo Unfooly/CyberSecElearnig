@@ -7,6 +7,9 @@ export const CHART = {
   success: 'rgb(var(--c-success))',
   warning: 'rgb(var(--c-warning))',
   danger: 'rgb(var(--c-danger))',
+  // Para kliknięcia / zgłoszenia (D-238) - sprawdzona walidatorem palety w obu motywach; zawsze z legendą i etykietą przy linii.
+  seriesBad: 'rgb(var(--c-series-bad))',
+  seriesGood: 'rgb(var(--c-series-good))',
   grid: 'rgb(var(--c-border))',
   axis: 'rgb(var(--c-muted))',
   ink: 'rgb(var(--c-ink))',

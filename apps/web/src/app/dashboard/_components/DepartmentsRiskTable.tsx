@@ -1,0 +1,114 @@
+import { Users } from 'lucide-react';
+import Card from '@/components/ui/Card';
+import Pill from '@/components/ui/Pill';
+import { plural } from '@/lib/plural';
+import type { RiskOverview, RiskRow } from '@/lib/dashboard-types';
+import { LEVEL_SHORT, LEVEL_TONE } from './risk-labels';
+
+// Działy (D-238): osoby, ukończenie, kliknięcia, zgłoszenia, ryzyko - te same wiersze co wskaźnik ryzyka, więc te same progi prywatności:
+// dział od minDepartmentSize osób (mniejsze razem jako „Pozostałe działy”), phishing od 3 dostarczonych wiadomości (poniżej - „za mało
+// danych”, nigdy liczba). Na telefonie tabela przewija się poziomo we własnej karcie.
+
+const pct = (value: number | null | undefined) => (value === null || value === undefined ? null : `${String(value).replace('.', ',')}%`);
+
+function Completion({ value }: { value: number | null | undefined }) {
+  if (value === null || value === undefined) return <span className="text-muted">brak przypisań</span>;
+  const tone = value >= 90 ? 'bg-success' : value >= 60 ? 'bg-accent' : 'bg-warning';
+  return (
+    <span className="flex items-center gap-3">
+      <span className="h-1.5 w-24 shrink-0 rounded-full bg-border" aria-hidden="true">
+        <span className={`block h-1.5 rounded-full ${tone}`} style={{ width: `${Math.max(value, 2)}%` }} />
+      </span>
+      <span className="w-10 text-right [font-variant-numeric:tabular-nums]">{pct(value)}</span>
+    </span>
+  );
+}
+
+const TOO_FEW = <span className="text-xs text-muted">za mało danych</span>;
+
+function Row({ row }: { row: RiskRow }) {
+  return (
+    <tr className="border-b border-border last:border-b-0 hover:bg-raised">
+      <th scope="row" className="max-w-[14rem] px-4 py-3.5 text-left font-semibold sm:px-5">
+        <span className="line-clamp-2">{row.name}</span>
+      </th>
+      <td className="px-4 py-3.5 text-right [font-variant-numeric:tabular-nums]">{row.people}</td>
+      <td className="px-4 py-3.5">
+        <Completion value={row.completionRate} />
+      </td>
+      <td className="px-4 py-3.5 text-right [font-variant-numeric:tabular-nums]">{pct(row.clickRate) ?? TOO_FEW}</td>
+      <td className="px-4 py-3.5 text-right [font-variant-numeric:tabular-nums]">{pct(row.reportRate) ?? TOO_FEW}</td>
+      <td className="px-4 py-3.5 pr-5">
+        {row.score !== null && row.level !== null ? (
+          <Pill tone={LEVEL_TONE[row.level]} dot>
+            {LEVEL_SHORT[row.level]} · {row.score}
+          </Pill>
+        ) : (
+          TOO_FEW
+        )}
+      </td>
+    </tr>
+  );
+}
+
+export default function DepartmentsRiskTable({ risk }: { risk: RiskOverview | null }) {
+  const rows = risk?.departments ?? [];
+  const minSize = risk?.minDepartmentSize ?? 5;
+  const phishingDays = risk?.phishingWindowDays ?? 90;
+  return (
+    <Card role="region" aria-labelledby="departments-heading" className="min-w-0">
+      <div className="flex items-start gap-2.5 px-5 pb-3 pt-5 sm:px-6">
+        <Users size={20} className="mt-0.5 text-accent" aria-hidden="true" />
+        <div>
+          <h2 id="departments-heading" className="text-lg font-bold tracking-[-0.01em]">
+            Działy
+          </h2>
+          <p className="text-xs text-muted">
+            Pokazujemy działy z co najmniej {minSize} {plural(minSize, 'osobą', 'osobami', 'osobami')}; mniejsze razem. Kliknięcia i zgłoszenia z symulacji z ostatnich {phishingDays} dni (niezależnie od wybranego okresu), od 3 odbiorców.
+          </p>
+        </div>
+      </div>
+      {risk === null ? (
+        <p className="px-6 pb-6 text-sm text-muted">Nie udało się wczytać działów. Odśwież stronę za chwilę.</p>
+      ) : rows.length === 0 ? (
+        <p className="mx-5 mb-5 rounded-btn border border-dashed border-border bg-raised p-5 text-sm text-muted sm:mx-6 sm:mb-6">
+          Porównanie działów pojawi się, gdy co najmniej jeden dział będzie miał {minSize} {plural(minSize, 'osobę', 'osoby', 'osób')} - przypisz
+          ludzi do działów w zakładce Zespół.
+        </p>
+      ) : (
+        // Przewijanie poziome tylko wewnątrz karty (telefon); fokus z klawiatury pozwala przewinąć strzałkami.
+        <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Tabela działów - przewiń w bok, aby zobaczyć wszystkie kolumny">
+          <table className="w-full min-w-[720px] border-collapse text-sm">
+            <thead>
+              <tr className="border-y border-border text-xs font-bold uppercase tracking-[0.04em] text-muted">
+                <th scope="col" className="px-4 py-3 text-left sm:px-5">
+                  Dział
+                </th>
+                <th scope="col" className="px-4 py-3 text-right">
+                  Osoby
+                </th>
+                <th scope="col" className="px-4 py-3 text-left">
+                  Ukończenie
+                </th>
+                <th scope="col" className="px-4 py-3 text-right">
+                  Kliknięcia
+                </th>
+                <th scope="col" className="px-4 py-3 text-right">
+                  Zgłoszenia
+                </th>
+                <th scope="col" className="px-4 py-3 pr-5 text-left">
+                  Ryzyko
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <Row key={`${row.kind}-${row.departmentId ?? row.name}`} row={row} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}

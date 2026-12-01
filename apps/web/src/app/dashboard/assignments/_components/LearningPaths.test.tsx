@@ -22,6 +22,7 @@ const path: LearningPath = {
   id: 'p1',
   name: 'Onboarding',
   description: 'Pierwsze dni',
+  isBoardPath: false,
   courses: [
     { courseId: 'c1', title: 'Poczta', durationMinutes: 10, dueInDays: 7 },
     { courseId: 'c2', title: 'Hasła', durationMinutes: 10, dueInDays: 14 },
@@ -62,6 +63,64 @@ describe('Ścieżki szkoleń (D-235)', () => {
         { courseId: 'c1', dueInDays: 7 },
       ],
     });
+  });
+
+  it('edytor: isBoardPath tylko przy zmianie - nowa ścieżka tylko z true, edycja bez zmiany pola bez isBoardPath, odznaczenie wysyła false', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ id: 'p1' }) });
+    vi.stubGlobal('fetch', fetchMock);
+    const save = async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Zapisz ścieżkę' }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+      const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+      fetchMock.mockClear();
+      cleanup();
+      return body;
+    };
+
+    render(<LearningPathEditor path={null} courses={courses} onClose={() => {}} onSaved={() => {}} />);
+    fireEvent.change(screen.getByLabelText('Nazwa'), { target: { value: 'Zarząd' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ścieżka NIS2 dla zarządu/ }));
+    expect(await save()).toMatchObject({ isBoardPath: true });
+
+    render(<LearningPathEditor path={{ ...path, isBoardPath: true }} courses={courses} onClose={() => {}} onSaved={() => {}} />);
+    expect(await save()).not.toHaveProperty('isBoardPath');
+
+    render(<LearningPathEditor path={path} courses={courses} onClose={() => {}} onSaved={() => {}} />);
+    expect(await save()).not.toHaveProperty('isBoardPath');
+
+    render(<LearningPathEditor path={{ ...path, isBoardPath: true }} courses={courses} onClose={() => {}} onSaved={() => {}} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ścieżka NIS2 dla zarządu/ }));
+    expect(await save()).toEqual(expect.objectContaining({ isBoardPath: false }));
+  });
+
+  it('edytor: ścieżka NIS2 dla zarządu (D-241) - pole z opisem, stan z danych ścieżki, wysyłane isBoardPath', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ id: 'p1' }) });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<LearningPathEditor path={path} courses={courses} onClose={() => {}} onSaved={() => {}} />);
+
+    const checkbox = screen.getByRole('checkbox', { name: 'Ścieżka NIS2 dla zarządu (jedna w organizacji)' });
+    expect(checkbox).not.toBeChecked();
+    expect(checkbox).toHaveAccessibleDescription(/oznaczenie przejdzie na tę/);
+    fireEvent.click(checkbox);
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz ścieżkę' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ isBoardPath: true });
+
+    cleanup();
+    render(<LearningPathEditor path={{ ...path, isBoardPath: true }} courses={courses} onClose={() => {}} onSaved={() => {}} />);
+    expect(screen.getByRole('checkbox', { name: /Ścieżka NIS2 dla zarządu/ })).toBeChecked();
+  });
+
+  it('sekcja: pigułka „NIS2 dla zarządu” tylko przy oznaczonej ścieżce', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, json: async () => [{ ...path, id: 'p2', name: 'Zarząd', isBoardPath: true }, path] }),
+    );
+    render(<LearningPathsSection courses={courses} departments={[]} onAssigned={() => {}} />);
+    expect(await screen.findByText('Zarząd')).toBeInTheDocument();
+    const pills = screen.getAllByText('NIS2 dla zarządu');
+    expect(pills).toHaveLength(1);
+    expect(pills[0].parentElement).toHaveTextContent('Zarząd');
   });
 
   it('edytor: brak nazwy i błąd API - komunikaty po polsku', async () => {

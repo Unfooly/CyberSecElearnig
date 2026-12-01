@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import Modal from '@/components/ui/Modal';
+import { FOCUS_RING } from '@/components/ui/Button';
 import { ASSIGNABLE_ROLES, ROLE_LABELS, type AssignableRole, type DepartmentOption, type UserListItem } from '@/lib/users-types';
 
 export default function EditUserModal({
@@ -19,6 +20,7 @@ export default function EditUserModal({
   const [lastName, setLastName] = useState(user.lastName ?? '');
   const [departmentId, setDepartmentId] = useState(user.department?.id ?? '');
   const [role, setRole] = useState<AssignableRole>(user.role);
+  const [isManagement, setIsManagement] = useState(user.isManagement);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -43,6 +45,7 @@ export default function EditUserModal({
           // UpdateUserDto na backendzie.
           departmentId: departmentId || null,
           role,
+          isManagement,
         }),
       });
       const data = await response.json().catch(() => null);
@@ -128,6 +131,26 @@ export default function EditUserModal({
                 </option>
               ))}
             </select>
+          </div>
+
+          {/* Kierownictwo (D-241): osoba objęta szkoleniem kierownictwa z NIS2 - liczona w grupie ryzyka i w karcie zgodności. */}
+          <div className="flex items-start gap-2.5">
+            <input
+              id="edit-management"
+              type="checkbox"
+              checked={isManagement}
+              onChange={(event) => setIsManagement(event.target.checked)}
+              aria-describedby="edit-management-help"
+              className={`mt-0.5 h-5 w-5 shrink-0 accent-accent ${FOCUS_RING}`}
+            />
+            <div>
+              <label htmlFor="edit-management" className="block text-sm font-semibold text-ink">
+                Kierownictwo (organ zarządzający - szkolenia NIS2)
+              </label>
+              <p id="edit-management-help" className="text-xs text-muted">
+                Zaznacz członków zarządu i osoby kierujące firmą. Dashboard pokaże, czy ukończyli ścieżkę NIS2 dla zarządu (wskazujesz ją w Przypisaniach).
+              </p>
+            </div>
           </div>
 
           {formError && (

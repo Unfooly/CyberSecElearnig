@@ -9,11 +9,12 @@ import { visibilityDelayNote } from '@/lib/dashboard-format';
 import type { DashboardEvidence, EvidenceCampaign } from '@/lib/dashboard-standing-types';
 import PeriodSwitch from './PeriodSwitch';
 import PrintButton from './PrintButton';
-import { EVIDENCE_DISCLAIMER, SAME_SCOPE_NOTE } from './compliance-copy';
+import { EVIDENCE_DISCLAIMER, MANAGEMENT_EVIDENCE_NOTE, SAME_SCOPE_NOTE } from './compliance-copy';
 
 // Pakiet dowodów szkoleń (D-240) - widok bez pobierania danych (strona /dashboard/evidence i podgląd /dev/evidence-harness). Sekcje:
 // nagłówek (organizacja, data, okres, zakres, zastrzeżenie), ukończenia szkoleń (osoba, dział, kurs, data), symulacje phishingu (tylko
-// agregaty kampanii od progu dostarczonych), ścieżki i certyfikaty (liczby). Bez wyników quizów (D-238). Wydruk jasny (@media print).
+// agregaty kampanii od progu dostarczonych), ścieżki i certyfikaty (liczby), ścieżka NIS2 dla zarządu (kierownictwo imiennie, D-241). Bez
+// wyników quizów (D-238). Wydruk jasny (@media print).
 
 const rateText = (value: number | null) => (value === null ? '-' : `${String(value).replace('.', ',')}%`);
 
@@ -185,7 +186,71 @@ export default function EvidenceView({ evidence }: { evidence: DashboardEvidence
             </Table>
           )}
         </Section>
+
+        <ManagementSection management={evidence.management} timezone={tz} />
       </div>
     </>
+  );
+}
+
+const LINK = `rounded font-semibold text-accent-ink hover:underline ${FOCUS_RING}`;
+
+/**
+ * Ścieżka NIS2 dla zarządu (D-241): każda osoba z kierownictwa (aktywne konta) z numerem ważnego certyfikatu i datą ukończenia albo „brak
+ * ukończenia” - te same dane, które administrator widzi przy ścieżce („Osoby i certyfikaty”). Stan na dziś, niezależnie od okresu.
+ */
+function ManagementSection({ management, timezone }: { management: DashboardEvidence['management']; timezone: string }) {
+  const { boardPath, rows } = management;
+  const done = rows.filter((row) => row.completedAt !== null).length;
+  return (
+    <Section
+      id="evidence-management"
+      title="Ścieżka NIS2 dla zarządu"
+      description={
+        boardPath
+          ? `Stan na dziś: osoby oznaczone jako kierownictwo i ukończenie ścieżki „${boardPath.name}” · ukończyło ${done} z ${rows.length}`
+          : 'Szkolenie kierownictwa (art. 20 ust. 2 dyrektywy NIS2) - stan na dziś'
+      }
+    >
+      {boardPath === null ? (
+        <Empty>
+          Nie wskazano ścieżki NIS2 dla zarządu.{' '}
+          <Link href="/dashboard/assignments" className={LINK}>
+            Wskaż ją w Przypisaniach
+          </Link>
+          , a osoby z kierownictwa oznacz w zakładce{' '}
+          <Link href="/dashboard/users" className={LINK}>
+            Zespół
+          </Link>
+          .
+        </Empty>
+      ) : rows.length === 0 ? (
+        <Empty>
+          Nikt nie jest oznaczony jako kierownictwo.{' '}
+          <Link href="/dashboard/users" className={LINK}>
+            Oznacz kierownictwo w zakładce Zespół
+          </Link>
+          .
+        </Empty>
+      ) : (
+        <Table label="Ścieżka NIS2 dla zarządu" head={['Osoba', 'Dział', 'Numer certyfikatu', 'Data ukończenia']}>
+          {rows.map((row, index) => (
+            <tr key={`${row.name}-${index}`}>
+              <td className={`${TD} font-semibold`}>{row.name}</td>
+              <td className={`${TD} text-ink-2`}>{row.departmentName ?? 'Bez działu'}</td>
+              <td className={`${TD} whitespace-nowrap [font-variant-numeric:tabular-nums]`}>
+                {row.certificateNumber ?? <span className="text-muted">{row.completedAt ? 'certyfikat jeszcze niepobrany' : '-'}</span>}
+              </td>
+              <td className={`${TD} whitespace-nowrap [font-variant-numeric:tabular-nums]`}>
+                {row.completedAt ? formatDateShort(row.completedAt, timezone) : <span className="font-semibold text-warning-ink">brak ukończenia</span>}
+              </td>
+            </tr>
+          ))}
+        </Table>
+      )}
+      <p className="text-xs text-muted" data-management-note>
+        {MANAGEMENT_EVIDENCE_NOTE}
+      </p>
+    </Section>
   );
 }

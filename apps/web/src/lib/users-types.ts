@@ -28,6 +28,8 @@ export interface UserListItem {
   role: AssignableRole;
   status: UserStatus;
   department: DepartmentOption | null;
+  /** Kierownictwo / organ zarządzający - szkolenia NIS2 (D-241). */
+  isManagement: boolean;
   createdAt: string;
 }
 

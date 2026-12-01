@@ -4,7 +4,17 @@ import type { DashboardCompliance, DashboardEvidence, DepartmentLeague } from '@
 import ComplianceCard, { coverageBarClass } from './ComplianceCard';
 import DepartmentLeagueCard from './DepartmentLeagueCard';
 import EvidenceView from './EvidenceView';
-import { EVIDENCE_DISCLAIMER, FORBIDDEN_PHRASES, IN_UNFOOLY, NORMS, SAME_SCOPE_NOTE } from './compliance-copy';
+import {
+  EVIDENCE_DISCLAIMER,
+  FORBIDDEN_PHRASES,
+  IN_UNFOOLY,
+  MANAGEMENT_EVIDENCE_NOTE,
+  managementSummary,
+  NIS2_BAR_NOTE,
+  NORMS,
+  SAME_SCOPE_NOTE,
+} from './compliance-copy';
+import { MANAGEMENT_SETUP } from './risk-groups-copy';
 
 afterEach(cleanup);
 
@@ -26,6 +36,7 @@ const compliance: DashboardCompliance = {
   covered: 7,
   rate: 46,
   norms: (['NIS2', 'RODO', 'ISO27001', 'DORA', 'INTERNAL'] as const).map((code) => ({ code, rate: 46 })),
+  management: { boardPath: { id: 'p9', name: 'NIS2 dla zarządu' }, people: 5, completed: 3 },
 };
 
 describe('Liga działów (D-240)', () => {
@@ -95,7 +106,7 @@ describe('Zgodność i audyt (D-240)', () => {
     render(<ComplianceCard compliance={compliance} />);
     expect(screen.getAllByRole('tab')[0].querySelector('[data-bar]')).toHaveClass('bg-warning');
     cleanup();
-    render(<ComplianceCard compliance={{ scopePeople: 0, covered: 0, rate: null, norms: compliance.norms.map((norm) => ({ ...norm, rate: null })) }} />);
+    render(<ComplianceCard compliance={{ ...compliance, scopePeople: 0, covered: 0, rate: null, norms: compliance.norms.map((norm) => ({ ...norm, rate: null })) }} />);
     const rodo = screen.getByRole('tab', { name: /RODO/ });
     expect(rodo).not.toHaveTextContent('%');
     expect(within(rodo).getByText('brak danych')).toHaveClass('sr-only');
@@ -106,7 +117,7 @@ describe('Zgodność i audyt (D-240)', () => {
     expect(screen.getByText(/Nie udało się wczytać danych o szkoleniach wymaganych/)).toBeInTheDocument();
   });
 
-  it('panel: domyślnie NIS2 (art. 20 ust. 2 i art. 21 ust. 2 lit. g dyrektywy NIS2, uwaga o kierownictwie); wzorzec zakładek bez aria-live', () => {
+  it('panel: domyślnie NIS2 (art. 20 ust. 2 i art. 21 ust. 2 lit. g dyrektywy NIS2, linia kierownictwa); wzorzec zakładek bez aria-live', () => {
     render(<ComplianceCard compliance={compliance} />);
     const nis2 = screen.getByRole('tab', { name: /NIS2 \/ KSC/ });
     expect(nis2).toHaveAttribute('aria-selected', 'true');
@@ -120,9 +131,31 @@ describe('Zgodność i audyt (D-240)', () => {
     expect(panel).not.toHaveAttribute('aria-live');
     expect(panel).toHaveTextContent('NIS2 i ustawa o KSC');
     expect(panel).toHaveTextContent('Szkolenia kierownictwa oraz cyberhigiena i szkolenia pracowników (art. 20 ust. 2 i art. 21 ust. 2 lit. g dyrektywy NIS2).');
-    expect(panel).toHaveTextContent('Szkoleń kierownictwa nie pokazujemy jeszcze osobno');
+    expect(panel).not.toHaveTextContent('nie pokazujemy');
+    // D-241: linia kierownictwa (X z Y, nazwa ścieżki) i wyjaśnienie, czego dotyczy pasek.
+    expect(panel).toHaveTextContent('Kierownictwo: 3 z 5 osób ma ukończoną ścieżkę NIS2 dla zarządu („NIS2 dla zarządu”).');
     expect(panel).toHaveTextContent('Pasek: 46% osób (7 z 15) ma ukończone wszystkie obowiązkowe szkolenia.');
+    expect(panel).toHaveTextContent(NIS2_BAR_NOTE);
     expect(panel).toHaveTextContent(SAME_SCOPE_NOTE);
+  });
+
+  it('panel NIS2 (D-241): bez ścieżki zarządu - odnośnik do Przypisań; bez kierownictwa - do Zespołu; 1 osoba - „z 1 osoby”; inne normy bez linii', () => {
+    render(<ComplianceCard compliance={{ ...compliance, management: { boardPath: null, people: 4, completed: 0 } }} />);
+    let panel = screen.getByRole('tabpanel');
+    expect(within(panel).getByRole('link', { name: 'Wskaż ścieżkę NIS2 dla zarządu w Przypisaniach' })).toHaveAttribute('href', '/dashboard/assignments');
+    expect(panel).not.toHaveTextContent(/Kierownictwo: \d/);
+    cleanup();
+
+    render(<ComplianceCard compliance={{ ...compliance, management: { boardPath: { id: 'p', name: 'Zarząd' }, people: 0, completed: 0 } }} />);
+    panel = screen.getByRole('tabpanel');
+    expect(within(panel).getByRole('link', { name: 'Oznacz kierownictwo w zakładce Zespół' })).toHaveAttribute('href', '/dashboard/users');
+    cleanup();
+
+    render(<ComplianceCard compliance={{ ...compliance, management: { boardPath: { id: 'p', name: 'Zarząd' }, people: 1, completed: 0 } }} />);
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Kierownictwo: 0 z 1 osoby ma ukończoną ścieżkę NIS2 dla zarządu („Zarząd”).');
+    fireEvent.click(screen.getByRole('tab', { name: /RODO/ }));
+    expect(screen.getByRole('tabpanel')).not.toHaveTextContent('Kierownictwo');
+    expect(screen.getByRole('tabpanel')).not.toHaveTextContent(NIS2_BAR_NOTE);
   });
 
   it('klawiatura bez kliknięcia: strzałki, Home i End przenoszą fokus i wybór (zawijanie)', () => {
@@ -139,7 +172,7 @@ describe('Zgodność i audyt (D-240)', () => {
     expect(panel).toHaveAttribute('aria-labelledby', tab(/RODO/).id);
     expect(panel).toHaveTextContent('art. 32');
     expect(panel).toHaveTextContent('art. 39 ust. 1 lit. b');
-    expect(panel).not.toHaveTextContent('kierownictwa nie pokazujemy');
+    expect(panel).not.toHaveTextContent('Kierownictwo:');
 
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
     expect(tab(/ISO 27001/)).toHaveFocus();
@@ -184,6 +217,14 @@ const evidence = (overrides: Partial<DashboardEvidence> = {}): DashboardEvidence
     ],
   },
   paths: [{ pathId: 'p1', name: 'Start w firmie', enrolled: 4, certificatesValid: 2 }],
+  management: {
+    boardPath: { id: 'p2', name: 'NIS2 dla zarządu' },
+    rows: [
+      { name: 'Anna Prezes', departmentName: 'Zarząd', certificateNumber: 'UNF-2026-ABCD2345', completedAt: '2026-11-30T23:30:00.000Z' },
+      { name: 'Bogdan Członek', departmentName: null, certificateNumber: null, completedAt: '2026-11-20T10:00:00.000Z' },
+      { name: 'prezes@firma.pl', departmentName: 'Zarząd', certificateNumber: null, completedAt: null },
+    ],
+  },
   ...overrides,
 });
 
@@ -233,10 +274,45 @@ describe('Pakiet dowodów (D-240)', () => {
     render(<EvidenceView evidence={evidence({ completions: { ...evidence().completions, total: 7000, truncated: true } })} />);
     expect(screen.getByRole('note')).toHaveTextContent('Lista skrócona: pokazujemy 5000 najnowszych z 7000 ukończeń.');
   });
+
+  it('ścieżka NIS2 dla zarządu (D-241): osoba, dział, numer ważnego certyfikatu, data w strefie organizacji albo „brak ukończenia”', () => {
+    render(<EvidenceView evidence={evidence()} />);
+    const section = screen.getByRole('region', { name: 'Ścieżka NIS2 dla zarządu' });
+    expect(section).toHaveTextContent('ukończenie ścieżki „NIS2 dla zarządu” · ukończyło 2 z 3');
+    const rows = within(within(section).getByRole('table', { name: 'Ścieżka NIS2 dla zarządu' })).getAllByRole('row');
+    expect(within(rows[0]).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Osoba', 'Dział', 'Numer certyfikatu', 'Data ukończenia']);
+    // 30.11 23:30 UTC = 1 grudnia w Warszawie.
+    expect(rows[1]).toHaveTextContent('Anna PrezesZarządUNF-2026-ABCD234501.12.2026');
+    expect(rows[2]).toHaveTextContent('Bogdan CzłonekBez działucertyfikat jeszcze niepobrany20.11.2026');
+    expect(rows[3]).toHaveTextContent('prezes@firma.plZarząd-brak ukończenia');
+    expect(within(section).getByRole('group', { name: 'Ścieżka NIS2 dla zarządu - tabela przewijana' })).toHaveAttribute('tabindex', '0');
+  });
+
+  it('ścieżka NIS2 dla zarządu: bez wskazanej ścieżki - odnośniki do Przypisań i Zespołu; bez kierownictwa - do Zespołu', () => {
+    render(<EvidenceView evidence={evidence({ management: { boardPath: null, rows: [] } })} />);
+    let section = screen.getByRole('region', { name: 'Ścieżka NIS2 dla zarządu' });
+    expect(section).toHaveTextContent('Nie wskazano ścieżki NIS2 dla zarządu.');
+    expect(within(section).getByRole('link', { name: 'Wskaż ją w Przypisaniach' })).toHaveAttribute('href', '/dashboard/assignments');
+    expect(within(section).getByRole('link', { name: 'Zespół' })).toHaveAttribute('href', '/dashboard/users');
+    cleanup();
+    render(<EvidenceView evidence={evidence({ management: { boardPath: { id: 'p', name: 'Zarząd' }, rows: [] } })} />);
+    section = screen.getByRole('region', { name: 'Ścieżka NIS2 dla zarządu' });
+    expect(within(section).getByRole('link', { name: 'Oznacz kierownictwo w zakładce Zespół' })).toHaveAttribute('href', '/dashboard/users');
+    expect(within(section).queryByRole('table')).toBeNull();
+  });
 });
 
 describe('Zakazane sformułowania (decyzja właściciela, D-240)', () => {
-  const allCopy = [IN_UNFOOLY, SAME_SCOPE_NOTE, EVIDENCE_DISCLAIMER, ...NORMS.flatMap((norm) => [norm.name, norm.title, norm.tagLong, norm.requires, norm.reference, norm.note ?? ''])];
+  const allCopy = [
+    IN_UNFOOLY,
+    SAME_SCOPE_NOTE,
+    EVIDENCE_DISCLAIMER,
+    NIS2_BAR_NOTE,
+    MANAGEMENT_EVIDENCE_NOTE,
+    managementSummary(3, 5, 'NIS2 dla zarządu'),
+    ...Object.values(MANAGEMENT_SETUP).map((setup) => setup.text),
+    ...NORMS.flatMap((norm) => [norm.name, norm.title, norm.tagLong, norm.requires, norm.reference, norm.note ?? '']),
+  ];
   const forbidden = (text: string) => FORBIDDEN_PHRASES.filter((pattern) => pattern.test(text));
 
   it('kontrola testu: wzorce łapią odmiany i zaprzeczenia', () => {
@@ -276,5 +352,13 @@ describe('Zakazane sformułowania (decyzja właściciela, D-240)', () => {
     const page = render(<EvidenceView evidence={evidence()} />);
     expect(page.container).toHaveTextContent(EVIDENCE_DISCLAIMER);
     expect(forbidden(page.container.textContent ?? '')).toEqual([]);
+    // Sekcja zarządu (D-241) - z danymi i w obu pustych stanach.
+    for (const management of [evidence().management, { boardPath: null, rows: [] }, { boardPath: { id: 'p', name: 'Zarząd' }, rows: [] }]) {
+      cleanup();
+      render(<EvidenceView evidence={evidence({ management })} />);
+      const section = screen.getByRole('region', { name: 'Ścieżka NIS2 dla zarządu' });
+      expect(section).toHaveTextContent(MANAGEMENT_EVIDENCE_NOTE);
+      expect(forbidden(section.textContent ?? '')).toEqual([]);
+    }
   });
 });

@@ -13,6 +13,7 @@ const users: UserListItem[] = [
     role: Role.EMPLOYEE,
     status: UserStatus.ACTIVE,
     department: { id: 'd1', name: 'IT' },
+    isManagement: true,
     createdAt: new Date().toISOString(),
   },
   {
@@ -23,6 +24,7 @@ const users: UserListItem[] = [
     role: Role.ORG_ADMIN,
     status: UserStatus.INVITED,
     department: null,
+    isManagement: false,
     createdAt: new Date().toISOString(),
   },
 ];
@@ -46,6 +48,14 @@ describe('UsersTable', () => {
     expect(screen.getByText('IT')).toBeInTheDocument();
     expect(screen.getByText('Brak działu')).toBeInTheDocument();
     expect(screen.getByText('jan@test.pl')).toBeInTheDocument();
+  });
+
+  it('kierownictwo (D-241): pigułka „Kierownictwo” tylko przy oznaczonej osobie, widoczna także na telefonie', () => {
+    render(<UsersTable users={users} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    const pills = screen.getAllByText('Kierownictwo');
+    expect(pills).toHaveLength(1);
+    expect(pills[0].closest('tr')).toHaveTextContent('Jan Kowalski');
+    expect(pills[0].closest('td')?.className.split(' ')).not.toContain('hidden');
   });
 
   it('poniżej md ukrywa E-mail, Dział i Rolę (nagłówek ORAZ każda komórka); Status, Pracownik i Akcje zostają', () => {

@@ -31,8 +31,17 @@ export interface ComplianceCoverage {
   rate: number | null;
 }
 
+/** Szkolenie kierownictwa (D-241): X (`completed`) z Y (`people`) osób z kierownictwa ma ukończoną ścieżkę NIS2 dla zarządu. */
+export interface ManagementCoverage {
+  /** null = ścieżki zarządu nie wskazano. */
+  boardPath: { id: string; name: string } | null;
+  people: number;
+  completed: number;
+}
+
 export interface DashboardCompliance extends ComplianceCoverage {
   norms: { code: ComplianceNormCode; rate: number | null }[];
+  management: ManagementCoverage;
 }
 
 export interface DashboardStanding {
@@ -69,6 +78,17 @@ export interface EvidencePath {
   certificatesValid: number;
 }
 
+/** Osoba z kierownictwa w pakiecie dowodów (D-241). */
+export interface EvidenceManagementRow {
+  /** Imię i nazwisko; e-mail tylko zamiast nich. */
+  name: string;
+  departmentName: string | null;
+  /** Numer ważnego certyfikatu; null = brak (np. ukończona, certyfikat jeszcze nie pobrany). */
+  certificateNumber: string | null;
+  /** null = brak ukończenia. */
+  completedAt: string | null;
+}
+
 export interface DashboardEvidence {
   organizationName: string;
   timezone: string;
@@ -80,4 +100,6 @@ export interface DashboardEvidence {
   completions: { rows: EvidenceCompletion[]; total: number; truncated: boolean; limit: number };
   campaigns: { minDelivered: number; rows: EvidenceCampaign[] };
   paths: EvidencePath[];
+  /** Ścieżka NIS2 dla zarządu: kierownictwo (aktywne konta), stan na dziś; `boardPath` null = ścieżki nie wskazano. */
+  management: { boardPath: { id: string; name: string } | null; rows: EvidenceManagementRow[] };
 }

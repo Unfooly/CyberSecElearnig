@@ -4,10 +4,15 @@ import type { SummaryPeriodDays } from './dashboard-summary-types';
 
 export type RiskGroupKind = 'FIRST_CLICK' | 'REPEAT_CLICK' | 'OVERDUE_TRAINING' | 'NEW_EMPLOYEES' | 'MANAGEMENT_NIS2';
 
+/** Dlaczego grupy kierownictwa nie da się policzyć (D-241): brak ścieżki NIS2 dla zarządu albo brak oznaczonego kierownictwa. */
+export type ManagementUnavailableReason = 'NO_BOARD_PATH' | 'NO_MANAGEMENT';
+
 export interface RiskGroupRow {
   kind: RiskGroupKind;
-  /** false = grupy nie da się jeszcze policzyć (kierownictwo: brak oznaczenia w danych) - bez liczby. */
+  /** false = grupy nie da się policzyć (kierownictwo: brak ścieżki zarządu albo oznaczonego kierownictwa) - bez liczby. */
   available: boolean;
+  /** Powód niedostępności (tylko MANAGEMENT_NIS2); null, gdy dostępna. */
+  unavailableReason: ManagementUnavailableReason | null;
   /** 0 albo od `minCount`; 1-2 => null („mniej niż 3”); null także, gdy `available` = false. */
   count: number | null;
 }
@@ -90,6 +95,7 @@ export interface RiskGroupPerson {
 }
 
 export interface RiskGroupsPeople {
-  groups: { kind: Exclude<RiskGroupKind, 'MANAGEMENT_NIS2'>; total: number; people: RiskGroupPerson[] }[];
+  /** MANAGEMENT_NIS2 tylko, gdy grupę da się policzyć. */
+  groups: { kind: RiskGroupKind; total: number; people: RiskGroupPerson[] }[];
   limit: number;
 }

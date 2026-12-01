@@ -136,12 +136,13 @@ const DEMO_INSIGHTS: DashboardInsights = {
     people: 48,
     minCount: 3,
     groups: [
-      { kind: 'FIRST_CLICK', available: true, count: 6 },
+      { kind: 'FIRST_CLICK', available: true, unavailableReason: null, count: 6 },
       // 1-2 osoby - API zwraca null („mniej niż 3”).
-      { kind: 'REPEAT_CLICK', available: true, count: null },
-      { kind: 'OVERDUE_TRAINING', available: true, count: 5 },
-      { kind: 'NEW_EMPLOYEES', available: true, count: 4 },
-      { kind: 'MANAGEMENT_NIS2', available: false, count: null },
+      { kind: 'REPEAT_CLICK', available: true, unavailableReason: null, count: null },
+      { kind: 'OVERDUE_TRAINING', available: true, unavailableReason: null, count: 5 },
+      { kind: 'NEW_EMPLOYEES', available: true, unavailableReason: null, count: 4 },
+      // Kierownictwo (D-241): 3 z 7 osób bez ukończonej ścieżki NIS2 dla zarządu (zgodnie z kartą zgodności).
+      { kind: 'MANAGEMENT_NIS2', available: true, unavailableReason: null, count: 3 },
     ],
   },
   calendar: {
@@ -182,11 +183,12 @@ const SMALL_INSIGHTS: DashboardInsights = {
     people: 4,
     minCount: 3,
     groups: [
-      { kind: 'FIRST_CLICK', available: true, count: 0 },
-      { kind: 'REPEAT_CLICK', available: true, count: 0 },
-      { kind: 'OVERDUE_TRAINING', available: true, count: 0 },
-      { kind: 'NEW_EMPLOYEES', available: true, count: 4 },
-      { kind: 'MANAGEMENT_NIS2', available: false, count: null },
+      { kind: 'FIRST_CLICK', available: true, unavailableReason: null, count: 0 },
+      { kind: 'REPEAT_CLICK', available: true, unavailableReason: null, count: 0 },
+      { kind: 'OVERDUE_TRAINING', available: true, unavailableReason: null, count: 0 },
+      { kind: 'NEW_EMPLOYEES', available: true, unavailableReason: null, count: 4 },
+      // Nowa organizacja: ścieżki NIS2 dla zarządu jeszcze nie wskazano (D-241) - wskazówka z odnośnikiem.
+      { kind: 'MANAGEMENT_NIS2', available: false, unavailableReason: 'NO_BOARD_PATH', count: null },
     ],
   },
   calendar: { month: '2026-12', today: TODAY, minCount: 3, days: decemberDays({}), nextCampaign: null },
@@ -217,6 +219,7 @@ const DEMO_STANDING: DashboardStanding = {
     covered: 37,
     rate: 77,
     norms: (['NIS2', 'RODO', 'ISO27001', 'DORA', 'INTERNAL'] as const).map((code) => ({ code, rate: 77 })),
+    management: { boardPath: { id: 'p3', name: 'NIS2 dla zarządu' }, people: 7, completed: 4 },
   },
 };
 
@@ -228,6 +231,7 @@ const SMALL_STANDING: DashboardStanding = {
     covered: 2,
     rate: 50,
     norms: (['NIS2', 'RODO', 'ISO27001', 'DORA', 'INTERNAL'] as const).map((code) => ({ code, rate: 50 })),
+    management: { boardPath: null, people: 0, completed: 0 },
   },
 };
 

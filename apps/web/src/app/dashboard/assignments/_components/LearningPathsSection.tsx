@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
+import Pill from '@/components/ui/Pill';
 import { plural } from '@/lib/plural';
 import type { DepartmentOption } from '@/lib/users-types';
 import type { AssignLearningPathResult, CourseAssignmentOverview, LearningPath } from '@/lib/assignment-types';
@@ -86,7 +87,10 @@ export default function LearningPathsSection({
         {paths?.map((path) => (
           <Card key={path.id} className="flex flex-col gap-3 p-5">
             <div>
-              <h3 className="font-bold">{path.name}</h3>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h3 className="font-bold">{path.name}</h3>
+                {path.isBoardPath && <Pill tone="acc">NIS2 dla zarządu</Pill>}
+              </div>
               {path.description && <p className="mt-0.5 text-sm text-muted">{path.description}</p>}
             </div>
             <ol className="space-y-1 text-sm">

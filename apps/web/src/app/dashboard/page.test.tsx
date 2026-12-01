@@ -69,11 +69,11 @@ const insights: DashboardInsights = {
     people: 4,
     minCount: 3,
     groups: [
-      { kind: 'FIRST_CLICK', available: true, count: 0 },
-      { kind: 'REPEAT_CLICK', available: true, count: 0 },
-      { kind: 'OVERDUE_TRAINING', available: true, count: null },
-      { kind: 'NEW_EMPLOYEES', available: true, count: 4 },
-      { kind: 'MANAGEMENT_NIS2', available: false, count: null },
+      { kind: 'FIRST_CLICK', available: true, unavailableReason: null, count: 0 },
+      { kind: 'REPEAT_CLICK', available: true, unavailableReason: null, count: 0 },
+      { kind: 'OVERDUE_TRAINING', available: true, unavailableReason: null, count: null },
+      { kind: 'NEW_EMPLOYEES', available: true, unavailableReason: null, count: 4 },
+      { kind: 'MANAGEMENT_NIS2', available: false, unavailableReason: 'NO_BOARD_PATH', count: null },
     ],
   },
   calendar: { month: '2026-12', today: '2026-12-01', minCount: 3, days: [{ date: '2026-12-01', sent: null, scheduled: false }], nextCampaign: null },
@@ -91,7 +91,13 @@ const standing: DashboardStanding = {
     departments: [],
     totals: { achievements: 1, easterEggs: 0, streaks: null },
   },
-  compliance: { scopePeople: 4, covered: 2, rate: 50, norms: (['NIS2', 'RODO', 'ISO27001', 'DORA', 'INTERNAL'] as const).map((code) => ({ code, rate: 50 })) },
+  compliance: {
+    scopePeople: 4,
+    covered: 2,
+    rate: 50,
+    norms: (['NIS2', 'RODO', 'ISO27001', 'DORA', 'INTERNAL'] as const).map((code) => ({ code, rate: 50 })),
+    management: { boardPath: null, people: 0, completed: 0 },
+  },
 };
 
 function api(overrides: Record<string, { ok: boolean; status: number; body?: unknown }> = {}) {

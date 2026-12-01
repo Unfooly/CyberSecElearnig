@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
-import Button, { buttonClasses } from '@/components/ui/Button';
+import Button, { buttonClasses, FOCUS_RING } from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import { plural } from '@/lib/plural';
 import type { CourseAssignmentOverview, LearningPath } from '@/lib/assignment-types';
@@ -34,6 +34,7 @@ export default function LearningPathEditor({
   const newRow = (courseId: string, dueInDays: number): Row => ({ key: nextKey.current++, courseId, dueInDays });
   const [name, setName] = useState(path?.name ?? '');
   const [description, setDescription] = useState(path?.description ?? '');
+  const [isBoardPath, setIsBoardPath] = useState(path?.isBoardPath ?? false);
   const [rows, setRows] = useState<Row[]>(() =>
     path ? path.courses.map((course) => newRow(course.courseId, course.dueInDays)) : [newRow(courses[0]?.courseId ?? '', 7)],
   );
@@ -98,6 +99,9 @@ export default function LearningPathEditor({
           name: name.trim(),
           ...(description.trim() ? { description: description.trim() } : {}),
           courses: rows.map((row) => ({ courseId: row.courseId, dueInDays: row.dueInDays })),
+          // Tylko przy zmianie (nowa ścieżka - tylko true): zwykła edycja nie nadpisze oznaczenia, które w międzyczasie przeszło na inną
+          // ścieżkę (np. w drugiej karcie), i nie bierze blokady ścieżki zarządu.
+          ...(isBoardPath !== (path?.isBoardPath ?? false) ? { isBoardPath } : {}),
         }),
       });
       const data = await response.json().catch(() => null);
@@ -131,6 +135,26 @@ export default function LearningPathEditor({
             Opis (opcjonalnie)
           </label>
           <input id="path-description" value={description} maxLength={500} onChange={(event) => setDescription(event.target.value)} className={FIELD} />
+        </div>
+
+        {/* Ścieżka NIS2 dla zarządu (D-241): najwyżej jedna - zaznaczenie tutaj zdejmuje oznaczenie z poprzedniej (serwer, jedna transakcja). */}
+        <div className="flex items-start gap-2.5">
+          <input
+            id="path-board"
+            type="checkbox"
+            checked={isBoardPath}
+            onChange={(event) => setIsBoardPath(event.target.checked)}
+            aria-describedby="path-board-help"
+            className={`mt-0.5 h-5 w-5 shrink-0 accent-accent ${FOCUS_RING}`}
+          />
+          <div>
+            <label htmlFor="path-board" className="block text-sm font-semibold text-ink">
+              Ścieżka NIS2 dla zarządu (jedna w organizacji)
+            </label>
+            <p id="path-board-help" className="text-xs text-muted">
+              Dashboard pokaże, ile osób z kierownictwa ją ukończyło. Jeśli inna ścieżka była już tak oznaczona, oznaczenie przejdzie na tę.
+            </p>
+          </div>
         </div>
 
         <fieldset className="space-y-2">

@@ -29,6 +29,7 @@ const evidence: DashboardEvidence = {
   completions: { rows: [], total: 0, truncated: false, limit: 5000 },
   campaigns: { minDelivered: 3, rows: [] },
   paths: [],
+  management: { boardPath: null, rows: [] },
 };
 
 function api(response: { ok: boolean; status: number; body?: unknown }) {

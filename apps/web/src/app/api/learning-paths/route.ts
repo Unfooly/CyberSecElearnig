@@ -11,7 +11,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const body = pickFields(await request.json().catch(() => null), ['name', 'description', 'courses']);
+  const body = pickFields(await request.json().catch(() => null), ['name', 'description', 'courses', 'isBoardPath']);
   if (!body) return NextResponse.json({ message: 'Nieprawidłowe żądanie.' }, { status: 400 });
   return proxyAuthenticated('POST', '/learning-paths', body);
 }

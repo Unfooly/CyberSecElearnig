@@ -14,18 +14,23 @@ if (!out || !base) {
 }
 mkdirSync(out, { recursive: true });
 
+// Pakiet dowodów (D-240) - podgląd /dev/evidence-harness (przykładowe dane i organizacja bez danych).
 const shots = [
   { name: 'dashboard-demo-1440', width: 1440, query: '' },
   { name: 'dashboard-demo-390', width: 390, query: '' },
   { name: 'dashboard-test-org-1440', width: 1440, query: '?data=small' },
   { name: 'dashboard-test-org-390', width: 390, query: '?data=small' },
+  { name: 'dashboard-league-off-1440', width: 1440, query: '?league=off' },
+  { name: 'evidence-demo-1440', width: 1440, path: '/dev/evidence-harness', query: '' },
+  { name: 'evidence-demo-390', width: 390, path: '/dev/evidence-harness', query: '' },
+  { name: 'evidence-empty-390', width: 390, path: '/dev/evidence-harness', query: '?data=empty' },
 ];
 
 const browser = await chromium.launch();
 let failed = false;
 for (const shot of shots) {
   const page = await browser.newPage({ viewport: { width: shot.width, height: 900 }, deviceScaleFactor: 1 });
-  await page.goto(`${base}/dev/dashboard-harness${shot.query}`, { waitUntil: 'networkidle', timeout: 180_000 });
+  await page.goto(`${base}${shot.path ?? '/dev/dashboard-harness'}${shot.query}`, { waitUntil: 'networkidle', timeout: 180_000 });
   await page.waitForTimeout(1500);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   const smallText = await page.evaluate(() =>
@@ -42,5 +47,9 @@ await print.emulateMedia({ media: 'print' });
 await print.waitForTimeout(1000);
 console.log('wydruk - tło:', await print.evaluate(() => getComputedStyle(document.querySelector('[data-theme]')).backgroundColor));
 await print.screenshot({ path: join(out, 'dashboard-print.png'), fullPage: true });
+await print.goto(`${base}/dev/evidence-harness`, { waitUntil: 'networkidle', timeout: 180_000 });
+await print.emulateMedia({ media: 'print' });
+await print.waitForTimeout(1000);
+await print.screenshot({ path: join(out, 'evidence-print.png'), fullPage: true });
 await browser.close();
 process.exit(failed ? 1 : 0);

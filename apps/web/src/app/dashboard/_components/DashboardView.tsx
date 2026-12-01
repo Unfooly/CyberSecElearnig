@@ -7,6 +7,9 @@ import { DEFAULT_TIMEZONE } from '@/lib/datetime';
 import RiskGroupsCard from './RiskGroupsCard';
 import SimulationCalendarCard from './SimulationCalendarCard';
 import TeamReportsCard from './TeamReportsCard';
+import ComplianceCard from './ComplianceCard';
+import DepartmentLeagueCard from './DepartmentLeagueCard';
+import type { DashboardStanding } from '@/lib/dashboard-standing-types';
 import PageHeader from '@/components/ui/PageHeader';
 import KpiGrid from './KpiGrid';
 import ModulesCard from './ModulesCard';
@@ -20,12 +23,13 @@ import UsersComplianceTable from './UsersComplianceTable';
 
 // Widok dashboardu administratora (D-238, etap A2) bez pobierania danych - używa go /dashboard i podgląd /dev/dashboard-harness (zrzuty
 // bez backendu). Kolejność jak na makiecie właściciela: ryzyko i „co zrobić” -> KPI -> grupy ryzyka i kalendarz symulacji (B1) -> wykresy ->
-// działy -> zgłoszenia od zespołu (B1) i moduły -> status pracowników.
+// działy -> zgłoszenia od zespołu (B1) i moduły -> zgodność i audyt oraz liga działów (B2) -> status pracowników.
 // `null` = dane nie przyszły (błąd API) - karta pokazuje komunikat, reszta strony działa.
 export default function DashboardView({
   summary,
   risk,
   insights,
+  standing,
   days,
   today,
   todayLabel,
@@ -35,6 +39,8 @@ export default function DashboardView({
   risk: RiskOverview | null;
   /** Karty etapu B1 (D-239): grupy ryzyka, kalendarz symulacji, zgłoszenia. */
   insights: DashboardInsights | null;
+  /** Karty etapu B2 (D-240): zgodność i audyt, liga działów. */
+  standing: DashboardStanding | null;
   days: SummaryPeriodDays;
   /** 'YYYY-MM-DD' (UTC) - dzień „dziś” dla trendu ryzyka. */
   today: string;
@@ -97,6 +103,11 @@ export default function DashboardView({
         <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
           <TeamReportsCard reports={insights ? insights.reports : null} days={days} timezone={timezone} delayMinutes={delayMinutes} />
           <ModulesCard modules={summary ? summary.modules : null} hardest={summary?.hardestQuestion ?? null} />
+        </div>
+
+        <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
+          <ComplianceCard compliance={standing ? standing.compliance : null} />
+          <DepartmentLeagueCard league={standing ? standing.league : null} />
         </div>
 
         {/* tabIndex=-1: po kliknięciu „Zobacz zaległe” fokus trafia tutaj, więc kolejny Tab zaczyna od tabeli. */}

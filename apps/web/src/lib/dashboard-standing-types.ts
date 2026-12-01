@@ -1,0 +1,83 @@
+// Kontrakt GET /dashboard/standing i GET /dashboard/evidence?days=30|90|365 (D-240, dashboard etap B2) - ręczne odwzorowanie
+// apps/api/src/dashboard/dto/dashboard-standing.dto.ts (ten sam dług co reszta typów dashboardu).
+
+export interface LeagueDepartment {
+  departmentId: string;
+  name: string;
+  /** Aktywne osoby działu. */
+  people: number;
+  /** 100 punktów za każde szkolenie ukończone w kwartale, na osobę (bez premii za wynik i bez osiągnięć). */
+  pointsPerPerson: number;
+}
+
+export interface DepartmentLeague {
+  quarter: { label: string; year: number; from: string; to: string };
+  /** false = ranking wyłączony w Ustawieniach (leaderboardEnabled) - bez działów. */
+  enabled: boolean;
+  minDepartmentSize: number;
+  minDepartments: number;
+  /** Malejąco; puste, gdy ranking wyłączony albo za mało działów od `minDepartmentSize` osób. */
+  departments: LeagueDepartment[];
+  totals: { achievements: number; easterEggs: number; streaks: null };
+}
+
+export type ComplianceNormCode = 'NIS2' | 'RODO' | 'ISO27001' | 'DORA' | 'INTERNAL';
+
+export interface ComplianceCoverage {
+  /** Konta ACTIVE bez operatorów platformy. */
+  scopePeople: number;
+  /** Osoby z kompletem aktywnych obowiązkowych szkoleń (co najmniej jednym). */
+  covered: number;
+  rate: number | null;
+}
+
+export interface DashboardCompliance extends ComplianceCoverage {
+  norms: { code: ComplianceNormCode; rate: number | null }[];
+}
+
+export interface DashboardStanding {
+  timezone: string;
+  league: DepartmentLeague;
+  compliance: DashboardCompliance;
+}
+
+export type EvidencePeriodDays = 30 | 90 | 365;
+
+export interface EvidenceCompletion {
+  name: string;
+  departmentName: string | null;
+  courseTitle: string;
+  completedAt: string;
+}
+
+export interface EvidenceCampaign {
+  campaignId: string;
+  name: string;
+  windowStart: string;
+  windowEnd: string;
+  /** null = mniej niż `minDelivered` dostarczonych (wtedy bez wskaźników). */
+  delivered: number | null;
+  clickRate: number | null;
+  submitRate: number | null;
+  reportRate: number | null;
+}
+
+export interface EvidencePath {
+  pathId: string;
+  name: string;
+  enrolled: number;
+  certificatesValid: number;
+}
+
+export interface DashboardEvidence {
+  organizationName: string;
+  timezone: string;
+  generatedAt: string;
+  periodDays: EvidencePeriodDays;
+  from: string;
+  visibilityDelayMinutes: number;
+  coverage: ComplianceCoverage;
+  completions: { rows: EvidenceCompletion[]; total: number; truncated: boolean; limit: number };
+  campaigns: { minDelivered: number; rows: EvidenceCampaign[] };
+  paths: EvidencePath[];
+}

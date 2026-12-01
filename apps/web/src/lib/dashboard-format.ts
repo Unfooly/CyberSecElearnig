@@ -9,10 +9,10 @@ export const PERIODS: { days: SummaryPeriodDays; label: string; long: string }[]
 
 export const DEFAULT_PERIOD: SummaryPeriodDays = 90;
 
-/** `?days=` z adresu: tylko dozwolone wartości, inne - domyślny okres. */
-export function parsePeriod(raw: string | string[] | undefined): SummaryPeriodDays {
+/** `?days=` z adresu: tylko dozwolone wartości, inne - `fallback` (dashboard: 90 dni; pakiet dowodów, D-240: 365 dni). */
+export function parsePeriod(raw: string | string[] | undefined, fallback: SummaryPeriodDays = DEFAULT_PERIOD): SummaryPeriodDays {
   const value = Number(Array.isArray(raw) ? raw[0] : raw);
-  return value === 30 || value === 90 || value === 365 ? value : DEFAULT_PERIOD;
+  return value === 30 || value === 90 || value === 365 ? value : fallback;
 }
 
 export function periodLabel(days: SummaryPeriodDays): string {

@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import DashboardPage from './page';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
 import type { DashboardInsights } from '@/lib/dashboard-insights-types';
+import type { DashboardStanding } from '@/lib/dashboard-standing-types';
 
 vi.mock('./_components/UsersComplianceTable', () => ({
   default: () => <div data-testid="users-compliance-table" />,
@@ -79,12 +80,27 @@ const insights: DashboardInsights = {
   reports: { total: 0, realThreats: 0, awaitingReview: 0, recent: [] },
 };
 
+// Karty B2 (D-240): organizacja testowa - za mało działów do ligi, 2 z 4 osób z kompletem szkoleń obowiązkowych.
+const standing: DashboardStanding = {
+  timezone: 'Europe/Warsaw',
+  league: {
+    quarter: { label: 'Q4', year: 2026, from: '2026-09-30T22:00:00.000Z', to: '2026-12-31T23:00:00.000Z' },
+    enabled: true,
+    minDepartmentSize: 5,
+    minDepartments: 2,
+    departments: [],
+    totals: { achievements: 1, easterEggs: 0, streaks: null },
+  },
+  compliance: { scopePeople: 4, covered: 2, rate: 50, norms: (['NIS2', 'RODO', 'ISO27001', 'DORA', 'INTERNAL'] as const).map((code) => ({ code, rate: 50 })) },
+};
+
 function api(overrides: Record<string, { ok: boolean; status: number; body?: unknown }> = {}) {
   const fetchMock = vi.fn().mockImplementation(async (url: string) => {
     const key = Object.keys(overrides).find((path) => url.includes(path));
     if (key) return { ok: overrides[key].ok, status: overrides[key].status, json: async () => overrides[key].body ?? {} };
     if (url.includes('/dashboard/summary')) return { ok: true, status: 200, json: async () => summary };
     if (url.includes('/dashboard/insights')) return { ok: true, status: 200, json: async () => insights };
+    if (url.includes('/dashboard/standing')) return { ok: true, status: 200, json: async () => standing };
     if (url.includes('/dashboard/risk')) return { ok: true, status: 200, json: async () => risk };
     if (url.includes('/dashboard/departments')) return { ok: true, status: 200, json: async () => [{ departmentId: 'd1', departmentName: 'IT', completionRate: 80, mandatoryTotal: 5, mandatoryCompleted: 4 }] };
     return { ok: false, status: 404, json: async () => ({}) };
@@ -172,6 +188,20 @@ describe('DashboardPage (D-238)', () => {
     expect(groups).toHaveTextContent('Dane z opóźnieniem do 1 h.');
     expect(screen.getByRole('region', { name: /Symulacje · grudzień/ })).toHaveTextContent('Brak zaplanowanej kampanii.');
     expect(screen.getByRole('region', { name: 'Zgłoszenia od zespołu' })).toHaveTextContent(/Brak zgłoszeń prawdziwych wiadomości w tym okresie/);
+
+    // Karty B2 (D-240): liga z pustym stanem, zgodność z procentem i linkiem do pakietu dowodów.
+    expect(screen.getByRole('region', { name: 'Liga działów' })).toHaveTextContent(/Liga pojawi się, gdy co najmniej 2 działy/);
+    expect(screen.getByRole('region', { name: 'Zgodność i audyt' })).toHaveTextContent('Pasek: 50% osób (2 z 4)');
+    expect(screen.getByRole('link', { name: 'Pobierz pakiet dowodów' })).toHaveAttribute('href', '/dashboard/evidence');
+  });
+
+  it('awaria samego /dashboard/standing - karty B2 z komunikatem, reszta działa', async () => {
+    mockCookieValue('token');
+    api({ '/dashboard/standing': { ok: false, status: 500 } });
+    render(await DashboardPage({}));
+    expect(screen.getByText(/Nie udało się wczytać ligi działów/)).toBeInTheDocument();
+    expect(screen.getByText(/Nie udało się wczytać danych o szkoleniach wymaganych/)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Grupy ryzyka' })).toBeInTheDocument();
   });
 
   it('awaria samego /dashboard/insights - karty B1 z komunikatem, reszta działa', async () => {

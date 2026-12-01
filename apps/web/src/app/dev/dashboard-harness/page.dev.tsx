@@ -5,6 +5,7 @@ import { parsePeriod } from '@/lib/dashboard-format';
 import type { RiskOverview } from '@/lib/dashboard-types';
 import type { DashboardSummary, KpiSeries } from '@/lib/dashboard-summary-types';
 import type { DashboardInsights } from '@/lib/dashboard-insights-types';
+import type { DashboardStanding } from '@/lib/dashboard-standing-types';
 import DashboardView from '../../dashboard/_components/DashboardView';
 
 // Podgląd dashboardu administratora (D-238) bez backendu i logowania - WYŁĄCZNIE do zrzutów i ręcznego przeglądu (plik `.dev.tsx` istnieje
@@ -192,7 +193,45 @@ const SMALL_INSIGHTS: DashboardInsights = {
   reports: { total: 0, realThreats: 0, awaitingReview: 0, recent: [] },
 };
 
-export default function DashboardHarnessPage({ searchParams = {} }: { searchParams?: { data?: string; days?: string } }) {
+// Karty B2 (D-240): Q4 2026; liga po punktach na osobę (mniejszy dział może prowadzić), Zarząd i HR mają 5+ osób, Marketing (3) poza ligą.
+const QUARTER = { label: 'Q4', year: 2026, from: '2026-09-30T22:00:00.000Z', to: '2026-12-31T23:00:00.000Z' };
+const DEMO_STANDING: DashboardStanding = {
+  timezone: 'Europe/Warsaw',
+  league: {
+    quarter: QUARTER,
+    enabled: true,
+    minDepartmentSize: 5,
+    minDepartments: 2,
+    departments: [
+      { departmentId: 'i', name: 'IT', people: 8, pointsPerPerson: 142 },
+      { departmentId: 'h', name: 'HR', people: 6, pointsPerPerson: 128 },
+      { departmentId: 'z', name: 'Zarząd', people: 5, pointsPerPerson: 117 },
+      { departmentId: 'l', name: 'Logistyka', people: 8, pointsPerPerson: 96 },
+      { departmentId: 's', name: 'Sprzedaż', people: 12, pointsPerPerson: 71 },
+      { departmentId: 'f', name: 'Finanse', people: 9, pointsPerPerson: 64 },
+    ],
+    totals: { achievements: 186, easterEggs: 23, streaks: null },
+  },
+  compliance: {
+    scopePeople: 48,
+    covered: 37,
+    rate: 77,
+    norms: (['NIS2', 'RODO', 'ISO27001', 'DORA', 'INTERNAL'] as const).map((code) => ({ code, rate: 77 })),
+  },
+};
+
+const SMALL_STANDING: DashboardStanding = {
+  timezone: 'Europe/Warsaw',
+  league: { quarter: QUARTER, enabled: true, minDepartmentSize: 5, minDepartments: 2, departments: [], totals: { achievements: 2, easterEggs: 0, streaks: null } },
+  compliance: {
+    scopePeople: 4,
+    covered: 2,
+    rate: 50,
+    norms: (['NIS2', 'RODO', 'ISO27001', 'DORA', 'INTERNAL'] as const).map((code) => ({ code, rate: 50 })),
+  },
+};
+
+export default function DashboardHarnessPage({ searchParams = {} }: { searchParams?: { data?: string; days?: string; league?: string } }) {
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   const small = searchParams.data === 'small';
   const days = parsePeriod(searchParams.days);
@@ -204,6 +243,14 @@ export default function DashboardHarnessPage({ searchParams = {} }: { searchPara
           summary={{ ...(small ? SMALL : DEMO), periodDays: days }}
           risk={small ? SMALL_RISK : DEMO_RISK}
           insights={{ ...(small ? SMALL_INSIGHTS : DEMO_INSIGHTS), periodDays: days }}
+          // `?league=off` - ranking wyłączony w Ustawieniach (leaderboardEnabled = false).
+          standing={
+            searchParams.league === 'off'
+              ? { ...DEMO_STANDING, league: { ...DEMO_STANDING.league, enabled: false, departments: [] } }
+              : small
+                ? SMALL_STANDING
+                : DEMO_STANDING
+          }
           days={days}
           today={TODAY}
           todayLabel="1 grudnia 2026"

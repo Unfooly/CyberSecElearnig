@@ -4,7 +4,8 @@ import { PERIODS } from '@/lib/dashboard-format';
 import type { SummaryPeriodDays } from '@/lib/dashboard-summary-types';
 
 // Przełącznik okresu (D-238): zwykłe linki z ?days= (strona renderuje się na serwerze), bieżący okres oznaczony aria-current.
-export default function PeriodSwitch({ value }: { value: SummaryPeriodDays }) {
+// `basePath` - strona, do której prowadzą linki (dashboard albo pakiet dowodów, D-240).
+export default function PeriodSwitch({ value, basePath = '/dashboard' }: { value: SummaryPeriodDays; basePath?: string }) {
   return (
     // Na telefonie pełna szerokość w osobnym wierszu (basis-full), przyciski po równo; od sm - naturalna szerokość obok CSV i raportu.
     <nav
@@ -16,7 +17,7 @@ export default function PeriodSwitch({ value }: { value: SummaryPeriodDays }) {
         return (
           <Link
             key={period.days}
-            href={`/dashboard?days=${period.days}`}
+            href={`${basePath}?days=${period.days}`}
             scroll={false}
             aria-current={active ? 'page' : undefined}
             className={`flex h-full items-center justify-center whitespace-nowrap rounded-[8px] px-3 text-[13px] font-semibold ${FOCUS_RING} ${

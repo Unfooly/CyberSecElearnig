@@ -1,0 +1,280 @@
+import { describe, it, expect, afterEach } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import type { DashboardCompliance, DashboardEvidence, DepartmentLeague } from '@/lib/dashboard-standing-types';
+import ComplianceCard, { coverageBarClass } from './ComplianceCard';
+import DepartmentLeagueCard from './DepartmentLeagueCard';
+import EvidenceView from './EvidenceView';
+import { EVIDENCE_DISCLAIMER, FORBIDDEN_PHRASES, IN_UNFOOLY, NORMS, SAME_SCOPE_NOTE } from './compliance-copy';
+
+afterEach(cleanup);
+
+const league = (overrides: Partial<DepartmentLeague> = {}): DepartmentLeague => ({
+  quarter: { label: 'Q4', year: 2026, from: '2026-09-30T22:00:00.000Z', to: '2026-12-31T23:00:00.000Z' },
+  enabled: true,
+  minDepartmentSize: 5,
+  minDepartments: 2,
+  departments: [
+    { departmentId: 'it', name: 'IT', people: 5, pointsPerPerson: 120 },
+    { departmentId: 'sales', name: 'Sprzedaż', people: 12, pointsPerPerson: 60 },
+  ],
+  totals: { achievements: 7, easterEggs: 2, streaks: null },
+  ...overrides,
+});
+
+const compliance: DashboardCompliance = {
+  scopePeople: 15,
+  covered: 7,
+  rate: 46,
+  norms: (['NIS2', 'RODO', 'ISO27001', 'DORA', 'INTERNAL'] as const).map((code) => ({ code, rate: 46 })),
+};
+
+describe('Liga działów (D-240)', () => {
+  it('ranking po punktach na osobę z liczbą osób działu; pasek względem lidera; kwartał; opis punktów bez wyników', () => {
+    render(<DepartmentLeagueCard league={league()} />);
+    const card = screen.getByRole('region', { name: 'Liga działów' });
+    expect(card).toHaveTextContent('100 punktów za każde ukończone szkolenie w tym kwartale, na osobę');
+    expect(card).not.toHaveTextContent(/\+50|wynik 100% \(/);
+    expect(within(card).getByText('Q4')).toBeInTheDocument();
+    const rows = within(screen.getByRole('list', { name: 'Ranking działów, Q4 2026' })).getAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent(/1\.IT5 osób120 punktów na osobę/);
+    expect(rows[1]).toHaveTextContent(/2\.Sprzedaż12 osób60 punktów na osobę/);
+    // Pasek względem lidera: 60 / 120 = 50%.
+    expect(rows[1].querySelector('[style]')).toHaveStyle({ width: '50%' });
+    expect(rows[0].querySelector('[style]')).toHaveStyle({ width: '100%' });
+  });
+
+  it('kafelki organizacji: osiągnięcia (bez osiągnięć za wynik), easter eggi; serie bez liczby - „wkrótce”', () => {
+    render(<DepartmentLeagueCard league={league()} />);
+    const card = screen.getByRole('region', { name: 'Liga działów' });
+    expect(card).toHaveTextContent(/Osiągnięcia7/);
+    expect(card).toHaveTextContent(/Easter eggi2/);
+    expect(card).toHaveTextContent(/Serie 7\+ dniwkrótce/);
+    expect(card).toHaveTextContent('bez osiągnięć za wynik lub jakość rozwiązania');
+  });
+
+  it('ranking wyłączony w Ustawieniach: notka z linkiem, bez rankingu', () => {
+    render(<DepartmentLeagueCard league={league({ enabled: false, departments: [] })} />);
+    expect(screen.getByText(/Ranking wyłączony w Ustawieniach/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Przejdź do Ustawień' })).toHaveAttribute('href', '/dashboard/settings');
+    expect(screen.queryByRole('list', { name: /Ranking działów/ })).not.toBeInTheDocument();
+  });
+
+  it('mniej niż 2 działy od 5 osób: pusty stan mówi, kiedy liga się pojawi; błąd API - komunikat', () => {
+    render(<DepartmentLeagueCard league={league({ departments: [] })} />);
+    expect(screen.getByText(/Liga pojawi się, gdy co najmniej 2 działy będą miały po 5 lub więcej aktywnych osób/)).toBeInTheDocument();
+    cleanup();
+    render(<DepartmentLeagueCard league={null} />);
+    expect(screen.getByText(/Nie udało się wczytać ligi działów/)).toBeInTheDocument();
+  });
+});
+
+describe('Zgodność i audyt (D-240)', () => {
+  it('zakładki norm z tagiem, odwołaniem i procentem; zapowiedź wyboru norm poza zakładkami; link do pakietu dowodów', () => {
+    render(<ComplianceCard compliance={compliance} />);
+    const tabs = within(screen.getByRole('tablist', { name: 'Normy i regulacje' })).getAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      'UENIS2 / KSCart. 21 ust. 2 lit. g46%',
+      'UERODOart. 32, art. 39 ust. 1 lit. b46%',
+      'ISOISO 27001załącznik A.6.346%',
+      'UEDORAart. 13 ust. 646%',
+      'FIRMAPolityka wewnętrznaroczne odświeżenie46%',
+    ]);
+    expect(screen.getByText('Wybór norm firmy - wkrótce w Ustawieniach.')).toHaveClass('sr-only');
+    expect(screen.getByText('Wybierz normy firmy').closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'Pobierz pakiet dowodów' })).toHaveAttribute('href', '/dashboard/evidence');
+  });
+
+  it('kolor paska wg progu (poniżej 50 - ostrzeżenie, 50-89 - akcent, od 90 - sukces); brak danych - myślnik dla oka i „brak danych” dla czytnika', () => {
+    expect([coverageBarClass(49), coverageBarClass(50), coverageBarClass(89), coverageBarClass(90), coverageBarClass(100)]).toEqual([
+      'bg-warning',
+      'bg-accent',
+      'bg-accent',
+      'bg-success',
+      'bg-success',
+    ]);
+    render(<ComplianceCard compliance={compliance} />);
+    expect(screen.getAllByRole('tab')[0].querySelector('[data-bar]')).toHaveClass('bg-warning');
+    cleanup();
+    render(<ComplianceCard compliance={{ scopePeople: 0, covered: 0, rate: null, norms: compliance.norms.map((norm) => ({ ...norm, rate: null })) }} />);
+    const rodo = screen.getByRole('tab', { name: /RODO/ });
+    expect(rodo).not.toHaveTextContent('%');
+    expect(within(rodo).getByText('brak danych')).toHaveClass('sr-only');
+    expect(within(rodo).getByText('-')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText(/Pasek pojawi się, gdy w organizacji będą aktywne osoby/)).toBeInTheDocument();
+    cleanup();
+    render(<ComplianceCard compliance={null} />);
+    expect(screen.getByText(/Nie udało się wczytać danych o szkoleniach wymaganych/)).toBeInTheDocument();
+  });
+
+  it('panel: domyślnie NIS2 (art. 20 ust. 2 i art. 21 ust. 2 lit. g dyrektywy NIS2, uwaga o kierownictwie); wzorzec zakładek bez aria-live', () => {
+    render(<ComplianceCard compliance={compliance} />);
+    const nis2 = screen.getByRole('tab', { name: /NIS2 \/ KSC/ });
+    expect(nis2).toHaveAttribute('aria-selected', 'true');
+    expect(nis2).toHaveAttribute('tabindex', '0');
+    expect(nis2).toHaveAttribute('aria-controls', 'compliance-detail');
+    expect(nis2).not.toHaveAttribute('aria-expanded');
+    expect(screen.getByRole('tab', { name: /RODO/ })).toHaveAttribute('tabindex', '-1');
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toHaveAttribute('id', 'compliance-detail');
+    expect(panel).toHaveAttribute('aria-labelledby', nis2.id);
+    expect(panel).not.toHaveAttribute('aria-live');
+    expect(panel).toHaveTextContent('NIS2 i ustawa o KSC');
+    expect(panel).toHaveTextContent('Szkolenia kierownictwa oraz cyberhigiena i szkolenia pracowników (art. 20 ust. 2 i art. 21 ust. 2 lit. g dyrektywy NIS2).');
+    expect(panel).toHaveTextContent('Szkoleń kierownictwa nie pokazujemy jeszcze osobno');
+    expect(panel).toHaveTextContent('Pasek: 46% osób (7 z 15) ma ukończone wszystkie obowiązkowe szkolenia.');
+    expect(panel).toHaveTextContent(SAME_SCOPE_NOTE);
+  });
+
+  it('klawiatura bez kliknięcia: strzałki, Home i End przenoszą fokus i wybór (zawijanie)', () => {
+    render(<ComplianceCard compliance={compliance} />);
+    const tablist = screen.getByRole('tablist');
+    const tab = (name: RegExp) => screen.getByRole('tab', { name });
+    tab(/NIS2/).focus();
+
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+    expect(tab(/RODO/)).toHaveFocus();
+    expect(tab(/RODO/)).toHaveAttribute('aria-selected', 'true');
+    expect(tab(/NIS2/)).toHaveAttribute('aria-selected', 'false');
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toHaveAttribute('aria-labelledby', tab(/RODO/).id);
+    expect(panel).toHaveTextContent('art. 32');
+    expect(panel).toHaveTextContent('art. 39 ust. 1 lit. b');
+    expect(panel).not.toHaveTextContent('kierownictwa nie pokazujemy');
+
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+    expect(tab(/ISO 27001/)).toHaveFocus();
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Załącznik A, zabezpieczenie 6.3: świadomość, edukacja i szkolenia');
+    fireEvent.keyDown(document.activeElement!, { key: 'End' });
+    expect(tab(/Polityka wewnętrzna/)).toHaveFocus();
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Coroczne odświeżenie szkoleń według polityki firmy.');
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+    expect(tab(/NIS2/)).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' });
+    expect(tab(/Polityka wewnętrzna/)).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' });
+    expect(tab(/DORA/)).toHaveFocus();
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('(art. 13 ust. 6)');
+    fireEvent.keyDown(document.activeElement!, { key: 'Home' });
+    expect(tab(/NIS2/)).toHaveFocus();
+    // Inne klawisze nic nie zmieniają.
+    fireEvent.keyDown(tablist, { key: 'a' });
+    expect(tab(/NIS2/)).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+const evidence = (overrides: Partial<DashboardEvidence> = {}): DashboardEvidence => ({
+  organizationName: 'Firma Testowa',
+  timezone: 'Europe/Warsaw',
+  generatedAt: '2026-12-01T09:30:00.000Z',
+  periodDays: 365,
+  from: '2025-12-01T09:30:00.000Z',
+  visibilityDelayMinutes: 60,
+  coverage: { scopePeople: 15, covered: 7, rate: 46 },
+  completions: {
+    rows: [{ name: 'Ola Mała', departmentName: 'IT', courseTitle: 'Wyłudzone hasło', completedAt: '2026-11-30T23:30:00.000Z' }],
+    total: 1,
+    truncated: false,
+    limit: 5000,
+  },
+  campaigns: {
+    minDelivered: 3,
+    rows: [
+      { campaignId: 'c1', name: 'Kurier', windowStart: '2026-11-02T08:00:00.000Z', windowEnd: '2026-11-04T08:00:00.000Z', delivered: 12, clickRate: 16.7, submitRate: 8.3, reportRate: 41.7 },
+      { campaignId: 'c2', name: 'Mała kampania', windowStart: '2026-10-02T08:00:00.000Z', windowEnd: '2026-10-02T12:00:00.000Z', delivered: null, clickRate: null, submitRate: null, reportRate: null },
+    ],
+  },
+  paths: [{ pathId: 'p1', name: 'Start w firmie', enrolled: 4, certificatesValid: 2 }],
+  ...overrides,
+});
+
+describe('Pakiet dowodów (D-240)', () => {
+  it('nagłówek: organizacja, data, okres, zakres, zastrzeżenie; przycisk druku i przełącznik okresu pakietu', () => {
+    render(<EvidenceView evidence={evidence()} />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Pakiet dowodów szkoleń' })).toBeInTheDocument();
+    const header = screen.getByRole('region', { name: 'Firma Testowa' });
+    expect(header).toHaveTextContent('Data sporządzenia1 grudnia 2026');
+    expect(header).toHaveTextContent('Okres1 grudnia 2025 - 1 grudnia 2026');
+    expect(header).toHaveTextContent('15 aktywnych osób');
+    expect(header).toHaveTextContent('Wszystkie obowiązkowe szkolenia ukończyło 7 osób (46%)');
+    expect(header).toHaveTextContent('Pakiet pomaga udokumentować szkolenia; nie jest oceną zgodności i nie zastępuje audytu.');
+    expect(screen.getByRole('button', { name: 'Drukuj / zapisz PDF' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '12 mies.' })).toHaveAttribute('href', '/dashboard/evidence?days=365');
+    expect(screen.getByRole('link', { name: '12 mies.' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('sekcje: ukończenia (data w strefie organizacji), kampanie (agregaty, poniżej progu bez wyników), ścieżki; tabele przewijane z klawiatury', () => {
+    render(<EvidenceView evidence={evidence()} />);
+    const completions = screen.getByRole('table', { name: 'Ukończenia szkoleń' });
+    // 30.11 23:30 UTC = 1 grudnia w Warszawie.
+    expect(within(completions).getAllByRole('row')[1]).toHaveTextContent('Ola MałaITWyłudzone hasło01.12.2026');
+    const scroller = screen.getByRole('group', { name: 'Ukończenia szkoleń - tabela przewijana' });
+    expect(scroller).toHaveAttribute('tabindex', '0');
+    expect(scroller).toContainElement(completions);
+    const campaigns = screen.getByRole('table', { name: 'Symulacje phishingu' });
+    const [, full, hidden] = within(campaigns).getAllByRole('row');
+    expect(full).toHaveTextContent('Kurier02.11.2026 - 04.11.2026');
+    expect(full).toHaveTextContent('1216,7%8,3%41,7%');
+    expect(hidden).toHaveTextContent('poniżej 3 dostarczonych wiadomości - bez wyników');
+    expect(screen.getByRole('region', { name: 'Symulacje phishingu' })).toHaveTextContent('Dane z opóźnieniem do 1 h');
+    expect(within(screen.getByRole('table', { name: 'Ścieżki szkoleń i certyfikaty' })).getAllByRole('row')[1]).toHaveTextContent('Start w firmie42');
+    expect(document.body.textContent).not.toMatch(/wynik quizu|punkt/i);
+  });
+
+  it('puste stany i lista skrócona', () => {
+    render(
+      <EvidenceView
+        evidence={evidence({ completions: { rows: [], total: 0, truncated: false, limit: 5000 }, campaigns: { minDelivered: 3, rows: [] }, paths: [] })}
+      />,
+    );
+    expect(screen.getByText(/Brak ukończonych szkoleń w tym okresie/)).toBeInTheDocument();
+    expect(screen.getByText(/Brak kampanii phishingowych w tym okresie/)).toBeInTheDocument();
+    expect(screen.getByText(/Brak ścieżek szkoleń/)).toBeInTheDocument();
+    cleanup();
+    render(<EvidenceView evidence={evidence({ completions: { ...evidence().completions, total: 7000, truncated: true } })} />);
+    expect(screen.getByRole('note')).toHaveTextContent('Lista skrócona: pokazujemy 5000 najnowszych z 7000 ukończeń.');
+  });
+});
+
+describe('Zakazane sformułowania (decyzja właściciela, D-240)', () => {
+  const allCopy = [IN_UNFOOLY, SAME_SCOPE_NOTE, EVIDENCE_DISCLAIMER, ...NORMS.flatMap((norm) => [norm.name, norm.title, norm.tagLong, norm.requires, norm.reference, norm.note ?? ''])];
+  const forbidden = (text: string) => FORBIDDEN_PHRASES.filter((pattern) => pattern.test(text));
+
+  it('kontrola testu: wzorce łapią odmiany i zaprzeczenia', () => {
+    for (const bad of [
+      'Unfooly zapewnia zgodność z NIS2',
+      'zapewniamy pełną zgodność',
+      'pomoże zapewnić zgodność',
+      'certyfikat zgodności ISO',
+      'nie stanowi certyfikatu zgodności',
+      'z certyfikatem  zgodności',
+      'gwarantujemy zgodność',
+      'gwarancja pełnej zgodności',
+      'Firma spełnia wymogi RODO',
+      'spełniamy wymagania',
+      'spełnić wymogi',
+    ]) {
+      expect(forbidden(bad), bad).not.toEqual([]);
+    }
+    // Dozwolone sformułowania.
+    for (const ok of ['pomaga udokumentować szkolenia', 'dowody szkoleń', 'nie jest oceną zgodności']) expect(forbidden(ok), ok).toEqual([]);
+  });
+
+  it('teksty karty, panelu i pakietu (z zastrzeżeniem) nie obiecują zgodności', () => {
+    for (const text of allCopy) expect(forbidden(text), text).toEqual([]);
+    expect(IN_UNFOOLY).toMatch(/[Pp]omaga udokumentować/);
+    expect(IN_UNFOOLY).toMatch(/[Dd]owody szkoleń/);
+    expect(EVIDENCE_DISCLAIMER).toBe('Pakiet pomaga udokumentować szkolenia; nie jest oceną zgodności i nie zastępuje audytu.');
+  });
+
+  it('cały wyrenderowany tekst karty (każda norma) i strony pakietu', () => {
+    const { container } = render(<ComplianceCard compliance={compliance} />);
+    for (const norm of NORMS) {
+      fireEvent.click(screen.getByRole('tab', { name: new RegExp(norm.name.replace('/', '\\/')) }));
+      expect(forbidden(container.textContent ?? '')).toEqual([]);
+    }
+    cleanup();
+    const page = render(<EvidenceView evidence={evidence()} />);
+    expect(page.container).toHaveTextContent(EVIDENCE_DISCLAIMER);
+    expect(forbidden(page.container.textContent ?? '')).toEqual([]);
+  });
+});

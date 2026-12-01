@@ -17,6 +17,12 @@ describe('parsePeriod (D-238)', () => {
     expect(parsePeriod(undefined)).toBe(90);
     expect(parsePeriod('90abc')).toBe(90);
   });
+
+  it('własny okres domyślny (pakiet dowodów, D-240: 365)', () => {
+    expect(parsePeriod(undefined, 365)).toBe(365);
+    expect(parsePeriod('7', 365)).toBe(365);
+    expect(parsePeriod('30', 365)).toBe(30);
+  });
 });
 
 describe('delta', () => {

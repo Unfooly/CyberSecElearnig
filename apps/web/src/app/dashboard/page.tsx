@@ -23,7 +23,8 @@ function fetchFromApi<T>(path: string, accessToken: string) {
 
 // Dashboard administratora (D-238): okres z ?days=30|90|365 (domyślnie 90), dane z /dashboard/summary, /dashboard/risk i listy działów
 // (filtr tabeli statusu pracowników). Każda część degraduje się osobno - awaria jednej karty nie zasłania reszty.
-export default async function DashboardPage({ searchParams = {} }: { searchParams?: { days?: string | string[] } } = {}) {
+// Bez domyślnego argumentu całej funkcji: `next build` sprawdza sygnaturę strony (PageProps) i odrzuca typ z `| undefined`.
+export default async function DashboardPage({ searchParams = {} }: { searchParams?: { days?: string | string[] } }) {
   // middleware.ts już przekierował niezalogowanego usera / usera bez roli ORG_ADMIN - to dodatkowe zabezpieczenie.
   const accessToken = cookies().get(ACCESS_TOKEN_COOKIE)?.value;
   if (!accessToken) {

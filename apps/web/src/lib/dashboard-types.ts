@@ -3,6 +3,15 @@
 
 export type ComplianceStatus = 'COMPLIANT' | 'OVERDUE' | 'IN_PROGRESS' | 'NO_ASSIGNMENTS';
 
+// GET /dashboard/departments - ukończenie szkoleń obowiązkowych per dział (dziś: tylko lista działów do filtra statusu pracowników).
+export interface DepartmentRow {
+  departmentId: string | null;
+  departmentName: string;
+  completionRate: number | null;
+  mandatoryTotal: number;
+  mandatoryCompleted: number;
+}
+
 export interface TrendPoint {
   // 'YYYY-MM' (UTC)
   month: string;
@@ -25,6 +34,10 @@ export interface RiskScoreFields {
   trainingScore: number | null;
   phishingScore: number | null;
   drivers: RiskDriver[];
+  // D-238: liczby do tabeli działów i składowej „Zgłaszanie” (null - brak danych albo poniżej progu). Opcjonalne - starsze API ich nie zwraca.
+  completionRate?: number | null;
+  clickRate?: number | null;
+  reportRate?: number | null;
 }
 export interface RiskRow extends RiskScoreFields {
   kind: 'DEPARTMENT' | 'NO_DEPARTMENT' | 'OTHER';

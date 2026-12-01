@@ -10,72 +10,18 @@ import Pill from '@/components/ui/Pill';
 import ProgressBar from '@/components/ui/ProgressBar';
 import { SearchInput, SelectField } from '@/components/ui/Fields';
 import { Table, Td, Th, Tr } from '@/components/ui/Table';
-import type { RiskOverview, TrendPoint } from '@/lib/dashboard-types';
-import KpiCard from '../../dashboard/_components/KpiCard';
-import RiskPanel from '../../dashboard/_components/RiskPanel';
-import CompletionTrendChart from '../../dashboard/_components/CompletionTrendChart';
-import DepartmentsTable from '../../dashboard/_components/DepartmentsTable';
-import ReportActions from '../../dashboard/_components/ReportActions';
 import HarnessModal from './HarnessModal';
 
 // Podgląd ciemnego motywu panelu administratora (D-237) bez backendu i logowania - WYŁĄCZNIE do zrzutów i ręcznego przeglądu (plik `.dev.tsx`
-// istnieje tylko z NEXT_PUBLIC_DEV_HARNESS=1, notFound() to druga linia obrony). Te same komponenty co /dashboard/** pod data-theme="dark".
-// `?modal=1` - otwarte okno z formularzem; `?theme=light` - ten sam widok w jasnym motywie (porównanie).
-const RISK: RiskOverview = {
-  organization: { people: 48, score: 46, level: 'MEDIUM', trainingScore: 32, phishingScore: 54, drivers: [{ code: 'CLICKS', value: 12.4 }] },
-  departments: [
-    { kind: 'DEPARTMENT', departmentId: 'f', name: 'Finanse', people: 9, score: 71, level: 'HIGH', trainingScore: 40, phishingScore: 88, drivers: [{ code: 'SUBMITS', value: 11.1 }] },
-    { kind: 'DEPARTMENT', departmentId: 's', name: 'Sprzedaż', people: 12, score: 52, level: 'MEDIUM', trainingScore: 45, phishingScore: 58, drivers: [{ code: 'OVERDUE', value: 3 }] },
-    { kind: 'DEPARTMENT', departmentId: 'i', name: 'IT', people: 8, score: 12, level: 'LOW', trainingScore: 5, phishingScore: 15, drivers: [] },
-  ],
-  recommendations: [
-    { departmentName: 'Finanse', driver: { code: 'SUBMITS', value: 11.1 } },
-    { departmentName: 'Sprzedaż', driver: { code: 'OVERDUE', value: 3 } },
-  ],
-  history: Array.from({ length: 30 }, (_, index) => {
-    const score = Math.round(63 - index * 0.55 + (index % 4));
-    return { day: `2026-11-${String(index + 1).padStart(2, '0')}`, score, trainingScore: score, phishingScore: null };
-  }),
-  minDepartmentSize: 5,
-  phishingWindowDays: 90,
-};
-
-const TRENDS: TrendPoint[] = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'].map((month, index) => ({
-  month,
-  completionRate: [48, 52, 57, 63, 71, 78][index],
-  mandatoryTotal: 100,
-  mandatoryCompleted: [48, 52, 57, 63, 71, 78][index],
-}));
-
+// istnieje tylko z NEXT_PUBLIC_DEV_HARNESS=1, notFound() to druga linia obrony). Wspólne elementy panelu (formularze, przyciski, tabela,
+// pusty stan, okno) pod data-theme="dark"; sam dashboard - /dev/dashboard-harness. `?modal=1` - otwarte okno; `?theme=light` - porównanie.
 export default function AdminThemeHarnessPage({ searchParams = {} }: { searchParams?: { modal?: string; theme?: string } }) {
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   return (
     <div data-theme={searchParams.theme === 'light' ? undefined : 'dark'} className="min-h-dvh bg-paper text-ink">
       <Topbar userEmail="anna.kowalska@firma.pl" />
       <PageContainer size={1280}>
-        <PageHeader title="Dashboard" subtitle="Stan organizacji na dziś, 1 grudnia 2026" actions={<ReportActions />} />
-        <RiskPanel risk={RISK} />
-
-        <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <KpiCard label="Ukończenie obowiązkowych" value="78" unit="%" progress={{ value: 78, tone: 'accent' }} hint="+9 pp od września" hintTone="ok" />
-          <KpiCard label="Aktywni użytkownicy" value="41" unit="/ 48" hint="7 zaproszonych" />
-          <KpiCard label="Zaległe szkolenia" value="5" valueTone="warn" hint="najstarsze 12 dni" hintTone="warn" href="#status" />
-          <KpiCard label="Zgłaszalność phishingowa" value="Za mało danych" placeholder placeholderPill={null} />
-        </div>
-
-        <div className="mb-6">
-          <CompletionTrendChart points={TRENDS} />
-        </div>
-
-        <div className="mb-6">
-          <DepartmentsTable
-            rows={[
-              { departmentId: 'f', departmentName: 'Finanse', completionRate: 72, mandatoryTotal: 18, mandatoryCompleted: 13 },
-              { departmentId: 'i', departmentName: 'IT', completionRate: 100, mandatoryTotal: 16, mandatoryCompleted: 16 },
-              { departmentId: 's', departmentName: 'Sprzedaż', completionRate: 41, mandatoryTotal: 24, mandatoryCompleted: 10 },
-            ]}
-          />
-        </div>
+        <PageHeader title="Elementy panelu" subtitle="Podgląd motywu" />
 
         <Card className="mb-6 p-5">
           <h2 className="mb-3 text-lg font-bold">Formularze, przyciski i stany</h2>

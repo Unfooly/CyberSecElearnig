@@ -41,6 +41,12 @@ export function formatMonthLabel(month: string): string {
   return new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(year, monthNumber - 1, 1)));
 }
 
+/** 'YYYY-MM' -> skrót miesiąca bez roku („lis”), w UTC jak formatMonthLabel - oś wykresów 12-miesięcznych dashboardu (D-238). */
+export function formatMonthShort(month: string): string {
+  const [year, monthNumber] = month.split('-').map(Number);
+  return new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(year, monthNumber - 1, 1))).replace('.', '');
+}
+
 // ---- pola <input type="datetime-local"> ---------------------------------------------------------------------------
 // Wartość takiego pola to CZAS ŚCIENNY bez strefy ("2026-09-20T10:33"). Interpretujemy go w strefie organizacji (nie
 // przeglądarki), żeby okno kampanii znaczyło to samo dla każdego administratora, gdziekolwiek się loguje.

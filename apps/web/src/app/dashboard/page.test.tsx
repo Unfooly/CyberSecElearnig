@@ -1,26 +1,27 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import DashboardPage from './page';
+import type { DashboardSummary } from '@/lib/dashboard-summary-types';
 
 vi.mock('./_components/UsersComplianceTable', () => ({
   default: () => <div data-testid="users-compliance-table" />,
 }));
+vi.mock('./_components/RiskPeople', () => ({ default: () => <div data-testid="risk-people" /> }));
+// jsdom nie liczy layoutu - ResponsiveContainer nic nie rysuje; asercje po tabelach sr-only.
+vi.mock('recharts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('recharts')>();
+  return { ...actual, ResponsiveContainer: () => null };
+});
 
-vi.mock('next/headers', () => ({
-  cookies: vi.fn(),
-}));
+vi.mock('next/headers', () => ({ cookies: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
   redirect: vi.fn((url: string) => {
-    // next/navigation.redirect() w prawdziwym Next.js przerywa render
-    // rzucając specjalny błąd - odtwarzamy to w teście, żeby dało się
-    // asercjonować "przekierowało i nic więcej się nie wykonało".
+    // redirect() w Next.js przerywa render wyjątkiem - odtwarzamy to w teście.
     throw new Error(`REDIRECT:${url}`);
   }),
-  // DashboardPage renderuje <Sidebar>, który woła usePathname() - potrzebny
-  // minimalny mock, żeby render się nie wywalił.
   usePathname: () => '/dashboard',
 }));
 
@@ -30,23 +31,48 @@ function mockCookieValue(value: string | undefined) {
   } as unknown as ReturnType<typeof cookies>);
 }
 
-const overviewResponse = {
-  completionRate: 50,
-  activeUsers: { count: 2, total: 4 },
-  overdueCount: 1,
-  phishingClickRate: null,
-  phishingReportRate: null,
+const nullSeries = { value: null, previous: null, series: [null, null] };
+const summary: DashboardSummary = {
+  periodDays: 90,
+  people: 4,
+  departmentsCount: 1,
+  kpis: {
+    mandatoryCompletion: { value: 50, previous: 25, series: [25, 50] },
+    activeUsers: { value: 2, previous: 1, series: [1, 2], total: 4 },
+    overdue: { value: 1, previous: 0, series: [0, 1], oldestDays: 3 },
+    clickRate: { ...nullSeries, submitRate: null },
+    reportRate: { ...nullSeries, target: 50 },
+    medianReportMinutes: nullSeries,
+  },
+  trainingTrend: [{ month: '2026-11', completionRate: 50 }],
+  phishingTrend: [{ month: '2026-11', clickRate: null, reportRate: null }],
+  modules: [],
+  hardestQuestion: null,
+  recommendations: [{ kind: 'OVERDUE', priority: 2, value: 1, detailValue: 3 }],
+};
+const risk = {
+  organization: { people: 4, score: 40, level: 'MEDIUM', trainingScore: 40, phishingScore: null, drivers: [], completionRate: 50, clickRate: null, reportRate: null },
+  departments: [],
+  recommendations: [],
+  history: [],
+  minDepartmentSize: 5,
+  phishingWindowDays: 90,
 };
 
-const departmentsResponse = [
-  { departmentId: 'd1', departmentName: 'IT', completionRate: 80, mandatoryTotal: 5, mandatoryCompleted: 4 },
-];
+function api(overrides: Record<string, { ok: boolean; status: number; body?: unknown }> = {}) {
+  const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+    const key = Object.keys(overrides).find((path) => url.includes(path));
+    if (key) return { ok: overrides[key].ok, status: overrides[key].status, json: async () => overrides[key].body ?? {} };
+    if (url.includes('/dashboard/summary')) return { ok: true, status: 200, json: async () => summary };
+    if (url.includes('/dashboard/risk')) return { ok: true, status: 200, json: async () => risk };
+    if (url.includes('/dashboard/departments')) return { ok: true, status: 200, json: async () => [{ departmentId: 'd1', departmentName: 'IT', completionRate: 80, mandatoryTotal: 5, mandatoryCompleted: 4 }] };
+    return { ok: false, status: 404, json: async () => ({}) };
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
 
-const trendsResponse = [
-  { month: '2026-09', completionRate: 60, mandatoryTotal: 5, mandatoryCompleted: 3 },
-];
-
-describe('DashboardPage', () => {
+describe('DashboardPage (D-238)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.mocked(redirect).mockClear();
@@ -54,220 +80,76 @@ describe('DashboardPage', () => {
 
   it('przekierowuje do /login, gdy brak cookie access_token', async () => {
     mockCookieValue(undefined);
-
     await expect(DashboardPage()).rejects.toThrow('REDIRECT:/login');
-    expect(redirect).toHaveBeenCalledWith('/login');
   });
 
-  it('403 z guarda organizacji PENDING => /onboarding (stan potwierdzony w /organization/me)', async () => {
-    mockCookieValue('some-token');
+  it('okres z ?days= idzie do API; nieznana wartość - domyślne 90 dni', async () => {
+    mockCookieValue('token');
+    const fetchMock = api();
+    render(await DashboardPage({ searchParams: { days: '30' } }));
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/dashboard/summary?days=30'))).toBe(true);
+    expect(screen.getByRole('link', { name: '30 dni' })).toHaveAttribute('aria-current', 'page');
+
+    fetchMock.mockClear();
+    render(await DashboardPage({ searchParams: { days: '7' } }));
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/dashboard/summary?days=90'))).toBe(true);
+  });
+
+  it('403 z guarda organizacji PENDING => /onboarding', async () => {
+    mockCookieValue('token');
     vi.stubGlobal(
       'fetch',
       vi.fn().mockImplementation(async (url: string) =>
         url.endsWith('/organization/me')
           ? { ok: true, status: 200, json: async () => ({ status: 'PENDING_DOMAIN_VERIFICATION' }) }
-          : { ok: false, status: 403, json: async () => ({ code: 'ORGANIZATION_PENDING_DOMAIN_VERIFICATION' }) },
-      ),
-    );
-
-    await expect(DashboardPage()).rejects.toThrow('REDIRECT:/onboarding');
-  });
-
-  it('403 z innego powodu (organizacja ACTIVE) NIE przekierowuje na onboarding', async () => {
-    mockCookieValue('some-token');
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockImplementation(async (url: string) =>
-        url.endsWith('/organization/me')
-          ? { ok: true, status: 200, json: async () => ({ status: 'ACTIVE' }) }
           : { ok: false, status: 403, json: async () => ({}) },
       ),
     );
-
-    render(await DashboardPage());
-
-    expect(redirect).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    await expect(DashboardPage()).rejects.toThrow('REDIRECT:/onboarding');
   });
 
-  it('przekierowuje do /login, gdy API zwraca 401 (token faktycznie nieważny)', async () => {
-    mockCookieValue('some-token');
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({}) }),
-    );
-
+  it('401 z API => /login', async () => {
+    mockCookieValue('token');
+    api({ '/dashboard/summary': { ok: false, status: 401 } });
     await expect(DashboardPage()).rejects.toThrow('REDIRECT:/login');
   });
 
-  it('pokazuje komunikat błędu (nie przekierowuje) przy awarii sieci/API', async () => {
-    mockCookieValue('some-token');
+  it('awaria całego API - komunikat zamiast przekierowania', async () => {
+    mockCookieValue('token');
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')));
-
-    const jsx = await DashboardPage();
-    render(jsx);
-
-    expect(
-      screen.getByText(/nie udało się załadować danych dashboardu/i),
-    ).toBeInTheDocument();
+    render(await DashboardPage());
+    expect(screen.getByText(/nie udało się załadować danych dashboardu/i)).toBeInTheDocument();
     expect(redirect).not.toHaveBeenCalled();
   });
 
-  it('pokazuje komunikat błędu przy 500 z backendu, nie myli tego z wylogowaniem', async () => {
-    mockCookieValue('some-token');
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({}) }),
-    );
-
-    const jsx = await DashboardPage();
-    render(jsx);
-
-    expect(screen.getByText(/nie udało się załadować/i)).toBeInTheDocument();
-    expect(redirect).not.toHaveBeenCalled();
-  });
-
-  it('panel „Ryzyko ludzkie” (D-228): z danymi z /dashboard/risk jest na stronie jako region; awaria tylko go ukrywa', async () => {
-    const riskResponse = {
-      organization: { people: 10, score: 40, level: 'MEDIUM', trainingScore: 40, phishingScore: null, drivers: [] },
-      departments: [],
-      recommendations: [],
-      minDepartmentSize: 5,
-      phishingWindowDays: 90,
-    };
-    mockCookieValue('some-token');
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce({ ok: true, json: async () => overviewResponse })
-        .mockResolvedValueOnce({ ok: true, json: async () => departmentsResponse })
-        .mockResolvedValueOnce({ ok: true, json: async () => trendsResponse })
-        .mockResolvedValueOnce({ ok: true, json: async () => riskResponse }),
-    );
-    const { unmount } = render(await DashboardPage());
-    expect(screen.getByRole('region', { name: 'Ryzyko ludzkie' })).toHaveTextContent('Średnie ryzyko');
-    unmount();
-
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce({ ok: true, json: async () => overviewResponse })
-        .mockResolvedValueOnce({ ok: true, json: async () => departmentsResponse })
-        .mockResolvedValueOnce({ ok: true, json: async () => trendsResponse })
-        .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) }),
-    );
-    render(await DashboardPage());
-    expect(screen.queryByRole('region', { name: 'Ryzyko ludzkie' })).not.toBeInTheDocument();
-    expect(screen.getByText('Ukończenie szkoleń obowiązkowych')).toBeInTheDocument();
-  });
-
-  it('KPI "Podatność na phishing": pokazuje procent kliknięć i formularzy z API (bez placeholdera)', async () => {
-    mockCookieValue('some-token');
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ ...overviewResponse, phishingClickRate: 42.5, phishingSubmitRate: 12.3, phishingReportRate: 10 }) })
-        .mockResolvedValueOnce({ ok: true, json: async () => departmentsResponse })
-        .mockResolvedValueOnce({ ok: true, json: async () => trendsResponse }),
-    );
-
+  it('organizacja z małą ilością danych: nagłówek z liczbą osób, KPI, puste stany phishingu zamiast zer, ryzyko i rekomendacja', async () => {
+    mockCookieValue('token');
+    api();
     render(await DashboardPage());
 
-    expect(screen.getByText('Podatność na phishing')).toBeInTheDocument();
-    expect(screen.getByText('42.5')).toBeInTheDocument();
-    expect(screen.getByText(/formularz wysłało 12.3%/)).toBeInTheDocument();
-    expect(screen.queryByText(/Brak kampanii z ostatnich 90 dni/)).not.toBeInTheDocument();
+    expect(screen.getByText(/4 osoby, 1 dział/)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /Ryzyko ludzkie/ })).toBeInTheDocument();
+    expect(screen.getByText('1 osoba ma zaległe szkolenie obowiązkowe')).toBeInTheDocument();
+
+    const clicks = screen.getByRole('group', { name: 'Kliknięcia w symulacji' });
+    expect(within(clicks).getByText('Pojawi się po kampanii, która dotrze do co najmniej 3 osób.')).toBeInTheDocument();
+    expect(within(clicks).queryByText('0')).not.toBeInTheDocument();
+
+    const completion = screen.getByRole('group', { name: 'Ukończenie szkoleń obowiązkowych' });
+    expect(within(completion).getByText('50')).toBeInTheDocument();
+    expect(within(completion).getByText(/wzrost o 25 pp/)).toBeInTheDocument();
+
+    expect(screen.getByText(/Wykres pojawi się po kampanii/)).toBeInTheDocument();
+    expect(screen.getByText(/Porównanie działów pojawi się/)).toBeInTheDocument();
+    expect(screen.getByText(/Statystyki modułów pojawią się/)).toBeInTheDocument();
+    expect(screen.getByTestId('users-compliance-table')).toBeInTheDocument();
   });
 
-  it('KPI "Zgłaszalność phishingowa": pokazuje procent zgłoszeń z API (także 0%, bez placeholdera)', async () => {
-    mockCookieValue('some-token');
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ ...overviewResponse, phishingClickRate: 20, phishingReportRate: 37.5 }) })
-        .mockResolvedValueOnce({ ok: true, json: async () => departmentsResponse })
-        .mockResolvedValueOnce({ ok: true, json: async () => trendsResponse }),
-    );
-
+  it('awaria samego /dashboard/summary nie zasłania wskaźnika ryzyka', async () => {
+    mockCookieValue('token');
+    api({ '/dashboard/summary': { ok: false, status: 500 } });
     render(await DashboardPage());
-
-    expect(screen.getByText('Zgłaszalność phishingowa')).toBeInTheDocument();
-    expect(screen.getByText('37.5')).toBeInTheDocument();
-    expect(screen.getByText(/Zgłosiło wiadomość symulacji jako podejrzaną/)).toBeInTheDocument();
-    expect(screen.queryByText('Pojawi się po pierwszej kampanii')).not.toBeInTheDocument();
-  });
-
-  it('KPI "Zgłaszalność phishingowa" = 0% jest wartością (nie brakiem danych)', async () => {
-    mockCookieValue('some-token');
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ ...overviewResponse, phishingClickRate: 20, phishingReportRate: 0 }) })
-        .mockResolvedValueOnce({ ok: true, json: async () => departmentsResponse })
-        .mockResolvedValueOnce({ ok: true, json: async () => trendsResponse }),
-    );
-
-    render(await DashboardPage());
-
-    expect(screen.getByText(/Zgłosiło wiadomość symulacji jako podejrzaną/)).toBeInTheDocument();
-    expect(screen.queryByText(/Brak kampanii z ostatnich 90 dni/)).not.toBeInTheDocument();
-  });
-
-  it('renderuje realne dane z API, w tym komunikat braku danych dla metryk phishingowych', async () => {
-    mockCookieValue('some-token');
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce({ ok: true, json: async () => overviewResponse })
-        .mockResolvedValueOnce({ ok: true, json: async () => departmentsResponse })
-        .mockResolvedValueOnce({ ok: true, json: async () => trendsResponse }),
-    );
-
-    const jsx = await DashboardPage();
-    render(jsx);
-
-    expect(screen.getAllByText('50').length).toBeGreaterThan(0);
-    expect(screen.getByText('/ 4')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Pobierz raport CSV' })).toHaveAttribute('href', '/api/dashboard/export');
-    // Podatność na phishing i Zgłaszalność: brak danych => opis progu (dwa razy), bez pilla "Moduł wkrótce" (moduł istnieje).
-    expect(screen.queryByText('Moduł wkrótce')).not.toBeInTheDocument();
-    expect(screen.getByText('Podatność na phishing')).toBeInTheDocument();
-    expect(screen.getByText('Zgłaszalność phishingowa')).toBeInTheDocument();
-    expect(screen.getAllByText(/Brak kampanii z ostatnich 90 dni albo za mało danych/)).toHaveLength(2);
-    expect(screen.getAllByText('IT').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('80%').length).toBeGreaterThan(0);
-    expect(screen.getByText(/Stan organizacji na dziś/)).toBeInTheDocument();
-    // D-223: zaległe (1) prowadzą do tabeli statusu pracowników, która przyjmuje fokus; bez zdublowanego wykresu ryzyka działów.
-    expect(screen.getByRole('link', { name: /Zaległe szkolenia/ })).toHaveAttribute('href', '#status-pracownikow');
-    expect(document.getElementById('status-pracownikow')).toHaveAttribute('tabindex', '-1');
-    expect(screen.queryByText(/Wysokie ryzyko/)).not.toBeInTheDocument();
-  });
-
-  it('pokazuje placeholder (nie 0%) dla completionRate=null i EmptyState dla pustych działów', async () => {
-    mockCookieValue('some-token');
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ ...overviewResponse, completionRate: null }),
-        })
-        .mockResolvedValueOnce({ ok: true, json: async () => [] })
-        .mockResolvedValueOnce({ ok: true, json: async () => [] }),
-    );
-
-    const jsx = await DashboardPage();
-    render(jsx);
-
-    expect(screen.getByRole('heading', { name: 'Brak działów do porównania' })).toBeInTheDocument();
-    expect(screen.getByText(/Pojawi się po pierwszym przypisaniu obowiązkowego kursu/)).toBeInTheDocument();
-    expect(screen.queryByText('0%')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /Ryzyko ludzkie/ })).toBeInTheDocument();
+    expect(screen.getByText(/Nie udało się wczytać liczb dashboardu/)).toBeInTheDocument();
   });
 });

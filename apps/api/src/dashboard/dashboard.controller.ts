@@ -9,7 +9,9 @@ import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import { DashboardService } from './dashboard.service';
 import { RiskService } from './risk.service';
 import { InsightsService } from './insights.service';
+import { StandingService } from './standing.service';
 import { ExportQueryDto } from './dto/export-query.dto';
+import { DEFAULT_EVIDENCE_PERIOD, EvidenceQueryDto } from './dto/dashboard-standing.dto';
 import { DashboardSummaryQueryDto, DEFAULT_SUMMARY_PERIOD } from './dto/dashboard-summary.dto';
 import { UsersStatusQueryDto } from './dto/users-status-query.dto';
 
@@ -20,6 +22,7 @@ export class DashboardController {
     private readonly dashboardService: DashboardService,
     private readonly riskService: RiskService,
     private readonly insightsService: InsightsService,
+    private readonly standingService: StandingService,
   ) {}
 
   @Get('overview')
@@ -55,6 +58,24 @@ export class DashboardController {
   @Header('Cache-Control', 'no-store') // dane osobowe - bez cache przeglądarki i pośredników
   getRiskGroupPeople(@CurrentUser() user: AuthenticatedUser) {
     return this.insightsService.riskGroupPeople(user);
+  }
+
+  // Karty etapu B2 (D-240): liga działów (punkty na osobę, działy od 5 aktywnych osób, z poszanowaniem leaderboardEnabled) i zgodność
+  // (% osób z ukończonymi wymaganymi szkoleniami) - bez osób.
+  @Get('standing')
+  @Roles(Role.ORG_ADMIN)
+  @Header('Cache-Control', 'no-store') // dane organizacji - bez cache przeglądarki i pośredników
+  getStanding(@CurrentUser() user: AuthenticatedUser) {
+    return this.standingService.getStanding(user.organizationId);
+  }
+
+  // Pakiet dowodów szkoleń (D-240): lista ukończeń z imieniem i nazwiskiem (jak status pracowników), agregaty kampanii od progu, ścieżki.
+  @Get('evidence')
+  @Roles(Role.ORG_ADMIN)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } }) // ciężki odczyt (do 5000 wierszy) - nie do zalania
+  @Header('Cache-Control', 'no-store') // dane osobowe - bez cache przeglądarki i pośredników
+  getEvidence(@CurrentUser() user: AuthenticatedUser, @Query() query: EvidenceQueryDto) {
+    return this.standingService.getEvidence(user.organizationId, query.days ?? DEFAULT_EVIDENCE_PERIOD);
   }
 
   @Get('stats/trends')

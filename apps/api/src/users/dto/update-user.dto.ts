@@ -1,4 +1,4 @@
-import { IsIn, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, ValidateIf } from 'class-validator';
+import { IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, ValidateIf } from 'class-validator';
 import { NAME_PATTERN, NAME_PATTERN_MESSAGE } from '../name-pattern';
 import { ASSIGNABLE_ROLES, Role } from '@cyberszkolo/shared';
 
@@ -30,4 +30,9 @@ export class UpdateUserDto {
   @IsOptional()
   @IsIn(ASSIGNABLE_ROLES)
   role?: Role;
+
+  // Kierownictwo / organ zarządzający (D-241) - szkolenie kierownictwa z NIS2. Tylko prawdziwy boolean (bez "true"/1); undefined = bez zmian.
+  @IsOptional()
+  @IsBoolean()
+  isManagement?: boolean;
 }

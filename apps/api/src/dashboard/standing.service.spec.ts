@@ -7,11 +7,23 @@ const HOUR = 3_600_000;
 function service(ttlSeconds?: string, leaderboardEnabled = true) {
   const tx = {
     organization: { findUnique: jest.fn().mockResolvedValue({ timezone: 'Europe/Warsaw', leaderboardEnabled, name: 'Firma A' }) },
-    user: { findMany: jest.fn().mockResolvedValue([{ id: 'u1', departmentId: 'd1' }, { id: 'u2', departmentId: null }]) },
+    user: {
+      findMany: jest.fn().mockImplementation(async (args: { where: Record<string, unknown> }) =>
+        // Kierownictwo (D-241): u1 (ukończona ścieżka zarządu, ważny certyfikat) i u3 (bez e-maila w nazwie: brak imienia; bez zapisu).
+        args.where.isManagement === true
+          ? [
+              { id: 'u1', email: 'u1@a.test', firstName: 'Ola', lastName: 'Nowak', department: { name: 'IT' } },
+              { id: 'u3', email: 'u3@a.test', firstName: null, lastName: null, department: null },
+            ]
+          : [{ id: 'u1', departmentId: 'd1' }, { id: 'u2', departmentId: null }],
+      ),
+    },
     department: { findMany: jest.fn().mockResolvedValue([{ id: 'd1', name: 'IT' }]) },
     courseAssignment: {
       findMany: jest.fn().mockImplementation(async (args: { where: Record<string, unknown>; select: Record<string, unknown> }) => {
         if (args.where.mandatory) return [{ userId: 'u1', status: 'COMPLETED' }];
+        // Postęp zapisów ścieżki zarządu (enrollmentProgress).
+        if ('courseId' in args.where) return [{ userId: 'u1', courseId: 'k1', completedAt: new Date('2026-11-20T09:00:00Z') }];
         if ('course' in args.select) {
           return [
             {
@@ -47,9 +59,21 @@ function service(ttlSeconds?: string, leaderboardEnabled = true) {
         .mockResolvedValueOnce([{ campaignId: 'c1', _count: { _all: 2 } }]),
       findMany: jest.fn(),
     },
-    learningPath: { findMany: jest.fn().mockResolvedValue([{ id: 'p1', name: 'Start w firmie' }, { id: 'p2', name: 'NIS2' }]) },
-    learningPathEnrollment: { groupBy: jest.fn().mockResolvedValue([{ pathId: 'p1', _count: { _all: 4 } }, { pathId: 'deleted', _count: { _all: 2 } }]) },
-    certificate: { findMany: jest.fn().mockResolvedValue([{ enrollment: { pathId: 'p1' } }, { enrollment: { pathId: 'p1' } }]) },
+    learningPath: {
+      findMany: jest.fn().mockResolvedValue([{ id: 'p1', name: 'Start w firmie' }, { id: 'p2', name: 'NIS2' }]),
+      findFirst: jest.fn().mockResolvedValue({ id: 'p2', name: 'NIS2' }),
+    },
+    learningPathEnrollment: {
+      groupBy: jest.fn().mockResolvedValue([{ pathId: 'p1', _count: { _all: 4 } }, { pathId: 'deleted', _count: { _all: 2 } }]),
+      findMany: jest.fn().mockResolvedValue([{ id: 'e1', userId: 'u1', courseIds: ['k1'] }]),
+    },
+    certificate: {
+      findMany: jest.fn().mockImplementation(async (args: { where: Record<string, unknown> }) =>
+        'enrollmentId' in args.where
+          ? [{ enrollmentId: 'e1', number: 'UNF-2026-ABCD2345', completedAt: new Date('2026-11-20T09:00:00Z') }]
+          : [{ enrollment: { pathId: 'p1' } }, { enrollment: { pathId: 'p1' } }],
+      ),
+    },
   };
   const tenantPrisma = { runInOrgContext: jest.fn((organizationId: string, fn: (t: typeof tx) => unknown) => fn(tx)) };
   const config = { get: (key: string) => (key === 'RESULTS_CACHE_TTL_SECONDS' ? ttlSeconds : key === 'NODE_ENV' ? 'test' : undefined) };
@@ -80,6 +104,22 @@ describe('StandingService.getStanding (D-240)', () => {
     // Osiągnięcie za wynik 100% (flawless-case) poza kafelkami.
     expect(result.league.totals).toEqual({ achievements: 1, easterEggs: 1, streaks: null });
     expect(result.compliance).toMatchObject({ scopePeople: 2, covered: 1, rate: 50 });
+    // Kierownictwo (D-241): 1 z 2 osób z ukończoną ścieżką zarządu; zapytania z organizationId, kierownictwo - tylko aktywne konta z flagą.
+    expect(result.compliance.management).toEqual({ boardPath: { id: 'p2', name: 'NIS2' }, people: 2, completed: 1 });
+    expect(tx.learningPath.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { organizationId: 'org-a', isBoardPath: true } }));
+    expect(tx.user.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { organizationId: 'org-a', isManagement: true, status: 'ACTIVE', role: { not: 'SUPER_ADMIN' } } }),
+    );
+    for (const call of [...tx.learningPathEnrollment.findMany.mock.calls, ...tx.certificate.findMany.mock.calls]) expect(call[0]).toEqual(scoped);
+    expect(JSON.stringify(result)).not.toMatch(/@|UNF-/);
+  });
+
+  it('bez wskazanej ścieżki zarządu: boardPath null, 0 ukończonych (Y = oznaczone kierownictwo), bez czytania zapisów', async () => {
+    const { standing, tx } = service();
+    tx.learningPath.findFirst.mockResolvedValue(null);
+    const result = await standing.getStanding('org-a', NOW);
+    expect(result.compliance.management).toEqual({ boardPath: null, people: 2, completed: 0 });
+    expect(tx.learningPathEnrollment.findMany).not.toHaveBeenCalled();
   });
 
   it('ranking wyłączony w organizacji => enabled false, bez działów', async () => {
@@ -143,6 +183,16 @@ describe('StandingService.getEvidence (D-240)', () => {
       { pathId: 'p1', name: 'Start w firmie', enrolled: 4, certificatesValid: 2 },
       { pathId: 'p2', name: 'NIS2', enrolled: 0, certificatesValid: 0 },
     ]);
+    // Ścieżka NIS2 dla zarządu (D-241): każda osoba z kierownictwa z numerem ważnego certyfikatu i datą albo „brak ukończenia” (null);
+    // e-mail tylko zamiast brakującego imienia i nazwiska.
+    expect(result.management).toEqual({
+      boardPath: { id: 'p2', name: 'NIS2' },
+      rows: [
+        { name: 'Ola Nowak', departmentName: 'IT', certificateNumber: 'UNF-2026-ABCD2345', completedAt: '2026-11-20T09:00:00.000Z' },
+        { name: 'u3@a.test', departmentName: null, certificateNumber: null, completedAt: null },
+      ],
+    });
+    for (const call of [...tx.learningPathEnrollment.findMany.mock.calls, ...tx.learningPath.findFirst.mock.calls]) expect(call[0]).toEqual(scoped);
     expect(JSON.stringify(result)).not.toMatch(/u1@a\.test|score/);
   });
 

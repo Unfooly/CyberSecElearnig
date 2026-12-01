@@ -5,6 +5,8 @@
 //  - „Grupy ryzyka”: liczba osób w grupie (agregat organizacji) - 0 albo od MIN_GROUP_COUNT, 1-2 => null („mniej niż 3 osoby”). Listy
 //    osób tylko przez bramkę wyników osobowych (GET /dashboard/risk-groups/people, dziennik wglądów RISK_GROUPS) - ta sama funkcja
 //    `riskGroupMembers` liczy członków grup w obu miejscach, a kliknięcia - ta sama podstawa co rekomendacja REPEAT_CLICKERS.
+//    „Kierownictwo bez ścieżki NIS2” (D-241): konta ACTIVE z `isManagement` bez ukończonej ścieżki oznaczonej jako NIS2 dla zarządu -
+//    `managementStatus` (fakty z `loadBoardPathStatus`, board-path.ts); bez ścieżki albo bez kierownictwa - wskazówka zamiast liczby.
 //  - „Symulacje · <miesiąc>”: dni bieżącego miesiąca w strefie organizacji; kliknięcia danego dnia tylko od MIN_GROUP_SIZE wiadomości
 //    wysłanych tego dnia (poniżej - „wysłana” bez informacji o kliknięciach); zaplanowane = niewysłane wiadomości aktywnych kampanii od dziś.
 //  - „Zgłoszenia od zespołu”: liczby z okresu (wszystkie rodzaje) i 4 najnowsze PRAWDZIWE zgłoszenia: temat, czas, status - bez działu,
@@ -16,7 +18,16 @@
 import { MIN_GROUP_SIZE } from '../phishing/results/results-aggregation';
 import { zonedDateKey, zonedDayStart, zonedMonthStart } from '../common/zoned-day';
 import { ClickFacts, clickedCampaignsByUser, DAY_MS, REPEAT_CLICKERS_WINDOW_DAYS } from './dashboard-summary';
-import { CalendarDay, NextCampaign, RecentReport, ReportCardStatus, RiskGroupKind, RiskGroupsDto, SimulationCalendarDto } from './dto/dashboard-insights.dto';
+import {
+  CalendarDay,
+  ManagementUnavailableReason,
+  NextCampaign,
+  RecentReport,
+  ReportCardStatus,
+  RiskGroupKind,
+  RiskGroupsDto,
+  SimulationCalendarDto,
+} from './dto/dashboard-insights.dto';
 
 /** Pierwsze kliknięcie: jedyna kliknięta kampania z 6 miesięcy została wysłana w ostatnich tylu dniach. */
 export const FIRST_CLICK_WINDOW_DAYS = 90;
@@ -104,15 +115,45 @@ export function riskGroupMembers(facts: GroupFacts, now: Date, visibleUntil: Dat
 /** Liczba po progu: 0 i od MIN_GROUP_COUNT - liczba, 1-2 => null. */
 export const thresholdCount = (count: number): number | null => (count === 0 || count >= MIN_GROUP_COUNT ? count : null);
 
-export function buildRiskGroups(people: number, facts: GroupFacts, now: Date, visibleUntil: Date = now): RiskGroupsDto {
+// --- Kierownictwo i ścieżka NIS2 dla zarządu (D-241) ----------------------------------------------------------------------------
+
+/** Kierownictwo (konta ACTIVE z `isManagement`, bez operatorów platformy) i czy ukończyło ścieżkę zarządu - z `loadBoardPathStatus`. */
+export interface ManagementFacts {
+  /** Organizacja wskazała ścieżkę NIS2 dla zarządu. */
+  boardPathSet: boolean;
+  members: readonly { userId: string; completed: boolean }[];
+}
+
+export interface ManagementStatus {
+  /** Dlaczego grupy nie da się policzyć: najpierw brak ścieżki zarządu, potem brak oznaczonego kierownictwa; null = da się. */
+  unavailableReason: ManagementUnavailableReason | null;
+  /** Osoby z kierownictwa BEZ ukończonej ścieżki zarządu (puste, gdy ścieżki nie wskazano). */
+  pending: Set<string>;
+  people: number;
+  completed: number;
+}
+
+export function managementStatus(facts: ManagementFacts): ManagementStatus {
+  const people = facts.members.length;
+  if (!facts.boardPathSet) return { unavailableReason: 'NO_BOARD_PATH', pending: new Set(), people, completed: 0 };
+  const pending = new Set(facts.members.filter((member) => !member.completed).map((member) => member.userId));
+  return { unavailableReason: people === 0 ? 'NO_MANAGEMENT' : null, pending, people, completed: people - pending.size };
+}
+
+// Fakty kierownictwa obowiązkowe (bez domyślnej wartości): zapomniane przekazanie dałoby po cichu „brak ścieżki zarządu”.
+export function buildRiskGroups(people: number, facts: GroupFacts, now: Date, visibleUntil: Date, management: ManagementFacts): RiskGroupsDto {
   const members = riskGroupMembers(facts, now, visibleUntil);
+  const board = managementStatus(management);
   return {
     people,
     minCount: MIN_GROUP_COUNT,
-    groups: RISK_GROUP_ORDER.map((kind) =>
-      // Kierownictwo: brak oznaczenia kierownictwa i treści NIS2 w danych - grupa widoczna jako zapowiedź, bez liczby.
-      kind === 'MANAGEMENT_NIS2' ? { kind, available: false, count: null } : { kind, available: true, count: thresholdCount(members[kind].size) },
-    ),
+    groups: RISK_GROUP_ORDER.map((kind) => {
+      if (kind !== 'MANAGEMENT_NIS2') return { kind, available: true, unavailableReason: null, count: thresholdCount(members[kind].size) };
+      // Kierownictwo bez ukończonej ścieżki zarządu - ten sam próg co inne grupy; bez ścieżki albo bez kierownictwa - wskazówka, bez liczby.
+      return board.unavailableReason
+        ? { kind, available: false, unavailableReason: board.unavailableReason, count: null }
+        : { kind, available: true, unavailableReason: null, count: thresholdCount(board.pending.size) };
+    }),
   };
 }
 

@@ -606,9 +606,9 @@ Z code review ekranów logowania (`/login`) i dashboardu admina (`/dashboard`).
   ról w middleware bez zmiany `homePathForRole` skończyłaby się wylogowaniem tuż po zalogowaniu.
   Warto wyeksportować `PROTECTED_ROUTES` i dodać test, że dla każdej roli strona startowa mieści się
   w trasach dopuszczających tę rolę.
-- **Rozjazd typów DTO między frontendem a `apps/api`.** `apps/web/src/app/dashboard/page.tsx`
-  (`OverviewData`), `apps/web/src/app/dashboard/_components/DepartmentsTable.tsx`
-  (`DepartmentRow`) i teraz też `apps/web/src/lib/courses-types.ts` ręcznie odwzorowują
+- **Rozjazd typów DTO między frontendem a `apps/api`.** `apps/web/src/lib/dashboard-types.ts`
+  (`DepartmentRow`, `RiskOverview` i pozostałe typy dashboardu), `apps/web/src/lib/dashboard-summary-types.ts`
+  (`DashboardSummary`) i `apps/web/src/lib/courses-types.ts` ręcznie odwzorowują
   pole-po-polu DTO z `apps/api/src/dashboard/dto/` i `apps/api/src/courses/dto/`. Dla MVP
   akceptowalne — `packages/shared` eksportuje dziś wyłącznie `Role` — ale przy kolejnym module
   (kampanie phishingowe) ręczne duplikowanie kształtu łatwo doprowadzi do rozjazdu pól przy

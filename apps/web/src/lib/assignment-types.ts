@@ -50,6 +50,28 @@ export interface AssignLearningPathResult {
   created: number;
   updated: number;
   skippedCompleted: number;
+  /** Certyfikaty ścieżki, które straciły ważność, bo ścieżka przyszła z nowym kursem (D-236). */
+  invalidatedCertificates: number;
+}
+
+/** Ścieżka pracownika z postępem - GET /certificates/my-paths (D-236). */
+export interface MyLearningPath {
+  enrollmentId: string;
+  pathName: string;
+  completed: number;
+  total: number;
+  courses: { title: string; durationMinutes: number; completed: boolean }[];
+  certificateReady: boolean;
+}
+
+/** Osoba ze ścieżką - GET /certificates/paths/:id/people (ORG_ADMIN, D-236). */
+export interface LearningPathPerson {
+  enrollmentId: string;
+  name: string;
+  email: string;
+  completed: number;
+  total: number;
+  certificateReady: boolean;
 }
 
 /** Wartość pola <input type="date"> (YYYY-MM-DD) => ostatnia chwila tego dnia (23:59:59.999) w strefie organizacji (ISO) albo null. */

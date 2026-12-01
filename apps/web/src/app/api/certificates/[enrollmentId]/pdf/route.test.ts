@@ -14,7 +14,7 @@ function mockSession(token: string | undefined) {
 
 const request = new Request('http://localhost:3000/api/certificates/a1/pdf');
 
-describe('GET /api/certificates/[assignmentId]/pdf (D-234)', () => {
+describe('GET /api/certificates/[enrollmentId]/pdf (D-234, D-236)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('przekazuje bajty PDF z ustaloną nazwą pliku i no-store', async () => {
@@ -27,9 +27,9 @@ describe('GET /api/certificates/[assignmentId]/pdf (D-234)', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    const response = await GET(request, { params: { assignmentId: 'a1' } });
+    const response = await GET(request, { params: { enrollmentId: 'a1' } });
 
-    expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/certificates/assignments/a1/pdf`, expect.objectContaining({ headers: expect.objectContaining({ Authorization: 'Bearer token-a' }) }));
+    expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/certificates/enrollments/a1/pdf`, expect.objectContaining({ headers: expect.objectContaining({ Authorization: 'Bearer token-a' }) }));
     expect(response.status).toBe(200);
     expect(response.headers.get('Content-Type')).toBe('application/pdf');
     expect(response.headers.get('Content-Disposition')).toBe('attachment; filename="certyfikat-UNF-2026-ABCDEFGH.pdf"');
@@ -43,22 +43,25 @@ describe('GET /api/certificates/[assignmentId]/pdf (D-234)', () => {
       'fetch',
       vi.fn().mockResolvedValue(new Response('x', { status: 200, headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="../../zly.html"' } })),
     );
-    const response = await GET(request, { params: { assignmentId: 'a1' } });
+    const response = await GET(request, { params: { enrollmentId: 'a1' } });
     expect(response.headers.get('Content-Disposition')).toBe('attachment; filename="certyfikat.pdf"');
   });
 
   it('błąd API jako JSON z tym samym statusem; zły identyfikator i brak sesji bez wołania API', async () => {
     mockSession('token-a');
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'Certyfikat będzie dostępny po ukończeniu kursu.' }), { status: 409, headers: { 'content-type': 'application/json' } })));
-    const conflict = await GET(request, { params: { assignmentId: 'a1' } });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'Certyfikat będzie dostępny po ukończeniu wszystkich kursów ścieżki.' }), { status: 409, headers: { 'content-type': 'application/json' } })),
+    );
+    const conflict = await GET(request, { params: { enrollmentId: 'a1' } });
     expect(conflict.status).toBe(409);
     expect((await conflict.json()).message).toContain('po ukończeniu');
 
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
-    expect((await GET(request, { params: { assignmentId: '../users' } })).status).toBe(400);
+    expect((await GET(request, { params: { enrollmentId: '../users' } })).status).toBe(400);
     mockSession(undefined);
-    expect((await GET(request, { params: { assignmentId: 'a1' } })).status).toBe(401);
+    expect((await GET(request, { params: { enrollmentId: 'a1' } })).status).toBe(401);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

@@ -4,7 +4,9 @@ import type { GamificationOverview, Leaderboard } from '@/lib/gamification-types
 import CourseCatalog from './CourseCatalog';
 import CourseLibrary from './CourseLibrary';
 import DidYouKnowWidget from './DidYouKnowWidget';
+import type { MyLearningPath } from '@/lib/assignment-types';
 import LeaderboardTable from './LeaderboardTable';
+import MyLearningPaths from './MyLearningPaths';
 import NextCaseHero from './NextCaseHero';
 import UserGamificationCard from './UserGamificationCard';
 
@@ -19,8 +21,11 @@ export default function EmployeeHome({
   currentUserId,
   firstName,
   contentBase,
+  paths = null,
 }: {
   courses: CourseAssignmentSummary[] | null;
+  /** Ścieżki szkoleń z certyfikatem (D-236); null - brak danych (sekcja się nie pokazuje). */
+  paths?: MyLearningPath[] | null;
   catalog: CourseCatalogItem[] | null;
   gamification: GamificationOverview | null;
   leaderboard: Leaderboard | null;
@@ -51,6 +56,8 @@ export default function EmployeeHome({
       </div>
 
       <div className="mt-9 space-y-9">
+        {paths && <MyLearningPaths paths={paths} />}
+
         {courses && courses.length > 0 && <CourseLibrary courses={courses} contentBase={contentBase} />}
 
         {catalog && <CourseCatalog courses={catalog} contentBase={contentBase} />}

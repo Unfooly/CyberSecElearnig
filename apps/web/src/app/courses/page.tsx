@@ -7,6 +7,7 @@ import { contentAssetBase } from '@/lib/content-assets';
 import { decodeJwtPayload } from '@/lib/jwt';
 import type { CourseAssignmentSummary, CourseCatalogItem } from '@/lib/courses-types';
 import type { GamificationOverview, Leaderboard } from '@/lib/gamification-types';
+import type { MyLearningPath } from '@/lib/assignment-types';
 import Topbar from '@/components/Topbar';
 import PageContainer from '@/components/ui/PageContainer';
 import EmployeeHome from './_components/EmployeeHome';
@@ -30,7 +31,7 @@ export default async function CoursesPage() {
   // Baza adresów zasobów treści (miniatury kursów, D-084) - ta sama co w odtwarzaczu (courses/[courseId]/page.tsx).
   const contentBase = contentAssetBase(process.env.CONTENT_BASE_URL, process.env.NODE_ENV === 'development');
 
-  const [coursesResult, catalogResult, gamificationResult, leaderboardResult, displayNameResult] = await Promise.all([
+  const [coursesResult, catalogResult, gamificationResult, leaderboardResult, displayNameResult, pathsResult] = await Promise.all([
     fetchJson<CourseAssignmentSummary[]>(`${API_URL}/courses/my`, {
       headers: { Authorization: `Bearer ${accessToken}` },
       cache: 'no-store',
@@ -49,6 +50,11 @@ export default async function CoursesPage() {
       cache: 'no-store',
     }),
     fetchJson<unknown>(`${API_URL}/users/me/display-name`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: 'no-store',
+    }),
+    // Ścieżki szkoleń z certyfikatem (D-236).
+    fetchJson<MyLearningPath[]>(`${API_URL}/certificates/my-paths`, {
       headers: { Authorization: `Bearer ${accessToken}` },
       cache: 'no-store',
     }),
@@ -74,6 +80,7 @@ export default async function CoursesPage() {
           currentUserId={currentUserId}
           firstName={firstNameOf(displayNameResult.ok ? displayNameResult.data : null)}
           contentBase={contentBase}
+          paths={pathsResult.ok && Array.isArray(pathsResult.data) ? pathsResult.data : null}
         />
       </PageContainer>
     </div>

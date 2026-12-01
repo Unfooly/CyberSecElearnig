@@ -4,12 +4,13 @@ import { ACCESS_TOKEN_COOKIE, API_URL } from '@/lib/config';
 import { apiFetch } from '@/lib/api-fetch';
 import { isSafeId } from '@/lib/safe-id';
 
-// PDF certyfikatu ukończenia (D-234): stała ścieżka po stronie serwera (identyfikator tylko po isSafeId), token z httpOnly cookie. Sukces -
-// same bajty PDF z typem i nazwą pliku z API; błąd - JSON z API (komunikat dla przycisku). Uprawnienia egzekwuje apps/api.
+// PDF certyfikatu ukończenia ścieżki szkoleń (D-234, D-236): stała ścieżka po stronie serwera (identyfikator zapisu ścieżki tylko po
+// isSafeId), token z httpOnly cookie. Sukces - same bajty PDF z typem i nazwą pliku z API; błąd - JSON z API (komunikat dla przycisku).
+// Uprawnienia egzekwuje apps/api.
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
 
-export async function GET(_request: Request, { params }: { params: { assignmentId: string } }) {
-  if (!isSafeId(params.assignmentId)) {
+export async function GET(_request: Request, { params }: { params: { enrollmentId: string } }) {
+  if (!isSafeId(params.enrollmentId)) {
     return NextResponse.json({ message: 'Nieprawidłowy identyfikator.' }, { status: 400, headers: NO_STORE });
   }
   const accessToken = cookies().get(ACCESS_TOKEN_COOKIE)?.value;
@@ -19,7 +20,7 @@ export async function GET(_request: Request, { params }: { params: { assignmentI
 
   let backendResponse: Response;
   try {
-    backendResponse = await apiFetch(`${API_URL}/certificates/assignments/${params.assignmentId}/pdf`, {
+    backendResponse = await apiFetch(`${API_URL}/certificates/enrollments/${params.enrollmentId}/pdf`, {
       headers: { Authorization: `Bearer ${accessToken}` },
       cache: 'no-store',
     });

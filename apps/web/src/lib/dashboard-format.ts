@@ -19,6 +19,14 @@ export function periodLabel(days: SummaryPeriodDays): string {
   return PERIODS.find((period) => period.days === days)?.long ?? `ostatnie ${days} dni`;
 }
 
+/**
+ * Notka o opóźnieniu widoczności kliknięć i zgłoszeń (D-239, RESULTS_CACHE_TTL_SECONDS z API): „Dane z opóźnieniem do 1 h”; 0 = brak notki.
+ */
+export function visibilityDelayNote(minutes: number): string | null {
+  if (minutes <= 0) return null;
+  return minutes % 60 === 0 ? `Dane z opóźnieniem do ${minutes / 60} h` : `Dane z opóźnieniem do ${minutes} min`;
+}
+
 export type DeltaUnit = 'pp' | 'count' | 'min';
 
 export interface Delta {

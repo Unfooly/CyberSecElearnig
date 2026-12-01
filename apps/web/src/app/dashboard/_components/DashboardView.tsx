@@ -2,6 +2,11 @@ import { plural } from '@/lib/plural';
 import { periodLabel } from '@/lib/dashboard-format';
 import type { RiskOverview } from '@/lib/dashboard-types';
 import type { DashboardSummary, SummaryPeriodDays } from '@/lib/dashboard-summary-types';
+import type { DashboardInsights } from '@/lib/dashboard-insights-types';
+import { DEFAULT_TIMEZONE } from '@/lib/datetime';
+import RiskGroupsCard from './RiskGroupsCard';
+import SimulationCalendarCard from './SimulationCalendarCard';
+import TeamReportsCard from './TeamReportsCard';
 import PageHeader from '@/components/ui/PageHeader';
 import KpiGrid from './KpiGrid';
 import ModulesCard from './ModulesCard';
@@ -14,11 +19,13 @@ import { PhishingTrendChart, TrainingProgressChart } from './TrendCharts';
 import UsersComplianceTable from './UsersComplianceTable';
 
 // Widok dashboardu administratora (D-238, etap A2) bez pobierania danych - używa go /dashboard i podgląd /dev/dashboard-harness (zrzuty
-// bez backendu). Kolejność jak na makiecie właściciela: ryzyko i „co zrobić” -> KPI -> wykresy -> działy -> moduły -> status pracowników.
+// bez backendu). Kolejność jak na makiecie właściciela: ryzyko i „co zrobić” -> KPI -> grupy ryzyka i kalendarz symulacji (B1) -> wykresy ->
+// działy -> zgłoszenia od zespołu (B1) i moduły -> status pracowników.
 // `null` = dane nie przyszły (błąd API) - karta pokazuje komunikat, reszta strony działa.
 export default function DashboardView({
   summary,
   risk,
+  insights,
   days,
   today,
   todayLabel,
@@ -26,12 +33,16 @@ export default function DashboardView({
 }: {
   summary: DashboardSummary | null;
   risk: RiskOverview | null;
+  /** Karty etapu B1 (D-239): grupy ryzyka, kalendarz symulacji, zgłoszenia. */
+  insights: DashboardInsights | null;
   days: SummaryPeriodDays;
   /** 'YYYY-MM-DD' (UTC) - dzień „dziś” dla trendu ryzyka. */
   today: string;
   todayLabel: string;
   departmentOptions: { id: string; name: string }[];
 }) {
+  const timezone = insights?.timezone ?? DEFAULT_TIMEZONE;
+  const delayMinutes = insights?.visibilityDelayMinutes ?? 0;
   // Okres na końcu - na wydruku nie widać przełącznika okresu.
   const subtitle = summary
     ? `Stan organizacji na dziś, ${todayLabel} · ${summary.people} ${plural(summary.people, 'osoba', 'osoby', 'osób')}, ${summary.departmentsCount} ${plural(summary.departmentsCount, 'dział', 'działy', 'działów')} · ${periodLabel(days)}`
@@ -69,6 +80,11 @@ export default function DashboardView({
           </p>
         )}
 
+        <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <RiskGroupsCard riskGroups={insights ? insights.riskGroups : null} delayMinutes={delayMinutes} />
+          <SimulationCalendarCard calendar={insights ? insights.calendar : null} timezone={timezone} delayMinutes={delayMinutes} />
+        </div>
+
         {summary && (
           <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
             <TrainingProgressChart points={summary.trainingTrend} />
@@ -78,7 +94,10 @@ export default function DashboardView({
 
         <DepartmentsRiskTable risk={risk} />
 
-        <ModulesCard modules={summary ? summary.modules : null} hardest={summary?.hardestQuestion ?? null} />
+        <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
+          <TeamReportsCard reports={insights ? insights.reports : null} days={days} timezone={timezone} delayMinutes={delayMinutes} />
+          <ModulesCard modules={summary ? summary.modules : null} hardest={summary?.hardestQuestion ?? null} />
+        </div>
 
         {/* tabIndex=-1: po kliknięciu „Zobacz zaległe” fokus trafia tutaj, więc kolejny Tab zaczyna od tabeli. */}
         <div id="status-pracownikow" tabIndex={-1} className="scroll-mt-24 focus:outline-none">

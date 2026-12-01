@@ -47,6 +47,34 @@ export function formatMonthShort(month: string): string {
   return new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(year, monthNumber - 1, 1))).replace('.', '');
 }
 
+// ---- dni kalendarza ('YYYY-MM-DD' wyliczone w strefie organizacji przez backend) ---------------------------------------------
+// Dzień jest już dniem w strefie organizacji, więc formatujemy go w UTC (jak formatMonthLabel) - przeliczenie na strefę przesunęłoby go.
+
+const dayToUtc = (day: string) => {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, date ?? 1));
+};
+
+/** 'YYYY-MM' -> nazwa miesiąca w mianowniku („grudzień”) - nagłówek kalendarza symulacji (D-239). */
+export function formatMonthName(month: string): string {
+  return new Intl.DateTimeFormat(LOCALE, { month: 'long', timeZone: 'UTC' }).format(dayToUtc(month));
+}
+
+/** 'YYYY-MM-DD' -> „1 grudnia” (opis dnia kalendarza dla czytnika ekranu). */
+export function formatDayMonth(day: string): string {
+  return new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(dayToUtc(day));
+}
+
+/** 'YYYY-MM-DD' -> dzień tygodnia z poniedziałkiem jako 0 (siatka kalendarza pon.-niedz.). */
+export function weekdayFromMonday(day: string): number {
+  return (dayToUtc(day).getUTCDay() + 6) % 7;
+}
+
+/** Krótka data i godzina bez roku, np. „wt., 1 gru, 09:00” (najbliższa kampania, zgłoszenia na dashboardzie). */
+export function formatDayTimeShort(iso: string | Date, timeZone: string = DEFAULT_TIMEZONE): string {
+  return new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone }).format(new Date(iso));
+}
+
 // ---- pola <input type="datetime-local"> ---------------------------------------------------------------------------
 // Wartość takiego pola to CZAS ŚCIENNY bez strefy ("2026-09-20T10:33"). Interpretujemy go w strefie organizacji (nie
 // przeglądarki), żeby okno kampanii znaczyło to samo dla każdego administratora, gdziekolwiek się loguje.

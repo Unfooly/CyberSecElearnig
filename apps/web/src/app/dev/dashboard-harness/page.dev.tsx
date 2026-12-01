@@ -4,6 +4,7 @@ import PageContainer from '@/components/ui/PageContainer';
 import { parsePeriod } from '@/lib/dashboard-format';
 import type { RiskOverview } from '@/lib/dashboard-types';
 import type { DashboardSummary, KpiSeries } from '@/lib/dashboard-summary-types';
+import type { DashboardInsights } from '@/lib/dashboard-insights-types';
 import DashboardView from '../../dashboard/_components/DashboardView';
 
 // Podgląd dashboardu administratora (D-238) bez backendu i logowania - WYŁĄCZNIE do zrzutów i ręcznego przeglądu (plik `.dev.tsx` istnieje
@@ -118,6 +119,79 @@ const SMALL_RISK: RiskOverview = {
   phishingWindowDays: 90,
 };
 
+// Karty B1 (D-239): grudzień 2026 w strefie organizacji; dziś 1 grudnia - wysyłka z kliknięciami dziś i kolejne zaplanowane dni.
+const decemberDays = (marks: Record<number, { sent?: 'NEUTRAL' | 'NO_CLICKS' | 'CLICKS'; scheduled?: boolean }>) =>
+  Array.from({ length: 31 }, (_, index) => ({
+    date: `2026-12-${String(index + 1).padStart(2, '0')}`,
+    sent: marks[index + 1]?.sent ?? null,
+    scheduled: marks[index + 1]?.scheduled ?? false,
+  }));
+
+const DEMO_INSIGHTS: DashboardInsights = {
+  periodDays: 90,
+  timezone: 'Europe/Warsaw',
+  visibilityDelayMinutes: 60,
+  riskGroups: {
+    people: 48,
+    minCount: 3,
+    groups: [
+      { kind: 'FIRST_CLICK', available: true, count: 6 },
+      // 1-2 osoby - API zwraca null („mniej niż 3”).
+      { kind: 'REPEAT_CLICK', available: true, count: null },
+      { kind: 'OVERDUE_TRAINING', available: true, count: 5 },
+      { kind: 'NEW_EMPLOYEES', available: true, count: 4 },
+      { kind: 'MANAGEMENT_NIS2', available: false, count: null },
+    ],
+  },
+  calendar: {
+    month: '2026-12',
+    today: TODAY,
+    minCount: 3,
+    // Dziś wysyłka już poszła (z kliknięciami); najbliższa zaplanowana - 4 grudnia (zgodnie z nextCampaign).
+    days: decemberDays({ 1: { sent: 'CLICKS' }, 4: { scheduled: true }, 9: { scheduled: true }, 15: { scheduled: true }, 22: { scheduled: true } }),
+    nextCampaign: {
+      campaignId: 'c1',
+      name: 'Faktura od kuriera',
+      sendAt: '2026-12-04T08:00:00.000Z',
+      departments: ['Finanse', 'Logistyka', 'Sprzedaż'],
+      moreDepartments: 1,
+      withoutDepartment: false,
+      people: 19,
+    },
+  },
+  reports: {
+    total: 64,
+    realThreats: 3,
+    awaitingReview: 2,
+    // Tylko prawdziwe zgłoszenia (symulacje są w liczbie „Wszystkie”); zgłoszenie po retencji (starsze niż 90 dni) nie mieści się w okresie 90 dni.
+    recent: [
+      { id: 'r1', subject: 'Zmiana numeru konta - pilne', contentPurged: false, createdAt: '2026-12-01T08:42:00.000Z', status: 'TO_REVIEW' },
+      { id: 'r2', subject: 'Faktura VAT 11/2026 - korekta', contentPurged: false, createdAt: '2026-11-28T13:05:00.000Z', status: 'THREAT' },
+      { id: 'r3', subject: 'Newsletter: zimowa promocja', contentPurged: false, createdAt: '2026-11-27T10:00:00.000Z', status: 'SAFE' },
+      { id: 'r4', subject: null, contentPurged: false, createdAt: '2026-11-20T07:30:00.000Z', status: 'TO_REVIEW' },
+    ],
+  },
+};
+
+const SMALL_INSIGHTS: DashboardInsights = {
+  periodDays: 90,
+  timezone: 'Europe/Warsaw',
+  visibilityDelayMinutes: 60,
+  riskGroups: {
+    people: 4,
+    minCount: 3,
+    groups: [
+      { kind: 'FIRST_CLICK', available: true, count: 0 },
+      { kind: 'REPEAT_CLICK', available: true, count: 0 },
+      { kind: 'OVERDUE_TRAINING', available: true, count: 0 },
+      { kind: 'NEW_EMPLOYEES', available: true, count: 4 },
+      { kind: 'MANAGEMENT_NIS2', available: false, count: null },
+    ],
+  },
+  calendar: { month: '2026-12', today: TODAY, minCount: 3, days: decemberDays({}), nextCampaign: null },
+  reports: { total: 0, realThreats: 0, awaitingReview: 0, recent: [] },
+};
+
 export default function DashboardHarnessPage({ searchParams = {} }: { searchParams?: { data?: string; days?: string } }) {
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   const small = searchParams.data === 'small';
@@ -129,6 +203,7 @@ export default function DashboardHarnessPage({ searchParams = {} }: { searchPara
         <DashboardView
           summary={{ ...(small ? SMALL : DEMO), periodDays: days }}
           risk={small ? SMALL_RISK : DEMO_RISK}
+          insights={{ ...(small ? SMALL_INSIGHTS : DEMO_INSIGHTS), periodDays: days }}
           days={days}
           today={TODAY}
           todayLabel="1 grudnia 2026"

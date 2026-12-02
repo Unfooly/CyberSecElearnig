@@ -36,7 +36,8 @@ type TrackingKind = 'view' | 'submit';
  *   zgadywanie tokenów jest nierealne; różnica czasu odpowiedzi (zapis w bazie) nie daje przewagi.
  * - Wartości z formularza NIE są odczytywane, zapisywane ani logowane (kontroler nie deklaruje @Body); serwis nic nie loguje.
  * - Zapis jest idempotentny: pierwsze wejście ustawia clickedAt, pierwsze wysłanie formularza submittedAt (i clickedAt,
- *   jeśli go brakuje); powtórzenia niczego nie zmieniają. Kurs uzupełniający przypisujemy raz (unikat userId+courseId).
+ *   jeśli go brakuje); powtórzenia niczego nie zmieniają. Kurs uzupełniający przypisujemy raz (unikat userId+courseId) i tylko
+ *   przy włączonych wynikach imiennych organizacji (D-245).
  */
 @Injectable()
 export class TrackingService {

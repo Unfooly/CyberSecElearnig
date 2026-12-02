@@ -25,6 +25,8 @@ vi.mock('next/navigation', () => ({
     throw new Error(`REDIRECT:${url}`);
   }),
   usePathname: () => '/dashboard',
+  // Przycisk „Ustaw trudność symulacji” (D-242) odświeża stronę po zapisie.
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
 }));
 
 function mockCookieValue(value: string | undefined) {

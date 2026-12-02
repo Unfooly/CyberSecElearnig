@@ -73,6 +73,38 @@ describe('CampaignWizard', () => {
     expect(screen.getByRole('heading', { name: 'Krok 2 z 4: Odbiorcy' })).toBeInTheDocument();
   });
 
+  it('krok 2: podpowiedź trudności działów (D-242) - wszyscy / wybrane działy; nie trafia do kampanii', async () => {
+    const withDifficulty = [
+      { id: 'd1', name: 'Sprzedaż', simulationDifficulty: 'MEDIUM' as const },
+      { id: 'd2', name: 'Finanse', simulationDifficulty: 'HARD' as const },
+    ];
+    render(<CampaignWizard templates={[template]} departments={withDifficulty} config={config} />);
+    fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: 'Jesień' } });
+    fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    await waitFor(() => expect(screen.getByText('Odbiorców: 5')).toBeInTheDocument());
+
+    expect(screen.getByTestId('difficulty-hint')).toHaveTextContent('Trudność symulacji działów: Sprzedaż - Średnia, Finanse - Trudna.');
+    fireEvent.click(screen.getByRole('radio', { name: 'Wybrane działy' }));
+    expect(screen.queryByTestId('difficulty-hint')).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Finanse' }));
+    expect(screen.getByTestId('difficulty-hint')).toHaveTextContent('Trudność dla wybranych działów: Finanse - Trudna.');
+    fireEvent.click(screen.getByRole('radio', { name: 'Wskazane osoby' }));
+    expect(screen.queryByTestId('difficulty-hint')).toBeNull();
+
+    const audienceCall = fetchMock.mock.calls.filter(([url]) => url === '/api/phishing/campaigns/audience').at(-1);
+    expect(JSON.stringify(JSON.parse(audienceCall?.[1].body))).not.toMatch(/HARD|difficulty/i);
+  });
+
+  it('krok 2: bez trudności z API (starsze API) - bez linii podpowiedzi', async () => {
+    render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
+    fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: 'Jesień' } });
+    fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    await waitFor(() => expect(screen.getByText('Odbiorców: 5')).toBeInTheDocument());
+    expect(screen.queryByTestId('difficulty-hint')).toBeNull();
+  });
+
   it('bez szablonów: informacja z linkiem do szablonów zamiast pustej listy', () => {
     render(<CampaignWizard templates={[]} departments={departments} config={config} />);
     expect(screen.getByRole('link', { name: 'Przejdź do szablonów' })).toHaveAttribute('href', '/dashboard/phishing/templates');

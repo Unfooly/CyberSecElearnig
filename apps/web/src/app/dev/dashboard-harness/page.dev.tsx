@@ -6,6 +6,7 @@ import type { RiskOverview } from '@/lib/dashboard-types';
 import type { DashboardSummary, KpiSeries } from '@/lib/dashboard-summary-types';
 import type { DashboardInsights } from '@/lib/dashboard-insights-types';
 import type { DashboardStanding } from '@/lib/dashboard-standing-types';
+import type { DepartmentWithDifficulty, SimulationDifficulty } from '@/lib/simulation-difficulty';
 import DashboardView from '../../dashboard/_components/DashboardView';
 
 // Podgląd dashboardu administratora (D-238) bez backendu i logowania - WYŁĄCZNIE do zrzutów i ręcznego przeglądu (plik `.dev.tsx` istnieje
@@ -73,11 +74,24 @@ const SMALL: DashboardSummary = {
   ],
 };
 
+// Trudność symulacji działów (D-242) jak na makiecie; Magazyn (2 osoby) jest poniżej progu tabeli, ale w oknie trudności - tak.
+const DIFFICULTY: Record<string, SimulationDifficulty> = { f: 'HARD', s: 'HARD', l: 'MEDIUM', z: 'VERY_HARD', h: 'MEDIUM', i: 'VERY_HARD', m: 'EASY' };
+const DIFFICULTY_DEPARTMENTS: DepartmentWithDifficulty[] = [
+  ['f', 'Finanse'],
+  ['h', 'HR'],
+  ['i', 'IT'],
+  ['l', 'Logistyka'],
+  ['m', 'Magazyn'],
+  ['s', 'Sprzedaż'],
+  ['z', 'Zarząd'],
+].map(([id, name]) => ({ id, name, simulationDifficulty: DIFFICULTY[id] }));
+
 const dept = (id: string, name: string, people: number, score: number, level: 'LOW' | 'MEDIUM' | 'HIGH', completionRate: number, clickRate: number | null, reportRate: number | null) => ({
   kind: 'DEPARTMENT' as const,
   departmentId: id,
   name,
   people,
+  simulationDifficulty: DIFFICULTY[id],
   score,
   level,
   trainingScore: 100 - completionRate,
@@ -104,6 +118,8 @@ const DEMO_RISK: RiskOverview = {
     dept('z', 'Zarząd', 5, 18, 'LOW', 100, null, null),
     dept('h', 'HR', 6, 16, 'LOW', 92, 6, 50),
     dept('i', 'IT', 8, 8, 'LOW', 95, 0, 75),
+    // Wiersz zbiorczy - bez trudności („—”).
+    { ...dept('o', 'Pozostałe działy (poniżej 5 osób)', 7, 30, 'MEDIUM', 50, null, null), kind: 'OTHER' as const, departmentId: null, simulationDifficulty: null },
   ],
   recommendations: [],
   history: history(63, 47),
@@ -235,14 +251,15 @@ const SMALL_STANDING: DashboardStanding = {
   },
 };
 
-export default function DashboardHarnessPage({ searchParams = {} }: { searchParams?: { data?: string; days?: string; league?: string } }) {
+// `?difficulty=open` - okno „Ustaw trudność symulacji” otwarte na starcie (D-242; zapis w podglądzie nie działa - brak backendu).
+export default function DashboardHarnessPage({ searchParams = {} }: { searchParams?: { data?: string; days?: string; league?: string; difficulty?: string } }) {
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   const small = searchParams.data === 'small';
   const days = parsePeriod(searchParams.days);
   return (
     <div data-theme="dark" className="min-h-dvh bg-paper text-ink">
       <Topbar userEmail="anna.kowalska@firma.pl" />
-      <PageContainer size={1280}>
+      <PageContainer size="full">
         <DashboardView
           summary={{ ...(small ? SMALL : DEMO), periodDays: days }}
           risk={small ? SMALL_RISK : DEMO_RISK}
@@ -259,6 +276,7 @@ export default function DashboardHarnessPage({ searchParams = {} }: { searchPara
           today={TODAY}
           todayLabel="1 grudnia 2026"
           departmentOptions={[]}
+          difficultyPreview={{ departments: small ? [] : DIFFICULTY_DEPARTMENTS, open: searchParams.difficulty === 'open' }}
         />
       </PageContainer>
     </div>

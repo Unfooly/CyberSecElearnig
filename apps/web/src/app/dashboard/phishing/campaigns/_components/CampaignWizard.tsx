@@ -10,6 +10,7 @@ import { DEFAULT_TIMEZONE, formatDateTime, isoToZonedInput, zonedInputToIso } fr
 import type { Audience, AudienceType, PhishingConfig, PhishingTemplate } from '@/lib/phishing-types';
 import type { DepartmentOption, UserListItem, UsersListResponse } from '@/lib/users-types';
 import { plural } from '@/lib/plural';
+import { difficultyHint, type SimulationDifficulty } from '@/lib/simulation-difficulty';
 
 const STEPS = ['Szablon', 'Odbiorcy', 'Okno wysyłki', 'Podgląd i uruchomienie'] as const;
 const HOUR = 3_600_000;
@@ -27,7 +28,8 @@ export default function CampaignWizard({
   timeZone = DEFAULT_TIMEZONE,
 }: {
   templates: PhishingTemplate[];
-  departments: DepartmentOption[];
+  /** Z trudnością symulacji (D-242) - starsze API jej nie zwraca, wtedy linii podpowiedzi nie ma. */
+  departments: (DepartmentOption & { simulationDifficulty?: SimulationDifficulty })[];
   config: PhishingConfig;
   timeZone?: string;
 }) {
@@ -73,6 +75,16 @@ export default function CampaignWizard({
         ? { type: 'DEPARTMENTS', departmentIds }
         : { type: 'USERS', userIds: selectedUsers.map((user) => user.id) };
   const audienceReady = audienceType === 'ALL' || (audienceType === 'DEPARTMENTS' ? departmentIds.length > 0 : selectedUsers.length > 0);
+  // Podpowiedź trudności (D-242): tylko tekst przy wyborze odbiorców - nie trafia do kampanii.
+  const difficultyLine =
+    audienceType === 'ALL'
+      ? difficultyHint(departments, 'Trudność symulacji działów')
+      : audienceType === 'DEPARTMENTS'
+        ? difficultyHint(
+            departments.filter((department) => departmentIds.includes(department.id)),
+            'Trudność dla wybranych działów',
+          )
+        : null;
 
   // Wyszukiwanie pracowników (tryb "wskazane osoby"); tylko aktywni mogą być odbiorcami - API i tak to egzekwuje.
   useEffect(() => {
@@ -359,6 +371,15 @@ export default function CampaignWizard({
                   </div>
                 )}
               </div>
+            )}
+
+            {difficultyLine && (
+              <p className="rounded-btn border border-border bg-raised px-3 py-2 text-sm" data-testid="difficulty-hint">
+                {difficultyLine}{' '}
+                <span className="text-muted">
+                  To podpowiedź do wyboru szablonu (krok 1) - ustawisz ją w karcie „Działy” na dashboardzie; kampania jej nie zapisuje.
+                </span>
+              </p>
             )}
 
             <p className="text-sm" aria-live="polite">

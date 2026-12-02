@@ -18,9 +18,14 @@ mkdirSync(out, { recursive: true });
 const shots = [
   { name: 'dashboard-demo-1440', width: 1440, query: '' },
   { name: 'dashboard-demo-390', width: 390, query: '' },
+  // Pełna szerokość okna (2026-12-02): szeroki monitor.
+  { name: 'dashboard-demo-1920', width: 1920, query: '' },
   { name: 'dashboard-test-org-1440', width: 1440, query: '?data=small' },
   { name: 'dashboard-test-org-390', width: 390, query: '?data=small' },
   { name: 'dashboard-league-off-1440', width: 1440, query: '?league=off' },
+  // Okno „Ustaw trudność symulacji” (D-242) - otwarte na starcie; zrzut samego ekranu (okno jest przypięte do widoku).
+  { name: 'dashboard-difficulty-dialog-1440', width: 1440, query: '?difficulty=open', viewportOnly: true },
+  { name: 'dashboard-difficulty-dialog-390', width: 390, query: '?difficulty=open', viewportOnly: true },
   { name: 'evidence-demo-1440', width: 1440, path: '/dev/evidence-harness', query: '' },
   { name: 'evidence-demo-390', width: 390, path: '/dev/evidence-harness', query: '' },
   { name: 'evidence-empty-390', width: 390, path: '/dev/evidence-harness', query: '?data=empty' },
@@ -38,7 +43,7 @@ for (const shot of shots) {
   );
   console.log(`${shot.name}: poziomy scroll ${overflow}px, elementy z tekstem < 12px: ${smallText}`);
   if (overflow > 0) failed = true;
-  await page.screenshot({ path: join(out, `${shot.name}.png`), fullPage: true });
+  await page.screenshot({ path: join(out, `${shot.name}.png`), fullPage: !shot.viewportOnly });
   await page.close();
 }
 const print = await browser.newPage({ viewport: { width: 1100, height: 900 } });

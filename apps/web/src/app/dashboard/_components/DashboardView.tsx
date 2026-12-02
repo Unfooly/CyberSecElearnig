@@ -1,6 +1,7 @@
 import { plural } from '@/lib/plural';
 import { periodLabel } from '@/lib/dashboard-format';
 import type { RiskOverview } from '@/lib/dashboard-types';
+import type { DepartmentWithDifficulty } from '@/lib/simulation-difficulty';
 import type { DashboardSummary, SummaryPeriodDays } from '@/lib/dashboard-summary-types';
 import type { DashboardInsights } from '@/lib/dashboard-insights-types';
 import { DEFAULT_TIMEZONE } from '@/lib/datetime';
@@ -34,6 +35,7 @@ export default function DashboardView({
   today,
   todayLabel,
   departmentOptions,
+  difficultyPreview,
 }: {
   summary: DashboardSummary | null;
   risk: RiskOverview | null;
@@ -46,6 +48,8 @@ export default function DashboardView({
   today: string;
   todayLabel: string;
   departmentOptions: { id: string; name: string }[];
+  /** Tylko /dev/dashboard-harness: okno „Ustaw trudność symulacji” z danymi podglądu (D-242). */
+  difficultyPreview?: { departments: DepartmentWithDifficulty[]; open: boolean };
 }) {
   const timezone = insights?.timezone ?? DEFAULT_TIMEZONE;
   const delayMinutes = insights?.visibilityDelayMinutes ?? 0;
@@ -98,7 +102,7 @@ export default function DashboardView({
           </div>
         )}
 
-        <DepartmentsRiskTable risk={risk} />
+        <DepartmentsRiskTable risk={risk} difficultyPreview={difficultyPreview} />
 
         <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
           <TeamReportsCard reports={insights ? insights.reports : null} days={days} timezone={timezone} delayMinutes={delayMinutes} />

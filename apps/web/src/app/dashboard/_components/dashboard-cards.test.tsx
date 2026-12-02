@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { RiskOverview, RiskRow } from '@/lib/dashboard-types';
 import DepartmentsRiskTable from './DepartmentsRiskTable';
+import { saveDifficultyChanges } from './DepartmentDifficultyDialog';
 import Recommendations, { recommendationCopy } from './Recommendations';
 import ModulesCard from './ModulesCard';
 import { PhishingTrendChart, phishingAxis, TrainingProgressChart } from './TrendCharts';
@@ -15,7 +16,14 @@ vi.mock('recharts', async (importOriginal) => {
   return { ...actual, ResponsiveContainer: () => null };
 });
 
-afterEach(cleanup);
+const refreshMock = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: refreshMock, push: vi.fn() }) }));
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  refreshMock.mockReset();
+});
 
 const row = (overrides: Partial<RiskRow>): RiskRow => ({
   kind: 'DEPARTMENT',
@@ -57,6 +65,136 @@ describe('DepartmentsRiskTable - progi prywatności (D-238)', () => {
     expect(screen.getByText(/Porównanie działów pojawi się, gdy co najmniej jeden dział będzie miał 5 osób/)).toBeInTheDocument();
     rerender(<DepartmentsRiskTable risk={risk([row({})])} />);
     expect(screen.getByRole('group', { name: /przewiń w bok/ })).toHaveClass('overflow-x-auto');
+  });
+});
+
+describe('DepartmentsRiskTable - trudność symulacji (D-242)', () => {
+  it('kolumna między „Zgłoszenia” i „Ryzyko”: miernik (wypełnione segmenty = poziom) z tekstem; wiersze zbiorcze - „—”', () => {
+    render(
+      <DepartmentsRiskTable
+        risk={risk([
+          row({ simulationDifficulty: 'HARD' }),
+          row({ departmentId: 'it', name: 'IT', simulationDifficulty: 'EASY' }),
+          row({ kind: 'OTHER', departmentId: null, name: 'Pozostałe działy', simulationDifficulty: null }),
+        ])}
+      />,
+    );
+    const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
+    expect(headers.indexOf('Trudność symulacji')).toBe(headers.indexOf('Zgłoszenia') + 1);
+    expect(headers.indexOf('Ryzyko')).toBe(headers.indexOf('Trudność symulacji') + 1);
+
+    const finanse = screen.getByRole('row', { name: /Finanse/ });
+    expect(within(finanse).getByText('Trudność symulacji:', { exact: false })).toHaveClass('sr-only');
+    expect(finanse).toHaveTextContent('Trudność symulacji: Trudna');
+    const filled = (rowElement: HTMLElement) => Array.from(within(rowElement).getByTestId('difficulty-meter').children).map((segment) => segment.getAttribute('data-filled'));
+    expect(filled(finanse)).toEqual(['true', 'true', 'true', 'false']);
+    expect(filled(screen.getByRole('row', { name: /IT/ }))).toEqual(['true', 'false', 'false', 'false']);
+    // Kształt, nie tylko kolor: pusty segment to sam obrys.
+    expect(within(finanse).getByTestId('difficulty-meter').lastElementChild).toHaveClass('border');
+
+    const other = screen.getByRole('row', { name: /Pozostałe/ });
+    expect(within(other).queryByTestId('difficulty-meter')).toBeNull();
+    expect(other).toHaveTextContent('—');
+  });
+
+  const departments = [
+    { id: 'd1', name: 'Finanse', simulationDifficulty: 'HARD' as const },
+    { id: 'd2', name: 'Magazyn', simulationDifficulty: 'MEDIUM' as const },
+  ];
+
+  it('„Ustaw trudność symulacji”: okno z WSZYSTKIMI działami z API (także spoza tabeli), Escape zamyka i oddaje fokus', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => departments });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<DepartmentsRiskTable risk={risk([row({ simulationDifficulty: 'HARD' })])} />);
+    const button = screen.getByRole('button', { name: 'Ustaw trudność symulacji' });
+    button.focus();
+    fireEvent.click(button);
+
+    const dialog = await screen.findByRole('dialog', { name: 'Trudność symulacji' });
+    expect(fetchMock).toHaveBeenCalledWith('/api/users/departments', expect.anything());
+    expect(await within(dialog).findByLabelText('Magazyn')).toHaveValue('MEDIUM');
+    expect(within(dialog).getByLabelText('Finanse')).toHaveValue('HARD');
+    expect(dialog).toHaveTextContent('Nie zmienia istniejących kampanii');
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(button).toHaveFocus();
+  });
+
+  it('zapis wysyła tylko zmienione działy przez BFF i odświeża stronę; błąd API zostaje w oknie', async () => {
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit): Promise<unknown> => {
+      if (init?.method === 'PUT') return { ok: true, status: 200, json: async () => [] };
+      return { ok: true, json: async () => departments };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<DepartmentsRiskTable risk={risk([])} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ustaw trudność symulacji' }));
+    fireEvent.change(await screen.findByLabelText('Magazyn'), { target: { value: 'VERY_HARD' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }));
+
+    await waitFor(() => expect(refreshMock).toHaveBeenCalled());
+    const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT');
+    expect(put?.[0]).toBe('/api/users/departments/simulation-difficulty');
+    expect(JSON.parse(String(put?.[1]?.body))).toEqual({ items: [{ departmentId: 'd2', difficulty: 'VERY_HARD' }] });
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit): Promise<unknown> =>
+      init?.method === 'PUT' ? { ok: false, status: 404, json: async () => ({ message: 'Nie znaleziono działu.' }) } : { ok: true, json: async () => departments },
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Ustaw trudność symulacji' }));
+    fireEvent.change(await screen.findByLabelText('Finanse'), { target: { value: 'EASY' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/usunięty/);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('429 - „Za dużo zmian naraz”; okno opisane tekstem pomocy, wczytywanie jako status', async () => {
+    let resolveList: (value: unknown) => void = () => {};
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit): Promise<unknown> =>
+        init?.method === 'PUT'
+          ? { ok: false, status: 429, json: async () => ({ message: 'ThrottlerException: Too Many Requests' }) }
+          : new Promise((resolve) => {
+              resolveList = resolve;
+            }),
+      ),
+    );
+    render(<DepartmentsRiskTable risk={risk([])} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ustaw trudność symulacji' }));
+    const dialog = screen.getByRole('dialog', { name: 'Trudność symulacji' });
+    expect(dialog).toHaveAccessibleDescription(/etykieta, która podpowiada wybór szablonu/);
+    expect(within(dialog).getByRole('status')).toHaveTextContent('Wczytywanie działów…');
+    resolveList({ ok: true, json: async () => departments });
+
+    fireEvent.change(await screen.findByLabelText('Finanse'), { target: { value: 'EASY' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Za dużo zmian naraz - spróbuj za minutę.');
+    expect(alert).not.toHaveTextContent(/Throttler|Część zmian/);
+  });
+
+  it('zapis porcjami: błąd dalszej porcji mówi, że część zmian mogła zostać zapisana', async () => {
+    // Funkcja zapisu wprost (render 201 list wyboru i 201 zmian w jsdom trwałby minuty).
+    const changed = Array.from({ length: 201 }, (_, i) => ({ departmentId: `d${i}`, difficulty: 'HARD' as const }));
+    // Ile kolejnych żądań się uda, zanim API odpowie błędem 500.
+    let okLeft = 1;
+    const fetchMock = vi.fn(async (): Promise<unknown> => {
+      okLeft -= 1;
+      return okLeft >= 0 ? { ok: true, status: 200, json: async () => [] } : { ok: false, status: 500, json: async () => ({ message: 'boom' }) };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const failure = await saveDifficultyChanges(changed);
+    expect(failure).toBe('Nie udało się zapisać trudności. Spróbuj ponownie. Część zmian mogła zostać zapisana - odśwież stronę.');
+    const sizes = fetchMock.mock.calls.map((call) => JSON.parse(String((call as unknown as [string, RequestInit])[1].body)).items.length);
+    expect(sizes).toEqual([200, 1]);
+
+    // Błąd pierwszej porcji - bez dopisku; wszystko zapisane - null.
+    okLeft = 0;
+    expect(await saveDifficultyChanges(changed.slice(0, 3))).toBe('Nie udało się zapisać trudności. Spróbuj ponownie.');
+    okLeft = 2;
+    expect(await saveDifficultyChanges(changed)).toBeNull();
   });
 });
 

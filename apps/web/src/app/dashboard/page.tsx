@@ -57,7 +57,7 @@ export default async function DashboardPage({ searchParams = {} }: { searchParam
     return (
       <div className="min-h-dvh bg-paper">
         <Topbar userEmail={userEmail} />
-        <PageContainer size={1280}>
+        <PageContainer size="full">
           <PageHeader title="Dashboard" />
           <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger-ink">
             Nie udało się załadować danych dashboardu. Spróbuj odświeżyć stronę za chwilę.
@@ -75,7 +75,7 @@ export default async function DashboardPage({ searchParams = {} }: { searchParam
   return (
     <div className="min-h-dvh bg-paper">
       <Topbar userEmail={userEmail} />
-      <PageContainer size={1280}>
+      <PageContainer size="full">
         <DashboardView
           summary={summaryResult.ok ? summaryResult.data : null}
           risk={riskResult.ok ? riskResult.data : null}

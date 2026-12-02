@@ -98,6 +98,8 @@ export class DashboardInsightsDto {
   /** Opóźnienie widoczności kliknięć i zgłoszeń w minutach (RESULTS_CACHE_TTL_SECONDS; 0 = bez opóźnienia). */
   visibilityDelayMinutes!: number;
   riskGroups!: RiskGroupsDto;
+  /** Grupy z WŁĄCZONĄ i kompletną reakcją automatyczną (D-244) - znacznik „auto” na karcie; ustawienia: GET /dashboard/risk-groups/reactions. */
+  riskGroupReactions!: ('FIRST_CLICK' | 'REPEAT_CLICK' | 'OVERDUE_TRAINING' | 'NEW_EMPLOYEES')[];
   calendar!: SimulationCalendarDto;
   reports!: TeamReportsDto;
 }

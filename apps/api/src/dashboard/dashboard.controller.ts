@@ -1,4 +1,4 @@
-import { Controller, Get, Header, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Put, Query, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Role } from '@cyberszkolo/shared';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -14,6 +14,8 @@ import { ExportQueryDto } from './dto/export-query.dto';
 import { DEFAULT_EVIDENCE_PERIOD, EvidenceQueryDto } from './dto/dashboard-standing.dto';
 import { DashboardSummaryQueryDto, DEFAULT_SUMMARY_PERIOD } from './dto/dashboard-summary.dto';
 import { UsersStatusQueryDto } from './dto/users-status-query.dto';
+import { RiskGroupReactionSettingsService } from './reactions/risk-group-reaction-settings.service';
+import { SetRiskGroupReactionsDto } from './reactions/risk-group-reactions.dto';
 
 @Controller('dashboard')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -23,6 +25,7 @@ export class DashboardController {
     private readonly riskService: RiskService,
     private readonly insightsService: InsightsService,
     private readonly standingService: StandingService,
+    private readonly reactionSettings: RiskGroupReactionSettingsService,
   ) {}
 
   @Get('overview')
@@ -58,6 +61,31 @@ export class DashboardController {
   @Header('Cache-Control', 'no-store') // dane osobowe - bez cache przeglądarki i pośredników
   getRiskGroupPeople(@CurrentUser() user: AuthenticatedUser) {
     return this.insightsService.riskGroupPeople(user);
+  }
+
+  // Reakcje automatyczne grup ryzyka (D-244): ustawienia + kursy i ścieżki do wyboru (bez osób).
+  @Get('risk-groups/reactions')
+  @Roles(Role.ORG_ADMIN)
+  @Header('Cache-Control', 'no-store')
+  getRiskGroupReactions(@CurrentUser() user: AuthenticatedUser) {
+    return this.reactionSettings.get(user.organizationId);
+  }
+
+  // Zapis reakcji (D-244): kurs z katalogu, ścieżka tylko z organizacji z JWT (obca = nieznana, 400); każda zmiana w dzienniku ustawień.
+  @Put('risk-groups/reactions')
+  @Roles(Role.ORG_ADMIN)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Header('Cache-Control', 'no-store')
+  setRiskGroupReactions(@CurrentUser() user: AuthenticatedUser, @Body() dto: SetRiskGroupReactionsDto) {
+    return this.reactionSettings.set(user, dto);
+  }
+
+  // Historia zmian reakcji (D-244): kto, kiedy, co - z dziennika `organization_settings_audit` (e-mail administratora - bez cache).
+  @Get('risk-groups/reactions/history')
+  @Roles(Role.ORG_ADMIN)
+  @Header('Cache-Control', 'no-store')
+  getRiskGroupReactionHistory(@CurrentUser() user: AuthenticatedUser) {
+    return this.reactionSettings.history(user.organizationId);
   }
 
   // Karty etapu B2 (D-240): liga działów (punkty na osobę, działy od 5 aktywnych osób, z poszanowaniem leaderboardEnabled) i zgodność

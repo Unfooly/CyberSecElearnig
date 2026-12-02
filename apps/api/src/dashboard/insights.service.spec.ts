@@ -36,6 +36,13 @@ function service(ttlSeconds?: string, board: BoardMock = NO_BOARD) {
       }),
     },
     learningPath: { findFirst: jest.fn().mockResolvedValue(board.boardPath) },
+    // Reakcje automatyczne (D-244): włączona kompletna (FIRST_CLICK), włączona bez celu (NEW_EMPLOYEES - ścieżkę usunięto).
+    riskGroupReactionSetting: {
+      findMany: jest.fn().mockResolvedValue([
+        { group: 'NEW_EMPLOYEES', enabled: true, courseId: null, pathId: null },
+        { group: 'FIRST_CLICK', enabled: true, courseId: 'course-1', pathId: null },
+      ]),
+    },
     learningPathEnrollment: { findMany: jest.fn().mockResolvedValue(board.enrollments) },
     certificate: { findMany: jest.fn().mockResolvedValue(board.certificates) },
     phishingCampaignRecipient: {
@@ -118,6 +125,8 @@ describe('InsightsService.getInsights (D-239)', () => {
     // 1 osoba w pierwszym kliknięciu, 1 zaległa, 1 nowa - poniżej progu 3 => null.
     expect(result.riskGroups.groups.map((group) => group.count)).toEqual([null, 0, null, null, null]);
     expect(result.calendar).toMatchObject({ month: '2026-12', minCount: 3 });
+    // Znacznik „auto” (D-244): tylko reakcja włączona I z celem (ścieżka usunięta - bez znacznika), w kolejności grup.
+    expect(result.riskGroupReactions).toEqual(['FIRST_CLICK']);
     expect(result.reports).toEqual({
       total: 1,
       realThreats: 1,

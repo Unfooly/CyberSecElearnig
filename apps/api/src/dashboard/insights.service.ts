@@ -23,6 +23,7 @@ import {
   riskGroupMembers,
 } from './dashboard-insights';
 import { loadBoardPathStatus, managementFacts } from './board-path';
+import { isReactionActive, REACTION_GROUPS } from './reactions/risk-group-reactions';
 import { DashboardInsightsDto, RiskGroupKind, RiskGroupPerson, RiskGroupsPeopleDto } from './dto/dashboard-insights.dto';
 import { DEFAULT_SUMMARY_PERIOD, SummaryPeriodDays } from './dto/dashboard-summary.dto';
 
@@ -61,6 +62,11 @@ export class InsightsService {
 
         const facts = await this.loadGroupFacts(tx, organizationId, now, visibleUntil);
         const board = await loadBoardPathStatus(tx, organizationId);
+        // Znacznik „auto” na karcie (D-244): grupy z włączoną i kompletną reakcją automatyczną.
+        const reactions = await tx.riskGroupReactionSetting.findMany({
+          where: { organizationId, enabled: true },
+          select: { group: true, enabled: true, courseId: true, pathId: true },
+        });
         const [sent, campaigns] = await Promise.all([
           tx.phishingCampaignRecipient.findMany({
             where: { organizationId, sentAt: { gte: month.from, lt: month.to } },
@@ -106,6 +112,7 @@ export class InsightsService {
           timezone: timeZone,
           visibilityDelayMinutes: Math.round(this.visibilityDelayMs / 60_000),
           riskGroups: buildRiskGroups(facts.users.length, facts, now, visibleUntil, managementFacts(board)),
+          riskGroupReactions: REACTION_GROUPS.filter((group) => reactions.some((setting) => setting.group === group && isReactionActive(setting))),
           calendar: buildCalendar({
             now,
             timeZone,
@@ -177,25 +184,33 @@ export class InsightsService {
     };
   }
 
-  /** Fakty do grup ryzyka: konta (bez operatorów platformy), kliknięcia z okna historii (sprzed opóźnienia), aktywne nieukończone obowiązkowe. */
-  private async loadGroupFacts(tx: Prisma.TransactionClient, organizationId: string, now: Date, visibleUntil: Date): Promise<GroupFacts> {
-    const historySince = new Date(now.getTime() - CLICK_HISTORY_DAYS * DAY_MS);
-    const [users, clicks, assignments] = await Promise.all([
-      tx.user.findMany({ where: { organizationId, role: { not: Role.SUPER_ADMIN } }, select: { id: true, status: true, emailVerifiedAt: true, createdAt: true } }),
-      // Wysyłka w oknie => kliknięcie też w oknie (kliknięcie jest po wysyłce), więc filtr po `clickedAt` obejmuje wszystkie potrzebne
-      // wiersze; okno po dacie wysyłki liczy clickedCampaignsByUser. Kliknięcia po `visibleUntil` jeszcze nie są widoczne.
-      tx.phishingCampaignRecipient.findMany({
-        where: { organizationId, userId: { not: null }, clickedAt: { not: null, gte: historySince, lte: visibleUntil } },
-        select: { userId: true, campaignId: true, sentAt: true, clickedAt: true, reportedAt: true },
-        orderBy: [{ clickedAt: 'desc' }, { id: 'asc' }],
-        take: MAX_RECIPIENT_ROWS,
-      }),
-      // Tylko AKTYWNE przypisania obowiązkowe (D-069), bez ukończonych - zaległość liczy riskGroupMembers.
-      tx.courseAssignment.findMany({
-        where: { organizationId, mandatory: true, archivedAt: null, status: { not: AssignmentStatus.COMPLETED } },
-        select: { userId: true, status: true, dueDate: true },
-      }),
-    ]);
-    return { users, clicks, assignments };
+  private loadGroupFacts(tx: Prisma.TransactionClient, organizationId: string, now: Date, visibleUntil: Date): Promise<GroupFacts> {
+    return loadGroupFacts(tx, organizationId, now, visibleUntil);
   }
+}
+
+/**
+ * Fakty do grup ryzyka: konta (bez operatorów platformy), kliknięcia z okna historii (sprzed opóźnienia), aktywne nieukończone obowiązkowe.
+ * Wspólne dla karty, listy osób i reakcji automatycznych (D-244) - ta sama podstawa członkostwa w grupach. Działa w transakcji wołającego
+ * (runInOrgContext organizacji), z jawnym filtrem organizationId.
+ */
+export async function loadGroupFacts(tx: Prisma.TransactionClient, organizationId: string, now: Date, visibleUntil: Date): Promise<GroupFacts> {
+  const historySince = new Date(now.getTime() - CLICK_HISTORY_DAYS * DAY_MS);
+  const [users, clicks, assignments] = await Promise.all([
+    tx.user.findMany({ where: { organizationId, role: { not: Role.SUPER_ADMIN } }, select: { id: true, status: true, emailVerifiedAt: true, createdAt: true } }),
+    // Wysyłka w oknie => kliknięcie też w oknie (kliknięcie jest po wysyłce), więc filtr po `clickedAt` obejmuje wszystkie potrzebne
+    // wiersze; okno po dacie wysyłki liczy clickedCampaignsByUser. Kliknięcia po `visibleUntil` jeszcze nie są widoczne.
+    tx.phishingCampaignRecipient.findMany({
+      where: { organizationId, userId: { not: null }, clickedAt: { not: null, gte: historySince, lte: visibleUntil } },
+      select: { userId: true, campaignId: true, sentAt: true, clickedAt: true, reportedAt: true },
+      orderBy: [{ clickedAt: 'desc' }, { id: 'asc' }],
+      take: MAX_RECIPIENT_ROWS,
+    }),
+    // Tylko AKTYWNE przypisania obowiązkowe (D-069), bez ukończonych - zaległość liczy riskGroupMembers.
+    tx.courseAssignment.findMany({
+      where: { organizationId, mandatory: true, archivedAt: null, status: { not: AssignmentStatus.COMPLETED } },
+      select: { userId: true, status: true, dueDate: true },
+    }),
+  ]);
+  return { users, clicks, assignments };
 }

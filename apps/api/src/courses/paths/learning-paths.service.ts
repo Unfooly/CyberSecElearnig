@@ -136,51 +136,10 @@ export class LearningPathsService {
       organizationId,
       async (tx) => {
         await lockOrganizationAssignments(tx, organizationId);
-        const path = await this.findPath(tx, organizationId, pathId);
-        const items = await tx.learningPathCourse.findMany({
-          where: { organizationId, pathId: path.id },
-          orderBy: { position: 'asc' },
-          select: { courseId: true, dueInDays: true },
-        });
-        // Pusta ścieżka (np. jej kursy usunięto z katalogu) - błąd zamiast cichego „przypisano 0 kursów”.
-        if (items.length === 0) throw new BadRequestException('Ścieżka nie ma kursów - dodaj kursy przed przypisaniem.');
-        const userIds = await this.assignments.resolveAudienceIds(tx, organizationId, dto);
-        const organization = await tx.organization.findUnique({ where: { id: organizationId }, select: { timezone: true } });
-        const timeZone = safeTimeZone(organization?.timezone);
-        const result: AssignLearningPathResult = {
-          courses: items.length,
-          people: userIds.length,
-          created: 0,
-          updated: 0,
-          skippedCompleted: 0,
-          invalidatedCertificates: 0,
-        };
-        for (const item of items) {
-          const courseResult = await assignCourseToUsers(tx, organizationId, item.courseId, userIds, true, pathDueDate(now, timeZone, item.dueInDays));
-          result.created += courseResult.created;
-          result.updated += courseResult.updated;
-          result.skippedCompleted += courseResult.skippedCompleted;
-        }
-        // Zapis ścieżki osoby - podstawa certyfikatu ścieżki (D-236).
-        const enrollments = await recordPathEnrollments(
-          tx,
-          organizationId,
-          path,
-          items.map((item) => item.courseId),
-          userIds,
-          now,
-        );
-        result.invalidatedCertificates = enrollments.invalidatedCertificates;
-        return result;
+        return assignPathToUsers(tx, organizationId, pathId, (t) => this.assignments.resolveAudienceIds(t, organizationId, dto), now);
       },
       ASSIGN_TX_OPTIONS,
     );
-  }
-
-  private async findPath(tx: Prisma.TransactionClient, organizationId: string, pathId: string) {
-    const path = await tx.learningPath.findFirst({ where: { organizationId, id: pathId }, select: { id: true, name: true } });
-    if (!path) throw new NotFoundException('Ścieżka nie istnieje.');
-    return path;
   }
 
   private async ensureCoursesExist(tx: Prisma.TransactionClient, dto: SaveLearningPathDto) {
@@ -194,4 +153,56 @@ export class LearningPathsService {
       data: dto.courses.map((item, position) => ({ organizationId, pathId, courseId: item.courseId, position, dueInDays: item.dueInDays })),
     });
   }
+}
+
+/**
+ * Przypisanie ścieżki osobom w BIEŻĄCEJ transakcji (kontekst organizacji, blokadę `lockOrganizationAssignments` bierze wołający) - rdzeń
+ * `LearningPathsService.assign` i reakcji automatycznej „Nowi pracownicy” (D-244). Każdy kurs = zwykłe przypisanie (`assignCourseToUsers`,
+ * obowiązkowe, termin z pozycji ścieżki), potem zapis ścieżki osoby (D-236). Ścieżka spoza organizacji albo nieistniejąca - 404; pusta - 400.
+ * `audience` wołane dopiero po sprawdzeniu ścieżki (kolejność błędów jak dotąd).
+ */
+export async function assignPathToUsers(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  pathId: string,
+  audience: (tx: Prisma.TransactionClient) => Promise<string[]>,
+  now: Date,
+): Promise<AssignLearningPathResult> {
+  const path = await tx.learningPath.findFirst({ where: { organizationId, id: pathId }, select: { id: true, name: true } });
+  if (!path) throw new NotFoundException('Ścieżka nie istnieje.');
+  const items = await tx.learningPathCourse.findMany({
+    where: { organizationId, pathId: path.id },
+    orderBy: { position: 'asc' },
+    select: { courseId: true, dueInDays: true },
+  });
+  // Pusta ścieżka (np. jej kursy usunięto z katalogu) - błąd zamiast cichego „przypisano 0 kursów”.
+  if (items.length === 0) throw new BadRequestException('Ścieżka nie ma kursów - dodaj kursy przed przypisaniem.');
+  const userIds = await audience(tx);
+  const organization = await tx.organization.findUnique({ where: { id: organizationId }, select: { timezone: true } });
+  const timeZone = safeTimeZone(organization?.timezone);
+  const result: AssignLearningPathResult = {
+    courses: items.length,
+    people: userIds.length,
+    created: 0,
+    updated: 0,
+    skippedCompleted: 0,
+    invalidatedCertificates: 0,
+  };
+  for (const item of items) {
+    const courseResult = await assignCourseToUsers(tx, organizationId, item.courseId, userIds, true, pathDueDate(now, timeZone, item.dueInDays));
+    result.created += courseResult.created;
+    result.updated += courseResult.updated;
+    result.skippedCompleted += courseResult.skippedCompleted;
+  }
+  // Zapis ścieżki osoby - podstawa certyfikatu ścieżki (D-236).
+  const enrollments = await recordPathEnrollments(
+    tx,
+    organizationId,
+    path,
+    items.map((item) => item.courseId),
+    userIds,
+    now,
+  );
+  result.invalidatedCertificates = enrollments.invalidatedCertificates;
+  return result;
 }

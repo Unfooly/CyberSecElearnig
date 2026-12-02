@@ -1,0 +1,564 @@
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { Test, TestingModule } from '@nestjs/testing';
+import { ThrottlerStorage } from '@nestjs/throttler';
+import request from 'supertest';
+import { AppModule } from '../src/app.module';
+import { EmailService } from '../src/email/email.service';
+import { MailOutcome, MailResult, SendEmailOptions } from '../src/email/interfaces/send-email-options.interface';
+import { RiskGroupReactionsService } from '../src/dashboard/reactions/risk-group-reactions.service';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { TenantPrismaService } from '../src/prisma/tenant-prisma.service';
+import { DEFAULT_TEST_PASSWORD, registerVerified } from './helpers/auth';
+
+const DAY = 24 * 3_600_000;
+// Zamrożony zegar: 10.06.2030, 9:15 w Warszawie (UTC+2). Wszystkie dane względem NOW.
+const NOW = new Date('2030-06-10T07:15:00Z');
+const ago = (days: number) => new Date(NOW.getTime() - days * DAY);
+const later = (days: number) => new Date(NOW.getTime() + days * DAY);
+// Termin z UI = koniec dnia w strefie organizacji (D-232): koniec dnia `days` dni przed NOW w Warszawie.
+const dueEndOfDayAgo = (days: number) => new Date(Date.UTC(2030, 5, 10 - days, 21, 59, 59, 999));
+// Termin kursu z reakcji: koniec dnia 14 dni po NOW (24.06.2030 23:59:59.999 w Warszawie).
+const REACTION_DUE = new Date('2030-06-24T21:59:59.999Z');
+
+type Group = 'FIRST_CLICK' | 'REPEAT_CLICK' | 'OVERDUE_TRAINING' | 'NEW_EMPLOYEES';
+
+// Reakcje automatyczne grup ryzyka (D-244): endpointy (role, walidacja, izolacja A/B, dziennik zmian) i job `risk-group-reactions`
+// z zamrożonym zegarem (raz na zdarzenie, równoległe biegi, nowe kliknięcie, opóźnienie widoczności, przypomnienia co 7 dni, ścieżka nowych
+// pracowników, usunięty cel). Uwaga: e2e idzie wyłącznie na CI (CLAUDE.md, reguła 9).
+describe('Reakcje automatyczne grup ryzyka (e2e)', () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let tenantPrisma: TenantPrismaService;
+  let jwtService: JwtService;
+  let configService: ConfigService;
+  let reactions: RiskGroupReactionsService;
+
+  const suffix = Date.now();
+  const domainSuffix = 'risk-reactions-e2e.test';
+  const email = (label: string) => `${label}-${suffix}@${label.split('-')[0]}.${domainSuffix}`;
+
+  interface Org {
+    id: string;
+    adminToken: string;
+    adminEmail: string;
+    users: Record<string, string>;
+    campaigns: Record<string, string>;
+    pathId: string;
+  }
+  let orgA: Org;
+  let orgB: Org;
+  let employeeToken: string;
+  let courseFirst: string;
+  let courseRepeat: string;
+  let courseOverdue: string;
+  let coursePath: string;
+  const courseIds: string[] = [];
+
+  const sent: SendEmailOptions[] = [];
+  let nextResult: MailResult = { status: 'SENT' };
+
+  const signToken = (payload: { sub: string; organizationId: string; role: string; email: string }) =>
+    jwtService.signAsync(payload, { secret: configService.get<string>('JWT_SECRET'), expiresIn: '15m' });
+  const server = () => app.getHttpServer();
+  const get = (token: string, path: string) => request(server()).get(path).set('Authorization', `Bearer ${token}`);
+  const put = (token: string, items: unknown) => request(server()).put('/dashboard/risk-groups/reactions').set('Authorization', `Bearer ${token}`).send({ items });
+
+  async function createCourse(title: string): Promise<string> {
+    const course = await prisma.course.create({
+      data: { title: `${title} ${suffix}`, category: 'EMAIL_SECURITY', durationMinutes: 7, contentBlocks: [{ type: 'VIDEO', url: 'https://example.test/v.mp4' }] },
+    });
+    courseIds.push(course.id);
+    return course.id;
+  }
+
+  async function newOrg(label: string): Promise<Org> {
+    const adminEmail = email(`${label}-admin`);
+    const { body } = await registerVerified(app, tenantPrisma, { email: adminEmail, password: DEFAULT_TEST_PASSWORD });
+    const admin = await tenantPrisma.runAuthLookup({ email: adminEmail });
+    const id = admin!.organizationId;
+    const pathId = await tenantPrisma.runInOrgContext(id, async (tx) => {
+      const path = await tx.learningPath.create({ data: { organizationId: id, name: `Start ${label}` } });
+      await tx.learningPathCourse.create({ data: { organizationId: id, pathId: path.id, courseId: coursePath, position: 0, dueInDays: 10 } });
+      return path.id;
+    });
+    return { id, adminToken: body.accessToken, adminEmail, users: { admin: admin!.id }, campaigns: {}, pathId };
+  }
+
+  async function addUser(org: Org, label: string, options: { status?: 'ACTIVE' | 'INVITED'; activatedDaysAgo?: number; firstName?: string; lastName?: string } = {}) {
+    const status = options.status ?? 'ACTIVE';
+    const activated = ago(options.activatedDaysAgo ?? 400);
+    const user = await tenantPrisma.runInOrgContext(org.id, (tx) =>
+      tx.user.create({
+        data: {
+          organizationId: org.id,
+          email: email(label),
+          passwordHash: 'unused-in-tests',
+          role: 'EMPLOYEE',
+          status,
+          emailVerifiedAt: status === 'ACTIVE' ? activated : null,
+          createdAt: activated,
+          firstName: options.firstName ?? null,
+          lastName: options.lastName ?? null,
+        },
+      }),
+    );
+    org.users[label] = user.id;
+  }
+
+  async function createCampaign(org: Org, key: string): Promise<string> {
+    const campaign = await tenantPrisma.runInOrgContext(org.id, (tx) =>
+      tx.phishingCampaign.create({
+        data: {
+          organizationId: org.id,
+          name: `Kampania ${key}`,
+          status: 'COMPLETED',
+          audienceType: 'ALL',
+          templateName: 'Kurier',
+          subject: `Temat ${key}`,
+          bodyHtml: '<p><a href="{{trackingLink}}">x</a></p>',
+          lessonHtml: '<p>l</p>',
+          senderName: 'Kurier',
+          senderLocalPart: 'kurier',
+          windowStart: ago(200),
+          windowEnd: later(1),
+          createdByEmail: org.adminEmail,
+        },
+      }),
+    );
+    org.campaigns[key] = campaign.id;
+    return campaign.id;
+  }
+
+  async function addClick(org: Org, key: string, label: string, sentAt: Date, clickedAt: Date = new Date(sentAt.getTime() + 60_000)) {
+    await tenantPrisma.runInOrgContext(org.id, (tx) =>
+      tx.phishingCampaignRecipient.create({
+        data: {
+          organizationId: org.id,
+          campaignId: org.campaigns[key],
+          userId: org.users[label],
+          scheduledAt: sentAt,
+          claimedAt: sentAt,
+          tokenHash: `reactions-${key}-${label}-${suffix}`,
+          sentAt,
+          clickedAt,
+        },
+      }),
+    );
+  }
+
+  const settingsRows = (org: Org) => tenantPrisma.runInOrgContext(org.id, (tx) => tx.riskGroupReactionSetting.findMany({ where: { organizationId: org.id } }));
+  const runs = (org: Org) =>
+    tenantPrisma.runInOrgContext(org.id, (tx) => tx.riskGroupReactionRun.findMany({ where: { organizationId: org.id }, orderBy: [{ group: 'asc' }, { eventKey: 'asc' }] }));
+  const assignmentsOf = (org: Org, courseId: string) =>
+    tenantPrisma.runInOrgContext(org.id, (tx) => tx.courseAssignment.findMany({ where: { organizationId: org.id, courseId } }));
+  const label = (org: Org, userId: string) => Object.entries(org.users).find(([, id]) => id === userId)?.[0];
+  const assignedLabels = async (org: Org, courseId: string) => (await assignmentsOf(org, courseId)).map((row) => label(org, row.userId)).sort();
+  const mailsTo = (label: string) => sent.filter((mail) => mail.to === email(label));
+
+  /** Ustawienia wprost w bazie (szybciej niż przez API; zapis przez API sprawdzają osobne testy). */
+  async function enable(org: Org, groups: Partial<Record<Group, { courseId?: string; pathId?: string }>>) {
+    await tenantPrisma.runInOrgContext(org.id, async (tx) => {
+      await tx.riskGroupReactionSetting.deleteMany({ where: { organizationId: org.id } });
+      for (const [group, target] of Object.entries(groups)) {
+        await tx.riskGroupReactionSetting.create({
+          data: { organizationId: org.id, group: group as Group, enabled: true, courseId: target?.courseId ?? null, pathId: target?.pathId ?? null, changedByEmail: org.adminEmail },
+        });
+      }
+    });
+  }
+
+  /** Stan wyjściowy: bez reakcji, wykonanych reakcji, zapisów ścieżek i przypisań; zaległe przypisanie e5 (termin 8 dni temu). */
+  async function reset(org: Org) {
+    await tenantPrisma.runInOrgContext(org.id, async (tx) => {
+      await tx.riskGroupReactionSetting.deleteMany({ where: { organizationId: org.id } });
+      await tx.riskGroupReactionRun.deleteMany({ where: { organizationId: org.id } });
+      await tx.learningPathEnrollment.deleteMany({ where: { organizationId: org.id } });
+      await tx.courseAssignment.deleteMany({ where: { organizationId: org.id } });
+      await tx.trainingReminderSettings.deleteMany({ where: { organizationId: org.id } });
+      if (org.users.e5) {
+        await tx.courseAssignment.create({
+          data: { organizationId: org.id, userId: org.users.e5, courseId: courseOverdue, mandatory: true, dueDate: dueEndOfDayAgo(8) },
+        });
+      }
+    });
+  }
+
+  beforeAll(async () => {
+    const moduleRef: TestingModule = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+    // Równoległe żądania - nasłuchujący serwer (CLAUDE.md, reguła 9).
+    await app.listen(0);
+    prisma = app.get(PrismaService);
+    tenantPrisma = app.get(TenantPrismaService);
+    jwtService = app.get(JwtService);
+    configService = app.get(ConfigService);
+    reactions = app.get(RiskGroupReactionsService);
+
+    jest.spyOn(app.get(EmailService), 'send').mockImplementation(async (options: SendEmailOptions, outcome?: MailOutcome) => {
+      sent.push(options);
+      if (outcome) outcome.result = nextResult;
+      return nextResult.status === 'SENT';
+    });
+
+    courseFirst = await createCourse('Reakcja pierwsze kliknięcie');
+    courseRepeat = await createCourse('Reakcja powtórne kliknięcie');
+    courseOverdue = await createCourse('Zaległe szkolenie');
+    coursePath = await createCourse('Kurs ścieżki startowej');
+
+    // A: e1 - pierwsze kliknięcie (K1 sprzed 20 dni); e2 - powtórne (K0 sprzed 60 dni i K1); e3 - zaproszony (INVITED) z kliknięciem;
+    // e4 - nowy pracownik (aktywowany 3 dni temu); e5 - zaległe szkolenie (termin 8 dni temu); e6 - bez niczego (do testu opóźnienia).
+    orgA = await newOrg('a');
+    await addUser(orgA, 'a-e1', { firstName: 'Jan', lastName: 'Kliknięty' });
+    await addUser(orgA, 'a-e2', { firstName: 'Ewa', lastName: 'Powtórna' });
+    await addUser(orgA, 'a-e3', { status: 'INVITED' });
+    await addUser(orgA, 'a-e4', { activatedDaysAgo: 3, firstName: 'Nowa', lastName: 'Osoba' });
+    await addUser(orgA, 'a-e5', { firstName: 'Zenon' });
+    await addUser(orgA, 'a-e6');
+    orgA.users.e5 = orgA.users['a-e5'];
+    await createCampaign(orgA, 'K0');
+    await createCampaign(orgA, 'K1');
+    await createCampaign(orgA, 'K2');
+    await createCampaign(orgA, 'K3');
+    await addClick(orgA, 'K0', 'a-e2', ago(60));
+    for (const user of ['a-e1', 'a-e2', 'a-e3']) await addClick(orgA, 'K1', user, ago(20));
+
+    // B: b1 - pierwsze kliknięcie, b2 - nowy pracownik; bez włączonych reakcji (izolacja: job nic w B nie robi).
+    orgB = await newOrg('b');
+    await addUser(orgB, 'b-e1');
+    await addUser(orgB, 'b-e2', { activatedDaysAgo: 3 });
+    await createCampaign(orgB, 'KB');
+    await addClick(orgB, 'KB', 'b-e1', ago(20));
+
+    employeeToken = await signToken({ sub: orgA.users['a-e1'], organizationId: orgA.id, role: 'EMPLOYEE', email: email('a-e1') });
+  }, 120_000);
+
+  beforeEach(async () => {
+    sent.length = 0;
+    nextResult = { status: 'SENT' };
+    reactions.visibilityDelayMs = 0;
+    reactions.maxActionsPerOrganizationRun = 500;
+    const storage = app.get(ThrottlerStorage) as unknown as { storage?: Map<string, unknown> };
+    storage.storage?.clear();
+    await reset(orgA);
+    await reset(orgB);
+  });
+
+  afterAll(async () => {
+    // Najpierw organizacje (kasują przypisania kaskadowo), potem kursy (RESTRICT, B-032).
+    await prisma.organization.deleteMany({ where: { name: { endsWith: domainSuffix } } });
+    await prisma.course.deleteMany({ where: { id: { in: courseIds } } });
+    await app.close();
+  });
+
+  describe('endpointy', () => {
+    it('tylko ORG_ADMIN: EMPLOYEE 403, bez tokenu 401 (GET, PUT, historia)', async () => {
+      const results = await Promise.allSettled([
+        get(employeeToken, '/dashboard/risk-groups/reactions'),
+        put(employeeToken, [{ group: 'OVERDUE_TRAINING', enabled: true }]),
+        get(employeeToken, '/dashboard/risk-groups/reactions/history'),
+        request(server()).get('/dashboard/risk-groups/reactions'),
+      ]);
+      const statuses = results.map((result) => (result.status === 'fulfilled' ? result.value.status : 0));
+      expect(statuses).toEqual([403, 403, 403, 401]);
+      expect(await settingsRows(orgA)).toHaveLength(0);
+    });
+
+    it('domyślnie wszystko wyłączone; kursy z katalogu, ścieżki wyłącznie własnej organizacji', async () => {
+      const { body } = await get(orgA.adminToken, '/dashboard/risk-groups/reactions').expect(200);
+      expect(body.groups).toEqual([
+        { group: 'FIRST_CLICK', enabled: false, courseId: null, pathId: null, needsTarget: false, updatedAt: null },
+        { group: 'REPEAT_CLICK', enabled: false, courseId: null, pathId: null, needsTarget: false, updatedAt: null },
+        { group: 'OVERDUE_TRAINING', enabled: false, courseId: null, pathId: null, needsTarget: false, updatedAt: null },
+        { group: 'NEW_EMPLOYEES', enabled: false, courseId: null, pathId: null, needsTarget: false, updatedAt: null },
+      ]);
+      expect(body.courseDueDays).toBe(14);
+      expect(body.courses.map((course: { id: string }) => course.id)).toEqual(expect.arrayContaining([courseFirst, courseRepeat]));
+      expect(body.paths).toEqual([{ id: orgA.pathId, name: 'Start a', courses: 1 }]);
+      expect(JSON.stringify(body)).not.toContain(orgB.pathId);
+    });
+
+    it('walidacja zapisu: brak celu przy włączonej, cel w złej grupie, nieznany kurs, obca ścieżka (jak nieistniejąca), duplikat grupy', async () => {
+      const cases: [unknown, RegExp | null][] = [
+        [[{ group: 'FIRST_CLICK', enabled: true }], /Wybierz kurs/],
+        [[{ group: 'NEW_EMPLOYEES', enabled: true }], /Wybierz ścieżkę/],
+        [[{ group: 'OVERDUE_TRAINING', enabled: true, courseId: courseFirst }], /nie przypisuje kursu/],
+        [[{ group: 'FIRST_CLICK', enabled: true, courseId: courseFirst, pathId: orgA.pathId }], /nie przypisuje ścieżki/],
+        [[{ group: 'FIRST_CLICK', enabled: true, courseId: 'nieistniejacy-kurs' }], /Nieznany kurs/],
+        [[{ group: 'NEW_EMPLOYEES', enabled: true, pathId: orgB.pathId }], /Nieznana ścieżka/],
+        [[{ group: 'NEW_EMPLOYEES', enabled: true, pathId: 'nieistniejaca-sciezka' }], /Nieznana ścieżka/],
+        [[{ group: 'FIRST_CLICK', enabled: false }, { group: 'FIRST_CLICK', enabled: true, courseId: courseFirst }], null],
+        [[{ group: 'MANAGEMENT_NIS2', enabled: true }], null],
+        [[{ group: 'FIRST_CLICK', enabled: true, courseId: '../x' }], null],
+        [[], null],
+      ];
+      for (const [items, message] of cases) {
+        const response = await put(orgA.adminToken, items);
+        expect(response.status).toBe(400);
+        if (message) expect(JSON.stringify(response.body.message)).toMatch(message);
+      }
+      // Obca ścieżka i nieistniejąca - identyczna odpowiedź (bez ujawniania, co istnieje w innej organizacji).
+      const foreign = await put(orgA.adminToken, [{ group: 'NEW_EMPLOYEES', enabled: true, pathId: orgB.pathId }]);
+      const missing = await put(orgA.adminToken, [{ group: 'NEW_EMPLOYEES', enabled: true, pathId: 'nieistniejaca-sciezka' }]);
+      expect(foreign.body).toEqual(missing.body);
+      expect(await settingsRows(orgA)).toHaveLength(0);
+      expect(await settingsRows(orgB)).toHaveLength(0);
+    });
+
+    it('zapis w A: ustawienia, historia zmian (kto, co); B bez zmian - izolacja GET, PUT i historii', async () => {
+      const response = await put(orgA.adminToken, [
+        { group: 'FIRST_CLICK', enabled: true, courseId: courseFirst },
+        { group: 'OVERDUE_TRAINING', enabled: true },
+        { group: 'NEW_EMPLOYEES', enabled: true, pathId: orgA.pathId },
+      ]).expect(200);
+      expect(response.body.groups.filter((group: { enabled: boolean }) => group.enabled).map((group: { group: string }) => group.group)).toEqual([
+        'FIRST_CLICK',
+        'OVERDUE_TRAINING',
+        'NEW_EMPLOYEES',
+      ]);
+      // Wyłączenie z zachowaniem kursu (pole pominięte = bez zmiany) i zapis bez zmian (bez wpisu w dzienniku).
+      await put(orgA.adminToken, [{ group: 'FIRST_CLICK', enabled: false }, { group: 'OVERDUE_TRAINING', enabled: true }]).expect(200);
+      const first = (await settingsRows(orgA)).find((row) => row.group === 'FIRST_CLICK');
+      expect(first).toMatchObject({ enabled: false, courseId: courseFirst, changedByEmail: orgA.adminEmail });
+
+      // Pierwszy zapis w historii A w tym pliku: 3 włączenia + 1 wyłączenie (OVERDUE bez zmiany nie trafia do dziennika); najnowszy pierwszy.
+      const history = (await get(orgA.adminToken, '/dashboard/risk-groups/reactions/history').expect(200)).body;
+      expect(history).toHaveLength(4);
+      expect(history.map((entry: { group: string }) => entry.group).sort()).toEqual(['FIRST_CLICK', 'FIRST_CLICK', 'NEW_EMPLOYEES', 'OVERDUE_TRAINING']);
+      expect(history[0]).toMatchObject({
+        actorEmail: orgA.adminEmail,
+        group: 'FIRST_CLICK',
+        oldValue: { enabled: true, courseId: courseFirst, pathId: null },
+        newValue: { enabled: false, courseId: courseFirst, pathId: null },
+      });
+      expect(history.find((entry: { group: string }) => entry.group === 'NEW_EMPLOYEES')).toMatchObject({
+        oldValue: null,
+        newValue: { enabled: true, courseId: null, pathId: orgA.pathId },
+      });
+      expect(JSON.stringify(history)).not.toMatch(/a-e1|Jan|Kliknięty/);
+
+      // B: nic się nie zmieniło, historia B bez wpisów A.
+      const b = (await get(orgB.adminToken, '/dashboard/risk-groups/reactions').expect(200)).body;
+      expect(b.groups.every((group: { enabled: boolean }) => !group.enabled)).toBe(true);
+      const historyB = (await get(orgB.adminToken, '/dashboard/risk-groups/reactions/history').expect(200)).body;
+      expect(JSON.stringify(historyB)).not.toContain(orgA.adminEmail);
+      expect(await settingsRows(orgB)).toHaveLength(0);
+
+      // Karta dashboardu: znacznik „auto” tylko dla włączonych i kompletnych reakcji.
+      const insights = (await get(orgA.adminToken, '/dashboard/insights?days=30').expect(200)).body;
+      expect(insights.riskGroupReactions).toEqual(['OVERDUE_TRAINING', 'NEW_EMPLOYEES']);
+      expect((await get(orgB.adminToken, '/dashboard/insights?days=30').expect(200)).body.riskGroupReactions).toEqual([]);
+    });
+
+    it('dziennik zmian tylko do dopisywania: UPDATE i DELETE odrzucone dla roli aplikacji', async () => {
+      await put(orgA.adminToken, [{ group: 'OVERDUE_TRAINING', enabled: true }]).expect(200);
+      const row = await tenantPrisma.runInOrgContext(orgA.id, (tx) => tx.organizationSettingsAudit.findFirstOrThrow({ where: { organizationId: orgA.id } }));
+      await expect(
+        tenantPrisma.runInOrgContext(orgA.id, (tx) => tx.organizationSettingsAudit.update({ where: { id: row.id }, data: { actorEmail: 'zmieniono@x.test' } })),
+      ).rejects.toThrow(/permission denied/i);
+      await expect(tenantPrisma.runInOrgContext(orgA.id, (tx) => tx.organizationSettingsAudit.deleteMany({ where: { organizationId: orgA.id } }))).rejects.toThrow(
+        /permission denied/i,
+      );
+      // Złożone FK: osoba i ścieżka z innej organizacji odrzucone przez bazę także z pominięciem API.
+      await expect(
+        tenantPrisma.runInOrgContext(orgA.id, (tx) =>
+          tx.riskGroupReactionRun.create({ data: { organizationId: orgA.id, userId: orgB.users['b-e1'], group: 'FIRST_CLICK', eventKey: 'k' } }),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        tenantPrisma.runInOrgContext(orgA.id, (tx) =>
+          tx.riskGroupReactionSetting.create({ data: { organizationId: orgA.id, group: 'NEW_EMPLOYEES', pathId: orgB.pathId, changedByEmail: orgA.adminEmail } }),
+        ),
+      ).rejects.toThrow();
+      // CHECK: kurs w grupie bez kursu.
+      await expect(
+        tenantPrisma.runInOrgContext(orgA.id, (tx) =>
+          tx.riskGroupReactionSetting.create({ data: { organizationId: orgA.id, group: 'NEW_EMPLOYEES', courseId: courseFirst, changedByEmail: orgA.adminEmail } }),
+        ),
+      ).rejects.toThrow();
+      // Wpisy A niewidoczne w kontekście B (RLS).
+      const visibleInB = await tenantPrisma.runInOrgContext(orgB.id, (tx) => tx.organizationSettingsAudit.findMany({ where: { id: row.id } }));
+      expect(visibleInB).toEqual([]);
+    });
+  });
+
+  describe('job', () => {
+    it('domyślnie wyłączone - job nic nie robi', async () => {
+      const result = await reactions.runForOrganization(orgA.id, NOW);
+      expect(result).toMatchObject({ assigned: 0, reminders: 0 });
+      expect(await runs(orgA)).toEqual([]);
+      expect(await assignmentsOf(orgA, courseFirst)).toEqual([]);
+      expect(sent).toEqual([]);
+    });
+
+    it('kurs raz na zdarzenie: pierwsze i powtórne kliknięcie, zaproszony pominięty, mail do adminów bez danych osób; drugi bieg bez zmian; B nietknięta', async () => {
+      await enable(orgA, { FIRST_CLICK: { courseId: courseFirst }, REPEAT_CLICK: { courseId: courseRepeat } });
+
+      const first = await reactions.run(NOW);
+      expect(first.assigned).toBeGreaterThanOrEqual(2);
+      expect(await assignedLabels(orgA, courseFirst)).toEqual(['a-e1']);
+      expect(await assignedLabels(orgA, courseRepeat)).toEqual(['a-e2']);
+      const assignment = (await assignmentsOf(orgA, courseFirst))[0];
+      expect(assignment).toMatchObject({ mandatory: true, status: 'NOT_STARTED', archivedAt: null });
+      expect(assignment.dueDate?.toISOString()).toBe(REACTION_DUE.toISOString());
+      expect((await runs(orgA)).map((row) => [row.group, label(orgA, row.userId), row.eventKey])).toEqual([
+        ['FIRST_CLICK', 'a-e1', orgA.campaigns.K1],
+        ['REPEAT_CLICK', 'a-e2', orgA.campaigns.K1],
+      ]);
+
+      // Mail tylko do administratora A (powtórne kliknięcie): liczba i link, bez imion i e-maili pracowników.
+      expect(sent.map((mail) => mail.to)).toEqual([orgA.adminEmail]);
+      expect(sent[0]).toMatchObject({ templateName: 'risk-group-reaction-admin', templateData: { count: 1 } });
+      expect(JSON.stringify(sent[0])).not.toMatch(/a-e\d|Ewa|Powtórna|Jan|Kampania|Temat/);
+      // Pracownicy nie dostają maila z wzmianką o symulacji (przypisanie bez maila, jak przypisanie przez administratora).
+      expect(mailsTo('a-e1')).toEqual([]);
+
+      // B bez włączonych reakcji - nic.
+      expect(await runs(orgB)).toEqual([]);
+      expect(await assignmentsOf(orgB, courseFirst)).toEqual([]);
+
+      sent.length = 0;
+      const second = await reactions.runForOrganization(orgA.id, later(1));
+      expect(second.assigned).toBe(0);
+      expect(await assignmentsOf(orgA, courseFirst)).toHaveLength(1);
+      expect(await assignmentsOf(orgA, courseRepeat)).toHaveLength(1);
+      expect(await runs(orgA)).toHaveLength(2);
+      expect(sent).toEqual([]);
+    });
+
+    it('dwa równoległe biegi - bez duplikatów przypisań i wykonanych reakcji', async () => {
+      await enable(orgA, { FIRST_CLICK: { courseId: courseFirst }, REPEAT_CLICK: { courseId: courseRepeat }, NEW_EMPLOYEES: { pathId: orgA.pathId } });
+      const results = await Promise.allSettled([reactions.runForOrganization(orgA.id, NOW), reactions.runForOrganization(orgA.id, NOW)]);
+      expect(results.map((result) => result.status)).toEqual(['fulfilled', 'fulfilled']);
+      // Bieg odłożony przez blokadę przypisań organizacji dokończy następny bieg - po nim stan kompletny i bez duplikatów.
+      await reactions.runForOrganization(orgA.id, NOW);
+      expect(await assignedLabels(orgA, courseFirst)).toEqual(['a-e1']);
+      expect(await assignedLabels(orgA, courseRepeat)).toEqual(['a-e2']);
+      expect(await assignedLabels(orgA, coursePath)).toEqual(['a-e4']);
+      expect(await runs(orgA)).toHaveLength(3);
+      expect(sent.filter((mail) => mail.templateName === 'risk-group-reaction-admin')).toHaveLength(1);
+    });
+
+    it('nowe kliknięcie w innej kampanii - reakcja znowu (przejście do powtórnych); osoba z aktywnym kursem - bez duplikatu', async () => {
+      await enable(orgA, { FIRST_CLICK: { courseId: courseFirst }, REPEAT_CLICK: { courseId: courseRepeat } });
+      await reactions.runForOrganization(orgA.id, NOW);
+      // e1 i e2 klikają w K2 (wysłana 2 dni temu): e1 przechodzi do powtórnych (nowe zdarzenie K2 - kurs powtórnych), e2 - nowe zdarzenie,
+      // ale kurs powtórnych już ma (aktywne przypisanie) - bez drugiego przypisania.
+      await addClick(orgA, 'K2', 'a-e1', ago(2));
+      await addClick(orgA, 'K2', 'a-e2', ago(2));
+      try {
+        sent.length = 0;
+        await reactions.runForOrganization(orgA.id, later(1));
+        expect(await assignedLabels(orgA, courseRepeat)).toEqual(['a-e1', 'a-e2']);
+        expect(await assignmentsOf(orgA, courseRepeat)).toHaveLength(2);
+        expect(await assignedLabels(orgA, courseFirst)).toEqual(['a-e1']);
+        const campaignName = (id: string) => Object.entries(orgA.campaigns).find(([, campaignId]) => campaignId === id)?.[0];
+        const keys = (await runs(orgA)).map((row) => `${row.group}:${label(orgA, row.userId)}:${campaignName(row.eventKey)}`);
+        expect(keys.sort()).toEqual(['FIRST_CLICK:a-e1:K1', 'REPEAT_CLICK:a-e1:K2', 'REPEAT_CLICK:a-e2:K1', 'REPEAT_CLICK:a-e2:K2']);
+        // Mail do adminów: 1 osoba dostała kurs (e2 pominięta).
+        expect(sent.filter((mail) => mail.templateName === 'risk-group-reaction-admin').map((mail) => mail.templateData.count)).toEqual([1]);
+      } finally {
+        await tenantPrisma.runInOrgContext(orgA.id, (tx) => tx.phishingCampaignRecipient.deleteMany({ where: { organizationId: orgA.id, campaignId: orgA.campaigns.K2 } }));
+      }
+    });
+
+    it('opóźnienie widoczności: kliknięcie, którego administrator jeszcze nie widzi, nie wywołuje reakcji', async () => {
+      await enable(orgA, { FIRST_CLICK: { courseId: courseFirst } });
+      reactions.visibilityDelayMs = 3_600_000;
+      // e6 kliknął 10 minut przed NOW (wysyłka 20 minut przed NOW).
+      await addClick(orgA, 'K3', 'a-e6', new Date(NOW.getTime() - 20 * 60_000), new Date(NOW.getTime() - 10 * 60_000));
+      try {
+        await reactions.runForOrganization(orgA.id, NOW);
+        expect(await assignedLabels(orgA, courseFirst)).toEqual(['a-e1']);
+        // Po upływie opóźnienia - reakcja.
+        await reactions.runForOrganization(orgA.id, new Date(NOW.getTime() + 2 * 3_600_000));
+        expect(await assignedLabels(orgA, courseFirst)).toEqual(['a-e1', 'a-e6']);
+      } finally {
+        await tenantPrisma.runInOrgContext(orgA.id, (tx) => tx.phishingCampaignRecipient.deleteMany({ where: { organizationId: orgA.id, campaignId: orgA.campaigns.K3 } }));
+      }
+    });
+
+    it('zaległe szkolenia: przypomnienie co 7 dni (od tygodnia po terminie), bez powtórek w tygodniu; ukończone i remindersEnabled=false - nic', async () => {
+      await enable(orgA, { OVERDUE_TRAINING: {} });
+      // Termin 8 dni temu: tydzień 1 - mail (neutralny szablon przypomnienia, bez wzmianki o symulacji).
+      await reactions.runForOrganization(orgA.id, NOW);
+      expect(mailsTo('a-e5')).toHaveLength(1);
+      expect(mailsTo('a-e5')[0]).toMatchObject({ templateName: 'training-reminder', templateData: { kind: 'OVERDUE' } });
+      expect(JSON.stringify(mailsTo('a-e5')[0])).not.toMatch(/symulac|kampani|klikn/i);
+      // Ten sam tydzień - bez maila; po 7 dniach (tydzień 2) - kolejny.
+      await reactions.runForOrganization(orgA.id, later(1));
+      await reactions.runForOrganization(orgA.id, later(5));
+      expect(mailsTo('a-e5')).toHaveLength(1);
+      await reactions.runForOrganization(orgA.id, later(6));
+      expect(mailsTo('a-e5')).toHaveLength(2);
+      expect(sent.every((mail) => mail.to === email('a-e5'))).toBe(true);
+
+      // Przypomnienia wyłączone w organizacji (D-233) - także cotygodniowe.
+      await tenantPrisma.runInOrgContext(orgA.id, (tx) => tx.trainingReminderSettings.create({ data: { organizationId: orgA.id, remindersEnabled: false, changedByEmail: orgA.adminEmail } }));
+      await reactions.runForOrganization(orgA.id, later(13));
+      expect(mailsTo('a-e5')).toHaveLength(2);
+      await tenantPrisma.runInOrgContext(orgA.id, (tx) => tx.trainingReminderSettings.deleteMany({ where: { organizationId: orgA.id } }));
+
+      // Ukończone - koniec przypomnień.
+      await tenantPrisma.runInOrgContext(orgA.id, (tx) =>
+        tx.courseAssignment.updateMany({ where: { organizationId: orgA.id, userId: orgA.users.e5 }, data: { status: 'COMPLETED', completedAt: later(13) } }),
+      );
+      await reactions.runForOrganization(orgA.id, later(20));
+      expect(mailsTo('a-e5')).toHaveLength(2);
+    });
+
+    it('zaległe: przejściowe odrzucenie maila zwalnia zajęcie (kolejny bieg ponawia)', async () => {
+      await enable(orgA, { OVERDUE_TRAINING: {} });
+      nextResult = { status: 'REJECTED', code: 'HTTP_429' } as MailResult;
+      const failed = await reactions.runForOrganization(orgA.id, NOW);
+      expect(failed.aborted).toBe(true);
+      expect(await runs(orgA)).toEqual([]);
+      nextResult = { status: 'SENT' };
+      await reactions.runForOrganization(orgA.id, NOW);
+      expect(await runs(orgA)).toHaveLength(1);
+      expect(mailsTo('a-e5')).toHaveLength(2);
+    });
+
+    it('nowi pracownicy: ścieżka raz na osobę (przypisanie kursów ścieżki + zapis ścieżki); B nietknięta', async () => {
+      await enable(orgA, { NEW_EMPLOYEES: { pathId: orgA.pathId } });
+      await reactions.runForOrganization(orgA.id, NOW);
+      await reactions.runForOrganization(orgA.id, later(1));
+      expect(await assignedLabels(orgA, coursePath)).toEqual(['a-e4']);
+      const [assignment] = await assignmentsOf(orgA, coursePath);
+      expect(assignment).toMatchObject({ mandatory: true });
+      expect(assignment.dueDate?.toISOString()).toBe('2030-06-20T21:59:59.999Z');
+      const enrollments = await tenantPrisma.runInOrgContext(orgA.id, (tx) => tx.learningPathEnrollment.findMany({ where: { organizationId: orgA.id } }));
+      expect(enrollments.map((row) => label(orgA, row.userId))).toEqual(['a-e4']);
+      expect(await runs(orgA)).toHaveLength(1);
+      expect(sent).toEqual([]);
+      expect(await assignmentsOf(orgB, coursePath)).toEqual([]);
+    });
+
+    it('usunięty kurs albo ścieżka: cel wyzerowany (SET NULL), GET prosi o ponowny wybór, job nic nie robi, karta bez znacznika', async () => {
+      const tempCourse = await createCourse('Kurs do usunięcia');
+      const tempPath = await tenantPrisma.runInOrgContext(orgA.id, async (tx) => {
+        const path = await tx.learningPath.create({ data: { organizationId: orgA.id, name: 'Ścieżka do usunięcia' } });
+        await tx.learningPathCourse.create({ data: { organizationId: orgA.id, pathId: path.id, courseId: coursePath, position: 0, dueInDays: 5 } });
+        return path.id;
+      });
+      await put(orgA.adminToken, [
+        { group: 'FIRST_CLICK', enabled: true, courseId: tempCourse },
+        { group: 'NEW_EMPLOYEES', enabled: true, pathId: tempPath },
+      ]).expect(200);
+
+      await prisma.course.delete({ where: { id: tempCourse } });
+      await tenantPrisma.runInOrgContext(orgA.id, (tx) => tx.learningPath.deleteMany({ where: { organizationId: orgA.id, id: tempPath } }));
+
+      const { body } = await get(orgA.adminToken, '/dashboard/risk-groups/reactions').expect(200);
+      expect(body.groups.find((group: { group: string }) => group.group === 'FIRST_CLICK')).toMatchObject({ enabled: true, courseId: null, needsTarget: true });
+      expect(body.groups.find((group: { group: string }) => group.group === 'NEW_EMPLOYEES')).toMatchObject({ enabled: true, pathId: null, needsTarget: true });
+      expect((await get(orgA.adminToken, '/dashboard/insights?days=30').expect(200)).body.riskGroupReactions).toEqual([]);
+
+      await reactions.runForOrganization(orgA.id, NOW);
+      expect(await runs(orgA)).toEqual([]);
+      expect(await assignmentsOf(orgA, coursePath)).toEqual([]);
+    });
+  });
+});

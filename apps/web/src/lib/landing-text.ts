@@ -25,7 +25,8 @@ export const LANDING_TEXT: Record<ContentLocale, LandingText> = {
     cancel: 'Anuluj',
     exercise: 'Ćwiczenie bezpieczeństwa',
     lesson: 'Lekcja',
-    close: 'Możesz zamknąć tę kartę. Kurs uzupełniający znajdziesz po zalogowaniu do platformy szkoleniowej.',
+    // Bez obietnicy kursu: kurs po kliknięciu dostaje się tylko przy włączonych wynikach imiennych (D-245), a strona nie zna tego stanu.
+    close: 'Możesz zamknąć tę kartę. Więcej o rozpoznawaniu takich wiadomości dowiesz się na platformie szkoleniowej.',
   },
   en: {
     title: 'Account verification',
@@ -36,6 +37,6 @@ export const LANDING_TEXT: Record<ContentLocale, LandingText> = {
     cancel: 'Cancel',
     exercise: 'Security exercise',
     lesson: 'Lesson',
-    close: 'You can close this tab. A follow-up course is waiting for you after you sign in to the training platform.',
+    close: 'You can close this tab. You can learn more about spotting messages like this on the training platform.',
   },
 };

@@ -127,6 +127,9 @@ model Organization {
   learningPathEnrollments    LearningPathEnrollment[]
   learningPaths              LearningPath[]
   learningPathCourses        LearningPathCourse[]
+  riskGroupReactionSettings  RiskGroupReactionSetting[]
+  riskGroupReactionRuns      RiskGroupReactionRun[]
+  settingsAudit              OrganizationSettingsAudit[]
 
   // Job sprzątania szuka organizacji PENDING starszych niż N dni.
   @@index([status, createdAt])
@@ -827,6 +830,7 @@ model User {
   legalAcceptances        LegalAcceptance[]
   refreshTokens           RefreshToken[]
   avatarImage             UserAvatarImage?
+  riskGroupReactionRuns   RiskGroupReactionRun[]
 
   // Cel złożonego FK z LegalAcceptance (użytkownik tej samej organizacji).
   @@unique([organizationId, id])
@@ -955,6 +959,83 @@ model AssignmentReminder {
   @@unique([assignmentId, kind, dueDate])
   @@index([organizationId])
   @@map("assignment_reminders")
+}
+
+// Grupy ryzyka z automatyczną reakcją (D-244) - te same grupy co karta „Grupy ryzyka” (bez kierownictwa NIS2).
+enum RiskGroupReactionGroup {
+  FIRST_CLICK
+  REPEAT_CLICK
+  OVERDUE_TRAINING
+  NEW_EMPLOYEES
+}
+
+// Automatyczne reakcje na grupy ryzyka (D-244), ustawia ORG_ADMIN. Brak wiersza = reakcja WYŁĄCZONA (wszystko domyślnie wyłączone).
+// FIRST_CLICK / REPEAT_CLICK - kurs (`courseId`), NEW_EMPLOYEES - ścieżka (`pathId`), OVERDUE_TRAINING - bez celu. CHECK w migracji:
+// kurs tylko w grupach kliknięć, ścieżka tylko w NEW_EMPLOYEES. „Włączona wymaga celu” sprawdza API (nie baza): usunięcie kursu albo ścieżki
+// zeruje cel (SET NULL), reakcja wtedy nic nie robi, a panel prosi o ponowny wybór.
+// `pathId` - złożony FK (organizationId, pathId) -> learning_paths z ON DELETE SET NULL ("pathId") istnieje TYLKO w SQL migracji
+// (Prisma nie wyraża SET NULL jednej kolumny złożonego klucza) - NIE usuwaj go przy kolejnych migracjach.
+model RiskGroupReactionSetting {
+  id             String                 @id @default(cuid())
+  organizationId String
+  group          RiskGroupReactionGroup
+  enabled        Boolean                @default(false)
+  courseId       String?
+  pathId         String?
+  changedByEmail String                 @db.VarChar(254)
+  updatedAt      DateTime               @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  // Kurs globalny (katalog treści).
+  course       Course?      @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, group])
+  @@index([organizationId])
+  @@index([courseId])
+  // Usunięcie ścieżki szuka ustawień po złożonym FK (SET NULL).
+  @@index([organizationId, pathId])
+  @@map("risk_group_reaction_settings")
+}
+
+// Wykonane reakcje (D-244): unikalne (organizacja, osoba, grupa, zdarzenie) to atomowe zajęcie - wiersz powstaje w tej samej transakcji
+// co przypisanie (kurs/ścieżka), a przypomnienie idzie po zajęciu. `eventKey`: grupy kliknięć - id kampanii ostatniego widocznego
+// kliknięcia; zaległe - `<assignmentId>:<termin ISO>:<tydzień>`; nowi pracownicy - id ścieżki. Bez danych osobowych.
+model RiskGroupReactionRun {
+  id             String                 @id @default(cuid())
+  organizationId String
+  userId         String
+  group          RiskGroupReactionGroup
+  eventKey       String                 @db.VarChar(200)
+  createdAt      DateTime               @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  // Złożony FK: osoba z TEJ SAMEJ organizacji (FK omijają RLS).
+  user         User         @relation(fields: [organizationId, userId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([organizationId, userId, group, eventKey])
+  @@index([organizationId])
+  @@map("risk_group_reaction_runs")
+}
+
+// Dziennik zmian ustawień organizacji (B-199, D-244): tylko dopisywanie (REVOKE UPDATE, DELETE, TRUNCATE dla roli aplikacji), RLS z FORCE.
+// Dziś zapisuje wyłącznie zmiany automatycznych reakcji grup ryzyka (`kind` = RISK_GROUP_REACTION; CHECK w migracji - nowy rodzaj =
+// migracja). Aktor: `actorUserId` (złożony FK do users tej organizacji z ON DELETE SET NULL ("actorUserId") - tylko w SQL migracji) i
+// kopia e-maila. `oldValue`/`newValue` - wartości ustawienia BEZ danych osobowych. Retencja: przez cały czas życia organizacji.
+model OrganizationSettingsAudit {
+  id             String   @id @default(cuid())
+  organizationId String
+  actorUserId    String?
+  actorEmail     String   @db.VarChar(254)
+  kind           String   @db.VarChar(40)
+  objectId       String?  @db.VarChar(64)
+  oldValue       Json?
+  newValue       Json?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@map("organization_settings_audit")
 }
 
 // Certyfikat ukończenia ŚCIEŻKI szkoleń (D-234, D-236): wystawiany przy pierwszym pobraniu, gdy wszystkie kursy z zapisu ścieżki osoby
@@ -1161,9 +1242,10 @@ model Course {
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
-  assignments         CourseAssignment[]
-  versions            CourseVersion[]
-  learningPathCourses LearningPathCourse[]
+  assignments               CourseAssignment[]
+  versions                  CourseVersion[]
+  learningPathCourses       LearningPathCourse[]
+  riskGroupReactionSettings RiskGroupReactionSetting[]
 
   @@map("courses")
 }

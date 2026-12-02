@@ -53,6 +53,14 @@ powierzchnia #17171A, podniesiona #1E1E22, linie #2A2A2F/#36363C, tekst #F2F2EF,
 `accent-fill` #6C5CE7), lilac #B8AEFF, mint (success) #7FE0C3, warning #F2B04A, danger #F0705F; „soft” = kolor z alfą ~0,13. Tekst w
 kolorze stanu zawsze przez `success-ink`/`warning-ink`/`danger-ink`, nigdy hex na sztywno. Wydruk zawsze jasny.
 
+**Gradienty ciemnego panelu (D-243):** wyłącznie w kolorach marki i bardzo delikatnie - poświata tła strony (akcent 7% w lewym górnym
+rogu, lilac 3,5% z prawej, przypięta do okna), pasy sekcji dashboardu (co druga grupa kart: biel 2,2% + akcent 4,5% gasnący od górnej
+krawędzi, linia 5% u góry i u dołu; komponent `DashboardBand`), karty (klasa `card-surface` we wspólnym `Card`, kafelkach KPI i oknie
+`Modal`: tło po przekątnej od `surface` do `card-tint` #1C1A28, obrys od `card-edge` #484276 w lewym górnym rogu do zwykłej linii).
+Tokeny: `--glow-accent`, `--glow-lilac`, `--band-bg`, `--band-glow`, `--band-line`, `--c-card-tint`, `--c-card-edge` (blok
+`[data-theme='dark']`), reguły w `@media screen` - wydruk płaski i jasny, jasny motyw bez zmian. Bez neonu i poświat wokół elementów;
+nowe gradienty tylko przez te tokeny.
+
 Semantyka: **accent** = akcja i postęp, **success** = komplet/ukończone, **warning** = zaległe/terminy, **danger** = tylko akcje destrukcyjne (Usuń) oraz pieczątki w treści szkoleń (POUFNE, PRIORYTET). Nie używaj zieleni jako koloru marki — zieleń zostaje wyłącznie statusem. **highlight** to kolor funkcyjny zakreślacza, nie tło ani akcent interfejsu.
 
 Teczka sprawy (odtwarzacz, D-083): teczka `accent-soft` z krawędzią `border`, arkusze `surface`, aktywna przekładka `accent`, pieczątka POUFNE `danger`, zakreślony wiersz `highlight`; treść dokumentów w Courier Prime (`font-typewriter`).

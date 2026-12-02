@@ -273,6 +273,8 @@ const REACTIONS_PREVIEW: { data: RiskGroupReactions; history: ReactionHistoryEnt
       { id: 'p-empty', name: 'Szkic ścieżki', courses: 0 },
     ],
     courseDueDays: 14,
+    personalResultsEnabled: true,
+    remindersEnabled: true,
   },
   history: [
     {

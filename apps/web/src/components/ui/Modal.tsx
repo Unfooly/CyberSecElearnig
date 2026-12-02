@@ -91,7 +91,7 @@ export default function Modal({
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         tabIndex={-1}
-        className={`max-h-[92dvh] w-full overflow-y-auto overscroll-contain border border-border bg-surface p-6 shadow-card focus:outline-none ${
+        className={`card-surface max-h-[92dvh] w-full overflow-y-auto overscroll-contain border border-border bg-surface p-6 shadow-card focus:outline-none ${
           sheet ? 'rounded-t-card sm:rounded-card' : 'rounded-card'
         } ${panelClassName}`}
       >

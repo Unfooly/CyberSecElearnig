@@ -1,7 +1,9 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 
+// `card-surface` (globals.css, D-243): w ciemnym panelu tło i obrys z delikatnym gradientem akcentu; w jasnym motywie i na wydruku - bez zmian.
+// Uwaga: w ciemnym panelu tła, obrysu ani hover karty nie nadpiszesz klasą w `className` (reguła 0,2,0 po utilities) - użyj własnego kontenera.
 export default function Card({ className = '', ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={`rounded-card border border-border bg-surface shadow-card ${className}`} {...rest} />;
+  return <div className={`card-surface rounded-card border border-border bg-surface shadow-card ${className}`} {...rest} />;
 }
 
 // Nagłówek karty z separatorem: tytuł po lewej, opcjonalna akcja po prawej.

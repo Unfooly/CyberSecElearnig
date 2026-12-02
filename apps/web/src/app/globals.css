@@ -125,6 +125,19 @@
   --danger-soft: rgb(240 112 95 / 0.13);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
 
+  /* Delikatne gradienty panelu (D-243) - wyłącznie ekran, wydruk płaski (reguły w @media screen niżej). Kontrast tekstu na najjaśniejszym
+     punkcie (tło + obie poświaty + pas sekcji; koniec gradientu karty) sprawdza theme-contrast.test.ts. */
+  /* Poświaty tła strony: akcent (lewy górny róg) i lilac (prawa strona), przypięte do okna. */
+  --glow-accent: rgb(139 127 240 / 0.07);
+  --glow-lilac: rgb(184 174 255 / 0.035);
+  /* Pas sekcji (co druga grupa dashboardu): odrobinę jaśniejszy ton + akcent przy górnej krawędzi + linia u góry. */
+  --band-bg: rgb(255 255 255 / 0.022);
+  --band-glow: rgb(139 127 240 / 0.045);
+  --band-line: rgb(255 255 255 / 0.05);
+  /* Karta: tło od powierzchni do powierzchni podbarwionej akcentem (po przekątnej), obrys od akcentu (lewy górny róg) do zwykłej linii. */
+  --c-card-tint: 28 26 40;
+  --c-card-edge: 72 66 118;
+
   background: var(--paper);
   color: var(--ink);
 }
@@ -217,6 +230,81 @@ body:has([data-theme='dark']) {
   }
   html:has([data-theme='dark']) {
     color-scheme: light;
+  }
+}
+
+/* Gradienty ciemnego panelu (D-243, prośba właściciela 2026-12-02: „delikatne gradienty na tle plus na ramkach w kolorze Unfooly, tło
+   zmienia się w zależności od sekcji”). Tylko ekran: wydruk zostaje jasny i płaski (karty wracają do klas bg-surface/border-border).
+   Kolory wyłącznie z tokenów w bloku [data-theme='dark'] wyżej. Przejścia w kilku krokach (color-mix) zamiast jednego liniowego -
+   mniej widoczne pasy (banding) przy niskiej alfie na ciemnym tle. */
+@media screen {
+  /* Poświata tła: warstwa przypięta do okna (position: fixed, nie background-attachment - to na iOS nie działa i kosztuje przy przewijaniu)
+     pod treścią kontenera motywu (isolation: własny kontekst warstw, więc z-index: -1 nie schodzi pod tło kontenera). */
+  [data-theme='dark'] {
+    isolation: isolate;
+  }
+  [data-theme='dark']::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        ellipse 70% 60% at 8% -6%,
+        var(--glow-accent),
+        color-mix(in srgb, var(--glow-accent) 55%, transparent) 30%,
+        color-mix(in srgb, var(--glow-accent) 20%, transparent) 55%,
+        transparent 78%
+      ),
+      radial-gradient(
+        ellipse 55% 55% at 100% 45%,
+        var(--glow-lilac),
+        color-mix(in srgb, var(--glow-lilac) 45%, transparent) 35%,
+        transparent 75%
+      );
+  }
+
+  /* Pas sekcji (DashboardBand tone="alt"): pełna szerokość, odrobinę jaśniejszy ton z akcentem gasnącym od górnej krawędzi. */
+  [data-theme='dark'] .dash-band-alt {
+    background:
+      linear-gradient(
+        180deg,
+        var(--band-glow),
+        color-mix(in srgb, var(--band-glow) 40%, transparent) 90px,
+        transparent 220px
+      ),
+      var(--band-bg);
+    box-shadow:
+      inset 0 1px 0 var(--band-line),
+      inset 0 -1px 0 var(--band-line);
+  }
+
+  /* Karta („ramka”): tło po przekątnej z lekkim akcentem i obrys z akcentem w lewym górnym rogu (dwie warstwy tła: padding-box = wnętrze,
+     border-box = pas pod przezroczystą krawędzią). Specyficzność 0,2,0 wygrywa z bg-surface/border-border z Tailwinda. */
+  [data-theme='dark'] .card-surface {
+    /* Grubsza ramka na ekranie (prośba właściciela 2026-12-02); wydruk zostaje z 1 px z Tailwinda. */
+    border-width: 2px;
+    border-color: transparent;
+    /* Zapas bez color-mix (Safari < 16.2, Chrome < 111): odrzucą deklarację niżej, a ta zostawia widoczny obrys i płaskie tło. */
+    background:
+      linear-gradient(rgb(var(--c-surface)), rgb(var(--c-surface))) padding-box,
+      linear-gradient(rgb(var(--c-border)), rgb(var(--c-border))) border-box;
+    background:
+      linear-gradient(
+          150deg,
+          rgb(var(--c-surface)) 30%,
+          color-mix(in srgb, rgb(var(--c-card-tint)) 50%, rgb(var(--c-surface))) 65%,
+          rgb(var(--c-card-tint))
+        )
+        padding-box,
+      linear-gradient(
+          150deg,
+          rgb(var(--c-card-edge)),
+          color-mix(in srgb, rgb(var(--c-card-edge)) 40%, rgb(var(--c-border))) 22%,
+          rgb(var(--c-border)) 45%
+        )
+        border-box;
   }
 }
 

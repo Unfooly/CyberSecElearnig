@@ -3,9 +3,12 @@ import Card from '@/components/ui/Card';
 import Pill from '@/components/ui/Pill';
 import { plural } from '@/lib/plural';
 import type { RiskOverview, RiskRow } from '@/lib/dashboard-types';
+import type { DepartmentWithDifficulty } from '@/lib/simulation-difficulty';
 import { LEVEL_SHORT, LEVEL_TONE } from './risk-labels';
+import DifficultyMeter from './DifficultyMeter';
+import DepartmentDifficultyButton from './DepartmentDifficultyButton';
 
-// Działy (D-238): osoby, ukończenie, kliknięcia, zgłoszenia, ryzyko - te same wiersze co wskaźnik ryzyka, więc te same progi prywatności:
+// Działy (D-238): osoby, ukończenie, kliknięcia, zgłoszenia, trudność symulacji (D-242 - ustawienie działu, nie wynik), ryzyko - te same wiersze co wskaźnik ryzyka, więc te same progi prywatności:
 // dział od minDepartmentSize osób (mniejsze razem jako „Pozostałe działy”), phishing od 3 dostarczonych wiadomości (poniżej - „za mało
 // danych”, nigdy liczba). Na telefonie tabela przewija się poziomo we własnej karcie.
 
@@ -38,6 +41,17 @@ function Row({ row }: { row: RiskRow }) {
       </td>
       <td className="px-4 py-3.5 text-right [font-variant-numeric:tabular-nums]">{pct(row.clickRate) ?? TOO_FEW}</td>
       <td className="px-4 py-3.5 text-right [font-variant-numeric:tabular-nums]">{pct(row.reportRate) ?? TOO_FEW}</td>
+      <td className="px-4 py-3.5">
+        {row.kind === 'DEPARTMENT' && row.simulationDifficulty ? (
+          <DifficultyMeter difficulty={row.simulationDifficulty} />
+        ) : (
+          // Wiersze zbiorcze („Bez działu”, „Pozostałe działy”) nie mają jednego ustawienia.
+          <span className="text-muted">
+            <span aria-hidden="true">—</span>
+            <span className="sr-only">nie dotyczy</span>
+          </span>
+        )}
+      </td>
       <td className="px-4 py-3.5 pr-5">
         {row.score !== null && row.level !== null ? (
           <Pill tone={LEVEL_TONE[row.level]} dot>
@@ -51,22 +65,37 @@ function Row({ row }: { row: RiskRow }) {
   );
 }
 
-export default function DepartmentsRiskTable({ risk }: { risk: RiskOverview | null }) {
+export default function DepartmentsRiskTable({
+  risk,
+  difficultyPreview,
+}: {
+  risk: RiskOverview | null;
+  /** Tylko podgląd /dev/dashboard-harness: lista działów do okna trudności (bez backendu) i czy okno jest otwarte na starcie. */
+  difficultyPreview?: { departments: DepartmentWithDifficulty[]; open: boolean };
+}) {
   const rows = risk?.departments ?? [];
   const minSize = risk?.minDepartmentSize ?? 5;
   const phishingDays = risk?.phishingWindowDays ?? 90;
   return (
     <Card role="region" aria-labelledby="departments-heading" className="min-w-0">
-      <div className="flex items-start gap-2.5 px-5 pb-3 pt-5 sm:px-6">
-        <Users size={20} className="mt-0.5 text-accent" aria-hidden="true" />
-        <div>
-          <h2 id="departments-heading" className="text-lg font-bold tracking-[-0.01em]">
-            Działy
-          </h2>
-          <p className="text-xs text-muted">
-            Pokazujemy działy z co najmniej {minSize} {plural(minSize, 'osobą', 'osobami', 'osobami')}; mniejsze razem. Kliknięcia i zgłoszenia z symulacji z ostatnich {phishingDays} dni (niezależnie od wybranego okresu), od 3 odbiorców.
-          </p>
+      <div className="flex flex-wrap items-start justify-between gap-3 px-5 pb-3 pt-5 sm:px-6">
+        <div className="flex min-w-0 flex-1 basis-72 items-start gap-2.5">
+          <Users size={20} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+          <div>
+            <h2 id="departments-heading" className="text-lg font-bold tracking-[-0.01em]">
+              Działy
+            </h2>
+            <p className="text-xs text-muted">
+              Pokazujemy działy z co najmniej {minSize} {plural(minSize, 'osobą', 'osobami', 'osobami')}; mniejsze razem. Kliknięcia i zgłoszenia z symulacji z ostatnich {phishingDays} dni (niezależnie od wybranego okresu), od 3 odbiorców.
+            </p>
+          </div>
         </div>
+        {/* Ustawienie, nie dane - dostępne także, gdy tabela jest pusta (działy poniżej progu też mają trudność). Na wydruku zbędne. */}
+        {risk !== null && (
+          <div className="print:hidden">
+            <DepartmentDifficultyButton initialDepartments={difficultyPreview?.departments} defaultOpen={difficultyPreview?.open} />
+          </div>
+        )}
       </div>
       {risk === null ? (
         <p className="px-6 pb-6 text-sm text-muted">Nie udało się wczytać działów. Odśwież stronę za chwilę.</p>
@@ -76,9 +105,10 @@ export default function DepartmentsRiskTable({ risk }: { risk: RiskOverview | nu
           ludzi do działów w zakładce Zespół.
         </p>
       ) : (
-        // Przewijanie poziome tylko wewnątrz karty (telefon); fokus z klawiatury pozwala przewinąć strzałkami.
-        <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Tabela działów - przewiń w bok, aby zobaczyć wszystkie kolumny">
-          <table className="w-full min-w-[720px] border-collapse text-sm">
+        // Przewijanie poziome tylko wewnątrz karty (telefon); fokus z klawiatury pozwala przewinąć strzałkami. `relative`: teksty sr-only
+        // w komórkach (position: absolute) muszą mieć blok zawierający wewnątrz przewijanego kontenera - inaczej wystają poza stronę.
+        <div className="relative overflow-x-auto" tabIndex={0} role="group" aria-label="Tabela działów - przewiń w bok, aby zobaczyć wszystkie kolumny">
+          <table className="w-full min-w-[880px] border-collapse text-sm">
             <thead>
               <tr className="border-y border-border text-xs font-bold uppercase tracking-[0.04em] text-muted">
                 <th scope="col" className="px-4 py-3 text-left sm:px-5">
@@ -95,6 +125,9 @@ export default function DepartmentsRiskTable({ risk }: { risk: RiskOverview | nu
                 </th>
                 <th scope="col" className="px-4 py-3 text-right">
                   Zgłoszenia
+                </th>
+                <th scope="col" className="px-4 py-3 text-left">
+                  Trudność symulacji
                 </th>
                 <th scope="col" className="px-4 py-3 pr-5 text-left">
                   Ryzyko

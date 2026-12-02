@@ -67,6 +67,8 @@ const PROTECTED: Row[] = [
   { route: './users/[id]/route.ts', method: 'PATCH', params: { id: 'u1' }, body: { firstName: 'A' } },
   { route: './users/[id]/route.ts', method: 'DELETE', params: { id: 'u1' } },
   { route: './users/[id]/resend-invite/route.ts', method: 'POST', params: { id: 'u1' } },
+  // Trudność symulacji działów (D-242)
+  { route: './users/departments/simulation-difficulty/route.ts', method: 'PUT', body: { items: [{ departmentId: 'd1', difficulty: 'HARD' }] } },
   { route: './users/me/avatar/route.ts', method: 'PATCH', body: { avatarUrl: 'preset:owl' } },
   // Własne zdjęcie (D-067): wgranie (multipart) i usunięcie.
   { route: './users/me/avatar/image/route.ts', method: 'POST', file: true },

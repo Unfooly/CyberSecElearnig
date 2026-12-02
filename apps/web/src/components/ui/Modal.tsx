@@ -11,6 +11,7 @@ const FOCUSABLE =
 // `layout="sheet"`: poniżej sm arkusz od dołu na całą szerokość (jak dotychczasowe okna zaproszenia i edycji), od sm karta na środku.
 export default function Modal({
   labelledBy,
+  describedBy,
   onClose,
   children,
   layout = 'sheet',
@@ -18,6 +19,8 @@ export default function Modal({
   closeOnBackdrop = false,
 }: {
   labelledBy: string;
+  /** Opcjonalny opis okna (id elementu z tekstem pomocy) - `aria-describedby` dialogu. */
+  describedBy?: string;
   onClose: () => void;
   children: ReactNode;
   layout?: 'sheet' | 'center';
@@ -86,6 +89,7 @@ export default function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
+        aria-describedby={describedBy}
         tabIndex={-1}
         className={`max-h-[92dvh] w-full overflow-y-auto overscroll-contain border border-border bg-surface p-6 shadow-card focus:outline-none ${
           sheet ? 'rounded-t-card sm:rounded-card' : 'rounded-card'

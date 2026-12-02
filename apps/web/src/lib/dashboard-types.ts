@@ -1,5 +1,6 @@
 // Ręcznie odwzorowane DTO z apps/api/src/dashboard/dto/ - ten sam,
 // udokumentowany dług techniczny co przy kursach/użytkownikach.
+import type { SimulationDifficulty } from './simulation-difficulty';
 
 export type ComplianceStatus = 'COMPLIANT' | 'OVERDUE' | 'IN_PROGRESS' | 'NO_ASSIGNMENTS';
 
@@ -43,6 +44,8 @@ export interface RiskRow extends RiskScoreFields {
   kind: 'DEPARTMENT' | 'NO_DEPARTMENT' | 'OTHER';
   departmentId: string | null;
   name: string;
+  // D-242: trudność symulacji działu; null dla „Bez działu” i „Pozostałe działy”. Opcjonalne - starsze API jej nie zwraca.
+  simulationDifficulty?: SimulationDifficulty | null;
 }
 // D-230: osoba w rankingu ryzyka (tylko przy włączonych wynikach osobowych).
 export interface RiskPerson {

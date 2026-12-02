@@ -5,6 +5,9 @@ import RiskGroupsCard from './RiskGroupsCard';
 import SimulationCalendarCard, { dayDescription, Mark, MARK_SHAPE } from './SimulationCalendarCard';
 import TeamReportsCard from './TeamReportsCard';
 
+// Przycisk „Reakcje automatyczne” (D-244) odświeża stronę po zapisie (router.refresh).
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -38,11 +41,28 @@ describe('Grupy ryzyka (D-239)', () => {
     // Bez przyciemnienia całego wiersza (kontrast tekstu).
     expect(items[4].className).not.toMatch(/opacity/);
     expect(items[4].textContent?.replaceAll('NIS2', '')).not.toMatch(/\d/);
-    // Bez przełączników automatycznych reakcji (etap C) - tylko zapowiedź.
+    // Reakcje automatyczne (D-244): przycisk otwiera okno; na karcie bez przełączników, bez znaczników „auto” (nic nie włączono).
     expect(within(card).queryByRole('switch')).toBeNull();
+    expect(within(card).getByRole('button', { name: 'Reakcje automatyczne' })).toBeInTheDocument();
+    expect(within(card).queryByText('reakcja automatyczna włączona')).toBeNull();
     expect(card).toHaveTextContent('Dane z opóźnieniem do 1 h.');
     expect(card).toHaveTextContent('Liczbę pokazujemy od 3 osób,');
-    expect(within(card).getByText(/Automatyczne reakcje dla grup - wkrótce/)).toBeInTheDocument();
+    expect(card).toHaveTextContent('Reakcje automatyczne (kurs, ścieżka, przypomnienie) są domyślnie wyłączone');
+  });
+
+  it('reakcje automatyczne (D-244): znacznik „auto” tylko przy grupach z włączoną reakcją', () => {
+    render(<RiskGroupsCard riskGroups={groups()} delayMinutes={0} autoReactions={['REPEAT_CLICK', 'NEW_EMPLOYEES']} />);
+    const items = within(screen.getByRole('region', { name: 'Grupy ryzyka' })).getAllByRole('listitem');
+    expect(within(items[0]).queryByText('auto')).toBeNull();
+    expect(within(items[1]).getByText('auto')).toBeInTheDocument();
+    expect(items[1]).toHaveTextContent('reakcja automatyczna włączona');
+    expect(within(items[3]).getByText('auto')).toBeInTheDocument();
+    expect(within(items[2]).queryByText('auto')).toBeNull();
+  });
+
+  it('błąd API grup - bez przycisku reakcji', () => {
+    render(<RiskGroupsCard riskGroups={null} delayMinutes={0} />);
+    expect(screen.queryByRole('button', { name: 'Reakcje automatyczne' })).toBeNull();
   });
 
   it('kierownictwo (D-241): bez oznaczonego kierownictwa - odnośnik do Zespołu; dostępna grupa - liczba jak w innych grupach', () => {

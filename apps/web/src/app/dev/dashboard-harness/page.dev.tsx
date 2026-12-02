@@ -7,6 +7,7 @@ import type { DashboardSummary, KpiSeries } from '@/lib/dashboard-summary-types'
 import type { DashboardInsights } from '@/lib/dashboard-insights-types';
 import type { DashboardStanding } from '@/lib/dashboard-standing-types';
 import type { DepartmentWithDifficulty, SimulationDifficulty } from '@/lib/simulation-difficulty';
+import type { ReactionHistoryEntry, RiskGroupReactions } from '@/lib/risk-group-reactions';
 import DashboardView from '../../dashboard/_components/DashboardView';
 
 // Podgląd dashboardu administratora (D-238) bez backendu i logowania - WYŁĄCZNIE do zrzutów i ręcznego przeglądu (plik `.dev.tsx` istnieje
@@ -161,6 +162,8 @@ const DEMO_INSIGHTS: DashboardInsights = {
       { kind: 'MANAGEMENT_NIS2', available: true, unavailableReason: null, count: 3 },
     ],
   },
+  // Reakcje automatyczne (D-244): włączone i kompletne - znacznik „auto” (nowi pracownicy bez ścieżki - bez znacznika).
+  riskGroupReactions: ['FIRST_CLICK', 'OVERDUE_TRAINING'],
   calendar: {
     month: '2026-12',
     today: TODAY,
@@ -207,6 +210,7 @@ const SMALL_INSIGHTS: DashboardInsights = {
       { kind: 'MANAGEMENT_NIS2', available: false, unavailableReason: 'NO_BOARD_PATH', count: null },
     ],
   },
+  riskGroupReactions: [],
   calendar: { month: '2026-12', today: TODAY, minCount: 3, days: decemberDays({}), nextCampaign: null },
   reports: { total: 0, realThreats: 0, awaitingReview: 0, recent: [] },
 };
@@ -251,8 +255,52 @@ const SMALL_STANDING: DashboardStanding = {
   },
 };
 
+// Okno „Reakcje automatyczne” (D-244): pierwsze kliknięcie i zaległe włączone, nowi pracownicy - włączona, ale ścieżkę usunięto (wybierz ponownie).
+const REACTIONS_PREVIEW: { data: RiskGroupReactions; history: ReactionHistoryEntry[] } = {
+  data: {
+    groups: [
+      { group: 'FIRST_CLICK', enabled: true, courseId: 'c-links', pathId: null, needsTarget: false, updatedAt: '2026-11-30T09:12:00.000Z' },
+      { group: 'REPEAT_CLICK', enabled: false, courseId: null, pathId: null, needsTarget: false, updatedAt: null },
+      { group: 'OVERDUE_TRAINING', enabled: true, courseId: null, pathId: null, needsTarget: false, updatedAt: '2026-11-30T09:12:00.000Z' },
+      { group: 'NEW_EMPLOYEES', enabled: true, courseId: null, pathId: null, needsTarget: true, updatedAt: '2026-11-28T14:40:00.000Z' },
+    ],
+    courses: [
+      { id: 'c-links', title: 'Niebezpieczne linki', durationMinutes: 6 },
+      { id: 'c-mail', title: 'Bezpieczna poczta', durationMinutes: 9 },
+    ],
+    paths: [
+      { id: 'p-start', name: 'Start w firmie', courses: 3 },
+      { id: 'p-empty', name: 'Szkic ścieżki', courses: 0 },
+    ],
+    courseDueDays: 14,
+  },
+  history: [
+    {
+      id: 'h2',
+      actorEmail: 'anna.kowalska@firma.pl',
+      group: 'OVERDUE_TRAINING',
+      oldValue: null,
+      newValue: { enabled: true, courseId: null, pathId: null },
+      createdAt: '2026-11-30T09:12:00.000Z',
+    },
+    {
+      id: 'h1',
+      actorEmail: 'anna.kowalska@firma.pl',
+      group: 'FIRST_CLICK',
+      oldValue: null,
+      newValue: { enabled: true, courseId: 'c-links', pathId: null },
+      createdAt: '2026-11-30T09:11:00.000Z',
+    },
+  ],
+};
+
 // `?difficulty=open` - okno „Ustaw trudność symulacji” otwarte na starcie (D-242; zapis w podglądzie nie działa - brak backendu).
-export default function DashboardHarnessPage({ searchParams = {} }: { searchParams?: { data?: string; days?: string; league?: string; difficulty?: string } }) {
+// `?reactions=open` - okno „Reakcje automatyczne” otwarte na starcie (D-244; zapis w podglądzie nie działa).
+export default function DashboardHarnessPage({
+  searchParams = {},
+}: {
+  searchParams?: { data?: string; days?: string; league?: string; difficulty?: string; reactions?: string };
+}) {
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   const small = searchParams.data === 'small';
   const days = parsePeriod(searchParams.days);
@@ -277,6 +325,7 @@ export default function DashboardHarnessPage({ searchParams = {} }: { searchPara
           todayLabel="1 grudnia 2026"
           departmentOptions={[]}
           difficultyPreview={{ departments: small ? [] : DIFFICULTY_DEPARTMENTS, open: searchParams.difficulty === 'open' }}
+          reactionsPreview={{ ...REACTIONS_PREVIEW, open: searchParams.reactions === 'open' }}
         />
       </PageContainer>
     </div>

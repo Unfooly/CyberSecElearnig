@@ -29,6 +29,8 @@ const data = (overrides: Partial<RiskGroupReactions> = {}): RiskGroupReactions =
     { id: 'p0', name: 'Szkic', courses: 0 },
   ],
   courseDueDays: 14,
+  personalResultsEnabled: true,
+  remindersEnabled: true,
   ...overrides,
 });
 
@@ -146,10 +148,50 @@ describe('Reakcje automatyczne (D-244) - okno', () => {
     expect(screen.queryByText(/wybierz ponownie/)).toBeNull();
   });
 
-  it('bez ścieżek w organizacji - odnośnik do Przypisań zamiast listy', () => {
+  it('bez ścieżek w organizacji - odnośnik do Przypisań zamiast listy; włączona bez ścieżki - błąd i fokus na odnośniku', async () => {
+    stubFetch();
     render(<RiskGroupReactionsDialog onClose={vi.fn()} onSaved={vi.fn()} initialData={data({ paths: [] })} initialHistory={[]} />);
-    expect(screen.getByRole('link', { name: 'Utwórz ścieżkę w Przypisaniach' })).toHaveAttribute('href', '/dashboard/assignments');
+    const link = screen.getByRole('link', { name: 'Utwórz ścieżkę w Przypisaniach' });
+    expect(link).toHaveAttribute('href', '/dashboard/assignments');
     expect(screen.queryByLabelText('Ścieżka')).toBeNull();
+    fireEvent.click(screen.getByRole('switch', { name: 'Nowi pracownicy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Wybierz ścieżkę dla reakcji „Nowi pracownicy” albo ją wyłącz.');
+    expect(link).toHaveFocus();
+  });
+
+  it('imienne wyniki wyłączone: reakcji na kliknięcia nie da się włączyć (wyjaśnienie z odnośnikiem); włączoną wcześniej można wyłączyć', () => {
+    const legacy = data({ personalResultsEnabled: false });
+    legacy.groups[1] = { group: 'REPEAT_CLICK', enabled: true, courseId: 'c1', pathId: null, needsTarget: false, updatedAt: '2026-11-30T09:12:00.000Z' };
+    render(<RiskGroupReactionsDialog onClose={vi.fn()} onSaved={vi.fn()} initialData={legacy} initialHistory={[]} />);
+    const first = screen.getByRole('switch', { name: 'Pierwsze kliknięcie' });
+    expect(first).toBeDisabled();
+    expect(first).toHaveAccessibleDescription(/Działa tylko przy włączonych imiennych wynikach symulacji/);
+    expect(document.getElementById('reaction-FIRST_CLICK-target')).toBeDisabled();
+    expect(screen.getAllByRole('link', { name: 'Włącz je w ustawieniach' })[0]).toHaveAttribute('href', '/dashboard/settings#wyniki-osobowe');
+    // Włączona przed wyłączeniem wyników - przełącznik dostępny (tylko do wyłączenia), kurs zablokowany.
+    const repeat = screen.getByRole('switch', { name: 'Powtórne kliknięcie' });
+    expect(repeat).toBeEnabled();
+    expect(document.getElementById('reaction-REPEAT_CLICK-target')).toBeDisabled();
+    // Pozostałe grupy - bez blokady.
+    expect(screen.getByRole('switch', { name: 'Zaległe szkolenia' })).toBeEnabled();
+    expect(screen.getByRole('switch', { name: 'Nowi pracownicy' })).toBeEnabled();
+  });
+
+  it('przypomnienia wyłączone w organizacji - uwaga przy zaległych szkoleniach', () => {
+    render(<RiskGroupReactionsDialog onClose={vi.fn()} onSaved={vi.fn()} initialData={data({ remindersEnabled: false })} initialHistory={[]} />);
+    expect(screen.getByText(/Przypomnienia są wyłączone w całej organizacji - ta reakcja nic nie wyśle/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ustawienia przypomnień' })).toHaveAttribute('href', '/dashboard/settings#przypomnienia');
+  });
+
+  it('błąd wczytania historii - osobny komunikat, nie „nikt nie zmieniał”', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => (url.endsWith('/history') ? { ok: false, status: 500, json: async () => ({}) } : { ok: true, status: 200, json: async () => data() })),
+    );
+    render(<RiskGroupReactionsDialog onClose={vi.fn()} onSaved={vi.fn()} initialData={data()} />);
+    expect(await screen.findByText('Nie udało się wczytać historii zmian. Zamknij okno i spróbuj ponownie za chwilę.')).toBeInTheDocument();
+    expect(screen.queryByText('Nikt jeszcze nie zmieniał reakcji.')).toBeNull();
   });
 
   it('logika: brakujący cel, zmienione grupy, opis zmiany w historii', () => {

@@ -7,7 +7,9 @@ import { SelectField } from '@/components/ui/Fields';
 import { FOCUS_RING } from '@/components/ui/Button';
 import { DEFAULT_TIMEZONE, formatDateTime } from '@/lib/datetime';
 import {
+  isClickGroup,
   isReactionGroup,
+  PERSONAL_RESULTS_SETTINGS_HREF,
   REACTION_COPY,
   REACTION_GROUPS,
   reactionTarget,
@@ -22,6 +24,8 @@ import {
 // jedna transakcja po stronie API, wpis w dzienniku zmian). Reakcje wykonuje codzienny job API - zapis niczego nie przypisuje od razu.
 
 type Load = { state: 'loading' } | { state: 'error' } | { state: 'ready'; data: RiskGroupReactions };
+// Historia: null = wczytywanie, 'error' = nie udało się (osobny komunikat - nie „nikt nie zmieniał”).
+type History = ReactionHistoryEntry[] | null | 'error';
 
 const HISTORY_SHOWN = 10;
 const GENERIC_SAVE_ERROR = 'Nie udało się zapisać reakcji. Spróbuj ponownie.';
@@ -104,7 +108,7 @@ export default function RiskGroupReactionsDialog({
 }) {
   const [load, setLoad] = useState<Load>(initialData ? { state: 'ready', data: initialData } : { state: 'loading' });
   const [values, setValues] = useState<Record<ReactionGroup, ReactionValue> | null>(initialData ? valueOf(initialData) : null);
-  const [history, setHistory] = useState<ReactionHistoryEntry[] | null>(initialHistory ?? null);
+  const [history, setHistory] = useState<History>(initialHistory ?? null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -135,10 +139,10 @@ export default function RiskGroupReactionsDialog({
       .then(async (response) => {
         if (!response.ok) throw new Error(String(response.status));
         const data = (await response.json()) as ReactionHistoryEntry[];
-        if (!cancelled) setHistory(Array.isArray(data) ? data : []);
+        if (!cancelled) setHistory(Array.isArray(data) ? data : 'error');
       })
       .catch(() => {
-        if (!cancelled) setHistory([]);
+        if (!cancelled) setHistory('error');
       });
     return () => {
       cancelled = true;
@@ -154,7 +158,9 @@ export default function RiskGroupReactionsDialog({
     const missing = missingTarget(values);
     if (missing) {
       setError(`Wybierz ${reactionTarget(missing) === 'PATH' ? 'ścieżkę' : 'kurs'} dla reakcji „${REACTION_COPY[missing].label}” albo ją wyłącz.`);
-      formRef.current?.querySelector<HTMLElement>(`#reaction-${missing}-target`)?.focus();
+      // Pole wyboru celu, a gdy go nie ma (organizacja bez ścieżek) - odnośnik o tym samym id; w ostateczności przełącznik grupy.
+      const form = formRef.current;
+      (form?.querySelector<HTMLElement>(`#reaction-${missing}-target`) ?? form?.querySelector<HTMLElement>(`#reaction-${missing}`))?.focus();
       return;
     }
     const items = changedItems(valueOf(load.data), values);
@@ -218,6 +224,10 @@ export default function RiskGroupReactionsDialog({
               const targetId = `reaction-${group}-target`;
               // „Wybierz ponownie”: kurs albo ścieżka zniknęły (API: needsTarget), dopóki administrator nie wybierze nowego celu.
               const reselect = loaded?.needsTarget === true && (target === 'COURSE' ? !value.courseId : !value.pathId);
+              // Reakcje na kliknięcia bez imiennych wyników (decyzja właściciela 2026-12-02): nie da się ich włączyć ani zmienić kursu;
+              // włączoną wcześniej można wyłączyć (API i tak jej nie wykonuje).
+              const clickLocked = isClickGroup(group) && !data.personalResultsEnabled;
+              const lockedNoteId = `reaction-${group}-locked`;
               return (
                 <li key={group} className="flex flex-col gap-2 px-3 py-3">
                   <div className="flex items-start gap-3">
@@ -226,7 +236,8 @@ export default function RiskGroupReactionsDialog({
                       type="checkbox"
                       role="switch"
                       checked={value.enabled}
-                      aria-describedby={helpId}
+                      disabled={clickLocked && !value.enabled}
+                      aria-describedby={clickLocked ? `${helpId} ${lockedNoteId}` : helpId}
                       onChange={(event) => update(group, { enabled: event.target.checked })}
                       className="mt-1 h-4 w-4 shrink-0 accent-accent"
                     />
@@ -237,6 +248,22 @@ export default function RiskGroupReactionsDialog({
                       <p id={helpId} className="mt-0.5 text-xs text-muted">
                         {copy.action}
                       </p>
+                      {clickLocked && (
+                        <p id={lockedNoteId} className="mt-1 text-xs font-semibold text-warning-ink">
+                          Działa tylko przy włączonych imiennych wynikach symulacji.{' '}
+                          <Link href={PERSONAL_RESULTS_SETTINGS_HREF} className={`rounded underline hover:no-underline ${FOCUS_RING}`}>
+                            Włącz je w ustawieniach
+                          </Link>
+                        </p>
+                      )}
+                      {group === 'OVERDUE_TRAINING' && !data.remindersEnabled && (
+                        <p className="mt-1 text-xs font-semibold text-warning-ink">
+                          Przypomnienia są wyłączone w całej organizacji - ta reakcja nic nie wyśle.{' '}
+                          <Link href="/dashboard/settings#przypomnienia" className={`rounded underline hover:no-underline ${FOCUS_RING}`}>
+                            Ustawienia przypomnień
+                          </Link>
+                        </p>
+                      )}
                     </div>
                   </div>
                   {target === 'COURSE' && (
@@ -248,6 +275,7 @@ export default function RiskGroupReactionsDialog({
                         id={targetId}
                         className="sm:max-w-sm"
                         value={value.courseId ?? ''}
+                        disabled={clickLocked}
                         aria-invalid={value.enabled && !value.courseId ? true : undefined}
                         onChange={(event) => update(group, { courseId: event.target.value || null })}
                       >
@@ -264,7 +292,11 @@ export default function RiskGroupReactionsDialog({
                     (data.paths.length === 0 ? (
                       <p className="pl-7 text-xs text-muted">
                         Organizacja nie ma jeszcze ścieżek.{' '}
-                        <Link href="/dashboard/assignments" className={`rounded font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}>
+                        <Link
+                          id={targetId}
+                          href="/dashboard/assignments"
+                          className={`rounded font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}
+                        >
                           Utwórz ścieżkę w Przypisaniach
                         </Link>
                       </p>
@@ -330,6 +362,10 @@ export default function RiskGroupReactionsDialog({
         </h3>
         {history === null ? (
           <p className="mt-2 text-xs text-muted">Wczytywanie historii…</p>
+        ) : history === 'error' ? (
+          <p role="alert" className="mt-2 text-xs text-danger">
+            Nie udało się wczytać historii zmian. Zamknij okno i spróbuj ponownie za chwilę.
+          </p>
         ) : history.length === 0 ? (
           <p className="mt-2 text-xs text-muted">Nikt jeszcze nie zmieniał reakcji.</p>
         ) : (

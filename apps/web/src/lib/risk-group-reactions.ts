@@ -29,7 +29,17 @@ export interface RiskGroupReactions {
   courses: { id: string; title: string; durationMinutes: number }[];
   paths: { id: string; name: string; courses: number }[];
   courseDueDays: number;
+  /** Imienne wyniki symulacji włączone - bez nich reakcji na kliknięcia nie da się włączyć i nie działają (decyzja właściciela 2026-12-02). */
+  personalResultsEnabled: boolean;
+  /** Przypomnienia o szkoleniach włączone w organizacji - bez nich reakcja na zaległe nic nie wysyła. */
+  remindersEnabled: boolean;
 }
+
+/** Reakcje na kliknięcia w symulację - zależne od imiennych wyników. */
+export const isClickGroup = (group: ReactionGroup): boolean => group === 'FIRST_CLICK' || group === 'REPEAT_CLICK';
+
+/** Ustawienia wyników osobowych (bramka reakcji na kliknięcia). */
+export const PERSONAL_RESULTS_SETTINGS_HREF = '/dashboard/settings#wyniki-osobowe';
 
 export interface ReactionValue {
   enabled: boolean;
@@ -55,7 +65,7 @@ export const REACTION_COPY: Record<ReactionGroup, { label: string; action: strin
   REPEAT_CLICK: {
     label: 'Powtórne kliknięcie',
     action:
-      'Osoba, która kliknęła w kolejną symulację, dostaje wybrany kurs (obowiązkowy, termin 14 dni). Administratorzy dostają e-mail z samą liczbą osób - bez nazwisk.',
+      'Osoba, która kliknęła w kolejną symulację, dostaje wybrany kurs (obowiązkowy, termin 14 dni). Administratorzy dostają e-mail z samą liczbą osób - bez nazwisk (poniżej 3 osób: „mniej niż 3”).',
   },
   OVERDUE_TRAINING: {
     label: 'Zaległe szkolenia',

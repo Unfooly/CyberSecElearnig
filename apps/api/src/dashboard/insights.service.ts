@@ -23,7 +23,8 @@ import {
   riskGroupMembers,
 } from './dashboard-insights';
 import { loadBoardPathStatus, managementFacts } from './board-path';
-import { isReactionActive, REACTION_GROUPS } from './reactions/risk-group-reactions';
+import { workingReactionGroups } from './reactions/risk-group-reactions';
+import { loadReactionGates } from './reactions/reaction-gates';
 import { DashboardInsightsDto, RiskGroupKind, RiskGroupPerson, RiskGroupsPeopleDto } from './dto/dashboard-insights.dto';
 import { DEFAULT_SUMMARY_PERIOD, SummaryPeriodDays } from './dto/dashboard-summary.dto';
 
@@ -62,11 +63,13 @@ export class InsightsService {
 
         const facts = await this.loadGroupFacts(tx, organizationId, now, visibleUntil);
         const board = await loadBoardPathStatus(tx, organizationId);
-        // Znacznik „auto” na karcie (D-244): grupy z włączoną i kompletną reakcją automatyczną.
+        // Znacznik „auto” na karcie (D-244): grupy, w których reakcja faktycznie działa - włączona, z celem i przepuszczona przez bramkę
+        // organizacji (kliknięcia - wyniki osobowe, zaległe - przypomnienia).
         const reactions = await tx.riskGroupReactionSetting.findMany({
           where: { organizationId, enabled: true },
           select: { group: true, enabled: true, courseId: true, pathId: true },
         });
+        const reactionGates = reactions.length > 0 ? await loadReactionGates(tx, organizationId) : null;
         const [sent, campaigns] = await Promise.all([
           tx.phishingCampaignRecipient.findMany({
             where: { organizationId, sentAt: { gte: month.from, lt: month.to } },
@@ -112,7 +115,7 @@ export class InsightsService {
           timezone: timeZone,
           visibilityDelayMinutes: Math.round(this.visibilityDelayMs / 60_000),
           riskGroups: buildRiskGroups(facts.users.length, facts, now, visibleUntil, managementFacts(board)),
-          riskGroupReactions: REACTION_GROUPS.filter((group) => reactions.some((setting) => setting.group === group && isReactionActive(setting))),
+          riskGroupReactions: reactionGates ? workingReactionGroups(reactions, reactionGates) : [],
           calendar: buildCalendar({
             now,
             timeZone,

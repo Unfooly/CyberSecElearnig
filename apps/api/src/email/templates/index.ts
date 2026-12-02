@@ -221,10 +221,16 @@ const renderers: Record<string, Renderer> = {
   // Reakcja automatyczna „Powtórne kliknięcie” (D-244): mail do administratorów organizacji. Celowo WYŁĄCZNIE liczba osób i link do
   // dashboardu - bez imion, e-maili i nazw kampanii (lista osób tylko za bramką wyników osobowych z dziennikiem wglądów).
   'risk-group-reaction-admin': (data, options) => {
-    const count = Math.max(1, Math.floor(Number(data.count) || 1));
-    const people = count === 1 ? '1 osoba' : `${count} ${count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? 'osoby' : 'osób'}`;
-    const verb = count === 1 ? 'dostała' : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? 'dostały' : 'dostało';
-    const sentence = `${people} z grupy powtórnych kliknięć ${verb} kurs (reakcja automatyczna).`;
+    // Liczba po progu karty (D-244, decyzja właściciela 2026-12-02): null/brak = poniżej progu => „mniej niż N osoby” (bez dokładnej liczby).
+    const raw = data.count === null || data.count === undefined ? null : Math.floor(Number(data.count));
+    const minCount = Math.max(2, Math.floor(Number(data.minCount) || 3));
+    let sentence: string;
+    if (raw === null || !Number.isFinite(raw) || raw < minCount) {
+      sentence = `Mniej niż ${minCount} osoby z grupy powtórnych kliknięć dostały kurs (reakcja automatyczna).`;
+    } else {
+      const few = raw % 10 >= 2 && raw % 10 <= 4 && (raw % 100 < 12 || raw % 100 > 14);
+      sentence = `${raw} ${few ? 'osoby' : 'osób'} z grupy powtórnych kliknięć ${few ? 'dostały' : 'dostało'} kurs (reakcja automatyczna).`;
+    }
     return {
       html: layout(
         'Reakcja automatyczna: kurs dla grupy ryzyka',

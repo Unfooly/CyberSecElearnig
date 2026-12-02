@@ -11,17 +11,25 @@ import { assignCourseToUsers, lockOrganizationAssignments } from '../../courses/
 import { assignPathToUsers, pathDueDate } from '../../courses/paths/learning-paths.service';
 import { TRANSIENT_REJECTIONS, trainingReminderMail } from '../../courses/reminders/training-reminders.service';
 import { resolveResultsCacheTtlMs } from '../../phishing/results/results-snapshot-cache';
-import { riskGroupMembers } from '../dashboard-insights';
+import { MIN_GROUP_COUNT, riskGroupMembers, thresholdCount } from '../dashboard-insights';
 import { INSIGHTS_TX_OPTIONS, loadGroupFacts } from '../insights.service';
+import { loadReactionGates } from './reaction-gates';
 import {
+  CLICK_GROUPS,
+  clickClaimsRetentionCutoff,
+  gateAllows,
+  handledByGroups,
   isReactionActive,
   latestClickedCampaign,
   REACTION_COURSE_DUE_DAYS,
   REACTION_GROUPS,
   ReactionCandidate,
   reactionCandidates,
+  ReactionSetting,
   runKey,
+  sameActiveSetting,
   withoutClaimed,
+  workingReactionGroups,
 } from './risk-group-reactions';
 
 export const RISK_GROUP_REACTIONS_JOB = 'risk-group-reactions';
@@ -41,6 +49,8 @@ export interface RiskGroupReactionsResult {
   deferred: number;
   /** Bieg przerwany przez przejściowe odrzucenie maila (dostawca niedostępny / limit). */
   aborted: boolean;
+  /** Usunięte stare zajęcia grup kliknięć (retencja 180 dni). */
+  purged: number;
 }
 
 interface OrganizationRunResult {
@@ -50,6 +60,8 @@ interface OrganizationRunResult {
   failed: number;
   deferred: boolean;
   aborted: boolean;
+  /** Usunięte zajęcia grup kliknięć starsze niż okno historii kliknięć (retencja). */
+  purged: number;
 }
 
 type Outcome = 'ASSIGNED' | 'SKIPPED' | 'TAKEN';
@@ -67,6 +79,9 @@ type Outcome = 'ASSIGNED' | 'SKIPPED' | 'TAKEN';
  * - Bez furtek RLS: lista organizacji ACTIVE z globalnej `organizations` (id i strefa), reszta w runInOrgContext tej organizacji.
  * - Maile pracowników nie wspominają symulacji: przypisanie nie wysyła maila (jak przypisanie przez administratora), przypomnienie to
  *   neutralny szablon `training-reminder`. Mail do administratorów (REPEAT_CLICK) - wyłącznie liczba osób i link do dashboardu.
+ * - Bramki (decyzja właściciela 2026-12-02): reakcje na kliknięcia tylko przy włączonych imiennych wynikach symulacji, zaległe - przy
+ *   włączonych przypomnieniach; ustawienie i bramka sprawdzane ponownie w transakcji każdej osoby, przed zajęciem.
+ * - Retencja: zajęcia grup kliknięć (klucz = id kampanii) starsze niż 180 dni są usuwane na początku biegu organizacji.
  * Błędy pojedynczych osób i organizacji są łapane i logowane bez danych osobowych. `now` jest parametrem (testy z zamrożonym zegarem).
  */
 @Injectable()
@@ -91,7 +106,16 @@ export class RiskGroupReactionsService implements OnModuleInit {
   }
 
   async run(now: Date = new Date()): Promise<RiskGroupReactionsResult> {
-    const result: RiskGroupReactionsResult = { assigned: 0, reminders: 0, skipped: 0, failed: 0, organizationsFailed: 0, deferred: 0, aborted: false };
+    const result: RiskGroupReactionsResult = {
+      assigned: 0,
+      reminders: 0,
+      skipped: 0,
+      failed: 0,
+      organizationsFailed: 0,
+      deferred: 0,
+      aborted: false,
+      purged: 0,
+    };
     let afterId: string | null = null;
     while (!result.aborted) {
       const page: { id: string; timezone: string }[] = await this.prisma.organization.findMany({
@@ -109,6 +133,7 @@ export class RiskGroupReactionsService implements OnModuleInit {
           result.reminders += orgResult.reminders;
           result.skipped += orgResult.skipped;
           result.failed += orgResult.failed;
+          result.purged += orgResult.purged;
           if (orgResult.deferred) result.deferred += 1;
           if (orgResult.aborted) {
             result.aborted = true;
@@ -130,7 +155,14 @@ export class RiskGroupReactionsService implements OnModuleInit {
   }
 
   async runForOrganization(organizationId: string, now: Date, timezone?: string | null): Promise<OrganizationRunResult> {
-    const counts: OrganizationRunResult = { assigned: 0, reminders: 0, skipped: 0, failed: 0, deferred: false, aborted: false };
+    const counts: OrganizationRunResult = { assigned: 0, reminders: 0, skipped: 0, failed: 0, deferred: false, aborted: false, purged: 0 };
+    // Retencja zajęć grup kliknięć (klucz = id kampanii): starsze niż okno historii kliknięć - niezależnie od tego, czy reakcje są włączone.
+    const purged = await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
+      tx.riskGroupReactionRun.deleteMany({
+        where: { organizationId, group: { in: [...CLICK_GROUPS] }, createdAt: { lt: clickClaimsRetentionCutoff(now) } },
+      }),
+    );
+    counts.purged = purged.count;
     const settings = await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
       tx.riskGroupReactionSetting.findMany({ where: { organizationId, enabled: true }, select: { group: true, enabled: true, courseId: true, pathId: true } }),
     );
@@ -139,32 +171,30 @@ export class RiskGroupReactionsService implements OnModuleInit {
 
     const timeZone = safeTimeZone(timezone);
     const visibleUntil = new Date(now.getTime() - this.visibilityDelayMs);
-    const activeGroups = new Set(active.map((setting) => setting.group));
-    const courseOf = (group: RiskGroupReactionGroup) => active.find((setting) => setting.group === group)?.courseId ?? null;
-    const pathId = active.find((setting) => setting.group === 'NEW_EMPLOYEES')?.pathId ?? null;
+    const planned = (group: RiskGroupReactionGroup): ReactionSetting | null => active.find((setting) => setting.group === group) ?? null;
+    const courseOf = (group: RiskGroupReactionGroup) => planned(group)?.courseId ?? null;
+    const pathId = planned('NEW_EMPLOYEES')?.pathId ?? null;
 
     const loaded = await this.tenantPrisma.runInOrgContext(
       organizationId,
       async (tx) => {
         const facts = await loadGroupFacts(tx, organizationId, now, visibleUntil);
-        // Przypomnienia o zaległych tylko, gdy organizacja nie wyłączyła przypomnień (D-233; brak wiersza = włączone).
-        const reminderSettings = activeGroups.has('OVERDUE_TRAINING')
-          ? await tx.trainingReminderSettings.findUnique({ where: { organizationId }, select: { remindersEnabled: true } })
-          : null;
-        const remindersEnabled = reminderSettings?.remindersEnabled ?? true;
-        const overdue =
-          activeGroups.has('OVERDUE_TRAINING') && remindersEnabled
-            ? await tx.courseAssignment.findMany({
-                where: { organizationId, mandatory: true, archivedAt: null, status: { not: AssignmentStatus.COMPLETED }, dueDate: { lt: now } },
-                select: { id: true, userId: true, dueDate: true },
-                orderBy: [{ dueDate: 'asc' }, { id: 'asc' }],
-              })
-            : [];
-        return { facts, overdue: overdue.flatMap((row) => (row.dueDate ? [{ id: row.id, userId: row.userId, dueDate: row.dueDate }] : [])), remindersEnabled };
+        // Bramki w tej samej transakcji co fakty (decyzja właściciela 2026-12-02): kliknięcia - wyniki osobowe, zaległe - przypomnienia (D-233).
+        const gates = await loadReactionGates(tx, organizationId);
+        const groups = new Set(workingReactionGroups(active, gates));
+        const overdue = groups.has('OVERDUE_TRAINING')
+          ? await tx.courseAssignment.findMany({
+              where: { organizationId, mandatory: true, archivedAt: null, status: { not: AssignmentStatus.COMPLETED }, dueDate: { lt: now } },
+              select: { id: true, userId: true, dueDate: true },
+              orderBy: [{ dueDate: 'asc' }, { id: 'asc' }],
+            })
+          : [];
+        return { facts, groups, overdue: overdue.flatMap((row) => (row.dueDate ? [{ id: row.id, userId: row.userId, dueDate: row.dueDate }] : [])) };
       },
       INSIGHTS_TX_OPTIONS,
     );
-    if (!loaded.remindersEnabled) activeGroups.delete('OVERDUE_TRAINING');
+    const activeGroups = loaded.groups;
+    if (activeGroups.size === 0) return counts;
 
     const members = riskGroupMembers(loaded.facts, now, visibleUntil);
     const candidates = reactionCandidates({
@@ -179,9 +209,10 @@ export class RiskGroupReactionsService implements OnModuleInit {
     });
     const userIds = [...new Set(REACTION_GROUPS.flatMap((group) => candidates[group].map((candidate) => candidate.userId)))];
     if (userIds.length === 0) return counts;
+    // Zajęcia wszystkich grup (nie tylko włączonych): pierwsze kliknięcie pomija zdarzenia obsłużone jako powtórne (handledByGroups).
     const claimedRows = await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
       tx.riskGroupReactionRun.findMany({
-        where: { organizationId, userId: { in: userIds }, group: { in: [...activeGroups] } },
+        where: { organizationId, userId: { in: userIds } },
         select: { group: true, userId: true, eventKey: true },
       }),
     );
@@ -199,7 +230,10 @@ export class RiskGroupReactionsService implements OnModuleInit {
         const outcome = await this.guarded(counts, () =>
           this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
             await lockOrganizationAssignments(tx, organizationId);
-            if (!(await this.claim(tx, organizationId, group, candidate))) return 'TAKEN' as const;
+            // Ustawienie i flaga wyników osobowych z chwili przypisania (mogły się zmienić w trakcie biegu) - inaczej bez zajęcia.
+            if (!(await this.stillWorking(tx, organizationId, planned(group)))) return 'SKIPPED' as const;
+            if (await this.handledElsewhere(tx, organizationId, group, candidate)) return 'SKIPPED' as const;
+            if (!(await this.claim(tx, organizationId, group, candidate, now))) return 'TAKEN' as const;
             if (!(await this.isActiveMember(tx, organizationId, candidate.userId))) return 'SKIPPED' as const;
             // Bez duplikatu: aktywne przypisanie tego kursu (nieukończone albo ukończone - drugiego aktywnego model nie dopuszcza).
             const existing = await tx.courseAssignment.findFirst({
@@ -227,7 +261,8 @@ export class RiskGroupReactionsService implements OnModuleInit {
             organizationId,
             async (tx) => {
               await lockOrganizationAssignments(tx, organizationId);
-              if (!(await this.claim(tx, organizationId, 'NEW_EMPLOYEES', candidate))) return 'TAKEN' as const;
+              if (!(await this.stillWorking(tx, organizationId, planned('NEW_EMPLOYEES')))) return 'SKIPPED' as const;
+              if (!(await this.claim(tx, organizationId, 'NEW_EMPLOYEES', candidate, now))) return 'TAKEN' as const;
               if (!(await this.isActiveMember(tx, organizationId, candidate.userId))) return 'SKIPPED' as const;
               // Ścieżka raz na osobę: zapis ścieżki (np. przypisanej wcześniej ręcznie) - bez ponownego przypisania (nie unieważniamy certyfikatu).
               const enrolled = await tx.learningPathEnrollment.findFirst({
@@ -249,9 +284,49 @@ export class RiskGroupReactionsService implements OnModuleInit {
 
     // Przypomnienia nie biorą blokady przypisań - idą także, gdy przypisania organizacji zostały odłożone.
     if (activeGroups.has('OVERDUE_TRAINING')) {
-      await this.sendOverdueReminders(organizationId, withoutClaimed('OVERDUE_TRAINING', candidates.OVERDUE_TRAINING, claimed), budget, timeZone, counts);
+      await this.sendOverdueReminders(
+        organizationId,
+        withoutClaimed('OVERDUE_TRAINING', candidates.OVERDUE_TRAINING, claimed),
+        budget,
+        timeZone,
+        counts,
+        planned('OVERDUE_TRAINING'),
+        now,
+      );
     }
     return counts;
+  }
+
+  /**
+   * Reakcja nadal działa w chwili wykonania (security review C3): ustawienie wczytane ponownie w transakcji osoby jest włączone z tym samym
+   * celem co na początku biegu, a bramka organizacji je przepuszcza (flaga wyników osobowych pod FOR SHARE - jej wyłączenie zatrzymuje
+   * reakcje na kliknięcia od razu, także w trakcie biegu). Inaczej osoba jest pomijana BEZ zajęcia.
+   */
+  private async stillWorking(tx: Prisma.TransactionClient, organizationId: string, planned: ReactionSetting | null): Promise<boolean> {
+    if (!planned) return false;
+    const current = await tx.riskGroupReactionSetting.findUnique({
+      where: { organizationId_group: { organizationId, group: planned.group } },
+      select: { group: true, enabled: true, courseId: true, pathId: true },
+    });
+    if (!sameActiveSetting(current, planned)) return false;
+    const gates = await loadReactionGates(tx, organizationId, { lock: CLICK_GROUPS.has(planned.group) });
+    return gateAllows(planned.group, gates);
+  }
+
+  /** To samo zdarzenie obsłużone już w innej grupie (pierwsze kliknięcie po powtórnym - handledByGroups) - sprawdzenie w transakcji. */
+  private async handledElsewhere(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    group: RiskGroupReactionGroup,
+    candidate: ReactionCandidate,
+  ): Promise<boolean> {
+    const others = handledByGroups(group).filter((handled) => handled !== group);
+    if (others.length === 0) return false;
+    const row = await tx.riskGroupReactionRun.findFirst({
+      where: { organizationId, userId: candidate.userId, group: { in: others }, eventKey: candidate.eventKey },
+      select: { id: true },
+    });
+    return row !== null;
   }
 
   /**
@@ -264,12 +339,16 @@ export class RiskGroupReactionsService implements OnModuleInit {
     budget: number,
     timeZone: string,
     counts: OrganizationRunResult,
+    setting: ReactionSetting | null,
+    now: Date,
   ): Promise<void> {
     for (const candidate of candidates) {
       if (budget <= 0) return;
       budget -= 1;
       const assignmentId = candidate.assignmentId as string;
       const target = await this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+        // Reakcja nadal włączona i przypomnienia organizacji nadal włączone - inaczej bez zajęcia.
+        if (!(await this.stillWorking(tx, organizationId, setting))) return null;
         const row = await tx.courseAssignment.findFirst({
           where: { organizationId, id: assignmentId, archivedAt: null, status: { not: AssignmentStatus.COMPLETED }, dueDate: { not: null } },
           select: {
@@ -279,7 +358,7 @@ export class RiskGroupReactionsService implements OnModuleInit {
           },
         });
         if (!row || !row.dueDate || row.user.status !== 'ACTIVE' || row.user.emailVerifiedAt === null || row.user.role === Role.SUPER_ADMIN) return null;
-        if (!(await this.claim(tx, organizationId, 'OVERDUE_TRAINING', candidate))) return null;
+        if (!(await this.claim(tx, organizationId, 'OVERDUE_TRAINING', candidate, now))) return null;
         return { email: row.user.email, firstName: row.user.firstName, title: row.course.title, durationMinutes: row.course.durationMinutes, dueDate: row.dueDate };
       });
       if (!target) {
@@ -287,14 +366,21 @@ export class RiskGroupReactionsService implements OnModuleInit {
         continue;
       }
       const outcome: MailOutcome = {};
-      await this.email.send(trainingReminderMail('OVERDUE', target, timeZone, this.config.get<string>('FRONTEND_URL')), outcome);
+      let thrown = false;
+      try {
+        await this.email.send(trainingReminderMail('OVERDUE', target, timeZone, this.config.get<string>('FRONTEND_URL')), outcome);
+      } catch (error) {
+        // Wyjątek z wysyłki (np. błąd renderowania albo klienta) - jak przejściowe odrzucenie: zajęcie zwolnione, bieg przerwany.
+        thrown = true;
+        this.logger.error(`Wysyłka przypomnienia o zaległym szkoleniu rzuciła wyjątek (organizacja ${organizationId}): ${describeError(error)}`);
+      }
       const result: MailResult = outcome.result ?? { status: 'UNCERTAIN', code: 'RESULT_UNKNOWN' };
-      if (result.status === 'SENT') {
+      if (!thrown && result.status === 'SENT') {
         counts.reminders += 1;
         continue;
       }
       counts.failed += 1;
-      if (result.status === 'REJECTED' && TRANSIENT_REJECTIONS.has(result.code)) {
+      if (thrown || (result.status === 'REJECTED' && TRANSIENT_REJECTIONS.has(result.code))) {
         await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
           tx.riskGroupReactionRun.deleteMany({
             where: { organizationId, userId: candidate.userId, group: 'OVERDUE_TRAINING', eventKey: candidate.eventKey },
@@ -306,8 +392,12 @@ export class RiskGroupReactionsService implements OnModuleInit {
     }
   }
 
-  /** Mail do administratorów organizacji (REPEAT_CLICK): wyłącznie liczba osób i link do dashboardu. Błąd wysyłki - tylko w logu. */
-  private async notifyAdmins(organizationId: string, count: number): Promise<void> {
+  /**
+   * Mail do administratorów organizacji (REPEAT_CLICK): wyłącznie liczba osób i link do dashboardu; liczba po tym samym progu co karta
+   * (1-2 => „mniej niż 3 osoby”, decyzja właściciela 2026-12-02). Wołany tylko po przypisaniach z reakcji na kliknięcie, a te idą wyłącznie
+   * przy włączonych wynikach osobowych (sprawdzone w transakcji każdej osoby). `send()` nie rzuca - porażka z wyniku, w logu bez adresów.
+   */
+  private async notifyAdmins(organizationId: string, assigned: number): Promise<void> {
     const admins = await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
       tx.user.findMany({
         where: { organizationId, role: Role.ORG_ADMIN, status: 'ACTIVE', emailVerifiedAt: { not: null } },
@@ -315,24 +405,36 @@ export class RiskGroupReactionsService implements OnModuleInit {
       }),
     );
     const frontendUrl = (this.config.get<string>('FRONTEND_URL') ?? 'http://localhost:3000').replace(/\/+$/, '');
+    let failed = 0;
     for (const admin of admins) {
-      try {
-        await this.email.send({
+      const outcome: MailOutcome = {};
+      const sent = await this.email.send(
+        {
           to: admin.email,
           subject: 'Reakcja automatyczna: kurs dla grupy powtórnych kliknięć',
           templateName: 'risk-group-reaction-admin',
-          templateData: { count, dashboardUrl: `${frontendUrl}/dashboard` },
-        });
-      } catch (error) {
-        this.logger.error(`Błąd wysyłki maila o reakcji automatycznej (organizacja ${organizationId}): ${describeError(error)}`);
-      }
+          templateData: { count: thresholdCount(assigned), minCount: MIN_GROUP_COUNT, dashboardUrl: `${frontendUrl}/dashboard` },
+        },
+        outcome,
+      );
+      if (!sent) failed += 1;
+    }
+    if (failed > 0) {
+      this.logger.error(`Mail o reakcji automatycznej nie wysłany do ${failed} z ${admins.length} administratorów (organizacja ${organizationId}).`);
     }
   }
 
   /** Atomowe zajęcie (UNIQUE): false = to zdarzenie już obsłużono (inny bieg albo wcześniej). */
-  private async claim(tx: Prisma.TransactionClient, organizationId: string, group: RiskGroupReactionGroup, candidate: ReactionCandidate): Promise<boolean> {
+  // Data zajęcia = `now` biegu (nie zegar bazy): retencja zajęć kliknięć liczy się od tej samej osi czasu co okno kliknięć.
+  private async claim(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    group: RiskGroupReactionGroup,
+    candidate: ReactionCandidate,
+    now: Date,
+  ): Promise<boolean> {
     const created = await tx.riskGroupReactionRun.createMany({
-      data: [{ organizationId, userId: candidate.userId, group, eventKey: candidate.eventKey }],
+      data: [{ organizationId, userId: candidate.userId, group, eventKey: candidate.eventKey, createdAt: now }],
       skipDuplicates: true,
     });
     return created.count > 0;
@@ -367,6 +469,7 @@ export class RiskGroupReactionsService implements OnModuleInit {
 }
 
 function describeError(error: unknown): string {
-  const code = (error as { code?: unknown }).code;
-  return `${(error as Error).name}${typeof code === 'string' ? ` ${code}` : ''}`;
+  if (!error || typeof error !== 'object') return typeof error;
+  const { name, code } = error as { name?: unknown; code?: unknown };
+  return `${typeof name === 'string' ? name : 'Error'}${typeof code === 'string' ? ` ${code}` : ''}`;
 }

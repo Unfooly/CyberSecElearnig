@@ -36,13 +36,17 @@ function service(ttlSeconds?: string, board: BoardMock = NO_BOARD) {
       }),
     },
     learningPath: { findFirst: jest.fn().mockResolvedValue(board.boardPath) },
-    // Reakcje automatyczne (D-244): włączona kompletna (FIRST_CLICK), włączona bez celu (NEW_EMPLOYEES - ścieżkę usunięto).
+    // Reakcje automatyczne (D-244): włączona kompletna (FIRST_CLICK, wyniki osobowe włączone), włączona bez celu (NEW_EMPLOYEES - ścieżkę
+    // usunięto), zaległe włączone, ale przypomnienia organizacji wyłączone - bez znacznika.
     riskGroupReactionSetting: {
       findMany: jest.fn().mockResolvedValue([
         { group: 'NEW_EMPLOYEES', enabled: true, courseId: null, pathId: null },
         { group: 'FIRST_CLICK', enabled: true, courseId: 'course-1', pathId: null },
+        { group: 'OVERDUE_TRAINING', enabled: true, courseId: null, pathId: null },
       ]),
     },
+    $queryRaw: jest.fn().mockResolvedValue([{ personalResultsEnabled: true }]),
+    trainingReminderSettings: { findUnique: jest.fn().mockResolvedValue({ remindersEnabled: false }) },
     learningPathEnrollment: { findMany: jest.fn().mockResolvedValue(board.enrollments) },
     certificate: { findMany: jest.fn().mockResolvedValue(board.certificates) },
     phishingCampaignRecipient: {

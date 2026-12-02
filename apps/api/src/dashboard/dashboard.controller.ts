@@ -66,6 +66,7 @@ export class DashboardController {
   // Reakcje automatyczne grup ryzyka (D-244): ustawienia + kursy i ścieżki do wyboru (bez osób).
   @Get('risk-groups/reactions')
   @Roles(Role.ORG_ADMIN)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @Header('Cache-Control', 'no-store')
   getRiskGroupReactions(@CurrentUser() user: AuthenticatedUser) {
     return this.reactionSettings.get(user.organizationId);
@@ -83,6 +84,7 @@ export class DashboardController {
   // Historia zmian reakcji (D-244): kto, kiedy, co - z dziennika `organization_settings_audit` (e-mail administratora - bez cache).
   @Get('risk-groups/reactions/history')
   @Roles(Role.ORG_ADMIN)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @Header('Cache-Control', 'no-store')
   getRiskGroupReactionHistory(@CurrentUser() user: AuthenticatedUser) {
     return this.reactionSettings.history(user.organizationId);

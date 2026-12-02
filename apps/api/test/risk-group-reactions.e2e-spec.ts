@@ -169,8 +169,33 @@ describe('Reakcje automatyczne grup ryzyka (e2e)', () => {
     });
   }
 
-  /** Stan wyjściowy: bez reakcji, wykonanych reakcji, zapisów ścieżek i przypisań; zaległe przypisanie e5 (termin 8 dni temu). */
+  /** Imienne wyniki symulacji (bramka reakcji na kliknięcia, decyzja właściciela 2026-12-02). */
+  const setPersonalResults = (org: Org, enabled: boolean) =>
+    tenantPrisma.runInOrgContext(org.id, (tx) =>
+      tx.phishingResultSettings.upsert({
+        where: { organizationId: org.id },
+        create: {
+          organizationId: org.id,
+          personalResultsEnabled: enabled,
+          justification: enabled ? 'Uzasadnienie testowe reakcji automatycznych.' : null,
+          changedByEmail: org.adminEmail,
+        },
+        update: { personalResultsEnabled: enabled, justification: enabled ? 'Uzasadnienie testowe reakcji automatycznych.' : null },
+      }),
+    );
+
+  /** Zajęcie wprost w bazie (np. stare - test retencji). */
+  const insertRun = (org: Org, userLabel: string, group: Group, eventKey: string, createdAt: Date) =>
+    tenantPrisma.runInOrgContext(org.id, (tx) =>
+      tx.riskGroupReactionRun.create({ data: { organizationId: org.id, userId: org.users[userLabel], group, eventKey, createdAt } }),
+    );
+
+  /**
+   * Stan wyjściowy: bez reakcji, wykonanych reakcji, zapisów ścieżek i przypisań; zaległe przypisanie e5 (termin 8 dni temu); A - wyniki
+   * osobowe włączone (reakcje na kliknięcia działają), B - wyłączone.
+   */
   async function reset(org: Org) {
+    await setPersonalResults(org, org === orgA);
     await tenantPrisma.runInOrgContext(org.id, async (tx) => {
       await tx.riskGroupReactionSetting.deleteMany({ where: { organizationId: org.id } });
       await tx.riskGroupReactionRun.deleteMany({ where: { organizationId: org.id } });
@@ -275,6 +300,7 @@ describe('Reakcje automatyczne grup ryzyka (e2e)', () => {
         { group: 'NEW_EMPLOYEES', enabled: false, courseId: null, pathId: null, needsTarget: false, updatedAt: null },
       ]);
       expect(body.courseDueDays).toBe(14);
+      expect(body).toMatchObject({ personalResultsEnabled: true, remindersEnabled: true });
       expect(body.courses.map((course: { id: string }) => course.id)).toEqual(expect.arrayContaining([courseFirst, courseRepeat]));
       expect(body.paths).toEqual([{ id: orgA.pathId, name: 'Start a', courses: 1 }]);
       expect(JSON.stringify(body)).not.toContain(orgB.pathId);
@@ -352,6 +378,37 @@ describe('Reakcje automatyczne grup ryzyka (e2e)', () => {
       expect((await get(orgB.adminToken, '/dashboard/insights?days=30').expect(200)).body.riskGroupReactions).toEqual([]);
     });
 
+    it('wyniki osobowe wyłączone (decyzja właściciela 2026-12-02): włączenie reakcji na kliknięcie - 400; wyłączenie i inne grupy - działa; job i znacznik bez kliknięć', async () => {
+      // Reakcja na kliknięcie włączona, gdy flaga była jeszcze włączona; potem administrator wyłącza wyniki osobowe.
+      await put(orgA.adminToken, [{ group: 'FIRST_CLICK', enabled: true, courseId: courseFirst }]).expect(200);
+      await setPersonalResults(orgA, false);
+
+      const { body } = await get(orgA.adminToken, '/dashboard/risk-groups/reactions').expect(200);
+      expect(body.personalResultsEnabled).toBe(false);
+      for (const items of [
+        [{ group: 'FIRST_CLICK', enabled: true, courseId: courseRepeat }],
+        [{ group: 'REPEAT_CLICK', enabled: true, courseId: courseRepeat }],
+      ]) {
+        const response = await put(orgA.adminToken, items);
+        expect(response.status).toBe(400);
+        expect(JSON.stringify(response.body.message)).toMatch(/imiennych wynikach symulacji/);
+      }
+      expect((await settingsRows(orgA)).find((row) => row.group === 'FIRST_CLICK')).toMatchObject({ enabled: true, courseId: courseFirst });
+      // Znacznik „auto” - bez grupy kliknięć mimo włączonego wiersza.
+      expect((await get(orgA.adminToken, '/dashboard/insights?days=30').expect(200)).body.riskGroupReactions).toEqual([]);
+
+      // Job: włączony wiersz, ale flaga wyłączona - nic nie przypisuje i nic nie zajmuje.
+      const result = await reactions.runForOrganization(orgA.id, NOW);
+      expect(result.assigned).toBe(0);
+      expect(await assignmentsOf(orgA, courseFirst)).toEqual([]);
+      expect(await runs(orgA)).toEqual([]);
+      expect(sent).toEqual([]);
+
+      // Inne grupy i wyłączenie reakcji na kliknięcie - bez bramki.
+      await put(orgA.adminToken, [{ group: 'FIRST_CLICK', enabled: false }, { group: 'OVERDUE_TRAINING', enabled: true }]).expect(200);
+      expect((await settingsRows(orgA)).find((row) => row.group === 'FIRST_CLICK')).toMatchObject({ enabled: false });
+    });
+
     it('dziennik zmian tylko do dopisywania: UPDATE i DELETE odrzucone dla roli aplikacji', async () => {
       await put(orgA.adminToken, [{ group: 'OVERDUE_TRAINING', enabled: true }]).expect(200);
       const row = await tenantPrisma.runInOrgContext(orgA.id, (tx) => tx.organizationSettingsAudit.findFirstOrThrow({ where: { organizationId: orgA.id } }));
@@ -410,7 +467,8 @@ describe('Reakcje automatyczne grup ryzyka (e2e)', () => {
 
       // Mail tylko do administratora A (powtórne kliknięcie): liczba i link, bez imion i e-maili pracowników.
       expect(sent.map((mail) => mail.to)).toEqual([orgA.adminEmail]);
-      expect(sent[0]).toMatchObject({ templateName: 'risk-group-reaction-admin', templateData: { count: 1 } });
+      // 1 osoba - poniżej progu karty: bez dokładnej liczby („mniej niż 3 osoby”, decyzja właściciela 2026-12-02).
+      expect(sent[0]).toMatchObject({ templateName: 'risk-group-reaction-admin', templateData: { count: null, minCount: 3 } });
       expect(JSON.stringify(sent[0])).not.toMatch(/a-e\d|Ewa|Powtórna|Jan|Kampania|Temat/);
       // Pracownicy nie dostają maila z wzmianką o symulacji (przypisanie bez maila, jak przypisanie przez administratora).
       expect(mailsTo('a-e1')).toEqual([]);
@@ -457,8 +515,8 @@ describe('Reakcje automatyczne grup ryzyka (e2e)', () => {
         const campaignName = (id: string) => Object.entries(orgA.campaigns).find(([, campaignId]) => campaignId === id)?.[0];
         const keys = (await runs(orgA)).map((row) => `${row.group}:${label(orgA, row.userId)}:${campaignName(row.eventKey)}`);
         expect(keys.sort()).toEqual(['FIRST_CLICK:a-e1:K1', 'REPEAT_CLICK:a-e1:K2', 'REPEAT_CLICK:a-e2:K1', 'REPEAT_CLICK:a-e2:K2']);
-        // Mail do adminów: 1 osoba dostała kurs (e2 pominięta).
-        expect(sent.filter((mail) => mail.templateName === 'risk-group-reaction-admin').map((mail) => mail.templateData.count)).toEqual([1]);
+        // Mail do adminów: 1 osoba dostała kurs (e2 pominięta) - poniżej progu, bez liczby.
+        expect(sent.filter((mail) => mail.templateName === 'risk-group-reaction-admin').map((mail) => mail.templateData.count)).toEqual([null]);
       } finally {
         await tenantPrisma.runInOrgContext(orgA.id, (tx) => tx.phishingCampaignRecipient.deleteMany({ where: { organizationId: orgA.id, campaignId: orgA.campaigns.K2 } }));
       }
@@ -519,6 +577,161 @@ describe('Reakcje automatyczne grup ryzyka (e2e)', () => {
       await reactions.runForOrganization(orgA.id, NOW);
       expect(await runs(orgA)).toHaveLength(1);
       expect(mailsTo('a-e5')).toHaveLength(2);
+    });
+
+    it('zaległe: wyjątek z wysyłki - jak przejściowe odrzucenie (zajęcie zwolnione, bieg przerwany)', async () => {
+      await enable(orgA, { OVERDUE_TRAINING: {} });
+      // Jednorazowo zamiast atrapy z beforeAll (kolejne wywołania - znowu atrapa).
+      jest.spyOn(app.get(EmailService), 'send').mockRejectedValueOnce(new Error('awaria klienta'));
+      const failed = await reactions.runForOrganization(orgA.id, NOW);
+      expect(failed).toMatchObject({ aborted: true, reminders: 0, failed: 1 });
+      expect(await runs(orgA)).toEqual([]);
+      await reactions.runForOrganization(orgA.id, NOW);
+      expect(await runs(orgA)).toHaveLength(1);
+      expect(mailsTo('a-e5')).toHaveLength(1);
+    });
+
+    it('ustawienie zmienione w trakcie biegu: sprawdzenie w transakcji osoby - bez przypisania i bez zajęcia', async () => {
+      await enable(orgA, { FIRST_CLICK: { courseId: courseFirst } });
+      const original = tenantPrisma.runInOrgContext.bind(tenantPrisma) as TenantPrismaService['runInOrgContext'];
+      let calls = 0;
+      // Wywołania w biegu organizacji: 1 retencja, 2 ustawienia, 3 fakty grup, 4 zajęcia, potem transakcje osób. Po wczytaniu faktów
+      // (3) zmieniamy stan tak, jakby administrator zrobił to w trakcie biegu.
+      const duringRun = (change: () => Promise<unknown>) =>
+        jest.spyOn(tenantPrisma, 'runInOrgContext').mockImplementation((async (...args: unknown[]) => {
+          const value = await (original as unknown as (...a: unknown[]) => Promise<unknown>)(...args);
+          calls += 1;
+          if (calls === 3) await change();
+          return value;
+        }) as never);
+      const spy = duringRun(() =>
+        original(orgA.id, (tx) => tx.phishingResultSettings.update({ where: { organizationId: orgA.id }, data: { personalResultsEnabled: false, justification: null } })),
+      );
+      try {
+        const result = await reactions.runForOrganization(orgA.id, NOW);
+        expect(result.assigned).toBe(0);
+      } finally {
+        spy.mockRestore();
+      }
+      expect(await assignmentsOf(orgA, courseFirst)).toEqual([]);
+      expect(await runs(orgA)).toEqual([]);
+
+      // Flaga z powrotem, ale kurs zmieniony w trakcie biegu - to samo (stary kurs nie trafia do nikogo).
+      await setPersonalResults(orgA, true);
+      calls = 0;
+      const spy2 = duringRun(() =>
+        original(orgA.id, (tx) => tx.riskGroupReactionSetting.updateMany({ where: { organizationId: orgA.id, group: 'FIRST_CLICK' }, data: { courseId: courseRepeat } })),
+      );
+      try {
+        await reactions.runForOrganization(orgA.id, NOW);
+      } finally {
+        spy2.mockRestore();
+      }
+      expect(await assignmentsOf(orgA, courseFirst)).toEqual([]);
+      expect(await runs(orgA)).toEqual([]);
+      // Kolejny bieg - już z nowym kursem.
+      await reactions.runForOrganization(orgA.id, NOW);
+      expect(await assignedLabels(orgA, courseRepeat)).toEqual(['a-e1']);
+    });
+
+    it('kliknięcie obsłużone jako powtórne nie wraca jako pierwsze, gdy starsza kampania wypadnie z okna 180 dni', async () => {
+      await enable(orgA, { FIRST_CLICK: { courseId: courseFirst }, REPEAT_CLICK: { courseId: courseRepeat } });
+      // e6: X (K2) wysłana 185 dni przed NOW, Y (K3) - 80 dni przed NOW.
+      await addClick(orgA, 'K2', 'a-e6', ago(185));
+      await addClick(orgA, 'K3', 'a-e6', ago(80));
+      try {
+        // 10 dni przed NOW obie kampanie są w oknie - e6 w powtórnych, klucz Y.
+        await reactions.runForOrganization(orgA.id, ago(10));
+        expect(await assignedLabels(orgA, courseRepeat)).toContain('a-e6');
+        // Dziś X jest poza oknem - e6 w grupie pierwszego kliknięcia z tym samym kluczem Y: bez reakcji.
+        await reactions.runForOrganization(orgA.id, NOW);
+        expect(await assignedLabels(orgA, courseFirst)).not.toContain('a-e6');
+        const e6Runs = (await runs(orgA)).filter((row) => row.userId === orgA.users['a-e6']);
+        expect(e6Runs.map((row) => [row.group, row.eventKey])).toEqual([['REPEAT_CLICK', orgA.campaigns.K3]]);
+      } finally {
+        await tenantPrisma.runInOrgContext(orgA.id, (tx) =>
+          tx.phishingCampaignRecipient.deleteMany({ where: { organizationId: orgA.id, campaignId: { in: [orgA.campaigns.K2, orgA.campaigns.K3] } } }),
+        );
+      }
+    });
+
+    it('retencja: zajęcia kliknięć starsze niż 180 dni usuwane (bez ponownej reakcji), młodsze i inne grupy zostają', async () => {
+      await enable(orgA, { FIRST_CLICK: { courseId: courseFirst } });
+      // e6 kliknął K2 wysłaną 185 dni temu; zajęcie z 181 dni temu (po kliknięciu) - poza oknem.
+      await addClick(orgA, 'K2', 'a-e6', ago(185));
+      await insertRun(orgA, 'a-e6', 'FIRST_CLICK', orgA.campaigns.K2, ago(181));
+      await insertRun(orgA, 'a-e6', 'REPEAT_CLICK', 'mlodsze', ago(100));
+      await insertRun(orgA, 'a-e6', 'NEW_EMPLOYEES', orgA.pathId, ago(400));
+      try {
+        const result = await reactions.runForOrganization(orgA.id, NOW);
+        expect(result.purged).toBe(1);
+        const left = (await runs(orgA)).filter((row) => row.userId === orgA.users['a-e6']).map((row) => row.group);
+        expect(left.sort()).toEqual(['NEW_EMPLOYEES', 'REPEAT_CLICK']);
+        // Kliknięcie spoza okna nie czyni e6 członkiem grupy - bez ponownej reakcji.
+        expect(await assignedLabels(orgA, courseFirst)).toEqual(['a-e1']);
+        await reactions.runForOrganization(orgA.id, later(1));
+        expect(await assignedLabels(orgA, courseFirst)).toEqual(['a-e1']);
+      } finally {
+        await tenantPrisma.runInOrgContext(orgA.id, (tx) => tx.phishingCampaignRecipient.deleteMany({ where: { organizationId: orgA.id, campaignId: orgA.campaigns.K2 } }));
+      }
+    });
+
+    it('limit akcji na bieg: reszta w kolejnych biegach bez duplikatów; przypomnienia dostają tylko pozostały budżet', async () => {
+      await enable(orgA, { FIRST_CLICK: { courseId: courseFirst }, REPEAT_CLICK: { courseId: courseRepeat }, OVERDUE_TRAINING: {} });
+      reactions.maxActionsPerOrganizationRun = 1;
+      await reactions.runForOrganization(orgA.id, NOW);
+      expect(await assignedLabels(orgA, courseFirst)).toEqual(['a-e1']);
+      expect(await assignmentsOf(orgA, courseRepeat)).toEqual([]);
+      expect(mailsTo('a-e5')).toEqual([]);
+      expect(await runs(orgA)).toHaveLength(1);
+
+      // Budżet 2: powtórne kliknięcie (1) + przypomnienie (1); pierwsze kliknięcie już obsłużone - nie zużywa budżetu.
+      reactions.maxActionsPerOrganizationRun = 2;
+      await reactions.runForOrganization(orgA.id, NOW);
+      expect(await assignedLabels(orgA, courseRepeat)).toEqual(['a-e2']);
+      expect(mailsTo('a-e5')).toHaveLength(1);
+
+      reactions.maxActionsPerOrganizationRun = 500;
+      await reactions.runForOrganization(orgA.id, NOW);
+      expect(await assignmentsOf(orgA, courseFirst)).toHaveLength(1);
+      expect(await assignmentsOf(orgA, courseRepeat)).toHaveLength(1);
+      expect(mailsTo('a-e5')).toHaveLength(1);
+      expect(await runs(orgA)).toHaveLength(3);
+    });
+
+    it('trwa inne przypisanie w organizacji (blokada przypisań): organizacja odłożona, bez przypisań i zajęć kliknięć; przypomnienia idą', async () => {
+      await enable(orgA, { FIRST_CLICK: { courseId: courseFirst }, REPEAT_CLICK: { courseId: courseRepeat }, OVERDUE_TRAINING: {} });
+      let acquired!: () => void;
+      let release!: () => void;
+      const ready = new Promise<void>((resolve) => (acquired = resolve));
+      const held = new Promise<void>((resolve) => (release = resolve));
+      // Osobna, otwarta transakcja trzyma blokadę przypisań organizacji A (jak ręczne przypisanie w toku).
+      const holder = prisma.$transaction(
+        async (tx) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`course-assign:${orgA.id}`}))`;
+          acquired();
+          await held;
+        },
+        { maxWait: 10_000, timeout: 60_000 },
+      );
+      await ready;
+      try {
+        const result = await reactions.runForOrganization(orgA.id, NOW);
+        expect(result.deferred).toBe(true);
+        expect(result.assigned).toBe(0);
+        expect(await assignmentsOf(orgA, courseFirst)).toEqual([]);
+        expect(await assignmentsOf(orgA, courseRepeat)).toEqual([]);
+        expect((await runs(orgA)).map((row) => row.group)).toEqual(['OVERDUE_TRAINING']);
+        expect(mailsTo('a-e5')).toHaveLength(1);
+        expect(sent.filter((mail) => mail.templateName === 'risk-group-reaction-admin')).toEqual([]);
+      } finally {
+        release();
+        await holder;
+      }
+      // Po zwolnieniu blokady kolejny bieg dokańcza.
+      await reactions.runForOrganization(orgA.id, NOW);
+      expect(await assignedLabels(orgA, courseFirst)).toEqual(['a-e1']);
+      expect(await assignedLabels(orgA, courseRepeat)).toEqual(['a-e2']);
     });
 
     it('nowi pracownicy: ścieżka raz na osobę (przypisanie kursów ścieżki + zapis ścieżki); B nietknięta', async () => {

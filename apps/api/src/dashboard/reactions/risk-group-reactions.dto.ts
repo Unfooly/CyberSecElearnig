@@ -57,6 +57,10 @@ export interface RiskGroupReactionsDto {
   paths: { id: string; name: string; courses: number }[];
   /** Termin kursu przypisanego automatycznie (dni). */
   courseDueDays: number;
+  /** Imienne wyniki symulacji włączone - bez nich reakcje na kliknięcia nie działają i nie da się ich włączyć (decyzja właściciela 2026-12-02). */
+  personalResultsEnabled: boolean;
+  /** Przypomnienia o szkoleniach włączone w organizacji - bez nich reakcja na zaległe szkolenia nic nie wysyła. */
+  remindersEnabled: boolean;
 }
 
 export interface RiskGroupReactionHistoryEntry {

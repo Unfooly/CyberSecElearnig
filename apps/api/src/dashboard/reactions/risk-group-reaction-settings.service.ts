@@ -2,8 +2,10 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma, RiskGroupReactionGroup } from '@prisma/client';
 import { TenantPrismaService } from '../../prisma/tenant-prisma.service';
 import { AuthenticatedUser } from '../../auth/interfaces/jwt-payload.interface';
+import { loadReactionGates } from './reaction-gates';
 import {
   auditValue,
+  CLICK_GROUPS,
   needsTarget,
   REACTION_AUDIT_KIND,
   REACTION_COURSE_DUE_DAYS,
@@ -47,9 +49,17 @@ export class RiskGroupReactionSettingsService {
         select: { group: true, enabled: true, courseId: true, pathId: true },
       });
       const before = new Map(existing.map((row) => [row.group, row]));
+      // Decyzja właściciela 2026-12-02: reakcje na kliknięcia tylko przy włączonych imiennych wynikach symulacji (fail-closed). Wyłączyć
+      // reakcję można zawsze; włączyć (także zmienić kurs włączonej) - tylko przy włączonej fladze.
+      const gates = await loadReactionGates(tx, organizationId, { lock: true });
 
       const planned: { before: ReactionSetting | null; after: ReactionSetting }[] = [];
       for (const item of dto.items) {
+        if (item.enabled && CLICK_GROUPS.has(item.group) && !gates.personalResultsEnabled) {
+          throw new BadRequestException(
+            `Reakcja „${GROUP_NAME[item.group]}” działa tylko przy włączonych imiennych wynikach symulacji - włącz je w Ustawieniach.`,
+          );
+        }
         const old = before.get(item.group) ?? null;
         const after: ReactionSetting = {
           group: item.group,
@@ -128,6 +138,7 @@ export class RiskGroupReactionSettingsService {
   }
 
   private async read(tx: Prisma.TransactionClient, organizationId: string): Promise<RiskGroupReactionsDto> {
+    const gates = await loadReactionGates(tx, organizationId);
     const [rows, courses, paths] = await Promise.all([
       tx.riskGroupReactionSetting.findMany({
         where: { organizationId },
@@ -150,6 +161,8 @@ export class RiskGroupReactionSettingsService {
       courses,
       paths: paths.map((path) => ({ id: path.id, name: path.name, courses: path._count.courses })),
       courseDueDays: REACTION_COURSE_DUE_DAYS,
+      personalResultsEnabled: gates.personalResultsEnabled,
+      remindersEnabled: gates.remindersEnabled,
     };
   }
 }

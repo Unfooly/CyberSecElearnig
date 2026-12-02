@@ -11,7 +11,7 @@
 
 import { RiskGroupReactionGroup } from '@prisma/client';
 import { zonedDayStart } from '../../common/zoned-day';
-import { ClickFacts, clickedCampaignsByUser, DAY_MS } from '../dashboard-summary';
+import { ClickFacts, clickedCampaignsByUser, DAY_MS, REPEAT_CLICKERS_WINDOW_DAYS } from '../dashboard-summary';
 import type { CountableGroup, GroupUser } from '../dashboard-insights';
 
 /** Kolejność grup w ustawieniach (jak na karcie, bez kierownictwa NIS2). */
@@ -45,8 +45,42 @@ export function needsTarget(setting: ReactionSetting): boolean {
   return setting.enabled && ((target === 'COURSE' && !setting.courseId) || (target === 'PATH' && !setting.pathId));
 }
 
-/** Reakcja faktycznie działa: włączona i z celem. */
+/** Reakcja ma kompletne ustawienia: włączona i z celem (czy działa - decydują jeszcze bramki organizacji, `workingReactionGroups`). */
 export const isReactionActive = (setting: ReactionSetting): boolean => setting.enabled && !needsTarget(setting);
+
+/**
+ * Bramki organizacji, od których zależą reakcje (decyzja właściciela 2026-12-02, D-244): reakcje na kliknięcia - wyłącznie przy włączonych
+ * imiennych wynikach symulacji (`phishing_result_settings.personalResultsEnabled`; brak wiersza = wyłączone), przypomnienia o zaległych -
+ * wyłącznie przy włączonych przypomnieniach (`training_reminder_settings.remindersEnabled`; brak wiersza = włączone).
+ */
+export interface ReactionGates {
+  personalResultsEnabled: boolean;
+  remindersEnabled: boolean;
+}
+
+/** Czy bramka organizacji pozwala na tę grupę (fail-closed dla kliknięć). */
+export function gateAllows(group: RiskGroupReactionGroup, gates: ReactionGates): boolean {
+  if (CLICK_GROUPS.has(group)) return gates.personalResultsEnabled;
+  if (group === 'OVERDUE_TRAINING') return gates.remindersEnabled;
+  return true;
+}
+
+/** Grupy, w których reakcja faktycznie działa (kompletna + bramka organizacji) - w kolejności kart; job i znacznik „auto”. */
+export function workingReactionGroups(settings: readonly ReactionSetting[], gates: ReactionGates): RiskGroupReactionGroup[] {
+  return REACTION_GROUPS.filter((group) => gateAllows(group, gates) && settings.some((setting) => setting.group === group && isReactionActive(setting)));
+}
+
+/** Ustawienie z chwili przypisania (wczytane ponownie w transakcji osoby) jest nadal to samo co na początku biegu. */
+export function sameActiveSetting(current: ReactionSetting | null, planned: ReactionSetting): boolean {
+  return current !== null && isReactionActive(current) && current.courseId === planned.courseId && current.pathId === planned.pathId;
+}
+
+/**
+ * Retencja zajęć grup kliknięć (klucz = identyfikator kampanii): zajęcie starsze niż okno historii kliknięć (180 dni) można usunąć - kampania
+ * z jego klucza została wysłana przed zajęciem (kliknięcie jest po wysyłce, zajęcie po kliknięciu), więc jest już poza oknem, z którego
+ * `latestClickedCampaign` bierze klucz: usunięcie nie wywoła ponownej reakcji na to samo zdarzenie.
+ */
+export const clickClaimsRetentionCutoff = (now: Date): Date => new Date(now.getTime() - REPEAT_CLICKERS_WINDOW_DAYS * DAY_MS);
 
 /**
  * Najnowsza widoczna kliknięta kampania każdej osoby (wg daty wysyłki, przy remisie - większe id) - klucz zdarzenia grup kliknięć: nowe
@@ -142,9 +176,18 @@ export function reactionCandidates(input: {
 /** Klucz zajęcia w pamięci (grupa + osoba + zdarzenie) - wstępny filtr przed transakcją; gwarancją jest UNIQUE w bazie. */
 export const runKey = (group: RiskGroupReactionGroup, userId: string, eventKey: string): string => `${group}|${userId}|${eventKey}`;
 
+/**
+ * Grupy, których zajęcie z tym samym kluczem oznacza, że zdarzenie już obsłużono. Kliknięcie obsłużone jako POWTÓRNE nie wraca jako
+ * PIERWSZE, gdy starsza kampania wypadnie z okna 180 dni (osoba przechodzi wtedy do grupy pierwszego kliknięcia z tym samym kluczem).
+ * Odwrotnie nie: nowe kliknięcie widoczne później może podnieść osobę do grupy powtórnej przy tym samym kluczu - to eskalacja.
+ */
+export const handledByGroups = (group: RiskGroupReactionGroup): RiskGroupReactionGroup[] =>
+  group === 'FIRST_CLICK' ? ['FIRST_CLICK', 'REPEAT_CLICK'] : [group];
+
 /** Kandydaci bez wykonanej już reakcji na to samo zdarzenie (dedup przed transakcją - mniej pustych transakcji w kolejnych biegach). */
 export function withoutClaimed(group: RiskGroupReactionGroup, candidates: readonly ReactionCandidate[], claimed: ReadonlySet<string>): ReactionCandidate[] {
-  return candidates.filter((candidate) => !claimed.has(runKey(group, candidate.userId, candidate.eventKey)));
+  const groups = handledByGroups(group);
+  return candidates.filter((candidate) => !groups.some((handled) => claimed.has(runKey(handled, candidate.userId, candidate.eventKey))));
 }
 
 /** Wartość ustawienia do dziennika zmian - tylko pola ustawienia (bez danych osobowych). */

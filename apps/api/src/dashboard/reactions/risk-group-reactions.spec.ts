@@ -1,8 +1,13 @@
 import { renderTemplate } from '../../email/templates';
-import { riskGroupMembers } from '../dashboard-insights';
+import { MIN_GROUP_COUNT, riskGroupMembers, thresholdCount } from '../dashboard-insights';
 import {
   auditValue,
+  clickClaimsRetentionCutoff,
+  gateAllows,
+  handledByGroups,
   isReactionActive,
+  sameActiveSetting,
+  workingReactionGroups,
   latestClickedCampaign,
   needsTarget,
   overdueEventKey,
@@ -123,9 +128,44 @@ describe('reakcje automatyczne grup ryzyka (D-244) - logika', () => {
   it('dedup: wykonane zdarzenie pomijane, nowe zdarzenie tej samej osoby (inna kampania, kolejny tydzień) - nie', () => {
     const claimed = new Set([runKey('FIRST_CLICK', 'u1', 'c1'), runKey('OVERDUE_TRAINING', 'u5', 'a5:x:1')]);
     expect(withoutClaimed('FIRST_CLICK', [{ userId: 'u1', eventKey: 'c1' }, { userId: 'u1', eventKey: 'c2' }], claimed)).toEqual([{ userId: 'u1', eventKey: 'c2' }]);
-    // Ta sama osoba i klucz w innej grupie to inne zdarzenie.
+    // Pierwsze kliknięcie obsłużone -> późniejsze powtórne z tym samym kluczem to eskalacja (nowe zdarzenie).
     expect(withoutClaimed('REPEAT_CLICK', [{ userId: 'u1', eventKey: 'c1' }], claimed)).toHaveLength(1);
     expect(withoutClaimed('OVERDUE_TRAINING', [{ userId: 'u5', eventKey: 'a5:x:2' }], claimed)).toHaveLength(1);
+  });
+
+  it('dedup między grupami kliknięć: kliknięcie obsłużone jako powtórne nie wraca jako pierwsze (starsza kampania wypadła z okna)', () => {
+    // u1 kliknął X (185 dni temu) i Y (80 dni temu): dziś X jest poza oknem 180 dni, więc u1 jest w grupie pierwszego kliknięcia z kluczem Y.
+    const clicks = [click('u1', 'X', 185), click('u1', 'Y', 80)];
+    const latest = latestClickedCampaign(clicks, NOW, NOW);
+    expect(latest.get('u1')).toBe('Y');
+    const candidates = [{ userId: 'u1', eventKey: 'Y' }];
+    expect(handledByGroups('FIRST_CLICK')).toEqual(['FIRST_CLICK', 'REPEAT_CLICK']);
+    expect(withoutClaimed('FIRST_CLICK', candidates, new Set([runKey('REPEAT_CLICK', 'u1', 'Y')]))).toEqual([]);
+    expect(withoutClaimed('FIRST_CLICK', candidates, new Set([runKey('REPEAT_CLICK', 'u1', 'X')]))).toEqual(candidates);
+  });
+
+  it('bramki organizacji: kliknięcia tylko z wynikami osobowymi, zaległe tylko z przypomnieniami; ponowne sprawdzenie ustawienia', () => {
+    const settings = [
+      { group: 'FIRST_CLICK' as const, enabled: true, courseId: 'c1', pathId: null },
+      { group: 'REPEAT_CLICK' as const, enabled: true, courseId: 'c1', pathId: null },
+      { group: 'OVERDUE_TRAINING' as const, enabled: true, courseId: null, pathId: null },
+      { group: 'NEW_EMPLOYEES' as const, enabled: true, courseId: null, pathId: null }, // bez ścieżki - nie działa
+    ];
+    expect(workingReactionGroups(settings, { personalResultsEnabled: true, remindersEnabled: true })).toEqual(['FIRST_CLICK', 'REPEAT_CLICK', 'OVERDUE_TRAINING']);
+    expect(workingReactionGroups(settings, { personalResultsEnabled: false, remindersEnabled: true })).toEqual(['OVERDUE_TRAINING']);
+    expect(workingReactionGroups(settings, { personalResultsEnabled: true, remindersEnabled: false })).toEqual(['FIRST_CLICK', 'REPEAT_CLICK']);
+    expect(gateAllows('NEW_EMPLOYEES', { personalResultsEnabled: false, remindersEnabled: false })).toBe(true);
+
+    const planned = settings[0];
+    expect(sameActiveSetting({ ...planned }, planned)).toBe(true);
+    expect(sameActiveSetting(null, planned)).toBe(false);
+    expect(sameActiveSetting({ ...planned, enabled: false }, planned)).toBe(false);
+    expect(sameActiveSetting({ ...planned, courseId: 'c2' }, planned)).toBe(false);
+    expect(sameActiveSetting({ ...planned, courseId: null }, planned)).toBe(false);
+  });
+
+  it('retencja zajęć kliknięć: granica = okno historii kliknięć (180 dni)', () => {
+    expect(clickClaimsRetentionCutoff(NOW).getTime()).toBe(ago(180).getTime());
   });
 
   it('dziennik zmian: tylko pola ustawienia; zapis bez zmian nie trafia do dziennika', () => {
@@ -138,11 +178,19 @@ describe('reakcje automatyczne grup ryzyka (D-244) - logika', () => {
     expect(settingChanged(null, { group: 'OVERDUE_TRAINING', enabled: true, courseId: null, pathId: null })).toBe(true);
   });
 
-  it('mail do administratorów: sama liczba osób (odmiana) i link - bez danych osób', () => {
-    const one = renderTemplate('risk-group-reaction-admin', { count: 1, dashboardUrl: 'https://app.test/dashboard' });
-    const three = renderTemplate('risk-group-reaction-admin', { count: 3, dashboardUrl: 'https://app.test/dashboard' });
-    const twelve = renderTemplate('risk-group-reaction-admin', { count: 12, dashboardUrl: 'https://app.test/dashboard' });
-    expect(one?.text).toContain('1 osoba z grupy powtórnych kliknięć dostała kurs');
+  it('mail do administratorów: liczba po progu karty (1-2 => „mniej niż 3 osoby”) i link - bez danych osób', () => {
+    const url = 'https://app.test/dashboard';
+    // Job przekazuje thresholdCount (1-2 => null) i próg karty.
+    const below = renderTemplate('risk-group-reaction-admin', { count: thresholdCount(1), minCount: MIN_GROUP_COUNT, dashboardUrl: url });
+    const two = renderTemplate('risk-group-reaction-admin', { count: thresholdCount(2), minCount: MIN_GROUP_COUNT, dashboardUrl: url });
+    // Druga linia obrony: surowa liczba poniżej progu też nie trafia do treści.
+    const rawOne = renderTemplate('risk-group-reaction-admin', { count: 1, minCount: MIN_GROUP_COUNT, dashboardUrl: url });
+    const three = renderTemplate('risk-group-reaction-admin', { count: thresholdCount(3), minCount: MIN_GROUP_COUNT, dashboardUrl: url });
+    const twelve = renderTemplate('risk-group-reaction-admin', { count: 12, minCount: MIN_GROUP_COUNT, dashboardUrl: url });
+    for (const mail of [below, two, rawOne]) {
+      expect(mail?.text).toContain('Mniej niż 3 osoby z grupy powtórnych kliknięć dostały kurs');
+      expect(mail?.text).not.toMatch(/\b[12] osob/);
+    }
     expect(three?.text).toContain('3 osoby z grupy powtórnych kliknięć dostały kurs');
     expect(twelve?.text).toContain('12 osób z grupy powtórnych kliknięć dostało kurs');
     expect(three?.html).toContain('https://app.test/dashboard');

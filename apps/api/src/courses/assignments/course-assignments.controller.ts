@@ -36,7 +36,7 @@ export class CourseAssignmentsController {
   @Put('settings')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   updateReminderSettings(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateReminderSettingsDto) {
-    return this.settings.set(user.organizationId, dto.remindersEnabled, user.email);
+    return this.settings.set(user, dto.remindersEnabled);
   }
 
   @Get()

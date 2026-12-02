@@ -28,6 +28,9 @@ describe('UsersService', () => {
   let noticeCreate: jest.Mock;
   let claimForOrganization: jest.Mock;
   let tryAcquireMail: jest.Mock;
+  let managementLock: jest.Mock;
+  let auditCreate: jest.Mock;
+  const ADMIN = { userId: 'user-1', email: 'admin@test.pl' };
 
   beforeEach(async () => {
     organizationFindUnique = jest.fn().mockResolvedValue({ name: 'firma.pl', seatsLimit: 1000 });
@@ -47,10 +50,14 @@ describe('UsersService', () => {
     noticeCreate = jest.fn().mockResolvedValue({});
     claimForOrganization = jest.fn().mockResolvedValue('TAKEN');
     tryAcquireMail = jest.fn().mockResolvedValue(true);
+    managementLock = jest.fn().mockResolvedValue([{ isManagement: false }]);
+    auditCreate = jest.fn().mockResolvedValue({});
 
     runInOrgContext = jest.fn((_organizationId: string, fn: (tx: unknown) => unknown) =>
       fn({
         $executeRaw: jest.fn().mockResolvedValue(0), // blokada doradcza licencji
+        $queryRaw: managementLock, // blokada wiersza osoby przy zmianie kierownictwa (stan „przed” do dziennika)
+        organizationSettingsAudit: { create: auditCreate },
         organization: { findUnique: organizationFindUnique },
         passwordResetToken: { count: tokenCount, findFirst: tokenFindFirst },
         inviteNotice: { count: noticeCount, create: noticeCreate },
@@ -365,7 +372,7 @@ describe('UsersService', () => {
     it('odrzuca zmianę własnej roli (ORG_ADMIN nie może się sam zdegradować)', async () => {
       userFindFirst.mockResolvedValue({ id: 'user-1', role: 'ORG_ADMIN' });
 
-      await expect(service.updateUser('org-a', 'user-1', 'user-1', { role: 'EMPLOYEE' as never })).rejects.toThrow(
+      await expect(service.updateUser('org-a', ADMIN, 'user-1', { role: 'EMPLOYEE' as never })).rejects.toThrow(
         /własnej roli/,
       );
       expect(userUpdate).not.toHaveBeenCalled();
@@ -375,7 +382,7 @@ describe('UsersService', () => {
       userFindFirst.mockResolvedValue({ id: 'user-2', role: 'ORG_ADMIN' });
       userCount.mockResolvedValue(0);
 
-      await expect(service.updateUser('org-a', 'user-1', 'user-2', { role: 'EMPLOYEE' as never })).rejects.toThrow(
+      await expect(service.updateUser('org-a', ADMIN, 'user-2', { role: 'EMPLOYEE' as never })).rejects.toThrow(
         /co najmniej jednego administratora/,
       );
       expect(userUpdate).not.toHaveBeenCalled();
@@ -395,9 +402,12 @@ describe('UsersService', () => {
         department: null,
       });
 
-      await service.updateUser('org-a', 'user-1', 'user-2', { role: 'EMPLOYEE' as never });
+      await service.updateUser('org-a', ADMIN, 'user-2', { role: 'EMPLOYEE' as never });
 
       expect(userUpdate).toHaveBeenCalled();
+      // Zmiana roli to nie zmiana ustawienia: bez blokady kierownictwa i bez wpisu w dzienniku.
+      expect(managementLock).not.toHaveBeenCalled();
+      expect(auditCreate).not.toHaveBeenCalled();
     });
 
     // Kierownictwo (D-241).
@@ -405,27 +415,48 @@ describe('UsersService', () => {
       userFindFirst.mockResolvedValue({ id: 'user-2', role: 'EMPLOYEE' });
       userUpdate.mockResolvedValue({ id: 'user-2', email: 'b@test.pl', firstName: 'Ala', lastName: 'Kot', role: 'EMPLOYEE', status: 'ACTIVE', isManagement: true, createdAt: new Date(), department: null });
 
-      const result = await service.updateUser('org-a', 'user-1', 'user-2', { isManagement: true });
+      const result = await service.updateUser('org-a', ADMIN, 'user-2', { isManagement: true });
 
       expect(runInOrgContext).toHaveBeenCalledWith('org-a', expect.any(Function));
       expect(userFindFirst).toHaveBeenCalledWith({ where: { id: 'user-2', organizationId: 'org-a' } });
       expect(userUpdate).toHaveBeenCalledWith(expect.objectContaining({ data: { isManagement: true }, select: expect.objectContaining({ isManagement: true }) }));
       expect(result.isManagement).toBe(true);
+      // Dziennik ustawień (B-199, D-246): sam identyfikator osoby i para wartości, aktor z JWT; bez imienia, nazwiska i e-maila osoby.
+      expect(auditCreate).toHaveBeenCalledWith({
+        data: {
+          organizationId: 'org-a',
+          actorUserId: 'user-1',
+          actorEmail: 'admin@test.pl',
+          kind: 'MANAGEMENT_FLAG',
+          objectId: 'user-2',
+          oldValue: { isManagement: false },
+          newValue: { isManagement: true },
+        },
+      });
+    });
+
+    it('oznaczenie bez zmiany (już było takie) => zapis osoby, ale bez wpisu w dzienniku', async () => {
+      userFindFirst.mockResolvedValue({ id: 'user-2', role: 'EMPLOYEE' });
+      managementLock.mockResolvedValue([{ isManagement: true }]);
+      userUpdate.mockResolvedValue({ id: 'user-2', email: 'b@test.pl', firstName: 'Ala', lastName: 'Kot', role: 'EMPLOYEE', status: 'ACTIVE', isManagement: true, createdAt: new Date(), department: null });
+      await service.updateUser('org-a', ADMIN, 'user-2', { isManagement: true });
+      expect(auditCreate).not.toHaveBeenCalled();
     });
 
     it('osoba spoza organizacji => 404 bez zapisu', async () => {
       userFindFirst.mockResolvedValue(null);
-      await expect(service.updateUser('org-a', 'user-1', 'user-b', { isManagement: true })).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.updateUser('org-a', ADMIN, 'user-b', { isManagement: true })).rejects.toBeInstanceOf(NotFoundException);
       expect(userUpdate).not.toHaveBeenCalled();
+      expect(auditCreate).not.toHaveBeenCalled();
     });
 
     it('operatora platformy (SUPER_ADMIN) nie da się oznaczyć jako kierownictwo; zdjęcie flagi (false) jest dozwolone', async () => {
       userFindFirst.mockResolvedValue({ id: 'user-2', role: 'SUPER_ADMIN' });
-      await expect(service.updateUser('org-a', 'user-1', 'user-2', { isManagement: true })).rejects.toBeInstanceOf(BadRequestException);
+      await expect(service.updateUser('org-a', ADMIN, 'user-2', { isManagement: true })).rejects.toBeInstanceOf(BadRequestException);
       expect(userUpdate).not.toHaveBeenCalled();
 
       userUpdate.mockResolvedValue({ id: 'user-2', email: 'op@test.pl', firstName: null, lastName: null, role: 'SUPER_ADMIN', status: 'ACTIVE', isManagement: false, createdAt: new Date(), department: null });
-      await service.updateUser('org-a', 'user-1', 'user-2', { isManagement: false });
+      await service.updateUser('org-a', ADMIN, 'user-2', { isManagement: false });
       expect(userUpdate).toHaveBeenCalledWith(expect.objectContaining({ data: { isManagement: false } }));
     });
   });

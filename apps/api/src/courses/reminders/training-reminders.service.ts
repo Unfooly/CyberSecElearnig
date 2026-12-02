@@ -15,7 +15,7 @@ const PAGE_SIZE = 200;
 const SEND_HOURS = { from: 8, to: 18 } as const;
 // Odrzucenia przejściowe: dostawca niedostępny albo limit - zajęcie zwalniamy (ponowienie w kolejnym biegu) i przerywamy cały bieg, żeby nie
 // zużywać limitu i nie zapisywać w logach adresów kolejnych odbiorców. Pozostałe odrzucenia (trwałe 4xx) zostają zajęte - bez ponawiania.
-const TRANSIENT_REJECTIONS = new Set(['CONNECTION', 'HTTP_429', 'TEMPLATE_UNKNOWN']);
+export const TRANSIENT_REJECTIONS = new Set(['CONNECTION', 'HTTP_429', 'TEMPLATE_UNKNOWN']);
 
 export type ReminderKind = 'DUE_SOON' | 'DUE_TOMORROW' | 'OVERDUE';
 
@@ -192,21 +192,34 @@ export class TrainingRemindersService implements OnModuleInit {
   }
 
   private mailFor(kind: ReminderKind, candidate: Candidate, timeZone: string) {
-    const due = new Intl.DateTimeFormat('pl-PL', { timeZone, day: 'numeric', month: 'long', year: 'numeric' }).format(candidate.dueDate);
-    const frontendUrl = (this.config.get<string>('FRONTEND_URL') ?? 'http://localhost:3000').replace(/\/+$/, '');
-    const subject = kind === 'OVERDUE' ? 'Minął termin szkolenia' : kind === 'DUE_TOMORROW' ? 'Jutro mija termin szkolenia' : 'Przypomnienie o terminie szkolenia';
-    return {
-      to: candidate.email,
-      subject,
-      templateName: 'training-reminder',
-      templateData: {
-        kind,
-        courseTitle: candidate.title,
-        durationMinutes: candidate.durationMinutes,
-        dueDate: due,
-        firstName: candidate.firstName,
-        coursesUrl: `${frontendUrl}/courses`,
-      },
-    };
+    return trainingReminderMail(kind, candidate, timeZone, this.config.get<string>('FRONTEND_URL'));
   }
+}
+
+/**
+ * Mail przypomnienia o terminie (szablon `training-reminder`) - wspólny dla przypomnień D-233 i cotygodniowego przypomnienia reakcji
+ * automatycznej „Zaległe szkolenia” (D-244). Neutralna treść: kurs, termin, link do szkoleń - bez wzmianki o symulacjach.
+ */
+export function trainingReminderMail(
+  kind: ReminderKind,
+  candidate: { email: string; firstName: string | null; title: string; durationMinutes: number; dueDate: Date },
+  timeZone: string,
+  frontendUrlSetting: string | undefined,
+) {
+  const due = new Intl.DateTimeFormat('pl-PL', { timeZone, day: 'numeric', month: 'long', year: 'numeric' }).format(candidate.dueDate);
+  const frontendUrl = (frontendUrlSetting ?? 'http://localhost:3000').replace(/\/+$/, '');
+  const subject = kind === 'OVERDUE' ? 'Minął termin szkolenia' : kind === 'DUE_TOMORROW' ? 'Jutro mija termin szkolenia' : 'Przypomnienie o terminie szkolenia';
+  return {
+    to: candidate.email,
+    subject,
+    templateName: 'training-reminder',
+    templateData: {
+      kind,
+      courseTitle: candidate.title,
+      durationMinutes: candidate.durationMinutes,
+      dueDate: due,
+      firstName: candidate.firstName,
+      coursesUrl: `${frontendUrl}/courses`,
+    },
+  };
 }

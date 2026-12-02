@@ -218,6 +218,23 @@ const renderers: Record<string, Renderer> = {
       text: `${greeting}${sentence} Przejdź do szkoleń: ${String(data.coursesUrl)}`,
     };
   },
+  // Reakcja automatyczna „Powtórne kliknięcie” (D-244): mail do administratorów organizacji. Celowo WYŁĄCZNIE liczba osób i link do
+  // dashboardu - bez imion, e-maili i nazw kampanii (lista osób tylko za bramką wyników osobowych z dziennikiem wglądów).
+  'risk-group-reaction-admin': (data, options) => {
+    const count = Math.max(1, Math.floor(Number(data.count) || 1));
+    const people = count === 1 ? '1 osoba' : `${count} ${count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? 'osoby' : 'osób'}`;
+    const verb = count === 1 ? 'dostała' : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? 'dostały' : 'dostało';
+    const sentence = `${people} z grupy powtórnych kliknięć ${verb} kurs (reakcja automatyczna).`;
+    return {
+      html: layout(
+        'Reakcja automatyczna: kurs dla grupy ryzyka',
+        `<p>${escapeHtml(sentence)}</p><p>Szczegóły grup znajdziesz na dashboardzie. Ze względów prywatności ta wiadomość nie zawiera danych osób.</p>`,
+        { label: 'Otwórz dashboard', url: String(data.dashboardUrl) },
+        options,
+      ),
+      text: `${sentence} Szczegóły grup znajdziesz na dashboardzie (wiadomość nie zawiera danych osób): ${String(data.dashboardUrl)}`,
+    };
+  },
   'user-invite': (data, options) => {
     const org = plain(data.organizationName ?? 'organizacji');
     const inviter = data.invitedBy ? plain(data.invitedBy) : null;

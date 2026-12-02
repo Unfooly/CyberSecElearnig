@@ -11,6 +11,7 @@ import { CAMPAIGN_RECONCILE_JOB } from '../src/phishing/campaigns/campaign-recon
 import { PENDING_ORGANIZATION_CLEANUP_JOB } from '../src/organizations/pending-organization-cleanup.service';
 import { RISK_SNAPSHOT_JOB } from '../src/dashboard/risk-snapshot.service';
 import { TRAINING_REMINDERS_JOB } from '../src/courses/reminders/training-reminders.service';
+import { RISK_GROUP_REACTIONS_JOB } from '../src/dashboard/reactions/risk-group-reactions.service';
 import { Queue } from 'bullmq';
 import { JobsService, MAINTENANCE_QUEUE } from '../src/jobs/jobs.service';
 import { redisConnectionFromUrl } from '../src/jobs/redis-connection';
@@ -136,6 +137,7 @@ describe('JobsService - BullMQ (e2e, Redis)', () => {
           [INVITE_EXPIRY_JOB, '20 4 * * *'],
           [RISK_SNAPSHOT_JOB, '30 1 * * *'],
           [TRAINING_REMINDERS_JOB, '15 * * * *'],
+          [RISK_GROUP_REACTIONS_JOB, '15 7 * * *'],
         ].sort(),
       );
     } finally {

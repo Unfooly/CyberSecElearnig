@@ -961,8 +961,21 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   pakiecie dowodów (np. odznaczenie kogoś z kierownictwa poprawia linię „X z Y”). Do decyzji: jedna tabela `organization_settings_audit`
   (RLS z FORCE, tylko dopisywanie - REVOKE UPDATE/DELETE, aktor + kopia e-maila jak w dzienniku wyników, rodzaj zmiany, identyfikator
   obiektu, stara/nowa wartość bez danych osobowych) i podpięcie pod nią: kierownictwo, ścieżka zarządu, `selfJoinEnabled`, `leaderboardEnabled`,
-  przypomnienia, strefa czasowa; widok „Historia zmian” w Ustawieniach; wpis w checkliście prywatności (retencja dziennika).
+  przypomnienia, strefa czasowa, trudność symulacji działów (`departments.simulationDifficulty`, D-242 - też bez śladu); widok „Historia
+  zmian” w Ustawieniach; wpis w checkliście prywatności (retencja dziennika).
 - Akceptacja: decyzja właściciela (zakres i retencja), migracja z RLS, testy (izolacja A/B, brak UPDATE/DELETE dla roli aplikacji).
+
+### B-200 Dashboard C2 (D-242): trudność symulacji działu w szablonach kampanii
+- Etykiety: `P3`, `mod:phishing`, `ux` · Źródło: dashboard etap C2 (trudność symulacji per dział - dziś tylko etykieta).
+- Opis: trudność działu (Łagodna / Średnia / Trudna / Bardzo trudna) jest dziś wyłącznie podpowiedzią w kroku „Odbiorcy” kreatora kampanii;
+  szablony nie mają poziomu trudności, więc kreator nie może ich filtrować ani ostrzec o niedopasowaniu (krok szablonu jest przed krokiem
+  odbiorców). Do decyzji: pole trudności w szablonie (globalne - nasze, własne - organizacji), znacznik przy szablonie i podpowiedź
+  „pasuje do działów: …”, ewentualnie kolejność kroków (odbiorcy przed szablonem). Kampanie i wysyłka nadal bez zmian, dopóki właściciel
+  nie zdecyduje inaczej. Okno trudności: organizacje z ponad 200 zmienionymi działami zapisują się porcjami (każda porcja to osobna
+  transakcja) - do przejrzenia, jeśli kiedykolwiek wystąpi. Dług techniczny z review C2: lista poziomów jest dziś zdublowana
+  (`apps/api/src/users/dto/department-difficulty.dto.ts` - enum Prismy, `apps/web/src/lib/simulation-difficulty.ts`) - przenieść wspólną
+  listę poziomów (kolejność, typ) do `packages/shared`, jak `Role`, i użyć jej w API, BFF i panelu.
+- Akceptacja: decyzja właściciela (pole w szablonie, migracja), testy kreatora; wspólna lista poziomów w `packages/shared`.
 
 ### B-194 Niestabilny test `CoursePlayer.shell.test.tsx` („po błędzie serwera blokada jest zdjęta”)
 - Etykiety: `P3`, `test`, `tech-debt` · Źródło: CI PR #235 (2026-11-30) - przekroczony czas 5000 ms na CI, zielone po ponowieniu, lokalnie zielone.

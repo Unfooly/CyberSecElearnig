@@ -1,10 +1,12 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Card, { CardHeader } from '@/components/ui/Card';
 
 /** Przełącznik przypomnień o terminach szkoleń (D-233). Domyślnie włączone; stan egzekwuje job w API. */
 export default function TrainingReminderSettings({ initialEnabled }: { initialEnabled: boolean }) {
+  const router = useRouter();
   const [enabled, setEnabled] = useState(initialEnabled);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
@@ -28,6 +30,8 @@ export default function TrainingReminderSettings({ initialEnabled }: { initialEn
       }
       setEnabled(data.remindersEnabled);
       setMessage({ kind: 'success', text: data.remindersEnabled ? 'Przypomnienia włączone.' : 'Przypomnienia wyłączone.' });
+      // Nowy wpis w karcie „Historia zmian” (D-246) - świeże dane strony z serwera.
+      router.refresh();
     } catch {
       setMessage({ kind: 'error', text: 'Nie udało się połączyć z serwerem.' });
     } finally {

@@ -12,6 +12,8 @@ import PageContainer from '@/components/ui/PageContainer';
 import PhishingResultsSettings from './PhishingResultsSettings';
 import TrainingReminderSettings from './TrainingReminderSettings';
 import SettingsClient from './SettingsClient';
+import SettingsHistory from './SettingsHistory';
+import { isSettingsHistoryPage, type SettingsHistoryPage } from '@/lib/settings-history';
 
 // Ustawienia organizacji (ORG_ADMIN - middleware.ts + API). Działają także dla
 // organizacji PENDING (API: /organization/* oznaczone @AllowPendingOrganization).
@@ -32,14 +34,16 @@ export default async function SettingsPage() {
 
   // Ustawienia wyników osobowych symulacji: tylko dla organizacji ACTIVE (API blokuje PENDING).
   const init = { headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store' as const };
-  const [resultsSettings, resultsAudit, reminderSettings] =
+  const [resultsSettings, resultsAudit, reminderSettings, settingsHistory] =
     result.ok && !isPending
       ? await Promise.all([
           fetchJson<PersonalResultsSettings>(`${API_URL}/phishing/results/settings`, init),
           fetchJson<VisibilityAuditEntry[]>(`${API_URL}/phishing/results/settings/audit`, init),
           fetchJson<{ remindersEnabled: boolean }>(`${API_URL}/course-assignments/settings`, init),
+          // Historia zmian ustawień (B-199, D-246); jej błąd ukrywa tylko tę kartę.
+          fetchJson<SettingsHistoryPage>(`${API_URL}/organization/settings/history`, init),
         ])
-      : [null, null, null];
+      : [null, null, null, null];
 
   return (
     <div className="min-h-dvh bg-paper">
@@ -53,6 +57,10 @@ export default async function SettingsPage() {
             {reminderSettings?.ok && <TrainingReminderSettings initialEnabled={reminderSettings.data.remindersEnabled} />}
             {resultsSettings?.ok && (
               <PhishingResultsSettings initial={resultsSettings.data} initialAudit={resultsAudit?.ok ? resultsAudit.data : []} />
+            )}
+            {settingsHistory?.ok && isSettingsHistoryPage(settingsHistory.data) && (
+              // key = najnowszy wpis: po zapisie ustawienia (router.refresh) nowa pierwsza strona zastępuje stan karty (także dociągnięte starsze).
+              <SettingsHistory key={settingsHistory.data.items[0]?.id ?? 'pusto'} initial={settingsHistory.data} timezone={result.data.timezone} />
             )}
           </>
         ) : (

@@ -963,6 +963,11 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   obiektu, stara/nowa wartość bez danych osobowych) i podpięcie pod nią: kierownictwo, ścieżka zarządu, `selfJoinEnabled`, `leaderboardEnabled`,
   przypomnienia, strefa czasowa, trudność symulacji działów (`departments.simulationDifficulty`, D-242 - też bez śladu); widok „Historia
   zmian” w Ustawieniach; wpis w checkliście prywatności (retencja dziennika).
+- Stan (D-244, dashboard C3): tabela `organization_settings_audit` **istnieje** (RLS z FORCE, tylko SELECT/INSERT dla roli aplikacji,
+  rodzaj zmiany ograniczony CHECK-iem do `RISK_GROUP_REACTION`) i jest podpięta wyłącznie pod ustawienia reakcji automatycznych grup ryzyka
+  (historia w oknie reakcji). Zostaje: podpięcie kierownictwa, ścieżki zarządu, `selfJoinEnabled`, `leaderboardEnabled`, przypomnień, strefy
+  czasowej i trudności działów (każde = nowa wartość w CHECK `kind`, migracja), wspólny widok „Historia zmian” w Ustawieniach, decyzja o
+  retencji (dziś do usunięcia organizacji).
 - Akceptacja: decyzja właściciela (zakres i retencja), migracja z RLS, testy (izolacja A/B, brak UPDATE/DELETE dla roli aplikacji).
 
 ### B-200 Dashboard C2 (D-242): trudność symulacji działu w szablonach kampanii
@@ -976,6 +981,26 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   (`apps/api/src/users/dto/department-difficulty.dto.ts` - enum Prismy, `apps/web/src/lib/simulation-difficulty.ts`) - przenieść wspólną
   listę poziomów (kolejność, typ) do `packages/shared`, jak `Role`, i użyć jej w API, BFF i panelu.
 - Akceptacja: decyzja właściciela (pole w szablonie, migracja), testy kreatora; wspólna lista poziomów w `packages/shared`.
+
+### B-201 Dashboard C3 (D-244): prywatność reakcji automatycznych na kliknięcie
+- Etykiety: `P2`, `privacy`, `mod:phishing`, `mod:panel` · Źródło: dashboard etap C3 (reakcje automatyczne grup ryzyka).
+- Opis: (1) kurs przypisany reakcją na pierwsze/powtórne kliknięcie widać w liście przypisań kursu (kto, kiedy) - administrator z
+  wyłączonymi wynikami osobowymi (D-239) może z tego pośrednio wywnioskować, kto kliknął. Do decyzji: akceptacja ryzyka (wpis w DPIA),
+  ukrycie źródła przypisania albo opóźnione/zbiorcze przypisywanie; (2) mail do administratorów przy powtórnym kliknięciu podaje liczbę osób
+  także gdy wynosi 1 (próg 3 z karty tu nie działa) - do decyzji: próg, zbiorczy mail tygodniowy albo bez liczby; (3) stałe pole „źródło
+  przypisania” (ręczne / reakcja) w `course_assignments`, gdyby admin miał je widzieć albo filtrować.
+- Akceptacja: decyzja właściciela (1, 2), wpis w checkliście prywatności i DPIA; testy, jeśli zmiana zachowania.
+
+### B-202 Dashboard C3 (D-244): odłożone uwagi do reakcji automatycznych
+- Etykiety: `P3`, `mod:panel`, `jobs` · Źródło: dashboard etap C3.
+- Opis: (1) **ponowne przypisanie po ukończeniu** - osoba, która już ukończyła kurs z reakcji (albo ma go ręcznie), przy kolejnym kliknięciu
+  jest pomijana, bo model dopuszcza jedno niezarchiwizowane przypisanie kursu; do decyzji: archiwizacja ukończonego i nowe przypisanie albo
+  inny kurs dla powtórnego kliknięcia; (2) **limit przypomnień o zaległościach** - dziś co 7 dni bez końca, dopóki szkolenie nie jest
+  ukończone; (3) **godziny wysyłki** - job o stałej godzinie 07:15 UTC, bez okna 8-18 w strefie organizacji (jak przypomnienia D-233);
+  (4) limit 500 akcji na organizację na bieg - nadmiar idzie następnego dnia; (5) dług techniczny: lista grup i typy kontraktu są zdublowane
+  (`apps/api/src/dashboard/reactions/risk-group-reactions.dto.ts`, `apps/web/src/lib/risk-group-reactions.ts`) - przenieść do
+  `packages/shared`; (6) migracja i e2e `risk-group-reactions.e2e-spec.ts` sprawdzone tylko w CI (lokalnie bez Dockera, B-085).
+- Akceptacja: decyzja właściciela (1-3), testy e2e z zamrożonym zegarem dla każdej zmiany.
 
 ### B-194 Niestabilny test `CoursePlayer.shell.test.tsx` („po błędzie serwera blokada jest zdjęta”)
 - Etykiety: `P3`, `test`, `tech-debt` · Źródło: CI PR #235 (2026-11-30) - przekroczony czas 5000 ms na CI, zielone po ponowieniu, lokalnie zielone.

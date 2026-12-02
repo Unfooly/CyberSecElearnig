@@ -6,6 +6,7 @@ import { DomainVerificationService } from './domain-verification.service';
 import { OrganizationsController } from './organizations.controller';
 import { OrganizationsService } from './organizations.service';
 import { PendingOrganizationCleanupService } from './pending-organization-cleanup.service';
+import { SettingsHistoryService } from './settings-audit/settings-history.service';
 
 @Module({
   imports: [EmailModule, JobsModule],
@@ -14,6 +15,7 @@ import { PendingOrganizationCleanupService } from './pending-organization-cleanu
     OrganizationsService,
     DomainVerificationService,
     PendingOrganizationCleanupService,
+    SettingsHistoryService,
     // Abstrakcja pozwala w testach podmienić DNS (nigdy prawdziwe zapytania).
     { provide: DnsTxtResolver, useClass: NodeDnsTxtResolver },
   ],

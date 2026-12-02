@@ -4,6 +4,7 @@ import { TenantPrismaService } from '../../prisma/tenant-prisma.service';
 import { safeTimeZone, zonedDayStart } from '../../common/zoned-day';
 import { CourseAssignmentsService, assignCourseToUsers, lockOrganizationAssignments } from '../assignments/course-assignments.service';
 import { recordPathEnrollments } from './path-enrollments';
+import { recordSettingChange, SettingsAuditActor } from '../../organizations/settings-audit/settings-audit';
 import { AssignLearningPathDto, AssignLearningPathResult, LearningPathView, PATH_LIMITS, SaveLearningPathDto } from './learning-path.dto';
 
 // Przypisanie ścieżki: do 20 kursów × do 5000 osób w jednej transakcji - dłuższy limit niż domyślne 5 s. Bezpieczne dla wspólnej puli
@@ -27,13 +28,38 @@ async function lockBoardPath(tx: Prisma.TransactionClient, organizationId: strin
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`board-path:${organizationId}`}))`;
 }
 
-/** Zdejmuje oznaczenie ścieżki zarządu z pozostałych ścieżek organizacji (pod blokadą `lockBoardPath`). */
-async function clearBoardPath(tx: Prisma.TransactionClient, organizationId: string, exceptPathId?: string): Promise<void> {
-  await lockBoardPath(tx, organizationId);
-  await tx.learningPath.updateMany({
-    where: { organizationId, isBoardPath: true, ...(exceptPathId ? { id: { not: exceptPathId } } : {}) },
-    data: { isBoardPath: false },
+type PathActor = SettingsAuditActor & { organizationId: string };
+
+/** Wpis dziennika ustawień (B-199, D-246) o zmianie oznaczenia ścieżki zarządu; nazwa ścieżki to nie dane osobowe, a zostaje po jej usunięciu. */
+function recordBoardPath(
+  tx: Prisma.TransactionClient,
+  actor: PathActor,
+  pathId: string,
+  before: { isBoardPath: boolean; name: string } | null,
+  after: { isBoardPath: boolean; name: string } | null,
+): Promise<boolean> {
+  return recordSettingChange(tx, actor.organizationId, { userId: actor.userId, email: actor.email }, {
+    kind: 'BOARD_PATH',
+    objectId: pathId,
+    oldValue: before,
+    newValue: after,
   });
+}
+
+/** Zdejmuje oznaczenie ścieżki zarządu z pozostałych ścieżek organizacji (pod blokadą `lockBoardPath`), z wpisem w dzienniku. */
+async function clearBoardPath(tx: Prisma.TransactionClient, actor: PathActor, exceptPathId?: string): Promise<void> {
+  const organizationId = actor.organizationId;
+  await lockBoardPath(tx, organizationId);
+  // UPDATE ... RETURNING: wpisy tylko dla wierszy, z których ta transakcja NAPRAWDĘ zdjęła oznaczenie. Zdjęcie oznaczenia (edycja na false,
+  // usunięcie ścieżki) nie bierze `lockBoardPath`, więc osobny odczyt mógłby zobaczyć ścieżkę równolegle odznaczoną albo usuniętą i zapisać
+  // fałszywy wpis, którego w dzienniku tylko do dopisywania nie da się już poprawić.
+  const cleared = await tx.$queryRaw<{ id: string; name: string }[]>`
+    UPDATE "learning_paths" SET "isBoardPath" = false, "updatedAt" = CURRENT_TIMESTAMP
+    WHERE "organizationId" = ${organizationId} AND "isBoardPath" = true AND "id" <> ${exceptPathId ?? ''}
+    RETURNING "id", "name"`;
+  for (const path of cleared) {
+    await recordBoardPath(tx, actor, path.id, { isBoardPath: true, name: path.name }, { isBoardPath: false, name: path.name });
+  }
 }
 
 /**
@@ -81,38 +107,46 @@ export class LearningPathsService {
     });
   }
 
-  create(organizationId: string, dto: SaveLearningPathDto): Promise<{ id: string }> {
+  /** organizationId i aktor wyłącznie z JWT. Zmiany oznaczenia ścieżki zarządu - wpisy w dzienniku ustawień (B-199, D-246). */
+  create(actor: PathActor, dto: SaveLearningPathDto): Promise<{ id: string }> {
+    const organizationId = actor.organizationId;
     return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
       // Limit miękki: równoległe tworzenie może go przekroczyć o kilka ścieżek (bez serializacji; skalę ogranicza limit żądań) - świadomie.
       if ((await tx.learningPath.count({ where: { organizationId } })) >= PATH_LIMITS.maxPaths) {
         throw new BadRequestException(`Organizacja może mieć najwyżej ${PATH_LIMITS.maxPaths} ścieżek.`);
       }
       await this.ensureCoursesExist(tx, dto);
-      if (dto.isBoardPath === true) await clearBoardPath(tx, organizationId);
+      if (dto.isBoardPath === true) await clearBoardPath(tx, actor);
       const path = await tx.learningPath.create({
         data: { organizationId, name: dto.name, description: dto.description || null, isBoardPath: dto.isBoardPath === true },
         select: { id: true },
       });
+      if (dto.isBoardPath === true) await recordBoardPath(tx, actor, path.id, null, { isBoardPath: true, name: dto.name });
       await this.writeCourses(tx, organizationId, path.id, dto);
       return path;
     });
   }
 
-  update(organizationId: string, pathId: string, dto: SaveLearningPathDto): Promise<{ id: string }> {
+  update(actor: PathActor, pathId: string, dto: SaveLearningPathDto): Promise<{ id: string }> {
+    const organizationId = actor.organizationId;
     return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
       // Oznaczenie ścieżki zarządu: blokada organizacji PRZED blokadą wiersza (ta sama kolejność co przy tworzeniu) - inaczej dwie
       // równoległe zmiany ścieżki zarządu mogłyby się zakleszczyć na wierszach ścieżek.
       if (dto.isBoardPath === true) await lockBoardPath(tx, organizationId);
       // Blokada wiersza ścieżki: równoległe edycje i usunięcie idą po kolei (zamiast konfliktu unikalności albo FK, czyli 500).
-      const locked = await tx.$queryRaw<{ id: string }[]>`
-        SELECT "id" FROM "learning_paths" WHERE "id" = ${pathId} AND "organizationId" = ${organizationId} FOR UPDATE`;
-      if (locked.length === 0) throw new NotFoundException('Ścieżka nie istnieje.');
+      const [locked] = await tx.$queryRaw<{ id: string; name: string; isBoardPath: boolean }[]>`
+        SELECT "id", "name", "isBoardPath" FROM "learning_paths" WHERE "id" = ${pathId} AND "organizationId" = ${organizationId} FOR UPDATE`;
+      if (!locked) throw new NotFoundException('Ścieżka nie istnieje.');
       await this.ensureCoursesExist(tx, dto);
-      if (dto.isBoardPath === true) await clearBoardPath(tx, organizationId, pathId);
+      if (dto.isBoardPath === true) await clearBoardPath(tx, actor, pathId);
       await tx.learningPath.updateMany({
         where: { organizationId, id: pathId },
         data: { name: dto.name, description: dto.description || null, ...(dto.isBoardPath !== undefined ? { isBoardPath: dto.isBoardPath } : {}) },
       });
+      // Do dziennika tylko zmiana oznaczenia (sama zmiana nazwy ścieżki to nie zmiana ustawienia).
+      if (dto.isBoardPath !== undefined && dto.isBoardPath !== locked.isBoardPath) {
+        await recordBoardPath(tx, actor, pathId, { isBoardPath: locked.isBoardPath, name: locked.name }, { isBoardPath: dto.isBoardPath, name: dto.name });
+      }
       await tx.learningPathCourse.deleteMany({ where: { organizationId, pathId } });
       await this.writeCourses(tx, organizationId, pathId, dto);
       return { id: pathId };
@@ -121,12 +155,17 @@ export class LearningPathsService {
 
   /**
    * Usunięcie ścieżki nie rusza przypisań, które z niej powstały (to zwykłe przypisania kursów), ani zapisów osób i wydanych certyfikatów
-   * ścieżki (D-236: zapis ma kopię nazwy i listy kursów, `pathId` bez klucza obcego).
+   * ścieżki (D-236: zapis ma kopię nazwy i listy kursów, `pathId` bez klucza obcego). Usunięcie ścieżki zarządu zdejmuje oznaczenie -
+   * wpis w dzienniku (nowa wartość pusta = ścieżka usunięta).
    */
-  remove(organizationId: string, pathId: string): Promise<{ id: string }> {
+  remove(actor: PathActor, pathId: string): Promise<{ id: string }> {
+    const organizationId = actor.organizationId;
     return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
-      const deleted = await tx.learningPath.deleteMany({ where: { organizationId, id: pathId } });
-      if (deleted.count === 0) throw new NotFoundException('Ścieżka nie istnieje.');
+      // DELETE ... RETURNING: stan oznaczenia z chwili usunięcia (atomowo, bez osobnego odczytu).
+      const [deleted] = await tx.$queryRaw<{ name: string; isBoardPath: boolean }[]>`
+        DELETE FROM "learning_paths" WHERE "id" = ${pathId} AND "organizationId" = ${organizationId} RETURNING "name", "isBoardPath"`;
+      if (!deleted) throw new NotFoundException('Ścieżka nie istnieje.');
+      if (deleted.isBoardPath) await recordBoardPath(tx, actor, pathId, { isBoardPath: true, name: deleted.name }, null);
       return { id: pathId };
     });
   }

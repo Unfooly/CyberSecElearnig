@@ -26,20 +26,20 @@ export class LearningPathsController {
   @Post()
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   create(@CurrentUser() user: AuthenticatedUser, @Body() dto: SaveLearningPathDto) {
-    return this.paths.create(user.organizationId, dto);
+    return this.paths.create(user, dto);
   }
 
   @Put(':id')
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   update(@CurrentUser() user: AuthenticatedUser, @Param('id', SafeIdPipe) id: string, @Body() dto: SaveLearningPathDto) {
-    return this.paths.update(user.organizationId, id, dto);
+    return this.paths.update(user, id, dto);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   remove(@CurrentUser() user: AuthenticatedUser, @Param('id', SafeIdPipe) id: string) {
-    return this.paths.remove(user.organizationId, id);
+    return this.paths.remove(user, id);
   }
 
   // Jedno żądanie może utworzyć do 20 × 5000 przypisań - limit na UŻYTKOWNIKA (nie tylko na adres) 3/min; równoległe przypisania tej samej

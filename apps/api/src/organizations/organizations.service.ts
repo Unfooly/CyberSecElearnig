@@ -3,6 +3,7 @@ import { canonicalTimeZone } from '../common/validators/iana-time-zone.validator
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { DomainVerificationService } from './domain-verification.service';
 import { UpdateOrganizationSettingsDto } from './dto/update-organization-settings.dto';
+import { recordSettingChange, SettingsAuditActor } from './settings-audit/settings-audit';
 
 export const SELF_JOIN_REQUIRES_VERIFIED_DOMAIN = {
   code: 'DOMAIN_NOT_VERIFIED',
@@ -72,8 +73,18 @@ export class OrganizationsService {
     });
   }
 
-  async updateSettings(organizationId: string, dto: UpdateOrganizationSettingsDto): Promise<OrganizationOverview> {
+  /**
+   * Zmiana ustawień organizacji. organizationId i aktor WYŁĄCZNIE z JWT. Zmiany samodzielnego dołączania, rankingu i strefy czasowej trafiają
+   * do dziennika `organization_settings_audit` w tej samej transakcji (B-199, D-246); nazwa organizacji - nie (to nie ustawienie).
+   */
+  async updateSettings(actor: SettingsAuditActor & { organizationId: string }, dto: UpdateOrganizationSettingsDto): Promise<OrganizationOverview> {
+    const organizationId = actor.organizationId;
     await this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+      // Blokada wiersza organizacji: równoległe zapisy ustawień idą po kolei, więc pary „przed/po” w dzienniku są spójne. FOR NO KEY UPDATE
+      // (jak zwykły UPDATE), nie FOR UPDATE: nie koliduje z FOR KEY SHARE, które trzymają na organizacji długie transakcje z kluczami obcymi
+      // (import CSV, przypisanie ścieżki) - inaczej zmiana ustawień czekałaby na nie do przekroczenia czasu (500).
+      const [before] = await tx.$queryRaw<{ selfJoinEnabled: boolean; leaderboardEnabled: boolean; timezone: string }[]>`
+        SELECT "selfJoinEnabled", "leaderboardEnabled", "timezone" FROM "organizations" WHERE "id" = ${organizationId} FOR NO KEY UPDATE`;
       if (dto.selfJoinEnabled === true) {
         // Włączenie tylko przy zweryfikowanej domenie (status ACTIVE i wiersz z verifiedAt).
         const verified = await tx.organizationDomain.findFirst({
@@ -85,7 +96,7 @@ export class OrganizationsService {
         }
       }
       // Jawny warunek na id organizacji z JWT (tabela organizations nie ma RLS).
-      await tx.organization.update({
+      const after = await tx.organization.update({
         where: { id: organizationId },
         data: {
           ...(dto.name !== undefined ? { name: dto.name } : {}),
@@ -94,7 +105,26 @@ export class OrganizationsService {
           // Nazwa kanoniczna (walidator już potwierdził, że strefa istnieje).
           ...(dto.timezone !== undefined ? { timezone: canonicalTimeZone(dto.timezone) ?? undefined } : {}),
         },
+        select: { selfJoinEnabled: true, leaderboardEnabled: true, timezone: true },
       });
+      if (before) {
+        const auditActor = { userId: actor.userId, email: actor.email };
+        await recordSettingChange(tx, organizationId, auditActor, {
+          kind: 'SELF_JOIN',
+          oldValue: { enabled: before.selfJoinEnabled },
+          newValue: { enabled: after.selfJoinEnabled },
+        });
+        await recordSettingChange(tx, organizationId, auditActor, {
+          kind: 'LEADERBOARD',
+          oldValue: { enabled: before.leaderboardEnabled },
+          newValue: { enabled: after.leaderboardEnabled },
+        });
+        await recordSettingChange(tx, organizationId, auditActor, {
+          kind: 'TIMEZONE',
+          oldValue: { timezone: before.timezone },
+          newValue: { timezone: after.timezone },
+        });
+      }
     });
     return this.getOverview(organizationId);
   }

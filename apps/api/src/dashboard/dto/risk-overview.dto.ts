@@ -1,3 +1,4 @@
+import { SimulationDifficulty } from '@prisma/client';
 import { RiskDriver, RiskLevel } from '../risk-score';
 
 export class RiskRowDto {
@@ -7,6 +8,8 @@ export class RiskRowDto {
   name!: string;
   /** Liczba pracowników w wierszu (dla wiersza „Pozostałe” - suma). */
   people!: number;
+  /** Trudność symulacji ustawiona dla działu (D-242); null dla wierszy „Bez działu” i „Pozostałe działy”. */
+  simulationDifficulty!: SimulationDifficulty | null;
   score!: number | null;
   level!: RiskLevel | null;
   trainingScore!: number | null;
@@ -59,7 +62,7 @@ export class RiskHistoryPointDto {
 }
 
 export class RiskOverviewDto {
-  organization!: Omit<RiskRowDto, 'kind' | 'departmentId' | 'name'>;
+  organization!: Omit<RiskRowDto, 'kind' | 'departmentId' | 'name' | 'simulationDifficulty'>;
   /** Malejąco wg wyniku (najbardziej narażone pierwsze); wiersze bez wyniku na końcu. */
   departments!: RiskRowDto[];
   recommendations!: RiskRecommendationDto[];

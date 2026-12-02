@@ -729,11 +729,23 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
+/// Trudność symulacji phishingowych ustawiona dla działu (D-242). Na razie WYŁĄCZNIE etykieta podpowiadana przy wyborze szablonu
+/// w kreatorze kampanii - nic jej nie czyta przy tworzeniu ani wysyłce kampanii, istniejące kampanie się nie zmieniają.
+enum SimulationDifficulty {
+  EASY
+  MEDIUM
+  HARD
+  VERY_HARD
+}
+
 model Department {
   id             String @id @default(cuid())
   organizationId String
 
   name String @db.VarChar(255)
+
+  /// Ustawia wyłącznie ORG_ADMIN tej organizacji (PUT /users/departments/simulation-difficulty). Nowe i istniejące działy - MEDIUM.
+  simulationDifficulty SimulationDifficulty @default(MEDIUM)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   users        User[]

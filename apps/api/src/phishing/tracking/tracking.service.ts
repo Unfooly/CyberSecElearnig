@@ -88,6 +88,12 @@ export class TrackingService {
    * Przypisuje pracownikowi kurs z kategorii PHISHING_SOCIAL_ENGINEERING (najstarszy). Idempotentne (unikat
    * userId+courseId, `skipDuplicates`). Pracownik MUSI należeć do podanej organizacji (jawne zapytanie z organizationId;
    * dodatkowo złożone FK w bazie), inaczej nic się nie dzieje. Brak takiego kursu w katalogu = brak przypisania.
+   *
+   * Bramka wyników osobowych (B-201, decyzja właściciela 2026-12-02, jak reakcje automatyczne D-244): przypisanie tylko, gdy
+   * organizacja ma WŁĄCZONE imienne wyniki symulacji. Lista przypisań kursu pokazuje administratorowi, kto go dostał - przy
+   * wyłączonych wynikach byłaby to imienna lista klikających z pominięciem bramki (D-239) i dziennika wglądów. Fail-closed: brak
+   * wiersza ustawień = wyłączone. FOR SHARE: równoległe wyłączenie flagi poczeka na koniec tej krótkiej transakcji albo wygra.
+   * Kliknięcie i tak jest zaliczane (wyniki zbiorcze), a pracownik dostaje lekcję na stronie.
    */
   async assignFollowUpCourse(
     tx: Parameters<Parameters<TenantPrismaService['runInOrgContext']>[1]>[0],
@@ -95,6 +101,11 @@ export class TrackingService {
     userId: string,
     now: Date,
   ): Promise<boolean> {
+    const settings = await tx.$queryRaw<{ personalResultsEnabled: boolean }[]>`
+      SELECT "personalResultsEnabled" FROM "phishing_result_settings" WHERE "organizationId" = ${organizationId} FOR SHARE`;
+    if (settings[0]?.personalResultsEnabled !== true) {
+      return false;
+    }
     const user = await tx.user.findFirst({ where: { id: userId, organizationId, status: 'ACTIVE' }, select: { id: true } });
     if (!user) {
       return false;

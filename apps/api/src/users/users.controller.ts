@@ -70,7 +70,7 @@ export class UsersController {
   @Put('departments/simulation-difficulty')
   @Roles(Role.ORG_ADMIN)
   setDepartmentDifficulty(@CurrentUser() user: AuthenticatedUser, @Body() dto: SetDepartmentDifficultyDto) {
-    return this.usersService.setDepartmentDifficulty(user.organizationId, dto);
+    return this.usersService.setDepartmentDifficulty(user, dto);
   }
 
   // Twardszy limit niż globalny (20/min) - każde zaproszenie wysyła e-mail z
@@ -93,7 +93,7 @@ export class UsersController {
   @Patch(':id')
   @Roles(Role.ORG_ADMIN)
   update(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() dto: UpdateUserDto) {
-    return this.usersService.updateUser(user.organizationId, user.userId, id, dto);
+    return this.usersService.updateUser(user.organizationId, user, id, dto);
   }
 
   @Delete(':id')

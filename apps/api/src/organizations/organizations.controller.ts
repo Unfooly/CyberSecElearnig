@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Role } from '@cyberszkolo/shared';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -10,6 +10,8 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { DomainVerificationService } from './domain-verification.service';
 import { UpdateOrganizationSettingsDto } from './dto/update-organization-settings.dto';
 import { OrganizationsService } from './organizations.service';
+import { SafeIdPipe } from '../common/pipes/safe-id.pipe';
+import { SettingsHistoryService } from './settings-audit/settings-history.service';
 
 // Ekran weryfikacji domeny i ustawienia: JEDYNE trasy dostępne dla organizacji
 // w stanie PENDING_DOMAIN_VERIFICATION (patrz ActiveOrganizationGuard).
@@ -21,6 +23,7 @@ export class OrganizationsController {
   constructor(
     private readonly organizationsService: OrganizationsService,
     private readonly domainVerification: DomainVerificationService,
+    private readonly settingsHistory: SettingsHistoryService,
   ) {}
 
   @Get('me')
@@ -38,6 +41,13 @@ export class OrganizationsController {
 
   @Patch('settings')
   updateSettings(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateOrganizationSettingsDto) {
-    return this.organizationsService.updateSettings(user.organizationId, dto);
+    return this.organizationsService.updateSettings(user, dto);
+  }
+
+  // „Historia zmian” ustawień (B-199, D-246): dziennik organizacji z JWT, stronami; e-mail administratora w odpowiedzi - bez cache (BFF).
+  @Get('settings/history')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  getSettingsHistory(@CurrentUser() user: AuthenticatedUser, @Query('cursor', new SafeIdPipe({ optional: true })) cursor?: string) {
+    return this.settingsHistory.page(user.organizationId, cursor);
   }
 }

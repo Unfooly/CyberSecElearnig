@@ -28,6 +28,7 @@ import { ListUsersQueryDto, DEFAULT_PAGE_SIZE } from './dto/list-users-query.dto
 import { AVATAR_PRESETS } from './avatar-presets';
 import { processAvatarUpload, UPLOADED_AVATAR_PREFIX, uploadedAvatarValue } from './avatar-image';
 import { InviteNoticeMailLimiter } from '../auth/registration-mail-limiter';
+import { recordSettingChange, SettingsAuditActor } from '../organizations/settings-audit/settings-audit';
 import { AddressClaimService } from './address-claim.service';
 import { INVITE_DAILY_LIMIT_PER_ORG } from './import/invite-pace';
 import { countInviteTraffic } from './invite-traffic';
@@ -158,18 +159,30 @@ export class UsersService {
    * Trudność symulacji działów (D-242) - na razie tylko etykieta przy wyborze szablonu kampanii; kampanii nie zmienia. organizationId
    * WYŁĄCZNIE z JWT. Jedna transakcja: każdy `updateMany` filtruje po organizationId (RLS to druga linia), a jeśli zaktualizowano mniej
    * działów, niż przyszło (cudzy, nieistniejący albo równolegle usunięty identyfikator), całość się wycofuje z 404 - ten sam błąd dla
-   * działu innej organizacji i nieistniejącego (bez ujawniania istnienia). Zmiany nie trafiają do dziennika - wspólny dziennik to B-199.
+   * działu innej organizacji i nieistniejącego (bez ujawniania istnienia). Każda faktyczna zmiana poziomu - wpis w dzienniku ustawień
+   * w tej samej transakcji (B-199, D-246), z nazwą działu (struktura firmy, nie dane osobowe).
    */
-  async setDepartmentDifficulty(organizationId: string, dto: SetDepartmentDifficultyDto): Promise<DepartmentOptionDto[]> {
+  async setDepartmentDifficulty(actor: SettingsAuditActor & { organizationId: string }, dto: SetDepartmentDifficultyDto): Promise<DepartmentOptionDto[]> {
+    const organizationId = actor.organizationId;
     const byDifficulty = new Map<SimulationDifficulty, string[]>();
     for (const item of dto.items) {
       const ids = byDifficulty.get(item.difficulty);
       if (ids) ids.push(item.departmentId);
       else byDifficulty.set(item.difficulty, [item.departmentId]);
     }
+    const requestedIds = dto.items.map((item) => item.departmentId).sort();
     return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+      // Stan „przed” do dziennika: wszystkie zmieniane działy blokujemy naraz, posortowane po id - dwa równoległe zapisy blokują wiersze w tej
+      // samej kolejności (bez zakleszczeń), a późniejsze updateMany dotykają już zablokowanych wierszy. FOR NO KEY UPDATE (jak zwykły UPDATE):
+      // nie koliduje z FOR KEY SHARE z importu użytkowników z działami (klucz obcy departmentId), więc bez czekania na import i bez zakleszczeń.
+      const before = await tx.$queryRaw<{ id: string; name: string; simulationDifficulty: SimulationDifficulty }[]>`
+        SELECT "id", "name", "simulationDifficulty" FROM "departments"
+        WHERE "organizationId" = ${organizationId} AND "id" = ANY(${requestedIds}::text[])
+        ORDER BY "id" FOR NO KEY UPDATE`;
+      if (before.length !== dto.items.length) {
+        throw new NotFoundException('Nie znaleziono działu.');
+      }
       let updated = 0;
-      // Stała kolejność poziomów i posortowane identyfikatory: dwa równoległe zapisy blokują wiersze w tej samej kolejności (bez zakleszczeń).
       for (const simulationDifficulty of SIMULATION_DIFFICULTIES) {
         const ids = byDifficulty.get(simulationDifficulty);
         if (!ids) continue;
@@ -178,6 +191,20 @@ export class UsersService {
       }
       if (updated !== dto.items.length) {
         throw new NotFoundException('Nie znaleziono działu.');
+      }
+      const requested = new Map(dto.items.map((item) => [item.departmentId, item.difficulty]));
+      for (const department of before) {
+        await recordSettingChange(
+          tx,
+          organizationId,
+          { userId: actor.userId, email: actor.email },
+          {
+            kind: 'DEPARTMENT_DIFFICULTY',
+            objectId: department.id,
+            oldValue: { difficulty: department.simulationDifficulty, name: department.name },
+            newValue: { difficulty: requested.get(department.id) ?? department.simulationDifficulty, name: department.name },
+          },
+        );
       }
       return this.selectDepartments(tx, organizationId);
     });
@@ -370,12 +397,17 @@ export class UsersService {
     return { inviteEmailSent };
   }
 
+  /**
+   * Zmiana danych osoby przez ORG_ADMIN-a. `requester` (id i e-mail) wyłącznie z JWT. Zmiana oznaczenia kierownictwa (D-241) trafia do dziennika
+   * ustawień w tej samej transakcji (B-199, D-246): sam identyfikator osoby i stara/nowa wartość, bez kopii imienia, nazwiska ani e-maila.
+   */
   async updateUser(
     organizationId: string,
-    requesterId: string,
+    requester: SettingsAuditActor,
     targetId: string,
     dto: UpdateUserDto,
   ): Promise<UserResponseDto> {
+    const requesterId = requester.userId;
     const user = await this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
       if (dto.departmentId) {
         await this.assertDepartmentBelongsToOrg(tx, organizationId, dto.departmentId);
@@ -407,7 +439,20 @@ export class UsersService {
         throw new BadRequestException('Tego konta nie można oznaczyć jako kierownictwo.');
       }
 
-      return tx.user.update({
+      // Stan „przed” oznaczenia pod blokadą wiersza: dwie równoległe zmiany kierownictwa tej osoby dają w dzienniku spójne pary „przed/po”.
+      // FOR NO KEY UPDATE, nie FOR UPDATE: nie koliduje z FOR KEY SHARE z kluczy obcych (przypisania ścieżki do tej osoby, wpis dziennika
+      // z aktorem = inny administrator zmieniający w tej chwili jego oznaczenie) - bez czekania do przekroczenia czasu i bez zakleszczeń.
+      let managementBefore: boolean | null = null;
+      if (dto.isManagement !== undefined) {
+        const [locked] = await tx.$queryRaw<{ isManagement: boolean }[]>`
+          SELECT "isManagement" FROM "users" WHERE "id" = ${targetId} AND "organizationId" = ${organizationId} FOR NO KEY UPDATE`;
+        if (!locked) {
+          throw new NotFoundException('Użytkownik nie istnieje w tej organizacji.');
+        }
+        managementBefore = locked.isManagement;
+      }
+
+      const updated = await tx.user.update({
         where: { id: targetId },
         data: {
           ...(dto.firstName !== undefined ? { firstName: dto.firstName } : {}),
@@ -418,6 +463,15 @@ export class UsersService {
         },
         select: USER_SELECT,
       });
+      if (managementBefore !== null) {
+        await recordSettingChange(tx, organizationId, requester, {
+          kind: 'MANAGEMENT_FLAG',
+          objectId: targetId,
+          oldValue: { isManagement: managementBefore },
+          newValue: { isManagement: updated.isManagement },
+        });
+      }
+      return updated;
     });
 
     return toUserResponseDto(user);

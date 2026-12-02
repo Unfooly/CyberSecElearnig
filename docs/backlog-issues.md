@@ -969,6 +969,8 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   czasowej i trudności działów (każde = nowa wartość w CHECK `kind`, migracja), wspólny widok „Historia zmian” w Ustawieniach, decyzja o
   retencji (dziś do usunięcia organizacji).
 - Akceptacja: decyzja właściciela (zakres i retencja), migracja z RLS, testy (izolacja A/B, brak UPDATE/DELETE dla roli aplikacji).
+- **Zrobione w D-246** (decyzja właściciela 2026-12-02): pełny zakres z listy, retencja do usunięcia organizacji, karta „Historia zmian” w
+  Ustawieniach. Do zamknięcia po merge.
 
 ### B-200 Dashboard C2 (D-242): trudność symulacji działu w szablonach kampanii
 - Etykiety: `P3`, `mod:phishing`, `ux` · Źródło: dashboard etap C2 (trudność symulacji per dział - dziś tylko etykieta).
@@ -992,6 +994,15 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 - Opis (zostaje): (2) stałe pole „źródło przypisania” (ręczne / reakcja / po kliknięciu) w `course_assignments`, gdyby admin miał je widzieć
   albo filtrować.
 - Akceptacja: decyzja właściciela (2).
+
+### B-205 Dziennik zmian ustawień (D-246): odłożone uwagi z review B-199
+- Etykiety: `P3`, `audit`, `tech-debt` · Źródło: security i code review B-199 (2026-12-03), decyzja właściciela „do backlogu”.
+- Opis: (1) administrator usunięty przy wciąż ważnym access tokenie (do 15 min) dostaje przy zmianie ustawienia 500 zamiast 401 - wpis
+  dziennika ma złożony klucz obcy aktora `(organizationId, actorUserId)` do `users`; zapis i tak jest odrzucony (nic się nie zmienia), zły
+  jest tylko kod błędu; ten sam przypadek w ustawieniach reakcji (D-244). (2) Zapis ustawień reakcji
+  (`risk-group-reaction-settings.service.ts`) woła `organizationSettingsAudit.create` bezpośrednio, z własnym porównaniem - przepiąć na
+  wspólne `recordSettingChange` i typować `REACTION_AUDIT_KIND` przez `SettingsAuditKind`.
+- Akceptacja: 401 (albo 404) zamiast 500 z testem e2e; jeden sposób zapisu wpisu dziennika.
 
 ### B-202 Dashboard C3 (D-244): odłożone uwagi do reakcji automatycznych
 - Etykiety: `P3`, `mod:panel`, `jobs` · Źródło: dashboard etap C3.

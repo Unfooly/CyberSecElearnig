@@ -95,12 +95,18 @@ i `/bezpieczenstwo` nie mogą mieć placeholderów `[DO UZUPEŁNIENIA]` ani `noi
   `threat-report-retention`, codziennie 03:30 UTC; zostaje wyłącznie **domena nadawcy** - statystyki „najczęstsze domeny” - oraz
   status, daty, zgłaszający i dział; decyzja właściciela produktu 2026-09-20, bo pracownik może wpisać dane osobowe także w
   polach nadawcy i tematu); po usunięciu konta zgłaszającego `reporterUserId` jest zerowany. Wpisać oba okresy w polityce prywatności.
-- [ ] **Dziennik zmian ustawień organizacji** (`organization_settings_audit`, D-244/B-199; dziś tylko reakcje automatyczne grup ryzyka):
-  kopia e-maila administratora przeżywa usunięcie jego konta (`actorUserId` zerowany) - do usunięcia organizacji; rola aplikacji nie może
-  wpisów zmieniać ani usuwać. Dziennik wykonanych reakcji (`risk_group_reaction_runs`): wpisy reakcji na kliknięcia (klucz = identyfikator
-  kampanii) **usuwane po 180 dniach** (job `risk-group-reactions`, okno historii kliknięć), pozostałe (ścieżka, przypisanie z terminem) - do
-  usunięcia konta osoby albo organizacji.
-  Zdecydować okres retencji razem z pozostałymi audytami (niżej).
+- [ ] **Dziennik zmian ustawień organizacji** (`organization_settings_audit`, D-244, D-246/B-199): kto (id i kopia e-maila administratora),
+  kiedy i co zmienił - reakcje automatyczne grup ryzyka, oznaczenie kierownictwa osoby, ścieżka NIS2 dla zarządu, samodzielne dołączanie,
+  ranking, przypomnienia, strefa czasowa, trudność symulacji działów. **Retencja: do usunięcia organizacji** (decyzja właściciela
+  2026-12-02) - kopia e-maila administratora przeżywa usunięcie jego konta (`actorUserId` zerowany); rola aplikacji nie może wpisów
+  zmieniać ani usuwać. Wpis o kierownictwie wskazuje osobę **wyłącznie identyfikatorem** (bez kopii imienia, nazwiska, e-maila); „Historia
+  zmian” w Ustawieniach (tylko ORG_ADMIN) pokazuje bieżące imię i nazwisko (konto bez imienia i nazwiska - jego e-mail), a po usunięciu
+  konta - „usunięte konto” (sam identyfikator zostaje w dzienniku do usunięcia organizacji). Nazwy ścieżek i działów zapisujemy we wpisie
+  (struktura firmy, nie dane osobowe). W polityce prywatności: kategoria „dziennik zmian ustawień” (dane administratorów, cel:
+  rozliczalność zmian, które wpływają na kartę zgodności i pakiet dowodów), okres - do usunięcia organizacji.
+- [ ] **Dziennik wykonanych reakcji** (`risk_group_reaction_runs`, D-244): wpisy reakcji na kliknięcia (klucz = identyfikator kampanii)
+  **usuwane po 180 dniach** (job `risk-group-reactions`, okno historii kliknięć), pozostałe (ścieżka, przypisanie z terminem) - do
+  usunięcia konta osoby albo organizacji. Zdecydować okres retencji razem z pozostałymi audytami (niżej).
 - [ ] **Audyty modułu symulacji phishingowych** (`phishing_template_edits`, później `phishing_result_visibility_audit`):
   zawierają **kopię adresu e-mail aktora** (kto zmienił szablon / włączył widok osobowy), która **przeżywa usunięcie
   konta pracownika** (`actorUserId` jest zerowany, e-mail zostaje) - do czasu usunięcia organizacji. Zdecydować:

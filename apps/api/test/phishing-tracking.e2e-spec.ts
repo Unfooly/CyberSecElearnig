@@ -16,7 +16,7 @@ import * as bcrypt from 'bcrypt';
 
 const DAY = 24 * 3_600_000;
 const JUSTIFICATION = 'Weryfikacja skuteczności szkoleń po kampanii symulacyjnej w firmie.';
-const LESSON_A ='<h2>Lekcja organizacji A</h2><p>Sprawdź nadawcę.</p>';
+const LESSON_A = '<h2>Lekcja organizacji A</h2><p>Sprawdź nadawcę.</p>';
 
 describe('Publiczne śledzenie symulacji (e2e)', () => {
   let app: INestApplication;

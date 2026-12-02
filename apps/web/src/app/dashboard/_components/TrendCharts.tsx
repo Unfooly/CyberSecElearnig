@@ -65,7 +65,7 @@ export function TrainingProgressChart({ points }: { points: DashboardSummary['tr
         <>
           <div className="h-56 w-full" aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data} margin={{ top: 18, right: 30, bottom: 0, left: -14 }}>
+              <AreaChart accessibilityLayer={false} data={data} margin={{ top: 18, right: 30, bottom: 0, left: -14 }}>
                 <CartesianGrid vertical={false} stroke={CHART.grid} />
                 <XAxis dataKey="label" tick={CHART_TICK} stroke={CHART.grid} tickLine={false} minTickGap={16} />
                 <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} unit="%" tick={CHART_TICK} axisLine={false} tickLine={false} />
@@ -146,7 +146,7 @@ export function PhishingTrendChart({ points }: { points: DashboardSummary['phish
         <>
           <div className="h-56 w-full" aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={data} margin={{ top: 18, right: 30, bottom: 0, left: -14 }}>
+              <LineChart accessibilityLayer={false} data={data} margin={{ top: 18, right: 30, bottom: 0, left: -14 }}>
                 <CartesianGrid vertical={false} stroke={CHART.grid} />
                 <XAxis dataKey="label" tick={CHART_TICK} stroke={CHART.grid} tickLine={false} minTickGap={16} />
                 <YAxis domain={[0, phishingTop]} ticks={phishingTicks} unit="%" tick={CHART_TICK} axisLine={false} tickLine={false} />

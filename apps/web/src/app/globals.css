@@ -82,8 +82,9 @@
   --c-hover: 30 30 34;
   --c-border: 42 42 47;
   --c-border-strong: 54 54 60;
-  --c-muted: 142 142 137;
-  --c-muted-2: 110 110 106;
+  /* Szarości rozjaśnione 2026-12-02 (audyt axe + pomiar pikseli): muted ~6:1 zamiast 4,5-5,3:1 na kartach i pasach z gradientem. */
+  --c-muted: 168 168 163;
+  --c-muted-2: 142 142 137;
   --c-accent: 139 127 240;
   --c-accent-fill: 108 92 231;
   /* Przycisk główny pod kursorem: ciemniej, nie jaśniej - biały tekst zostaje >= 4.5:1. */
@@ -111,8 +112,8 @@
   --paper: #0e0e10;
   --surface: #17171a;
   --border: #2a2a2f;
-  --muted: #8e8e89;
-  --muted-2: #6e6e6a;
+  --muted: #a8a8a3;
+  --muted-2: #8e8e89;
   --accent: #8b7ff0;
   --accent-hover: #5b4bd6;
   --accent-soft: rgb(139 127 240 / 0.14);

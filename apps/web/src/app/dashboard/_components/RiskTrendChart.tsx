@@ -22,7 +22,8 @@ export default function RiskTrendChart({ points }: { points: MonthlyRiskPoint[] 
       </figcaption>
       <div className="h-36 w-full" aria-hidden="true">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 14, right: 22, bottom: 0, left: -18 }}>
+          {/* accessibilityLayer={false}: wykres jest aria-hidden (dane w tekście obok), więc nie może łapać fokusu klawiatury (axe aria-hidden-focus). */}
+          <AreaChart accessibilityLayer={false} data={data} margin={{ top: 14, right: 22, bottom: 0, left: -18 }}>
             <XAxis dataKey="label" tick={CHART_TICK} stroke={CHART.grid} tickLine={false} interval="preserveStartEnd" minTickGap={18} />
             <YAxis domain={[0, 100]} ticks={[0, 50, 100]} tick={CHART_TICK} stroke={CHART.grid} tickLine={false} axisLine={false} />
             <ReferenceLine y={RISK_TARGET} stroke={CHART.axis} strokeDasharray="4 4" />

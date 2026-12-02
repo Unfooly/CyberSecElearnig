@@ -987,11 +987,11 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 - Rozstrzygnięte w D-244 (decyzja właściciela 2026-12-02): reakcje na kliknięcia działają wyłącznie przy włączonych imiennych wynikach
   symulacji (fail-closed: API 400, job pomija, okno blokuje); mail do adminów tylko przy włączonych wynikach, liczba poniżej 3 jako „mniej niż
   3 osoby”.
-- Opis (zostaje): (1) **osobny PR - natychmiastowe przypisanie kursu uzupełniającego po kliknięciu** (`apps/api/src/phishing/tracking/tracking.service.ts`,
-  `assignFollowUpCourse`, już na `main`) przypisuje kurs od razu po kliknięciu bez bramki wyników osobowych - ten sam kanał wnioskowania „kto
-  kliknął” z listy przypisań kursu; do decyzji: ta sama bramka (`personalResultsEnabled`) albo zastąpienie reakcją automatyczną; (2) stałe pole
-  „źródło przypisania” (ręczne / reakcja) w `course_assignments`, gdyby admin miał je widzieć albo filtrować.
-- Akceptacja: decyzja właściciela (1), testy e2e (flaga wyłączona - brak przypisania), wpis w checkliście prywatności.
+- Rozstrzygnięte w D-245 (pkt 1): natychmiastowe przypisanie kursu uzupełniającego po kliknięciu (`assignFollowUpCourse`) też tylko przy
+  włączonych imiennych wynikach (fail-closed, test e2e, checklista).
+- Opis (zostaje): (2) stałe pole „źródło przypisania” (ręczne / reakcja / po kliknięciu) w `course_assignments`, gdyby admin miał je widzieć
+  albo filtrować.
+- Akceptacja: decyzja właściciela (2).
 
 ### B-202 Dashboard C3 (D-244): odłożone uwagi do reakcji automatycznych
 - Etykiety: `P3`, `mod:panel`, `jobs` · Źródło: dashboard etap C3.

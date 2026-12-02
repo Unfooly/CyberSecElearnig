@@ -120,7 +120,8 @@ sprawdzenie na buildzie: `node scripts/check-landing-neutral.mjs`. Teksty lekcji
 - **`GET /t/<token>` (strona) niczego nie zalicza** i nie woła API - pobierają go skanery linków w skrzynkach. Wynik nie
   zależy od tokenu (każda wartość daje tę samą stronę).
 - **`POST /api/t/<token>/view`** (BFF -> `POST /t/:token/view` w API) wywołuje JS strony po 2,5 s widoczności albo przy
-  pierwszej interakcji. Zapisuje `clickedAt` (raz) i przypisuje kurs uzupełniający. To ograniczenie, nie gwarancja:
+  pierwszej interakcji. Zapisuje `clickedAt` (raz) i przypisuje kurs uzupełniający - tylko gdy organizacja ma włączone
+  imienne wyniki symulacji (D-245; inaczej samo kliknięcie i lekcja). To ograniczenie, nie gwarancja:
   skaner z pełnym JS i oczekiwaniem może to obejść; wyniki są szacunkiem.
 - **`POST .../submit`** zapisuje `submittedAt` (i `clickedAt`, gdy brakowało). **Ciało żądania jest ignorowane**: strona
   nie wysyła wartości pól, BFF ich nie czyta, API nie deklaruje `@Body`, a nic w tej ścieżce nie loguje. Miarą jest

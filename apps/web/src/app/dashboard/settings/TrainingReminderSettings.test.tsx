@@ -2,8 +2,12 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import TrainingReminderSettings from './TrainingReminderSettings';
 
+const refreshMock = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: refreshMock }) }));
+
 describe('TrainingReminderSettings (D-233)', () => {
   afterEach(() => {
+    refreshMock.mockClear();
     cleanup();
     vi.unstubAllGlobals();
   });
@@ -21,6 +25,8 @@ describe('TrainingReminderSettings (D-233)', () => {
     expect(await screen.findByText('Przypomnienia wyłączone.')).toHaveAttribute('role', 'status');
     expect(toggle).not.toBeChecked();
     expect(fetchMock).toHaveBeenCalledWith('/api/course-assignments/settings', expect.objectContaining({ method: 'PUT', body: JSON.stringify({ remindersEnabled: false }) }));
+    // Odświeżenie strony: nowy wpis w „Historii zmian” (D-246).
+    expect(refreshMock).toHaveBeenCalledTimes(1);
   });
 
   it('błąd zostawia poprzedni stan i pokazuje komunikat', async () => {
@@ -29,5 +35,6 @@ describe('TrainingReminderSettings (D-233)', () => {
     fireEvent.click(screen.getByRole('switch'));
     expect(await screen.findByText('Brak uprawnień.')).toHaveAttribute('role', 'alert');
     expect(screen.getByRole('switch')).toBeChecked();
+    expect(refreshMock).not.toHaveBeenCalled();
   });
 });

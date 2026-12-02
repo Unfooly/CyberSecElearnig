@@ -5,6 +5,7 @@ import { API_URL } from '@/lib/config';
 import { GET as getMe } from './me/route';
 import { POST as postCheck } from './domain/check/route';
 import { PATCH as patchSettings } from './settings/route';
+import { GET as getHistory } from './settings/history/route';
 
 vi.mock('next/headers', () => ({ cookies: vi.fn(), headers: vi.fn() }));
 
@@ -134,6 +135,32 @@ describe('BFF /api/organization/*', () => {
       expect.objectContaining({ method: 'GET', headers: expect.objectContaining({ Authorization: 'Bearer tok' }) }),
     );
     expect(await response.json()).toEqual({ status: 'ACTIVE' });
+  });
+
+  describe('GET /settings/history (B-199, D-246)', () => {
+    const historyRequest = (query = '') => new NextRequest(`http://localhost:3000/api/organization/settings/history${query}`);
+
+    it('bez kursora: stała ścieżka API, bez cache; z kursorem: kursor przekazany', async () => {
+      mockCookie('tok');
+      const fetchMock = vi.fn().mockResolvedValue({ status: 200, json: async () => ({ items: [], nextCursor: null }) });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const response = await getHistory(historyRequest());
+      expect(fetchMock).toHaveBeenLastCalledWith(`${API_URL}/organization/settings/history`, expect.objectContaining({ method: 'GET' }));
+      expect(response.headers.get('Cache-Control')).toBe('no-store');
+      expect(await response.json()).toEqual({ items: [], nextCursor: null });
+
+      await getHistory(historyRequest('?cursor=ckabc123'));
+      expect(fetchMock).toHaveBeenLastCalledWith(`${API_URL}/organization/settings/history?cursor=ckabc123`, expect.anything());
+    });
+
+    it.each(['../me', 'a%26b%3Dc', 'x'.repeat(65), ''])('kursor spoza allowlisty (%s) => 400 bez wołania API', async (cursor) => {
+      mockCookie('tok');
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      expect((await getHistory(historyRequest(`?cursor=${cursor}`))).status).toBe(400);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
   });
 
   it('POST /domain/check: bez ciała żądania (domenę zna tylko API), kody błędów przechodzą 1:1', async () => {

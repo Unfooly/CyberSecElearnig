@@ -99,7 +99,7 @@ describe('ciemny motyw - wartości z decyzji właściciela (D-237)', () => {
     expect(dark.border).toEqual([42, 42, 47]);
     expect(dark.ink).toEqual([242, 242, 239]);
     expect(dark.muted).toEqual([168, 168, 163]);
-    expect(dark['accent-fill']).toEqual([108, 92, 231]);
+    expect(dark['accent-fill']).toEqual([92, 76, 214]);
   });
 });
 

@@ -86,9 +86,10 @@
   --c-muted: 168 168 163;
   --c-muted-2: 142 142 137;
   --c-accent: 139 127 240;
-  --c-accent-fill: 108 92 231;
-  /* Przycisk główny pod kursorem: ciemniej, nie jaśniej - biały tekst zostaje >= 4.5:1. */
-  --c-accent-hover: 91 75 214;
+  /* Tło przycisku głównego przyciemnione 2026-12-02 (prośba właściciela): biały tekst ~6,1:1 zamiast 4,77:1. */
+  --c-accent-fill: 92 76 214;
+  /* Przycisk główny pod kursorem: ciemniej, nie jaśniej - biały tekst ~7,6:1. */
+  --c-accent-hover: 76 61 196;
   --c-accent-ink: 184 174 255;
   --c-lilac: 184 174 255;
   --c-success: 127 224 195;
@@ -115,7 +116,7 @@
   --muted: #a8a8a3;
   --muted-2: #8e8e89;
   --accent: #8b7ff0;
-  --accent-hover: #5b4bd6;
+  --accent-hover: #4c3dc4;
   --accent-soft: rgb(139 127 240 / 0.14);
   --accent-ink: #b8aeff;
   --success: #7fe0c3;

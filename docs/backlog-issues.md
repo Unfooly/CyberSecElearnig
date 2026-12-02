@@ -984,12 +984,14 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 
 ### B-201 Dashboard C3 (D-244): prywatność reakcji automatycznych na kliknięcie
 - Etykiety: `P2`, `privacy`, `mod:phishing`, `mod:panel` · Źródło: dashboard etap C3 (reakcje automatyczne grup ryzyka).
-- Opis: (1) kurs przypisany reakcją na pierwsze/powtórne kliknięcie widać w liście przypisań kursu (kto, kiedy) - administrator z
-  wyłączonymi wynikami osobowymi (D-239) może z tego pośrednio wywnioskować, kto kliknął. Do decyzji: akceptacja ryzyka (wpis w DPIA),
-  ukrycie źródła przypisania albo opóźnione/zbiorcze przypisywanie; (2) mail do administratorów przy powtórnym kliknięciu podaje liczbę osób
-  także gdy wynosi 1 (próg 3 z karty tu nie działa) - do decyzji: próg, zbiorczy mail tygodniowy albo bez liczby; (3) stałe pole „źródło
-  przypisania” (ręczne / reakcja) w `course_assignments`, gdyby admin miał je widzieć albo filtrować.
-- Akceptacja: decyzja właściciela (1, 2), wpis w checkliście prywatności i DPIA; testy, jeśli zmiana zachowania.
+- Rozstrzygnięte w D-244 (decyzja właściciela 2026-12-02): reakcje na kliknięcia działają wyłącznie przy włączonych imiennych wynikach
+  symulacji (fail-closed: API 400, job pomija, okno blokuje); mail do adminów tylko przy włączonych wynikach, liczba poniżej 3 jako „mniej niż
+  3 osoby”.
+- Opis (zostaje): (1) **osobny PR - natychmiastowe przypisanie kursu uzupełniającego po kliknięciu** (`apps/api/src/phishing/tracking/tracking.service.ts`,
+  `assignFollowUpCourse`, już na `main`) przypisuje kurs od razu po kliknięciu bez bramki wyników osobowych - ten sam kanał wnioskowania „kto
+  kliknął” z listy przypisań kursu; do decyzji: ta sama bramka (`personalResultsEnabled`) albo zastąpienie reakcją automatyczną; (2) stałe pole
+  „źródło przypisania” (ręczne / reakcja) w `course_assignments`, gdyby admin miał je widzieć albo filtrować.
+- Akceptacja: decyzja właściciela (1), testy e2e (flaga wyłączona - brak przypisania), wpis w checkliście prywatności.
 
 ### B-202 Dashboard C3 (D-244): odłożone uwagi do reakcji automatycznych
 - Etykiety: `P3`, `mod:panel`, `jobs` · Źródło: dashboard etap C3.
@@ -999,7 +1001,13 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   ukończone; (3) **godziny wysyłki** - job o stałej godzinie 07:15 UTC, bez okna 8-18 w strefie organizacji (jak przypomnienia D-233);
   (4) limit 500 akcji na organizację na bieg - nadmiar idzie następnego dnia; (5) dług techniczny: lista grup i typy kontraktu są zdublowane
   (`apps/api/src/dashboard/reactions/risk-group-reactions.dto.ts`, `apps/web/src/lib/risk-group-reactions.ts`) - przenieść do
-  `packages/shared`; (6) migracja i e2e `risk-group-reactions.e2e-spec.ts` sprawdzone tylko w CI (lokalnie bez Dockera, B-085).
+  `packages/shared` (także nazwy grup w komunikatach API, `GROUP_NAME` w `risk-group-reaction-settings.service.ts`, i `REACTION_COPY` w web);
+  (6) migracja i e2e `risk-group-reactions.e2e-spec.ts` sprawdzone tylko w CI (lokalnie bez Dockera, B-085); (7) **rywalizacja o blokadę
+  przypisań** (`pg_try_advisory_xact_lock` organizacji): gdy job trafi na ręczne przypisanie w toku, organizacja jest odkładana o dzień, a
+  administrator przypisujący w chwili biegu joba dostaje 409 („Trwa inne przypisanie…”); pomysł: ponowienie odłożonych organizacji po kilku
+  minutach (zadanie opóźnione `jobs.enqueueDelayed`); (8) osoba z N zaległymi obowiązkowymi kursami dostaje N maili tygodniowo (jeden na
+  przypisanie) - rozważyć zbiorczy mail; (9) zajęcia zaległych przypomnień (klucz z numerem tygodnia) rosną co tydzień do ukończenia albo
+  usunięcia konta - retencja jak przy kliknięciach, jeśli urosną.
 - Akceptacja: decyzja właściciela (1-3), testy e2e z zamrożonym zegarem dla każdej zmiany.
 
 ### B-194 Niestabilny test `CoursePlayer.shell.test.tsx` („po błędzie serwera blokada jest zdjęta”)

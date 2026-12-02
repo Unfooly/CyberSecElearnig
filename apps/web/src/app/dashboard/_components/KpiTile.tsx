@@ -30,7 +30,7 @@ export default function KpiTile({
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')}`;
   return (
-    <div role="group" aria-labelledby={headingId} className="flex min-h-[148px] min-w-0 flex-col gap-2 rounded-card border border-border bg-surface p-4 sm:p-5">
+    <div role="group" aria-labelledby={headingId} className="card-surface flex min-h-[148px] min-w-0 flex-col gap-2 rounded-card border border-border bg-surface p-4 sm:p-5">
       <h3 id={headingId} className="text-[13px] font-semibold leading-snug text-muted">
         {label}
       </h3>

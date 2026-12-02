@@ -19,6 +19,7 @@ import Recommendations from './Recommendations';
 import ReportActions from './ReportActions';
 import RiskCard from './RiskCard';
 import DepartmentsRiskTable from './DepartmentsRiskTable';
+import DashboardBand from './DashboardBand';
 import { PhishingTrendChart, TrainingProgressChart } from './TrendCharts';
 import UsersComplianceTable from './UsersComplianceTable';
 
@@ -70,54 +71,71 @@ export default function DashboardView({
         }
       />
 
-      <div className="flex flex-col gap-4 sm:gap-5">
-        <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-          {risk ? (
-            <RiskCard risk={risk} days={days} today={today} />
+      {/* Grupy kart w pasach sekcji (D-243): co druga grupa ma jaśniejszy ton na całą szerokość okna. */}
+      <div>
+        <DashboardBand>
+          <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+            {risk ? (
+              <RiskCard risk={risk} days={days} today={today} />
+            ) : (
+              <p role="alert" className="rounded-card border border-border bg-surface p-5 text-sm text-muted">
+                Nie udało się wczytać wskaźnika ryzyka. Odśwież stronę za chwilę.
+              </p>
+            )}
+            <Recommendations items={summary ? summary.recommendations : null} />
+          </div>
+        </DashboardBand>
+
+        <DashboardBand tone="alt">
+          {summary ? (
+            <KpiGrid kpis={summary.kpis} />
           ) : (
-            <p role="alert" className="rounded-card border border-border bg-surface p-5 text-sm text-muted">
-              Nie udało się wczytać wskaźnika ryzyka. Odśwież stronę za chwilę.
+            <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger-ink">
+              Nie udało się wczytać liczb dashboardu. Spróbuj odświeżyć stronę za chwilę.
             </p>
           )}
-          <Recommendations items={summary ? summary.recommendations : null} />
-        </div>
+        </DashboardBand>
 
-        {summary ? (
-          <KpiGrid kpis={summary.kpis} />
-        ) : (
-          <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger-ink">
-            Nie udało się wczytać liczb dashboardu. Spróbuj odświeżyć stronę za chwilę.
-          </p>
-        )}
-
-        <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <RiskGroupsCard riskGroups={insights ? insights.riskGroups : null} delayMinutes={delayMinutes} />
-          <SimulationCalendarCard calendar={insights ? insights.calendar : null} timezone={timezone} delayMinutes={delayMinutes} />
-        </div>
+        <DashboardBand>
+          <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+            <RiskGroupsCard riskGroups={insights ? insights.riskGroups : null} delayMinutes={delayMinutes} />
+            <SimulationCalendarCard calendar={insights ? insights.calendar : null} timezone={timezone} delayMinutes={delayMinutes} />
+          </div>
+        </DashboardBand>
 
         {summary && (
-          <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
-            <TrainingProgressChart points={summary.trainingTrend} />
-            <PhishingTrendChart points={summary.phishingTrend} />
-          </div>
+          <DashboardBand tone="alt">
+            <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
+              <TrainingProgressChart points={summary.trainingTrend} />
+              <PhishingTrendChart points={summary.phishingTrend} />
+            </div>
+          </DashboardBand>
         )}
 
-        <DepartmentsRiskTable risk={risk} difficultyPreview={difficultyPreview} />
+        <DashboardBand>
+          <DepartmentsRiskTable risk={risk} difficultyPreview={difficultyPreview} />
+        </DashboardBand>
 
-        <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
-          <TeamReportsCard reports={insights ? insights.reports : null} days={days} timezone={timezone} delayMinutes={delayMinutes} />
-          <ModulesCard modules={summary ? summary.modules : null} hardest={summary?.hardestQuestion ?? null} />
-        </div>
+        <DashboardBand tone="alt">
+          <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
+            <TeamReportsCard reports={insights ? insights.reports : null} days={days} timezone={timezone} delayMinutes={delayMinutes} />
+            <ModulesCard modules={summary ? summary.modules : null} hardest={summary?.hardestQuestion ?? null} />
+          </div>
+        </DashboardBand>
 
-        <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
-          <ComplianceCard compliance={standing ? standing.compliance : null} />
-          <DepartmentLeagueCard league={standing ? standing.league : null} />
-        </div>
+        <DashboardBand>
+          <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
+            <ComplianceCard compliance={standing ? standing.compliance : null} />
+            <DepartmentLeagueCard league={standing ? standing.league : null} />
+          </div>
+        </DashboardBand>
 
-        {/* tabIndex=-1: po kliknięciu „Zobacz zaległe” fokus trafia tutaj, więc kolejny Tab zaczyna od tabeli. */}
-        <div id="status-pracownikow" tabIndex={-1} className="scroll-mt-24 focus:outline-none">
-          <UsersComplianceTable departments={departmentOptions} />
-        </div>
+        <DashboardBand tone="alt">
+          {/* tabIndex=-1: po kliknięciu „Zobacz zaległe” fokus trafia tutaj, więc kolejny Tab zaczyna od tabeli. */}
+          <div id="status-pracownikow" tabIndex={-1} className="scroll-mt-24 focus:outline-none">
+            <UsersComplianceTable departments={departmentOptions} />
+          </div>
+        </DashboardBand>
       </div>
     </>
   );

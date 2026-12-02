@@ -103,6 +103,56 @@ describe('ciemny motyw - wartości z decyzji właściciela (D-237)', () => {
   });
 });
 
+/** Token `--name: rgb(r g b / a);` z bloku ciemnego motywu. */
+function rgba(name: string): { rgb: Rgb; alpha: number } {
+  const match = new RegExp(`--${name}:\\s*rgb\\((\\d+) (\\d+) (\\d+) \\/ ([\\d.]+)\\);`).exec(darkBlock);
+  if (!match) throw new Error(`Brak tokenu --${name}`);
+  return { rgb: [Number(match[1]), Number(match[2]), Number(match[3])], alpha: Number(match[4]) };
+}
+function over(background: Rgb, layer: { rgb: Rgb; alpha: number }): Rgb {
+  return background.map((value, i) => value * (1 - layer.alpha) + layer.rgb[i] * layer.alpha) as Rgb;
+}
+
+describe('ciemny motyw - gradienty (D-243)', () => {
+  // Najjaśniejszy możliwy punkt tła strony: obie poświaty w pełnej sile w jednym miejscu, pod pasem sekcji w pełnej sile jego akcentu.
+  const page = over(over(dark.paper, rgba('glow-accent')), rgba('glow-lilac'));
+  const band = over(over(page, rgba('band-bg')), rgba('band-glow'));
+  const texts = ['ink', 'ink-2', 'muted', 'accent-ink', 'success-ink', 'warning-ink', 'danger-ink'];
+
+  it.each(texts)('%s na najjaśniejszym punkcie tła strony i pasa sekcji >= 4.5:1', (text) => {
+    expect(contrast(dark[text], page)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(dark[text], band)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(texts)('%s na końcu gradientu karty (card-tint) >= 4.5:1', (text) => {
+    expect(contrast(dark[text], dark['card-tint'])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('pigułki „soft” na końcu gradientu karty >= 4.5:1', () => {
+    const tintSoft = softs(darkBlock, dark['card-tint']);
+    for (const [text, tone] of [
+      ['accent-ink', 'accent'],
+      ['success-ink', 'success'],
+      ['warning-ink', 'warning'],
+      ['danger-ink', 'danger'],
+    ] as const) {
+      expect({ tone, ok: contrast(dark[text], tintSoft[tone]) >= 4.5 }).toEqual({ tone, ok: true });
+    }
+  });
+
+  it('gradienty są tylko na ekranie (wydruk płaski) i tylko pod ciemnym motywem', () => {
+    const screenStart = css.indexOf('\n@media screen {\n');
+    expect(screenStart).toBeGreaterThan(-1);
+    const screenBlock = css.slice(screenStart, css.indexOf('\n}\n', screenStart));
+    for (const selector of ["[data-theme='dark']::before {", "[data-theme='dark'] .dash-band-alt {", "[data-theme='dark'] .card-surface {"]) {
+      expect(screenBlock).toContain(selector);
+      expect(css.indexOf(selector)).toBe(css.indexOf(selector, screenStart));
+    }
+    // Żadnej innej reguły dla .card-surface (np. bez zakresu motywu, poza @media screen).
+    expect(css.match(/^.*\.card-surface\b.*\{$/gm)?.map((line) => line.trim())).toEqual(["[data-theme='dark'] .card-surface {"]);
+  });
+});
+
 describe('wydruk (@media print) - zawsze jasny', () => {
   it('przywraca każdy token z :root (kanały i warianty soft), z wartościami jasnymi poza białym tłem strony', () => {
     const print = channels(printBlock);

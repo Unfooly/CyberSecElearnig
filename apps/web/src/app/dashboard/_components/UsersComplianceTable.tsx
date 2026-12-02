@@ -125,7 +125,7 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
 
   return (
     <section
-      className="rounded-card border border-border bg-surface shadow-card"
+      className="card-surface rounded-card border border-border bg-surface shadow-card"
       aria-labelledby="compliance-heading"
     >
       <div className="border-b border-border px-5 py-[18px]">

@@ -15,7 +15,8 @@ import { DEFAULT_TEST_PASSWORD, createVerifiedUser } from './helpers/auth';
 import * as bcrypt from 'bcrypt';
 
 const DAY = 24 * 3_600_000;
-const LESSON_A = '<h2>Lekcja organizacji A</h2><p>Sprawdź nadawcę.</p>';
+const JUSTIFICATION = 'Weryfikacja skuteczności szkoleń po kampanii symulacyjnej w firmie.';
+const LESSON_A ='<h2>Lekcja organizacji A</h2><p>Sprawdź nadawcę.</p>';
 
 describe('Publiczne śledzenie symulacji (e2e)', () => {
   let app: INestApplication;
@@ -55,7 +56,19 @@ describe('Publiczne śledzenie symulacji (e2e)', () => {
 
     orgA = await newOrg('a', ['u1', 'u2'], LESSON_A);
     orgB = await newOrg('b', ['b1'], '<h2>Lekcja organizacji B</h2>');
+    // Kurs po kliknięciu tylko przy włączonych imiennych wynikach (B-201) - obie organizacje je mają, test bramki wyłącza na chwilę.
+    await setPersonalResults(orgA, true);
+    await setPersonalResults(orgB, true);
   });
+
+  const setPersonalResults = (org: Org, enabled: boolean) =>
+    tenantPrisma.runInOrgContext(org.organizationId, (tx) =>
+      tx.phishingResultSettings.upsert({
+        where: { organizationId: org.organizationId },
+        create: { organizationId: org.organizationId, personalResultsEnabled: enabled, justification: enabled ? JUSTIFICATION : null, changedByEmail: 'test@test.pl' },
+        update: { personalResultsEnabled: enabled, justification: enabled ? JUSTIFICATION : null },
+      }),
+    );
 
   afterAll(async () => {
     await prisma.organization.deleteMany({ where: { name: { endsWith: domainSuffix } } });
@@ -184,6 +197,27 @@ describe('Publiczne śledzenie symulacji (e2e)', () => {
       const [assignment, ...rest] = await assignments(orgA, 'u2');
       expect(rest).toEqual([]);
       expect(assignment).toMatchObject({ status: 'IN_PROGRESS', currentBlockIndex: 2 });
+    });
+
+    it('wyniki imienne WYŁĄCZONE albo nieustawione (B-201): kliknięcie zaliczone, lekcja zwrócona, ale kursu brak', async () => {
+      try {
+        await setPersonalResults(orgA, false);
+        const off = await recipient(orgA, 'u1');
+        const response = await view(off.token).expect(200);
+        expect(response.body.lessonHtml).toContain('Lekcja organizacji A');
+        expect((await rowOf(orgA, off.id)).clickedAt).not.toBeNull();
+        await submit(off.token).expect(200);
+        expect(await assignments(orgA, 'u1')).toHaveLength(0);
+
+        // Brak wiersza ustawień = wyłączone (fail-closed).
+        await tenantPrisma.runInOrgContext(orgA.organizationId, (tx) => tx.phishingResultSettings.deleteMany({ where: { organizationId: orgA.organizationId } }));
+        const missing = await recipient(orgA, 'u2');
+        await view(missing.token).expect(200);
+        expect((await rowOf(orgA, missing.id)).clickedAt).not.toBeNull();
+        expect(await assignments(orgA, 'u2')).toHaveLength(0);
+      } finally {
+        await setPersonalResults(orgA, true);
+      }
     });
 
     it('samo pobranie (GET) linku niczego nie zalicza: API nie ma takiej trasy, a wyniki się nie zmieniają', async () => {

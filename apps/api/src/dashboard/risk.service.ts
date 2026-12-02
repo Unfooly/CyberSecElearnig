@@ -85,7 +85,7 @@ export class RiskService {
     const historySince = new Date(now.getTime() - RISK_HISTORY_DAYS * DAY_MS);
     const { departments, users, assignments, snapshots } = await this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
       const [departments, users, assignments, snapshots] = await Promise.all([
-        tx.department.findMany({ where: { organizationId }, select: { id: true, name: true } }),
+        tx.department.findMany({ where: { organizationId }, select: { id: true, name: true, simulationDifficulty: true } }),
         tx.user.findMany({ where: { organizationId }, select: { departmentId: true } }),
         tx.courseAssignment.findMany({ where: mandatoryActive(organizationId), select: { status: true, dueDate: true, user: { select: { departmentId: true } } } }),
         // Dzienne zapisy wskaźnika (D-229) - trend; dzisiejszy punkt dokłada się z bieżącego wyniku niżej.
@@ -132,6 +132,7 @@ export class RiskService {
       small.push(visible.shift() as Bucket);
     }
 
+    const difficultyById = new Map(departments.map((department) => [department.id, department.simulationDifficulty]));
     const rows: RiskRowDto[] = visible.map((bucket) => {
       const phishing = phishingByDepartment.get(bucket.departmentId ?? NO_DEPARTMENT_KEY) ?? noPhishing;
       return {
@@ -139,6 +140,8 @@ export class RiskService {
         departmentId: bucket.departmentId,
         name: bucket.name,
         people: bucket.people,
+        // Ustawienie działu (D-242), nie wynik - wiersz „Bez działu” go nie ma.
+        simulationDifficulty: bucket.departmentId === null ? null : (difficultyById.get(bucket.departmentId) ?? null),
         ...riskScore(bucket.training, phishing),
         ...riskRates(bucket.training, phishing),
       };
@@ -152,6 +155,7 @@ export class RiskService {
         departmentId: null,
         name: OTHER_DEPARTMENTS_LABEL,
         people: peopleIn(small),
+        simulationDifficulty: null,
         ...riskScore(training, noPhishing),
         ...riskRates(training, noPhishing),
       });

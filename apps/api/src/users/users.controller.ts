@@ -11,6 +11,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Res,
   UploadedFile,
@@ -36,6 +37,7 @@ import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { InviteUserDto } from './dto/invite-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { ListUsersQueryDto } from './dto/list-users-query.dto';
+import { SetDepartmentDifficultyDto } from './dto/department-difficulty.dto';
 
 // Import pracowników z CSV: UserImportController (users/import/*, dwuetapowy: podgląd i potwierdzenie).
 
@@ -60,6 +62,15 @@ export class UsersController {
   @Roles(Role.ORG_ADMIN)
   listDepartments(@CurrentUser() user: AuthenticatedUser) {
     return this.usersService.listDepartments(user.organizationId);
+  }
+
+  // Trudność symulacji działów (D-242): tylko etykieta przy wyborze szablonu kampanii, kampanii nie zmienia. Odpowiedź = pełna lista
+  // działów po zapisie. Dział spoza organizacji z JWT - 404 jak nieistniejący, bez zmiany żadnego działu.
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Put('departments/simulation-difficulty')
+  @Roles(Role.ORG_ADMIN)
+  setDepartmentDifficulty(@CurrentUser() user: AuthenticatedUser, @Body() dto: SetDepartmentDifficultyDto) {
+    return this.usersService.setDepartmentDifficulty(user.organizationId, dto);
   }
 
   // Twardszy limit niż globalny (20/min) - każde zaproszenie wysyła e-mail z

@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
-import { Prisma } from '@prisma/client';
+import { Prisma, SimulationDifficulty } from '@prisma/client';
 import { Role, UserStatus } from '@cyberszkolo/shared';
 import { isContentLocale } from '@cyberszkolo/content';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
@@ -20,6 +20,7 @@ import { MailOutcome, MailResult } from '../email/interfaces/send-email-options.
 import { UserResponseDto } from './dto/user-response.dto';
 import { UsersListResponseDto } from './dto/users-list-response.dto';
 import { DepartmentOptionDto } from './dto/department-option.dto';
+import { SetDepartmentDifficultyDto, SIMULATION_DIFFICULTIES } from './dto/department-difficulty.dto';
 import { InviteUserDto } from './dto/invite-user.dto';
 import { InviteUserResponseDto } from './dto/invite-user-response.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -150,13 +151,44 @@ export class UsersService {
   }
 
   async listDepartments(organizationId: string): Promise<DepartmentOptionDto[]> {
-    return this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
-      tx.department.findMany({
-        where: { organizationId },
-        select: { id: true, name: true },
-        orderBy: { name: 'asc' },
-      }),
-    );
+    return this.tenantPrisma.runInOrgContext(organizationId, (tx) => this.selectDepartments(tx, organizationId));
+  }
+
+  /**
+   * Trudność symulacji działów (D-242) - na razie tylko etykieta przy wyborze szablonu kampanii; kampanii nie zmienia. organizationId
+   * WYŁĄCZNIE z JWT. Jedna transakcja: każdy `updateMany` filtruje po organizationId (RLS to druga linia), a jeśli zaktualizowano mniej
+   * działów, niż przyszło (cudzy, nieistniejący albo równolegle usunięty identyfikator), całość się wycofuje z 404 - ten sam błąd dla
+   * działu innej organizacji i nieistniejącego (bez ujawniania istnienia). Zmiany nie trafiają do dziennika - wspólny dziennik to B-199.
+   */
+  async setDepartmentDifficulty(organizationId: string, dto: SetDepartmentDifficultyDto): Promise<DepartmentOptionDto[]> {
+    const byDifficulty = new Map<SimulationDifficulty, string[]>();
+    for (const item of dto.items) {
+      const ids = byDifficulty.get(item.difficulty);
+      if (ids) ids.push(item.departmentId);
+      else byDifficulty.set(item.difficulty, [item.departmentId]);
+    }
+    return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+      let updated = 0;
+      // Stała kolejność poziomów i posortowane identyfikatory: dwa równoległe zapisy blokują wiersze w tej samej kolejności (bez zakleszczeń).
+      for (const simulationDifficulty of SIMULATION_DIFFICULTIES) {
+        const ids = byDifficulty.get(simulationDifficulty);
+        if (!ids) continue;
+        const result = await tx.department.updateMany({ where: { organizationId, id: { in: [...ids].sort() } }, data: { simulationDifficulty } });
+        updated += result.count;
+      }
+      if (updated !== dto.items.length) {
+        throw new NotFoundException('Nie znaleziono działu.');
+      }
+      return this.selectDepartments(tx, organizationId);
+    });
+  }
+
+  private selectDepartments(tx: Prisma.TransactionClient, organizationId: string): Promise<DepartmentOptionDto[]> {
+    return tx.department.findMany({
+      where: { organizationId },
+      select: { id: true, name: true, simulationDifficulty: true },
+      orderBy: { name: 'asc' },
+    });
   }
 
   async inviteUser(

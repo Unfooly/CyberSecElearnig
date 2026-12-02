@@ -6,7 +6,7 @@ const NOW = new Date('2026-11-29T12:00:00Z');
 const PAST = new Date('2026-11-01T00:00:00Z');
 
 interface Fixture {
-  departments: { id: string; name: string }[];
+  departments: { id: string; name: string; simulationDifficulty?: string }[];
   users: { departmentId: string | null }[];
   assignments: { status: AssignmentStatus; dueDate: Date | null; user: { departmentId: string | null } }[];
   groups?: Group[];
@@ -107,6 +107,24 @@ describe('RiskService.overview (D-228)', () => {
     expect(result.departments[0]).toMatchObject({ completionRate: 0, clickRate: null, reportRate: null });
     // Dział bez przypisań: brak procentu ukończenia (nie 0).
     expect(result.departments[1].completionRate).toBeNull();
+  });
+
+  it('trudność symulacji (D-242): wiersz działu ma ustawienie działu, „Bez działu” i „Pozostałe” - null; organizacja bez pola', async () => {
+    const { risk } = service({
+      departments: [
+        { id: 'a', name: 'A', simulationDifficulty: 'VERY_HARD' },
+        { id: 'b', name: 'B', simulationDifficulty: 'EASY' },
+        { id: 'c', name: 'C', simulationDifficulty: 'HARD' },
+      ] as Fixture['departments'],
+      users: [...people('a', 6), ...people(null, 5), ...people('b', 3), ...people('c', 2)],
+      assignments: [],
+    });
+    const result = await risk.overview(ADMIN, NOW);
+    const byName = Object.fromEntries(result.departments.map((row) => [row.kind, row]));
+    expect(byName.DEPARTMENT).toMatchObject({ name: 'A', simulationDifficulty: 'VERY_HARD' });
+    expect(byName.NO_DEPARTMENT).toMatchObject({ simulationDifficulty: null });
+    expect(byName.OTHER).toMatchObject({ people: 5, simulationDifficulty: null });
+    expect(result.organization).not.toHaveProperty('simulationDifficulty');
   });
 
   it('cała organizacja poniżej progu: brak wierszy działów, tylko wynik organizacji', async () => {

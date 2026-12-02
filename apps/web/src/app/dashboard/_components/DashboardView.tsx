@@ -4,6 +4,7 @@ import type { RiskOverview } from '@/lib/dashboard-types';
 import type { DepartmentWithDifficulty } from '@/lib/simulation-difficulty';
 import type { DashboardSummary, SummaryPeriodDays } from '@/lib/dashboard-summary-types';
 import type { DashboardInsights } from '@/lib/dashboard-insights-types';
+import type { ReactionHistoryEntry, RiskGroupReactions } from '@/lib/risk-group-reactions';
 import { DEFAULT_TIMEZONE } from '@/lib/datetime';
 import RiskGroupsCard from './RiskGroupsCard';
 import SimulationCalendarCard from './SimulationCalendarCard';
@@ -37,6 +38,7 @@ export default function DashboardView({
   todayLabel,
   departmentOptions,
   difficultyPreview,
+  reactionsPreview,
 }: {
   summary: DashboardSummary | null;
   risk: RiskOverview | null;
@@ -51,6 +53,8 @@ export default function DashboardView({
   departmentOptions: { id: string; name: string }[];
   /** Tylko /dev/dashboard-harness: okno „Ustaw trudność symulacji” z danymi podglądu (D-242). */
   difficultyPreview?: { departments: DepartmentWithDifficulty[]; open: boolean };
+  /** Tylko /dev/dashboard-harness: okno „Reakcje automatyczne” z danymi podglądu (D-244). */
+  reactionsPreview?: { data: RiskGroupReactions; history: ReactionHistoryEntry[]; open?: boolean };
 }) {
   const timezone = insights?.timezone ?? DEFAULT_TIMEZONE;
   const delayMinutes = insights?.visibilityDelayMinutes ?? 0;
@@ -98,7 +102,13 @@ export default function DashboardView({
 
         <DashboardBand>
           <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-            <RiskGroupsCard riskGroups={insights ? insights.riskGroups : null} delayMinutes={delayMinutes} />
+            <RiskGroupsCard
+              riskGroups={insights ? insights.riskGroups : null}
+              delayMinutes={delayMinutes}
+              autoReactions={insights?.riskGroupReactions ?? []}
+              timezone={timezone}
+              reactionsPreview={reactionsPreview}
+            />
             <SimulationCalendarCard calendar={insights ? insights.calendar : null} timezone={timezone} delayMinutes={delayMinutes} />
           </div>
         </DashboardBand>

@@ -1,6 +1,7 @@
 // Kontrakt GET /dashboard/insights?days=30|90|365 i GET /dashboard/risk-groups/people (D-239, dashboard etap B1) - ręczne odwzorowanie
 // apps/api/src/dashboard/dto/dashboard-insights.dto.ts (ten sam dług co reszta typów dashboardu).
 import type { SummaryPeriodDays } from './dashboard-summary-types';
+import type { ReactionGroup } from './risk-group-reactions';
 
 export type RiskGroupKind = 'FIRST_CLICK' | 'REPEAT_CLICK' | 'OVERDUE_TRAINING' | 'NEW_EMPLOYEES' | 'MANAGEMENT_NIS2';
 
@@ -82,6 +83,8 @@ export interface DashboardInsights {
   /** Opóźnienie widoczności kliknięć i zgłoszeń w minutach (0 = bez opóźnienia). */
   visibilityDelayMinutes: number;
   riskGroups: RiskGroups;
+  /** Grupy z włączoną i kompletną reakcją automatyczną (D-244) - znacznik „auto”. Opcjonalne: starsze API go nie zwraca. */
+  riskGroupReactions?: ReactionGroup[];
   calendar: SimulationCalendar;
   reports: TeamReports;
 }

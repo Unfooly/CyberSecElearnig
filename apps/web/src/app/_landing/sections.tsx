@@ -24,10 +24,6 @@ function Eyebrow({ children }: { children: ReactNode }) {
   return <p className={`text-xs font-bold uppercase tracking-[0.14em] ${DARK.accentText}`}>{children}</p>;
 }
 
-function Soon() {
-  return <span className="rounded-full border border-white/20 px-2 py-0.5 text-[11px] font-bold text-[#A8AFC2]">Wkrótce</span>;
-}
-
 function Checks({ items }: { items: string[] }) {
   return (
     <ul className="flex flex-col gap-3">
@@ -77,14 +73,15 @@ function MiniCalendar() {
   );
 }
 
+// Makieta formularza zgłoszenia w aplikacji (`/report`) - nie przycisku w programie pocztowym (tego jeszcze nie ma, D-249).
 function MiniReport() {
   return (
     <div className="space-y-2" aria-hidden="true">
-      <div className="flex items-center gap-2 rounded-lg bg-[#2A1A24] px-3 py-2 text-xs font-bold text-white">
-        <Flag size={13} className="text-[#FF8A80]" /> Faktura do zapłaty
+      <div className="flex items-center gap-2 text-xs font-bold text-white">
+        <Flag size={13} className="text-[#FF8A80]" /> Zgłoś podejrzaną wiadomość
       </div>
-      <div className="rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-white">Zgłoś podejrzany mail</div>
-      <div className="rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-[#A8AFC2]">Przekaż do działu IT</div>
+      <div className="rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-[#A8AFC2]">Temat: Faktura do zapłaty</div>
+      <div className="inline-flex rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-white">Zgłoś wiadomość</div>
     </div>
   );
 }
@@ -103,11 +100,12 @@ function MiniChart() {
   );
 }
 
+// Symulacje i zgłaszanie bez „Wkrótce” od D-249 (moduły działają; domena nadawcy kampanii - warunek publicznego startu, docs/deploy-test.md).
 const PRODUCT = [
-  { title: 'Szkolenia jak gra', text: 'Scena, decyzje i lektor. 5-12 minut, punkty XP i odznaki.', mini: <MiniCase /> },
-  { title: 'Symulacje phishingu', text: 'Kampanie e-mail w zaplanowanym oknie, dla działów albo osób.', mini: <MiniCalendar />, soon: true },
-  { title: 'Zgłaszanie phishingu', text: 'Jeden przycisk dla pracownika, kolejka zgłoszeń dla IT.', mini: <MiniReport />, soon: true },
-  { title: 'Raport dla audytora', text: 'Ukończenie według działów i trend - pod NIS2 i ISO 27001.', mini: <MiniChart /> },
+  { title: 'Szkolenia jak gra', text: 'Scena, decyzje i lektor. 5-12 minut, punkty XP i odznaki, certyfikat za ścieżkę.', mini: <MiniCase /> },
+  { title: 'Symulacje phishingu', text: 'Kampanie e-mail w zaplanowanym oknie, dla działów albo osób.', mini: <MiniCalendar /> },
+  { title: 'Zgłaszanie phishingu', text: 'Formularz zgłoszenia dla pracownika, skrzynka zgłoszeń dla IT.', mini: <MiniReport /> },
+  { title: 'Dashboard i raport', text: 'Ukończenie według działów, trend i wskaźnik ryzyka - pod NIS2 i ISO 27001.', mini: <MiniChart /> },
 ];
 
 export function Hero() {
@@ -148,8 +146,8 @@ export function Hero() {
             <article key={item.title} className={`${CARD} flex flex-col gap-4 p-5 text-left transition-colors duration-fast hover:border-white/25`}>
               <div className={`min-h-[120px] rounded-xl ${DARK.raised} p-3.5`}>{item.mini}</div>
               <div className="flex flex-col gap-1.5">
-                <h3 className="flex flex-wrap items-center gap-2 text-[17px] font-bold text-white">
-                  {item.title} {item.soon && <Soon />}
+                <h3 className="text-[17px] font-bold text-white">
+                  {item.title}
                 </h3>
                 <p className={`text-sm ${DARK.muted}`}>{item.text}</p>
               </div>
@@ -224,9 +222,15 @@ export function GamificationSection() {
           </h2>
           <p className={LEAD}>
             Każdy moduł to krótka historia do rozwiązania: scena z biura, decyzje i lektor. Za ukończenie są punkty, poziomy i odznaki, więc
-            ludzie wracają bez przypominania.
+            ludzie chętnie wracają.
           </p>
-          <Checks items={['Moduły po 5-12 minut, także na telefonie', 'Poziomy, odznaki i ranking w firmie', 'Wynik każdego modułu widoczny w raporcie']} />
+          <Checks
+            items={[
+              'Moduły po 5-12 minut, także na telefonie',
+              'Poziomy, odznaki i ranking w firmie',
+              'Ścieżki szkoleń z certyfikatem, który każdy sprawdzi po kodzie',
+            ]}
+          />
         </div>
       </div>
     </section>
@@ -289,7 +293,13 @@ export function ReportsSection() {
           <p className={LEAD}>
             Dashboard pokazuje ukończenie w czasie rzeczywistym, zaległości według działów i trend. Raport pobierasz jednym kliknięciem.
           </p>
-          <Checks items={['Kto ukończył, kto ma zaległości - według działów', 'Trend ukończenia z miesiąca na miesiąc', 'Eksport raportu dla zarządu, audytora i ubezpieczyciela']} />
+          <Checks
+            items={[
+              'Kto ukończył, kto ma zaległości - według działów',
+              'Wskaźnik ryzyka organizacji z trendem i grupy ryzyka',
+              'Eksport raportu dla zarządu, audytora i ubezpieczyciela',
+            ]}
+          />
           <ButtonLink href="#demo" className={`${BTN_LG} self-start`}>
             Umów demo <ArrowRight size={18} strokeWidth={2.4} aria-hidden="true" />
           </ButtonLink>
@@ -323,16 +333,20 @@ export function ComplianceSection() {
 
 const HUB = [
   { label: 'Import CSV', angle: -90 },
-  { label: 'Kursy obowiązkowe', angle: -30 },
-  { label: 'Działy', angle: 30 },
+  { label: 'Kursy i ścieżki', angle: -30 },
+  { label: 'Przypomnienia', angle: 30 },
   { label: 'Raporty', angle: 90 },
-  { label: 'Zgłoszenia', angle: 150, soon: true },
-  { label: 'Kampanie', angle: 210, soon: true },
+  { label: 'Zgłoszenia', angle: 150 },
+  { label: 'Kampanie', angle: 210 },
 ];
 
 function HubDiagram() {
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[420px]" role="img" aria-label="Unfooly łączy import zespołu, kursy obowiązkowe, działy, raporty, a wkrótce także zgłoszenia i kampanie phishingowe">
+    <div
+      className="relative mx-auto aspect-square w-full max-w-[420px]"
+      role="img"
+      aria-label="Unfooly łączy import zespołu, kursy i ścieżki szkoleń, przypomnienia, raporty, zgłoszenia i kampanie phishingowe"
+    >
       <svg viewBox="0 0 400 400" className="absolute inset-0 h-full w-full" aria-hidden="true">
         <circle cx="200" cy="200" r="150" fill="none" stroke="rgba(108,92,231,.35)" strokeWidth="2" strokeDasharray="4 8" />
         {HUB.map(({ angle }) => {
@@ -343,20 +357,17 @@ function HubDiagram() {
       <div className="absolute left-1/2 top-1/2 flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-accent text-lg font-extrabold text-white shadow-[0_0_60px_-5px_rgba(108,92,231,.8)]" aria-hidden="true">
         Unfooly
       </div>
-      {HUB.map(({ label, angle, soon }) => {
+      {HUB.map(({ label, angle }) => {
         const rad = (angle * Math.PI) / 180;
         return (
           <span
             key={label}
             aria-hidden="true"
-            // Na wąskim ekranie „wkrótce” w drugiej linii i mniejsza czcionka - etykiety po bokach nie wychodzą poza ekran 360 px.
-            className={`absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center whitespace-nowrap rounded-2xl border px-2.5 py-1 text-[11px] font-bold leading-tight sm:px-3 sm:py-1.5 sm:text-xs ${
-              soon ? 'border-white/15 bg-[#171C2A] text-[#A8AFC2]' : 'border-accent/50 bg-[#1E1A3A] text-white'
-            }`}
+            // Na wąskim ekranie mniejsza czcionka - etykiety po bokach nie wychodzą poza ekran 360 px.
+            className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-2xl border border-accent/50 bg-[#1E1A3A] px-2.5 py-1 text-[11px] font-bold leading-tight text-white sm:px-3 sm:py-1.5 sm:text-xs"
             style={{ left: `${50 + 37.5 * Math.cos(rad)}%`, top: `${50 + 37.5 * Math.sin(rad)}%` }}
           >
             {label}
-            {soon && <span className="font-semibold">wkrótce</span>}
           </span>
         );
       })}
@@ -374,10 +385,16 @@ export function AutomationSection() {
             Program szkoleń <Accent>bez ręcznej pracy</Accent>
           </h2>
           <p className={LEAD}>
-            Wgrywasz zespół, wybierasz kursy obowiązkowe i termin. Platforma przypisuje szkolenia i pokazuje, kto ma zaległości - bez
-            arkuszy i list obecności.
+            Wgrywasz zespół, wybierasz kursy albo ścieżkę i termin. Platforma przypisuje szkolenia, sama przypomina o terminie i pokazuje, kto
+            ma zaległości - bez arkuszy i list obecności.
           </p>
-          <Checks items={['Import zespołu z CSV albo zaproszenia e-mailem', 'Działy i role, kursy obowiązkowe z terminem', 'Zaległości według działów w jednym widoku']} />
+          <Checks
+            items={[
+              'Import zespołu z CSV albo zaproszenia e-mailem',
+              'Kursy i ścieżki z terminem, przypomnienia e-mailem przed terminem i po nim',
+              'Reakcje automatyczne: kurs po kliknięciu w symulację, ścieżka dla nowych osób',
+            ]}
+          />
         </div>
         <HubDiagram />
       </div>
@@ -388,7 +405,8 @@ export function AutomationSection() {
 /* ---------- Cennik ---------- */
 
 const PRICE_FEATURES = [
-  'Wszystkie kursy',
+  'Wszystkie kursy i ścieżki z certyfikatami',
+  'Symulacje phishingu i skrzynka zgłoszeń',
   'Nielimitowani administratorzy',
   'Raporty i eksport',
   'Import CSV i zaproszenia',
@@ -410,7 +428,6 @@ export function PricingSection() {
               <p className={`mt-2 text-base ${DARK.muted}`}>Cena zależy od liczby pracowników, rozliczenie roczne. Podamy ją na demo albo mailowo w 1 dzień roboczy.</p>
             </div>
             <Checks items={PRICE_FEATURES} />
-            <p className={`text-sm ${DARK.muted}`}>Kampanie phishingowe i zgłaszanie e-maili dołączą do planu bez dopłaty po premierze modułu.</p>
           </div>
           <DemoForm />
         </div>

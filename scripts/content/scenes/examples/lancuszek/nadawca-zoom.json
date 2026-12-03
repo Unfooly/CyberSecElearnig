@@ -6,6 +6,6 @@
  "items": [
   { "id": "naglowek", "prop": "chatZoom", "x": 24, "y": 24, "params": { "kind": "smsHeader" } },
   {"id":"tekst-nadawca","prop":"textBox","x":220,"y":59,"evidence":"nadawca","params":{"w":420,"h":80,"text":{"$t":"nadawca"},"size":42,"valign":"middle","bold":true,"color":"#FFFFFF"}},
-  {"id":"tekst-data","prop":"textBox","x":180,"y":210,"evidence":"nadawca","params":{"w":328,"h":52,"text":{"$t":"data"},"size":32,"align":"middle","valign":"middle","color":"#5A607A"}}
+  {"id":"tekst-data","prop":"textBox","x":180,"y":210,"evidence":"nadawca","params":{"w":328,"h":52,"text":{"$t":"data"},"size":38,"align":"middle","valign":"middle","color":"#5A607A"}}
  ]
 }

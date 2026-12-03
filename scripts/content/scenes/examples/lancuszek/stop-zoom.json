@@ -5,6 +5,6 @@
  "strings": { "pl": { "stop": "Aby zrezygnować z powiadomień, odpisz STOP na numer 7XXXX." } },
  "items": [
   { "id": "wiersz", "prop": "chatZoom", "x": 24, "y": 24, "params": { "kind": "smsRow" } },
-  {"id":"tekst-stop","prop":"textBox","x":80,"y":44,"evidence":"stop","params":{"w":528,"h":220,"text":{"$t":"stop"},"size":36,"valign":"middle","color":"#2B2440"}}
+  {"id":"tekst-stop","prop":"textBox","x":80,"y":44,"evidence":"stop","params":{"w":528,"h":220,"text":{"$t":"stop"},"size":38,"valign":"middle","color":"#2B2440"}}
  ]
 }

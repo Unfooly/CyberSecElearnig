@@ -74,14 +74,11 @@ describe('moduł 3 „Komunikatory i SMS-y” - treść', () => {
     }
   });
 
-  it('jednolity interfejs z modułem 4 (D-250): lektor (lektor-siec) czyta każdy blok poza scenami dowodów, opowieść na pełnym obrazie', () => {
-    // Sceny rozmowy i SMS-a bez lektora: pasek napisów zmniejsza na telefonie scenę i tekst dowodów spada poniżej 16 px
-    // (layout-check m9, D-138) - lektor wróci w nich z przebudową scen (krok 3 D-250).
-    const scenes = ['rozmowa', 'sms'];
+  it('jednolity interfejs z modułem 4 (D-250, D-253): lektor (lektor-siec) czyta każdy blok, opowieść na pełnym obrazie', () => {
+    // Sceny rozmowy i SMS-a dostały lektora w kroku 3 (D-253) razem z większym tekstem dowodów (m9 ≥ 16 px z paskiem napisów).
     for (const b of parsed.blocks) {
       const narration = (b as unknown as { narration?: { voice: string; audioUrl?: string } }).narration;
-      const expected = scenes.includes(b.id) ? { id: b.id, voice: undefined, audio: false } : { id: b.id, voice: 'lektor-siec', audio: true };
-      expect({ id: b.id, voice: narration?.voice, audio: !!narration?.audioUrl }).toEqual(expected);
+      expect({ id: b.id, voice: narration?.voice, audio: !!narration?.audioUrl }).toEqual({ id: b.id, voice: 'lektor-siec', audio: true });
     }
     for (const b of parsed.blocks.filter((x) => x.type === 'NARRATIVE')) {
       expect({ id: b.id, layout: (b as unknown as { illustrationLayout?: string }).illustrationLayout }).toEqual({ id: b.id, layout: 'cover' });

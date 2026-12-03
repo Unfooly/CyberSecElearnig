@@ -6,7 +6,7 @@
  "items": [
   { "id": "plik", "prop": "chatZoom", "x": 24, "y": 24, "params": { "kind": "file" } },
   {"id":"tekst-plik-nazwa","prop":"textBox","x":242,"y":68,"evidence":"plik","params":{"w":380,"h":66,"text":{"$t":"plik-nazwa"},"size":42,"valign":"middle","bold":true,"color":"#2B2440"}},
-  {"id":"tekst-plik-opis","prop":"textBox","x":242,"y":146,"evidence":"plik","params":{"w":380,"h":56,"text":{"$t":"plik-opis"},"size":34,"valign":"middle","color":"#8C8FA8"}},
+  {"id":"tekst-plik-opis","prop":"textBox","x":242,"y":146,"evidence":"plik","params":{"w":380,"h":56,"text":{"$t":"plik-opis"},"size":38,"valign":"middle","color":"#8C8FA8"}},
   {"id":"tekst-czas","prop":"textBox","x":464,"y":250,"params":{"w":180,"h":54,"text":"18:06","size":32,"align":"end","valign":"middle","color":"#8C8FA8"}}
  ]
 }

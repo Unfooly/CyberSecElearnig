@@ -19,6 +19,7 @@ import {
   clickClaimsRetentionCutoff,
   gateAllows,
   handledByGroups,
+  inReactionWindow,
   isReactionActive,
   latestClickedCampaign,
   REACTION_COURSE_DUE_DAYS,
@@ -33,8 +34,8 @@ import {
 } from './risk-group-reactions';
 
 export const RISK_GROUP_REACTIONS_JOB = 'risk-group-reactions';
-// Raz dziennie o 7:15 UTC (8:15 zimą / 9:15 latem w Warszawie) - przypisania i przypomnienia w godzinach pracy.
-export const RISK_GROUP_REACTIONS_CRON = '15 7 * * *';
+// Co godzinę (w 15. minucie); organizacja obsługiwana tylko w swoim oknie pon.-pt. 8-18 (inReactionWindow, D-248, jak D-233).
+export const RISK_GROUP_REACTIONS_CRON = '15 * * * *';
 const PAGE_SIZE = 200;
 // Przypisanie ścieżki jednej osobie: do 20 kursów w jednej transakcji - dłużej niż domyślne 5 s.
 const PATH_TX_OPTIONS = { maxWait: 5_000, timeout: 30_000 };
@@ -156,6 +157,8 @@ export class RiskGroupReactionsService implements OnModuleInit {
 
   async runForOrganization(organizationId: string, now: Date, timezone?: string | null): Promise<OrganizationRunResult> {
     const counts: OrganizationRunResult = { assigned: 0, reminders: 0, skipped: 0, failed: 0, deferred: false, aborted: false, purged: 0 };
+    // Poza oknem organizacji (dzień roboczy, 8-18 w jej strefie) - nic, także retencja (wystarczy raz w oknie; job jest co godzinę).
+    if (!inReactionWindow(now, safeTimeZone(timezone))) return counts;
     // Retencja zajęć grup kliknięć (klucz = id kampanii): starsze niż okno historii kliknięć - niezależnie od tego, czy reakcje są włączone.
     const purged = await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
       tx.riskGroupReactionRun.deleteMany({

@@ -137,7 +137,7 @@ describe('JobsService - BullMQ (e2e, Redis)', () => {
           [INVITE_EXPIRY_JOB, '20 4 * * *'],
           [RISK_SNAPSHOT_JOB, '30 1 * * *'],
           [TRAINING_REMINDERS_JOB, '15 * * * *'],
-          [RISK_GROUP_REACTIONS_JOB, '15 7 * * *'],
+          [RISK_GROUP_REACTIONS_JOB, '15 * * * *'],
         ].sort(),
       );
     } finally {

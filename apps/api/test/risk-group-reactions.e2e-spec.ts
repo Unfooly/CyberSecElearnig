@@ -545,17 +545,17 @@ describe('Reakcje automatyczne grup ryzyka (e2e)', () => {
       expect(mailsTo('a-e5')).toHaveLength(1);
       expect(mailsTo('a-e5')[0]).toMatchObject({ templateName: 'training-overdue-digest', subject: 'Minął termin szkolenia' });
       expect(JSON.stringify(mailsTo('a-e5')[0])).not.toMatch(/symulac|kampani|klikn/i);
-      // Ten sam tydzień - bez maila; po 7 dniach (tydzień 2) - kolejny.
+      // Ten sam tydzień - bez maila; po 7 dniach (tydzień 2) - kolejny. NOW to poniedziałek; dni w oknie pon.-pt. (D-248).
       await reactions.runForOrganization(orgA.id, later(1));
-      await reactions.runForOrganization(orgA.id, later(5));
+      await reactions.runForOrganization(orgA.id, later(4));
       expect(mailsTo('a-e5')).toHaveLength(1);
-      await reactions.runForOrganization(orgA.id, later(6));
+      await reactions.runForOrganization(orgA.id, later(7));
       expect(mailsTo('a-e5')).toHaveLength(2);
       expect(sent.every((mail) => mail.to === email('a-e5'))).toBe(true);
 
       // Przypomnienia wyłączone w organizacji (D-233) - także cotygodniowe.
       await tenantPrisma.runInOrgContext(orgA.id, (tx) => tx.trainingReminderSettings.create({ data: { organizationId: orgA.id, remindersEnabled: false, changedByEmail: orgA.adminEmail } }));
-      await reactions.runForOrganization(orgA.id, later(13));
+      await reactions.runForOrganization(orgA.id, later(14));
       expect(mailsTo('a-e5')).toHaveLength(2);
       await tenantPrisma.runInOrgContext(orgA.id, (tx) => tx.trainingReminderSettings.deleteMany({ where: { organizationId: orgA.id } }));
 
@@ -563,8 +563,24 @@ describe('Reakcje automatyczne grup ryzyka (e2e)', () => {
       await tenantPrisma.runInOrgContext(orgA.id, (tx) =>
         tx.courseAssignment.updateMany({ where: { organizationId: orgA.id, userId: orgA.users.e5 }, data: { status: 'COMPLETED', completedAt: later(13) } }),
       );
-      await reactions.runForOrganization(orgA.id, later(20));
+      await reactions.runForOrganization(orgA.id, later(21));
       expect(mailsTo('a-e5')).toHaveLength(2);
+    });
+
+    it('okno reakcji (D-248): w sobotę i poza 8-18 strefy organizacji nic (także przypisania); w najbliższym oknie - nadrobione', async () => {
+      await enable(orgA, { FIRST_CLICK: { courseId: courseFirst }, OVERDUE_TRAINING: {} });
+      const saturday = later(5); // 15.06.2030, 9:15 w Warszawie
+      const evening = new Date(NOW.getTime() + 9 * 3_600_000); // poniedziałek 18:15 w Warszawie
+      const early = new Date(NOW.getTime() - 2 * 3_600_000); // poniedziałek 7:15 w Warszawie
+      for (const moment of [saturday, evening, early]) {
+        expect(await reactions.runForOrganization(orgA.id, moment)).toMatchObject({ assigned: 0, reminders: 0, purged: 0 });
+      }
+      expect(await assignedLabels(orgA, courseFirst)).toEqual([]);
+      expect(sent).toEqual([]);
+      expect(await runs(orgA)).toEqual([]);
+      // Strefa organizacji decyduje: 18:15 w Warszawie to 12:15 w Nowym Jorku - w oknie.
+      const inNewYork = await reactions.runForOrganization(orgA.id, evening, 'America/New_York');
+      expect(inNewYork.assigned + inNewYork.reminders).toBeGreaterThan(0);
     });
 
     it('zaległe (D-248): kilka zaległych kursów osoby w JEDNYM mailu; najwyżej 4 przypomnienia na przypisanie', async () => {
@@ -576,7 +592,7 @@ describe('Reakcje automatyczne grup ryzyka (e2e)', () => {
       const first = await reactions.runForOrganization(orgA.id, NOW);
       expect(first.reminders).toBe(1);
       expect(mailsTo('a-e5')).toHaveLength(1);
-      const digest = mailsTo('a-e5')[0] as { subject: string; templateData: { courses: { title: string }[] } };
+      const digest = mailsTo('a-e5')[0] as unknown as { subject: string; templateData: { courses: { title: string }[] } };
       expect(digest.subject).toBe('Minęły terminy szkoleń');
       // Najstarszy termin pierwszy.
       expect(digest.templateData.courses.map((course) => course.title.replace(/ \d+$/, ''))).toEqual(['Reakcja powtórne kliknięcie', 'Zaległe szkolenie']);

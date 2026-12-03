@@ -476,9 +476,11 @@ body:has([data-theme='dark']) {
 /* Tablica śledcza (OrderingBlock.tsx, D-088). Tokeny wyłącznie dla tego bloku (korek, rama, kartka) - nić to --danger z palety.
    Scena "contain" jak odprawa (bez przewijania), sama jest kontenerem inline-size: jednostka --u = szerokość sceny / szerokość
    projektu (evidence-board.ts), więc czcionki skalują się z tablicą. */
+/* D-252 (jednolity ciemny interfejs, D-250): ciemna tablica w stylu modułów 1, 3-5 zamiast jasnego korka w drewnianej ramie - kartki
+   zostają jasne; puste pola rysuje jasna linia (OrderingBlock). Wygląd „notes” (moduł 1) ma własne tło-grafikę, tych tokenów nie używa. */
 .evidence-board {
-  --board-cork: #c9a06a;
-  --board-frame: #8b6a45;
+  --board-cork: #34333e;
+  --board-frame: #1c1b22;
   --board-card: #fffdf6;
 }
 .board-box {

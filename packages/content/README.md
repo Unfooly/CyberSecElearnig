@@ -157,6 +157,7 @@ jeden). Pełny wzór każdego typu: `src/fixtures.ts` (`fullBlocks()`).
   (sprzeczności + pudła). Pisząc treść: kwestia z `fragment` jest publiczna i nigdy nie jest sprzecznością, więc pytanie ze sprzecznością
   ma mieć też zwykłe kwestie bez fragmentu (inaczej kandydat na kłamstwo jest oczywisty). Id kwestii idą do przeglądarki (`lineId` przy
   podważeniu) - mają być neutralne (np. `kod-odpowiedz`, nie `wpisal-liczbe`): id nie może zdradzać, że kwestia kłamie, ani czym ją obalić.
+  D-252: `background?` + `backgroundPortrait?` - tło bloku (dekoracja bez alt, jak w `CALL_RECORDING`); to samo w `OSINT_SPOT` i `LIVE_CALL`.
 - `OSINT_SPOT` (D-120, oceniany, domyślna waga 1): `image`, `imagePortrait?` + `portraitSpots?` (te same id), `imageAlt` (treść strony
   wpalona w grafikę), `prompt?`, `spots[]` (2-20) `{ id, label, x, y, w, h, used, note? (tylko użyty -
   dowód), trapText? (tylko pułapka), media? { kind: "audio", title, narration (z `voice`), image? + alt, imagePortrait?,

@@ -907,6 +907,7 @@ export function validateBlockSemantics(block: ServerBlock, schemaVersion: number
       break;
     }
     case 'INTERROGATION': {
+      if (block.backgroundPortrait !== undefined && block.background === undefined) errors.push('backgroundPortrait: wariant pionowy wymaga background');
       // Przesłuchanie (D-118): id pytań unikalne; id kwestii, dokumentów i wierszy konsoli - w JEDNEJ przestrzeni (klucze notatek
       // `<blockId>.<id>`, odpowiedzi noted/opened i /challenge).
       checkUnique('questions', block.questions.map((q) => q.id));
@@ -955,6 +956,7 @@ export function validateBlockSemantics(block: ServerBlock, schemaVersion: number
       break;
     }
     case 'OSINT_SPOT': {
+      if (block.backgroundPortrait !== undefined && block.background === undefined) errors.push('backgroundPortrait: wariant pionowy wymaga background');
       // OSINT (D-120): id obszarów unikalne; przynajmniej jeden użyty (inaczej wynik dzieliłby przez zero); notatka (dowód) tylko przy
       // użytym, wyjaśnienie pułapki tylko przy nieużytym; obszary w granicach grafiki; nagranie głosem postaci; ukryte zakończenia unikalne.
       const ids = block.spots.map((spot) => spot.id);
@@ -990,6 +992,7 @@ export function validateBlockSemantics(block: ServerBlock, schemaVersion: number
       break;
     }
     case 'LIVE_CALL': {
+      if (block.backgroundPortrait !== undefined && block.background === undefined) errors.push('backgroundPortrait: wariant pionowy wymaga background');
       // Rozmowa na żywo (D-122): id węzłów i zakończeń rozłączne, id odpowiedzi unikalne w całym bloku (infoChoices i ścieżka odpowiedzi),
       // każda krawędź prowadzi do istniejącego węzła/zakończenia, graf bez cykli, każdy węzeł i zakończenie osiągalne od `start`,
       // co najmniej jedno zakończenie dobre; kwestie dzwoniącego głosem postaci.

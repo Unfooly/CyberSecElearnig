@@ -132,10 +132,30 @@
       "hash": "dbb38d93",
       "key": "assets/glos-z-helpdesku/avatars/karol.dbb38d93.svg"
     },
+    "przesluchanie-karola#background": {
+      "original": "scenes/przesluchanie-tlo.svg",
+      "hash": "f1d710e3",
+      "key": "assets/glos-z-helpdesku/scenes/przesluchanie-tlo.f1d710e3.svg"
+    },
+    "przesluchanie-karola#backgroundPortrait": {
+      "original": "scenes/przesluchanie-tlo-pion.svg",
+      "hash": "14005607",
+      "key": "assets/glos-z-helpdesku/scenes/przesluchanie-tlo-pion.14005607.svg"
+    },
     "przesluchanie-pawla#character.avatar": {
       "original": "avatars/pawel.svg",
       "hash": "a7171671",
       "key": "assets/glos-z-helpdesku/avatars/pawel.a7171671.svg"
+    },
+    "przesluchanie-pawla#background": {
+      "original": "scenes/przesluchanie-tlo.svg",
+      "hash": "f1d710e3",
+      "key": "assets/glos-z-helpdesku/scenes/przesluchanie-tlo.f1d710e3.svg"
+    },
+    "przesluchanie-pawla#backgroundPortrait": {
+      "original": "scenes/przesluchanie-tlo-pion.svg",
+      "hash": "14005607",
+      "key": "assets/glos-z-helpdesku/scenes/przesluchanie-tlo-pion.14005607.svg"
     },
     "rejestr#image": {
       "original": "scenes/rejestr-porownanie.svg",
@@ -172,6 +192,16 @@
       "hash": "31d508b3",
       "key": "assets/glos-z-helpdesku/scenes/strona-zespol-pion.31d508b3.svg"
     },
+    "osint#background": {
+      "original": "scenes/osint-tlo.svg",
+      "hash": "a24234b7",
+      "key": "assets/glos-z-helpdesku/scenes/osint-tlo.a24234b7.svg"
+    },
+    "osint#backgroundPortrait": {
+      "original": "scenes/osint-tlo-pion.svg",
+      "hash": "14005607",
+      "key": "assets/glos-z-helpdesku/scenes/osint-tlo-pion.14005607.svg"
+    },
     "osint#spots.3.media.image": {
       "original": "scenes/webinar-odtwarzacz.svg",
       "hash": "2ce4a9a9",
@@ -181,6 +211,16 @@
       "original": "scenes/webinar-odtwarzacz-pion.svg",
       "hash": "8012f48b",
       "key": "assets/glos-z-helpdesku/scenes/webinar-odtwarzacz-pion.8012f48b.svg"
+    },
+    "na-zywo#background": {
+      "original": "scenes/rozmowa-tlo.svg",
+      "hash": "a5dbfe29",
+      "key": "assets/glos-z-helpdesku/scenes/rozmowa-tlo.a5dbfe29.svg"
+    },
+    "na-zywo#backgroundPortrait": {
+      "original": "scenes/rozmowa-tlo-pion.svg",
+      "hash": "14005607",
+      "key": "assets/glos-z-helpdesku/scenes/rozmowa-tlo-pion.14005607.svg"
     },
     "na-zywo#ringScreen.image": {
       "original": "scenes/rozmowa-na-zywo.svg",

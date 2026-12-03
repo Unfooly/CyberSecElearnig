@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import InterrogationBlock, { InterrogationResult } from './InterrogationBlock';
 import { NotesPanel, NotesProvider } from '../player/notes';
 import { EvidenceCounter, EvidenceProvider } from '../player/evidence';
@@ -191,6 +191,20 @@ describe('InterrogationBlock', () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     restore();
+  });
+
+  it('D-252: tło pod rozmową (dekoracja, bez alt), rozmowa na jasnym panelu; bez tła w treści - bez tła i bez panelu', () => {
+    setup(undefined, NOTES, { content: { ...block, background: 'scenes/przesluchanie-tlo.svg' } });
+    const background = screen.getByTestId('block-background');
+    expect(background).toHaveAttribute('aria-hidden', 'true');
+    // Ten opis włącza reduced motion (stubReducedMotion) - grafika z `#static` (animacje SVG zatrzymane).
+    expect(background.querySelector('img')).toHaveAttribute('src', '/content/scenes/przesluchanie-tlo.svg#static');
+    expect(screen.getByTestId('interrogation-block')).toHaveClass('isolate');
+    expect(screen.getByTestId('interrogation-panel')).toHaveClass('bg-surface/95');
+    cleanup();
+    setup();
+    expect(screen.queryByTestId('block-background')).not.toBeInTheDocument();
+    expect(screen.getByTestId('interrogation-panel')).toHaveClass('contents');
   });
 
   describe('B-135: głos postaci', () => {

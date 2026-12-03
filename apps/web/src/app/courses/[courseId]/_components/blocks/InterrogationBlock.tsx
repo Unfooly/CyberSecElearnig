@@ -16,6 +16,7 @@ import Hint from '../player/Hint';
 import { PlayerBubble, TypingBubble, typingDelayMs } from './DialogueBlock';
 import { DossierDocuments, useDossier } from './DossierBlock';
 import LineAudio from './LineAudio';
+import BlockBackground from './BlockBackground';
 import { usePauseNarration } from '../player/narration-pause';
 
 // Przesłuchanie (INTERROGATION, D-118/D-119). Wątek jak komunikator (DialogueBlock, D-087): gracz wybiera pytanie z chipów, postać
@@ -442,9 +443,15 @@ export default function InterrogationBlock({
     );
 
   return (
-    <div onKeyDown={skipOnSpace} data-testid="interrogation-block" className="relative flex min-h-0 w-full flex-1 flex-col [container-type:size]">
+    <div onKeyDown={skipOnSpace} data-testid="interrogation-block" className={`relative flex min-h-0 w-full flex-1 flex-col [container-type:size] ${block.background ? 'isolate' : ''}`}>
+      {/* Tło (D-252): ciemny pokój przesłuchań pod rozmową - dekoracja; rozmowa leży na jasnym panelu (tekst nie leży wprost na grafice). */}
+      <BlockBackground contentBase={contentBase} image={block.background} imagePortrait={block.backgroundPortrait} />
       {speaking && soundOn && <LineAudio key={speaking.key} testId="interrogation-audio" src={speaking.src} durationMs={speaking.durationMs} onDone={() => setSpeaking(null)} />}
       <Hint variant="bar" text={bannerHint} />
+      <div
+        data-testid="interrogation-panel"
+        className={block.background ? 'mx-auto flex min-h-0 w-full max-w-[808px] flex-1 flex-col rounded-card bg-surface/95 p-3 shadow-card' : 'contents'}
+      >
       {character && (
         <div className="mx-auto mb-3 flex w-full max-w-[760px] shrink-0 items-center gap-3 [@media(max-height:500px)]:hidden">
           {avatarUrl && !avatarFailed && (
@@ -630,6 +637,7 @@ export default function InterrogationBlock({
             ? 'Przesłuchanie zakończone – „Dalej” w pasku.'
             : `Wymagane pytania: ${askedRequired}/${required.length}${consoleAvailable && !dossier.ready ? ' · konsola: zaznacz ślady włamania' : ''}`}
         </p>
+      </div>
       </div>
 
       {consoleOpen && consoleAvailable && (

@@ -1,0 +1,38 @@
+{
+ "width": 1600,
+ "height": 900,
+ "background": {
+  "flat": true,
+  "wall": "#28272F"
+ },
+ "items": [
+  {
+   "id": "blat",
+   "prop": "graphiteDesk",
+   "x": 0,
+   "y": 0,
+   "params": {
+    "w": 1600,
+    "h": 900
+   }
+  },
+  {
+   "id": "lupa",
+   "prop": "magnifier",
+   "x": 40,
+   "y": 600
+  },
+  {
+   "id": "notes",
+   "prop": "notepadTop",
+   "x": 1360,
+   "y": 60,
+   "params": {
+    "lines": [
+     "Drukarnia Lipowa",
+     "strona firmy"
+    ]
+   }
+  }
+ ]
+}

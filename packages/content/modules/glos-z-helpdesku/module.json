@@ -1173,6 +1173,8 @@
     {
       "id": "przesluchanie-karola",
       "type": "INTERROGATION",
+      "background": "assets/glos-z-helpdesku/scenes/przesluchanie-tlo.f1d710e3.svg",
+      "backgroundPortrait": "assets/glos-z-helpdesku/scenes/przesluchanie-tlo-pion.14005607.svg",
       "title": {
         "pl": "Przesłuchanie Karola"
       },
@@ -1437,6 +1439,8 @@
     {
       "id": "przesluchanie-pawla",
       "type": "INTERROGATION",
+      "background": "assets/glos-z-helpdesku/scenes/przesluchanie-tlo.f1d710e3.svg",
+      "backgroundPortrait": "assets/glos-z-helpdesku/scenes/przesluchanie-tlo-pion.14005607.svg",
       "title": {
         "pl": "Przesłuchanie Pawła i konsola administratora"
       },
@@ -1969,6 +1973,8 @@
     {
       "id": "osint",
       "type": "OSINT_SPOT",
+      "background": "assets/glos-z-helpdesku/scenes/osint-tlo.a24234b7.svg",
+      "backgroundPortrait": "assets/glos-z-helpdesku/scenes/osint-tlo-pion.14005607.svg",
       "title": {
         "pl": "Skąd oszust wiedział?"
       },
@@ -2374,6 +2380,8 @@
     {
       "id": "na-zywo",
       "type": "LIVE_CALL",
+      "background": "assets/glos-z-helpdesku/scenes/rozmowa-tlo.a5dbfe29.svg",
+      "backgroundPortrait": "assets/glos-z-helpdesku/scenes/rozmowa-tlo-pion.14005607.svg",
       "title": {
         "pl": "Rozmowa na żywo"
       },

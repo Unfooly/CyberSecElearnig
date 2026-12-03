@@ -60,16 +60,18 @@ export interface ReactionHistoryEntry {
 export const REACTION_COPY: Record<ReactionGroup, { label: string; action: string }> = {
   FIRST_CLICK: {
     label: 'Pierwsze kliknięcie',
-    action: 'Osoba, która pierwszy raz kliknęła w symulację, dostaje wybrany krótki kurs (obowiązkowy, termin 14 dni).',
+    action:
+      'Osoba, która pierwszy raz kliknęła w symulację, dostaje wybrany krótki kurs (obowiązkowy, termin 14 dni) - także ponownie, jeśli ukończyła go przed kliknięciem.',
   },
   REPEAT_CLICK: {
     label: 'Powtórne kliknięcie',
     action:
-      'Osoba, która kliknęła w kolejną symulację, dostaje wybrany kurs (obowiązkowy, termin 14 dni). Administratorzy dostają e-mail z samą liczbą osób - bez nazwisk (poniżej 3 osób: „mniej niż 3”).',
+      'Osoba, która kliknęła w kolejną symulację, dostaje wybrany kurs (obowiązkowy, termin 14 dni) - także ponownie, jeśli ukończyła go przed kliknięciem. Administratorzy dostają e-mail z samą liczbą osób - bez nazwisk (poniżej 3 osób: „mniej niż 3”).',
   },
   OVERDUE_TRAINING: {
     label: 'Zaległe szkolenia',
-    action: 'Co 7 dni po terminie pracownik dostaje e-mail z przypomnieniem, dopóki nie ukończy szkolenia. Działa tylko przy włączonych przypomnieniach w Ustawieniach.',
+    action:
+      'Co 7 dni po terminie pracownik dostaje e-mail z przypomnieniem - najwyżej 4 razy na szkolenie, kilka zaległych w jednym e-mailu. Działa tylko przy włączonych przypomnieniach w Ustawieniach.',
   },
   NEW_EMPLOYEES: {
     label: 'Nowi pracownicy',

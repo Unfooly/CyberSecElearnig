@@ -196,7 +196,7 @@ export default function RiskGroupReactionsDialog({
         Reakcje automatyczne
       </h2>
       <p id="reactions-dialog-help" className="mb-4 text-sm text-muted">
-        Platforma raz dziennie sprawdza grupy ryzyka i sama wykonuje włączone reakcje - każdą najwyżej raz na to samo zdarzenie. Pracownik widzi
+        Platforma w dni robocze między 8 a 18 sprawdza grupy ryzyka i sama wykonuje włączone reakcje - każdą najwyżej raz na to samo zdarzenie. Pracownik widzi
         tylko nowe szkolenie albo przypomnienie, bez wzmianki o symulacji. Wszystkie reakcje są domyślnie wyłączone.
       </p>
 

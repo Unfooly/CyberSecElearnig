@@ -69,7 +69,11 @@ describe('Reakcje automatyczne (D-244) - okno', () => {
     const switches = await within(dialog).findAllByRole('switch');
     expect(switches).toHaveLength(4);
     expect(within(dialog).getByRole('switch', { name: 'Pierwsze kliknięcie' })).not.toBeChecked();
-    expect(within(dialog).getByRole('switch', { name: 'Zaległe szkolenia' })).toHaveAccessibleDescription(/Co 7 dni po terminie/);
+    expect(within(dialog).getByRole('switch', { name: 'Zaległe szkolenia' })).toHaveAccessibleDescription(/co 7 dni.*jeden e-mail ze wszystkimi zaległymi.*najwyżej 4 razy/);
+    expect(within(dialog).getByRole('switch', { name: 'Powtórne kliknięcie' })).toHaveAccessibleDescription(/raz dziennie \(po 17\)/);
+    // D-248: ponowne przypisanie po ukończeniu i okno dni roboczych.
+    expect(within(dialog).getByRole('switch', { name: 'Pierwsze kliknięcie' })).toHaveAccessibleDescription(/także ponownie, jeśli ukończyła go przed kliknięciem/);
+    expect(within(dialog).getByText(/w dni robocze między 8 a 18/)).toBeInTheDocument();
     expect(within(dialog).getAllByLabelText('Kurs')).toHaveLength(2);
     // Pusta ścieżka - nie do wybrania.
     expect(within(dialog).getByRole('option', { name: 'Szkic (bez kursów)' })).toBeDisabled();

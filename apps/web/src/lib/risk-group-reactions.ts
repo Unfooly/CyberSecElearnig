@@ -66,12 +66,12 @@ export const REACTION_COPY: Record<ReactionGroup, { label: string; action: strin
   REPEAT_CLICK: {
     label: 'Powtórne kliknięcie',
     action:
-      'Osoba, która kliknęła w kolejną symulację, dostaje wybrany kurs (obowiązkowy, termin 14 dni) - także ponownie, jeśli ukończyła go przed kliknięciem. Administratorzy dostają e-mail z samą liczbą osób - bez nazwisk (poniżej 3 osób: „mniej niż 3”).',
+      'Osoba, która kliknęła w kolejną symulację, dostaje wybrany kurs (obowiązkowy, termin 14 dni) - także ponownie, jeśli ukończyła go przed kliknięciem. Administratorzy dostają raz dziennie (po 17) e-mail z samą liczbą osób - bez nazwisk (poniżej 3 osób: „mniej niż 3”).',
   },
   OVERDUE_TRAINING: {
     label: 'Zaległe szkolenia',
     action:
-      'Co 7 dni po terminie pracownik dostaje e-mail z przypomnieniem - najwyżej 4 razy na szkolenie, kilka zaległych w jednym e-mailu. Działa tylko przy włączonych przypomnieniach w Ustawieniach.',
+      'Tydzień po terminie, a potem co 7 dni pracownik dostaje jeden e-mail ze wszystkimi zaległymi szkoleniami - każde najwyżej 4 razy. Działa tylko przy włączonych przypomnieniach w Ustawieniach.',
   },
   NEW_EMPLOYEES: {
     label: 'Nowi pracownicy',

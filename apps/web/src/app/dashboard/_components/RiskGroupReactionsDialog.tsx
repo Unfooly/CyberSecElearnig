@@ -21,7 +21,8 @@ import {
 
 // Okno „Reakcje automatyczne” (D-244): jedna pozycja na grupę ryzyka - przełącznik, wybór kursu albo ścieżki, opis tego, co się stanie, i
 // historia zmian (kto, kiedy, co). Wszystko domyślnie wyłączone. Zapis wysyła tylko zmienione grupy (BFF -> PUT /dashboard/risk-groups/reactions,
-// jedna transakcja po stronie API, wpis w dzienniku zmian). Reakcje wykonuje codzienny job API - zapis niczego nie przypisuje od razu.
+// jedna transakcja po stronie API, wpis w dzienniku zmian). Reakcje wykonuje job API (co godzinę, w dni robocze 8-18 w strefie
+// organizacji, D-248) - zapis niczego nie przypisuje od razu.
 
 type Load = { state: 'loading' } | { state: 'error' } | { state: 'ready'; data: RiskGroupReactions };
 // Historia: null = wczytywanie, 'error' = nie udało się (osobny komunikat - nie „nikt nie zmieniał”).
@@ -196,7 +197,7 @@ export default function RiskGroupReactionsDialog({
         Reakcje automatyczne
       </h2>
       <p id="reactions-dialog-help" className="mb-4 text-sm text-muted">
-        Platforma w dni robocze między 8 a 18 sprawdza grupy ryzyka i sama wykonuje włączone reakcje - każdą najwyżej raz na to samo zdarzenie. Pracownik widzi
+        Platforma w dni robocze między 8 a 18 (czas organizacji z Ustawień) sprawdza grupy ryzyka i sama wykonuje włączone reakcje - każdą najwyżej raz na to samo zdarzenie. Pracownik widzi
         tylko nowe szkolenie albo przypomnienie, bez wzmianki o symulacji. Wszystkie reakcje są domyślnie wyłączone.
       </p>
 

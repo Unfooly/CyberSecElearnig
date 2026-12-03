@@ -49,7 +49,7 @@ przejmujemy wyłącznie **przebieg i mechaniki**; teksty, postacie i grafiki są
 ## Lektor
 
 **Nagrany 2026-12-03 (D-250):** głos `lektor-siec` (D-218, jak moduły 4 i 5), narracja w 11 z 13 bloków (także pytania quizu); sceny
-rozmowy i SMS-a jeszcze bez lektora - wejdzie z przebudową scen (D-250, krok 3). Nagrane teksty są w `module.json` (źródło prawdy) - różnią się od pierwotnego szkicu niżej, który zostaje tylko jako historia.
+rozmowy i SMS-a dostały lektora 2026-12-03 razem z większym tekstem w zbliżeniach (D-253) - dziś czyta wszystkie 13 bloków. Nagrane teksty są w `module.json` (źródło prawdy) - różnią się od pierwotnego szkicu niżej, który zostaje tylko jako historia.
 
 Pierwotny szkic (2026-11-22, głos `komisarz` - nieaktualny):
 

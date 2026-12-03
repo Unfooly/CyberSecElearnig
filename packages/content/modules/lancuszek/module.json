@@ -128,6 +128,22 @@
       "type": "SCENE_HOTSPOTS",
       "title": "Co było nie tak?",
       "tip": "Otwórz cztery miejsca w rozmowie Oli z „Martą”.",
+      "narration": {
+        "voice": "lektor-siec",
+        "text": "Ola dostała wiadomość od „Marty” z nieznanego numeru. Otwórz cztery miejsca w tej rozmowie i zobacz, co było nie tak.",
+        "audioUrl": "audio/lancuszek/v1/rozmowa/148832d230d6b87f.mp3",
+        "durationMs": 5991,
+        "cues": [
+          {
+            "text": "Ola dostała wiadomość od „Marty” z nieznanego numeru.",
+            "startMs": 0
+          },
+          {
+            "text": "Otwórz cztery miejsca w tej rozmowie i zobacz, co było nie tak.",
+            "startMs": 2879
+          }
+        ]
+      },
       "image": "assets/lancuszek/scenes/pl/komunikator.91c96b93.svg",
       "imageAlt": "Telefon Oli, rozmowa z „Martą”: pasek „Nieznany numer”; Marta o 18:02: „Hej, tu Marta! Gdzie teraz pracujesz?”; Ola o 18:05: „Na Słonecznej 5. W piątek mam wolne, wyjeżdżamy!”; o 18:06 plik Menu.docx, 48 KB.",
       "imagePortrait": "assets/lancuszek/scenes/pl/komunikator-pion.22a0ad79.svg",
@@ -172,7 +188,7 @@
           "content": "Profil łatwo podrobić: wystarczy cudze imię i zdjęcie. Gdy ktoś pisze z nowego numeru, sprawdź go innym kanałem, np. dzwoniąc na znany numer.",
           "media": {
             "kind": "image",
-            "src": "assets/lancuszek/scenes/pl/profil-zoom.0a533c81.svg",
+            "src": "assets/lancuszek/scenes/pl/profil-zoom.62b6a0cc.svg",
             "alt": "Nagłówek rozmowy: „Marta” i pod nim pasek „Nieznany numer”."
           },
           "evidence": true,
@@ -232,7 +248,7 @@
           "content": "Plik z komunikatora może zawierać złośliwy program. Nie otwieraj go na służbowym sprzęcie, a w razie wątpliwości zapytaj IT.",
           "media": {
             "kind": "image",
-            "src": "assets/lancuszek/scenes/pl/plik-zoom.3ce76dd5.svg",
+            "src": "assets/lancuszek/scenes/pl/plik-zoom.34a5df36.svg",
             "alt": "Plik od „Marty” o 18:06: Menu.docx, 48 KB."
           },
           "evidence": true,
@@ -249,6 +265,22 @@
       "type": "SCENE_HOTSPOTS",
       "title": "SMS-y też",
       "tip": "Wskaż cztery sygnały ostrzegawcze w tym SMS-ie.",
+      "narration": {
+        "voice": "lektor-siec",
+        "text": "Oszuści piszą też zwykłe SMS-y. Wskaż cztery sygnały ostrzegawcze w tej wiadomości.",
+        "audioUrl": "audio/lancuszek/v1/sms/03b10affb04e969b.mp3",
+        "durationMs": 4644,
+        "cues": [
+          {
+            "text": "Oszuści piszą też zwykłe SMS-y.",
+            "startMs": 0
+          },
+          {
+            "text": "Wskaż cztery sygnały ostrzegawcze w tej wiadomości.",
+            "startMs": 1892
+          }
+        ]
+      },
       "image": "assets/lancuszek/scenes/pl/sms.f87ab18d.svg",
       "imageAlt": "SMS od nadawcy KONTO-INFO, dziś 8:02: „Twoje konto wygasa dziś! Bez potwierdzenia stracisz dostęp. Potwierdź tutaj: konto.test/x7Rk. Aby zrezygnować z powiadomień, odpisz STOP na numer 7XXXX.”",
       "imagePortrait": "assets/lancuszek/scenes/pl/sms-pion.12b82f9d.svg",
@@ -293,7 +325,7 @@
           "content": "Nazwę nadawcy SMS-a łatwo podrobić – wiadomość może udawać bank, kuriera albo znaną usługę. Oszustwo przez SMS to smishing.",
           "media": {
             "kind": "image",
-            "src": "assets/lancuszek/scenes/pl/nadawca-zoom.177b9295.svg",
+            "src": "assets/lancuszek/scenes/pl/nadawca-zoom.b04f457f.svg",
             "alt": "Nagłówek SMS-a: nadawca KONTO-INFO, pod nim „Dziś 8:02”."
           },
           "evidence": true,
@@ -353,7 +385,7 @@
           "content": "Odpowiedź na taki numer może słono kosztować, a do tego potwierdza oszustom, że Twój numer działa. Na takie SMS-y nie odpisuj.",
           "media": {
             "kind": "image",
-            "src": "assets/lancuszek/scenes/pl/stop-zoom.5db5cc73.svg",
+            "src": "assets/lancuszek/scenes/pl/stop-zoom.ffeb0417.svg",
             "alt": "Fragment SMS-a: „Aby zrezygnować z powiadomień, odpisz STOP na numer 7XXXX.”"
           },
           "evidence": true,

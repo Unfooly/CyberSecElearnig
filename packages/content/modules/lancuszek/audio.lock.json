@@ -29,6 +29,22 @@
       "voice": "lektor-siec",
       "voiceId": "zs057lc0shdaAFXkm2Fm"
     },
+    "rozmowa#narration": {
+      "hash": "148832d230d6b87f",
+      "key": "audio/lancuszek/v1/rozmowa/148832d230d6b87f.mp3",
+      "textSha": "8d4f265c7359339b",
+      "durationMs": 5991,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
+    },
+    "sms#narration": {
+      "hash": "03b10affb04e969b",
+      "key": "audio/lancuszek/v1/sms/03b10affb04e969b.mp3",
+      "textSha": "33ba0a6cd059bec7",
+      "durationMs": 4644,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
+    },
     "lancuszek#narration": {
       "hash": "3f3191cbf16b051d",
       "key": "audio/lancuszek/v1/lancuszek/3f3191cbf16b051d.mp3",

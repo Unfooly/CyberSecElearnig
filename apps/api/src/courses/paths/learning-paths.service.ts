@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { AssignmentSource, Prisma } from '@prisma/client';
 import { TenantPrismaService } from '../../prisma/tenant-prisma.service';
 import { safeTimeZone, zonedDayStart } from '../../common/zoned-day';
 import { CourseAssignmentsService, assignCourseToUsers, lockOrganizationAssignments } from '../assignments/course-assignments.service';
@@ -175,7 +175,7 @@ export class LearningPathsService {
       organizationId,
       async (tx) => {
         await lockOrganizationAssignments(tx, organizationId);
-        return assignPathToUsers(tx, organizationId, pathId, (t) => this.assignments.resolveAudienceIds(t, organizationId, dto), now);
+        return assignPathToUsers(tx, organizationId, pathId, (t) => this.assignments.resolveAudienceIds(t, organizationId, dto), now, 'PATH');
       },
       ASSIGN_TX_OPTIONS,
     );
@@ -206,6 +206,8 @@ export async function assignPathToUsers(
   pathId: string,
   audience: (tx: Prisma.TransactionClient) => Promise<string[]>,
   now: Date,
+  // Źródło nowych przypisań (D-247): PATH - administrator, AUTO_NEW_EMPLOYEES - reakcja „Nowi pracownicy”.
+  source: Extract<AssignmentSource, 'PATH' | 'AUTO_NEW_EMPLOYEES'>,
 ): Promise<AssignLearningPathResult> {
   const path = await tx.learningPath.findFirst({ where: { organizationId, id: pathId }, select: { id: true, name: true } });
   if (!path) throw new NotFoundException('Ścieżka nie istnieje.');
@@ -228,7 +230,7 @@ export async function assignPathToUsers(
     invalidatedCertificates: 0,
   };
   for (const item of items) {
-    const courseResult = await assignCourseToUsers(tx, organizationId, item.courseId, userIds, true, pathDueDate(now, timeZone, item.dueInDays));
+    const courseResult = await assignCourseToUsers(tx, organizationId, item.courseId, userIds, true, pathDueDate(now, timeZone, item.dueInDays), source);
     result.created += courseResult.created;
     result.updated += courseResult.updated;
     result.skippedCompleted += courseResult.skippedCompleted;

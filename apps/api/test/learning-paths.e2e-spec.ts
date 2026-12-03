@@ -162,7 +162,7 @@ describe('Ścieżki szkoleń: /learning-paths (e2e)', () => {
     expect(enrollments).toEqual([expect.objectContaining({ userId: orgA.users.nowy, pathId, pathName: 'Onboarding', courseIds: [courseIds[0], courseIds[1]] })]);
 
     const rows = await assignmentsOf(orgA);
-    expect(rows.every((row) => row.userId === orgA.users.nowy && row.mandatory && row.status === 'NOT_STARTED')).toBe(true);
+    expect(rows.every((row) => row.userId === orgA.users.nowy && row.mandatory && row.status === 'NOT_STARTED' && row.source === 'PATH')).toBe(true);
     const due = Object.fromEntries(rows.map((row) => [row.courseId, row.dueDate!.toISOString()]));
     // 8.06.2030 23:59:59.999 i 15.06.2030 23:59:59.999 czasu warszawskiego (UTC+2).
     expect(due).toEqual({ [courseIds[0]]: '2030-06-08T21:59:59.999Z', [courseIds[1]]: '2030-06-15T21:59:59.999Z' });

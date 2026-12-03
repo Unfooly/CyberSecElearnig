@@ -271,7 +271,8 @@ export class RiskGroupReactionsService implements OnModuleInit {
             // kliknięciem - archiwizacja jak przy „Rozpocznij od nowa” (D-069: historia, XP i certyfikaty zostają) i nowe przypisanie
             // (decyzja właściciela 2026-12-03, B-202 pkt 1, D-248). Ukończone po kliknięciu - kurs już „odrobiony”, bez ponownego przypisania.
             if (!(await this.archiveCompletedBeforeClick(tx, organizationId, courseId, candidate, now))) return 'SKIPPED' as const;
-            const created = await assignCourseToUsers(tx, organizationId, courseId, [candidate.userId], true, dueDate);
+            // Źródło AUTO_CLICK (D-247): reakcja na kliknięcie w symulację.
+            const created = await assignCourseToUsers(tx, organizationId, courseId, [candidate.userId], true, dueDate, 'AUTO_CLICK');
             if (created.created === 0) return 'SKIPPED' as const;
             // Powtórne kliknięcie: znacznik do dziennego maila administratorów (ta sama transakcja co przypisanie, D-248).
             if (group === 'REPEAT_CLICK') {
@@ -306,7 +307,7 @@ export class RiskGroupReactionsService implements OnModuleInit {
                 select: { id: true },
               });
               if (enrolled) return 'SKIPPED' as const;
-              await assignPathToUsers(tx, organizationId, pathId, async () => [candidate.userId], now);
+              await assignPathToUsers(tx, organizationId, pathId, async () => [candidate.userId], now, 'AUTO_NEW_EMPLOYEES');
               return 'ASSIGNED' as const;
             },
             PATH_TX_OPTIONS,

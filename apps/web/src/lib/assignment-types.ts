@@ -27,7 +27,28 @@ export interface CourseAssignmentRow {
   mandatory: boolean;
   dueDate: string | null;
   completedAt: string | null;
+  /** Źródło przypisania (D-247); null = sprzed zapisywania źródła. AUTOMATIC = źródła automatyczne scalone przy wyłączonych wynikach imiennych. */
+  source: AssignmentSource | null;
 }
+
+export type AssignmentSource = 'SELF' | 'ADMIN' | 'PATH' | 'AUTO_NEW_EMPLOYEES' | 'AUTO_CLICK' | 'PHISHING_CLICK' | 'AUTOMATIC';
+
+/** Etykiety źródła w kolejności filtra; brak źródła = „Brak danych”. */
+export const ASSIGNMENT_SOURCE_LABEL: Record<AssignmentSource, string> = {
+  ADMIN: 'Administrator',
+  PATH: 'Ścieżka',
+  SELF: 'Samodzielnie',
+  AUTOMATIC: 'Automatycznie',
+  AUTO_NEW_EMPLOYEES: 'Reakcja: nowi pracownicy',
+  AUTO_CLICK: 'Reakcja: kliknięcie',
+  PHISHING_CLICK: 'Kurs po kliknięciu',
+};
+export const NO_SOURCE_LABEL = 'Brak danych';
+
+/** Klucz filtra: źródło albo NONE (przypisania sprzed zapisywania źródła). */
+export const sourceKey = (row: CourseAssignmentRow): AssignmentSource | 'NONE' =>
+  row.source && row.source in ASSIGNMENT_SOURCE_LABEL ? row.source : 'NONE';
+export const sourceLabel = (key: AssignmentSource | 'NONE'): string => (key === 'NONE' ? NO_SOURCE_LABEL : ASSIGNMENT_SOURCE_LABEL[key]);
 
 export interface AssignCourseResult {
   created: number;

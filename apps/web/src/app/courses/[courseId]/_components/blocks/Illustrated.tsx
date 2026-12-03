@@ -94,7 +94,7 @@ export default function Illustrated({
         data-testid="illustration-figure"
         className={`flex shrink-0 justify-center${feature ? ' sm:order-2' : ''}${
           // Pytanie na ekranie monitora na NISKIM telefonie w pionie (wysokość okna ≤ 820 px, np. 360x740, 360x800): ilustracja schowana - treść
-          // ma pierwszeństwo (D-200), a pytanie z 4 długimi odpowiedziami (moduł 5) ma się mieścić bez przewijania. Na 390x844 jest (20% wysokości).
+          // ma pierwszeństwo (D-200), a pytanie z 4 długimi odpowiedziami (moduł 5) ma się mieścić bez przewijania. Na 390x844 jest (18% wysokości monitora - kontener `monitor`, `globals.css`).
           // Próg powtórzony w scripts/layout-check.mjs (q7, `shortPhone`) - zmiana tu wymaga zmiany tam.
           screen ? ' max-sm:[@media(max-height:820px)]:hidden' : ''
         }`}

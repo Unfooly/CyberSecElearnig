@@ -1502,7 +1502,10 @@ body:has([data-theme='dark']) {
   gap: 8px;
 }
 .monitor-illustrated-img {
-  max-height: 20cqh;
+  /* 18 (było 20): od D-250 pytania modułu 3 mają lektora, a pasek napisów zabiera wysokość - najdłuższe pytanie (`niebezpieczne`, 4 długie
+     odpowiedzi) przewijało ekran na 390x844 o 9 px (layout-check q2, D-254). Dolna granica 62 px: na telefonie w poziomie (844x390)
+     18% to 54 px, a ilustracja ma mieć co najmniej 60 px (q7). */
+  max-height: max(18cqh, 62px);
 }
 /* Analiza maila (D-188): odpowiedzi do zaznaczenia z prawej strony maila - tylko w monitorze (`frame: 'monitor'`), gdy kontener
    `monitor` jest szeroki (ten sam próg co układ monitora). Wąski monitor i mail poza monitorem (podgląd „Wstecz”, panel ok. 720 px - za

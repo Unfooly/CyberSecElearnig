@@ -246,7 +246,8 @@ describe('CoursesService.listCatalog / selfAssign (D-065)', () => {
     const result = await service.selfAssign('org-1', 'user-1', 'course-1');
 
     expect(createMany).toHaveBeenCalledWith({
-      data: [{ organizationId: 'org-1', userId: 'user-1', courseId: 'course-1', mandatory: false }],
+      // Źródło SELF (D-247): pracownik sam z katalogu.
+      data: [{ organizationId: 'org-1', userId: 'user-1', courseId: 'course-1', mandatory: false, source: 'SELF' }],
       skipDuplicates: true,
     });
     expect(assignmentFindFirst).toHaveBeenCalledWith(
@@ -287,6 +288,7 @@ describe('CoursesService.restart ("Rozpocznij od nowa", D-069)', () => {
       status: 'COMPLETED',
       mandatory: true,
       dueDate: new Date('2026-01-01T00:00:00.000Z'),
+      source: 'AUTO_CLICK',
       course: { id: 'course-1' },
       ...overrides,
     };
@@ -341,6 +343,8 @@ describe('CoursesService.restart ("Rozpocznij od nowa", D-069)', () => {
         mandatory: true,
         dueDate: new Date('2026-01-01T00:00:00.000Z'),
         courseVersionId: 'version-2',
+        // Źródło przepisane ze starego przypisania (D-247).
+        source: 'AUTO_CLICK',
       },
       select: { id: true },
     });

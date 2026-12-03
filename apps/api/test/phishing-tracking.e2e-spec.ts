@@ -171,7 +171,7 @@ describe('Publiczne śledzenie symulacji (e2e)', () => {
       const [assignment, ...rest] = await assignments(orgA, 'u1');
       expect(rest).toEqual([]);
       // mandatory kopiowane z course.mandatory w chwili przypisania (D-065) - kurs testowy (linia ~51) nie ustawia go jawnie, więc domyślne false.
-      expect(assignment).toMatchObject({ organizationId: orgA.organizationId, courseId: expectedCourseId, status: 'NOT_STARTED', mandatory: false });
+      expect(assignment).toMatchObject({ organizationId: orgA.organizationId, courseId: expectedCourseId, status: 'NOT_STARTED', mandatory: false, source: 'PHISHING_CLICK' });
       expect(Math.abs((assignment.dueDate as Date).getTime() - (Date.now() + FOLLOW_UP_COURSE_DUE_MS))).toBeLessThan(60_000);
     });
 

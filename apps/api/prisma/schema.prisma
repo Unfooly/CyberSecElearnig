@@ -52,6 +52,18 @@ enum AssignmentStatus {
   OVERDUE
 }
 
+// Źródło przypisania kursu (B-201 pkt 2, D-247): SELF - pracownik sam z katalogu; ADMIN - administrator (kurs); PATH - administrator
+// (ścieżka); AUTO_NEW_EMPLOYEES - reakcja „Nowi pracownicy” (ścieżka); AUTO_CLICK - reakcja na kliknięcie (D-244); PHISHING_CLICK - kurs
+// po kliknięciu w symulację (D-245).
+enum AssignmentSource {
+  SELF
+  ADMIN
+  PATH
+  AUTO_NEW_EMPLOYEES
+  AUTO_CLICK
+  PHISHING_CLICK
+}
+
 enum UserStatus {
   ACTIVE
   INVITED
@@ -1321,6 +1333,10 @@ model CourseAssignment {
   // unikalnym indeksem (WHERE "archivedAt" IS NULL) z migracji 20260922200000_course_restart - Prisma nie umie
   // wyrazić WHERE w @@unique, więc (tak jak RLS) ta reguła istnieje tylko w SQL migracji, nie w tym schemacie.
   archivedAt        DateTime?
+  // Kto UTWORZYŁ to przypisanie (B-201 pkt 2, D-247). Późniejsze zaostrzenie (obowiązek, termin) go nie zmienia; restart (D-069) kopiuje.
+  // null = przypisanie sprzed tej kolumny. Źródła z kliknięć (AUTO_CLICK, PHISHING_CLICK) panel widzi wyłącznie przy włączonych
+  // imiennych wynikach symulacji - inaczej API scala je z AUTO_NEW_EMPLOYEES w „Automatycznie” (D-239, D-245).
+  source            AssignmentSource?
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   // Złożony FK: użytkownik musi należeć do TEJ SAMEJ organizacji (FK omijają RLS, więc bez tego przypisanie

@@ -5,7 +5,8 @@
 // Reakcje (wszystkie domyślnie wyłączone, ustawia ORG_ADMIN):
 //  - FIRST_CLICK  -> przypisanie wybranego kursu (obowiązkowy, termin 14 dni);
 //  - REPEAT_CLICK -> to samo + mail do administratorów z samą liczbą osób;
-//  - OVERDUE_TRAINING -> przypomnienie co 7 dni, dopóki przypisanie jest po terminie (pierwsze 7 dni po terminie - po jednorazowym OVERDUE z D-233);
+//  - OVERDUE_TRAINING -> przypomnienie co 7 dni, dopóki przypisanie jest po terminie (pierwsze 7 dni po terminie - po jednorazowym OVERDUE z D-233),
+//    najwyżej 4 na przypisanie; zaległe kursy jednej osoby z tego samego biegu w JEDNYM mailu (D-248);
 //  - NEW_EMPLOYEES -> przypisanie wybranej ścieżki (raz na osobę i ścieżkę).
 // Klucz zdarzenia (`eventKey`) z tabeli `risk_group_reaction_runs` (UNIQUE) to atomowe zajęcie: to samo zdarzenie nigdy dwa razy.
 
@@ -21,6 +22,8 @@ export const CLICK_GROUPS: ReadonlySet<RiskGroupReactionGroup> = new Set<RiskGro
 export const REACTION_COURSE_DUE_DAYS = 14;
 /** Odstęp przypomnień o zaległym szkoleniu. */
 export const OVERDUE_REPEAT_DAYS = 7;
+/** Najwyżej tyle przypomnień reakcji na jedno przypisanie (tygodnie 1-4 po terminie, ok. miesiąc) - decyzja właściciela 2026-12-03 (B-202, D-248). */
+export const OVERDUE_MAX_REMINDERS = 4;
 /** Rodzaj wpisu w `organization_settings_audit` (CHECK w migracji). */
 export const REACTION_AUDIT_KIND = 'RISK_GROUP_REACTION' as const;
 /** Ile wpisów historii zmian zwraca API. */
@@ -165,7 +168,8 @@ export function reactionCandidates(input: {
       if (!activeUsers.has(assignment.userId) || !input.members.OVERDUE_TRAINING.has(assignment.userId)) continue;
       if (assignment.dueDate.getTime() >= input.now.getTime()) continue;
       const week = overdueWeek(assignment.dueDate, input.now, input.timeZone);
-      if (week < 1) continue;
+      // Po 4. przypomnieniu cisza (osoba zostaje w grupie „zaległe” na dashboardzie); zmiana terminu zaczyna nowy cykl (klucz z terminem).
+      if (week < 1 || week > OVERDUE_MAX_REMINDERS) continue;
       result.OVERDUE_TRAINING.push({ userId: assignment.userId, eventKey: overdueEventKey(assignment.id, assignment.dueDate, week), assignmentId: assignment.id });
     }
     result.OVERDUE_TRAINING.sort(byUser);

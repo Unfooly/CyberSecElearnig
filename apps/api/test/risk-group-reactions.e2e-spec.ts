@@ -543,7 +543,7 @@ describe('Reakcje automatyczne grup ryzyka (e2e)', () => {
       // Termin 8 dni temu: tydzień 1 - mail (neutralny szablon przypomnienia, bez wzmianki o symulacji).
       await reactions.runForOrganization(orgA.id, NOW);
       expect(mailsTo('a-e5')).toHaveLength(1);
-      expect(mailsTo('a-e5')[0]).toMatchObject({ templateName: 'training-reminder', templateData: { kind: 'OVERDUE' } });
+      expect(mailsTo('a-e5')[0]).toMatchObject({ templateName: 'training-overdue-digest', subject: 'Minął termin szkolenia' });
       expect(JSON.stringify(mailsTo('a-e5')[0])).not.toMatch(/symulac|kampani|klikn/i);
       // Ten sam tydzień - bez maila; po 7 dniach (tydzień 2) - kolejny.
       await reactions.runForOrganization(orgA.id, later(1));
@@ -565,6 +565,28 @@ describe('Reakcje automatyczne grup ryzyka (e2e)', () => {
       );
       await reactions.runForOrganization(orgA.id, later(20));
       expect(mailsTo('a-e5')).toHaveLength(2);
+    });
+
+    it('zaległe (D-248): kilka zaległych kursów osoby w JEDNYM mailu; najwyżej 4 przypomnienia na przypisanie', async () => {
+      await enable(orgA, { OVERDUE_TRAINING: {} });
+      // Drugie zaległe przypisanie e5 (termin 10 dni temu) - w tym samym tygodniu cyklu co pierwsze (8 dni temu).
+      await tenantPrisma.runInOrgContext(orgA.id, (tx) =>
+        tx.courseAssignment.create({ data: { organizationId: orgA.id, userId: orgA.users.e5, courseId: courseRepeat, mandatory: true, dueDate: dueEndOfDayAgo(10) } }),
+      );
+      const first = await reactions.runForOrganization(orgA.id, NOW);
+      expect(first.reminders).toBe(1);
+      expect(mailsTo('a-e5')).toHaveLength(1);
+      const digest = mailsTo('a-e5')[0] as { subject: string; templateData: { courses: { title: string }[] } };
+      expect(digest.subject).toBe('Minęły terminy szkoleń');
+      // Najstarszy termin pierwszy.
+      expect(digest.templateData.courses.map((course) => course.title.replace(/ \d+$/, ''))).toEqual(['Reakcja powtórne kliknięcie', 'Zaległe szkolenie']);
+      // Zajęcie per przypisanie (limit liczony osobno).
+      expect((await runs(orgA)).map((row) => row.group)).toEqual(['OVERDUE_TRAINING', 'OVERDUE_TRAINING']);
+
+      // Tygodnie 2-4 - po jednym zbiorczym mailu, tydzień 5 i dalej - cisza.
+      for (const day of [7, 14, 21, 28, 35]) await reactions.runForOrganization(orgA.id, later(day));
+      expect(mailsTo('a-e5')).toHaveLength(4);
+      expect(await runs(orgA)).toHaveLength(8);
     });
 
     it('zaległe: przejściowe odrzucenie maila zwalnia zajęcie (kolejny bieg ponawia)', async () => {

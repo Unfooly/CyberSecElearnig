@@ -218,6 +218,29 @@ const renderers: Record<string, Renderer> = {
       text: `${greeting}${sentence} Przejdź do szkoleń: ${String(data.coursesUrl)}`,
     };
   },
+  // Reakcja automatyczna „Zaległe szkolenia” (D-244, zbiorczo D-248): JEDEN mail z listą zaległych kursów osoby. Neutralna treść jak
+  // `training-reminder` (bez wzmianki o symulacjach). Lista z katalogu treści, i tak escapowana; najwyżej 20 pozycji (reszta jako „i N innych”).
+  'training-overdue-digest': (data, options) => {
+    const greeting = data.firstName ? `Cześć ${plain(data.firstName)}, ` : '';
+    const all = Array.isArray(data.courses) ? (data.courses as { title?: unknown; dueDate?: unknown }[]) : [];
+    const shown = all.slice(0, 20).map((course) => `„${plain(course.title ?? 'szkolenie')}” (termin minął ${plain(course.dueDate ?? '')})`);
+    const more = all.length > shown.length ? all.length - shown.length : 0;
+    const single = all.length <= 1;
+    const lead = single ? 'termin ukończenia szkolenia minął:' : `terminy ukończenia ${all.length} szkoleń minęły:`;
+    const sentence = greeting ? lead : lead.charAt(0).toUpperCase() + lead.slice(1);
+    const tail = 'Ukończ je jak najszybciej.';
+    const moreLine = more > 0 ? `i ${more} ${more === 1 ? 'inne' : 'innych'}` : null;
+    const items = [...shown, ...(moreLine ? [moreLine] : [])];
+    return {
+      html: layout(
+        single ? 'Minął termin szkolenia' : 'Minęły terminy szkoleń',
+        `<p>${escapeHtml(greeting + sentence)}</p><ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul><p>${escapeHtml(tail)}</p>`,
+        { label: 'Przejdź do szkoleń', url: String(data.coursesUrl) },
+        options,
+      ),
+      text: `${greeting}${sentence} ${items.join('; ')}. ${tail} Przejdź do szkoleń: ${String(data.coursesUrl)}`,
+    };
+  },
   // Reakcja automatyczna „Powtórne kliknięcie” (D-244): mail do administratorów organizacji. Celowo WYŁĄCZNIE liczba osób i link do
   // dashboardu - bez imion, e-maili i nazw kampanii (lista osób tylko za bramką wyników osobowych z dziennikiem wglądów).
   'risk-group-reaction-admin': (data, options) => {

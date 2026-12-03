@@ -9,7 +9,7 @@ import { TenantPrismaService } from '../../prisma/tenant-prisma.service';
 import { safeTimeZone } from '../../common/zoned-day';
 import { assignCourseToUsers, lockOrganizationAssignments } from '../../courses/assignments/course-assignments.service';
 import { assignPathToUsers, pathDueDate } from '../../courses/paths/learning-paths.service';
-import { TRANSIENT_REJECTIONS, trainingReminderMail } from '../../courses/reminders/training-reminders.service';
+import { TRANSIENT_REJECTIONS } from '../../courses/reminders/training-reminders.service';
 import { resolveResultsCacheTtlMs } from '../../phishing/results/results-snapshot-cache';
 import { MIN_GROUP_COUNT, riskGroupMembers, thresholdCount } from '../dashboard-insights';
 import { INSIGHTS_TX_OPTIONS, loadGroupFacts } from '../insights.service';
@@ -330,8 +330,9 @@ export class RiskGroupReactionsService implements OnModuleInit {
   }
 
   /**
-   * Cotygodniowe przypomnienie o zaległym szkoleniu: zajęcie w osobnej transakcji, potem mail (neutralny szablon `training-reminder`).
-   * Tylko konta ACTIVE z potwierdzonym e-mailem (jak przypomnienia D-233). Przejściowe odrzucenie - zajęcie zwolnione, bieg przerwany.
+   * Cotygodniowe przypomnienie o zaległych szkoleniach: zajęcia wszystkich zaległych przypisań osoby w jednej transakcji, potem JEDEN mail
+   * (neutralny szablon `training-overdue-digest`, D-248). Tylko konta ACTIVE z potwierdzonym e-mailem (jak przypomnienia D-233). Przejściowe
+   * odrzucenie - zajęcia tej osoby zwolnione, bieg przerwany.
    */
   private async sendOverdueReminders(
     organizationId: string,
@@ -342,24 +343,42 @@ export class RiskGroupReactionsService implements OnModuleInit {
     setting: ReactionSetting | null,
     now: Date,
   ): Promise<void> {
-    for (const candidate of candidates) {
+    // Zbiorczo (decyzja właściciela 2026-12-03, D-248): wszystkie zaległe przypisania osoby z tego biegu w jednym mailu; limit 4 przypomnień
+    // liczony osobno dla każdego przypisania (klucz zdarzenia per przypisanie i tydzień). Budżet biegu liczy maile.
+    const byUser = new Map<string, ReactionCandidate[]>();
+    for (const candidate of candidates) byUser.set(candidate.userId, [...(byUser.get(candidate.userId) ?? []), candidate]);
+    for (const [userId, userCandidates] of byUser) {
       if (budget <= 0) return;
       budget -= 1;
-      const assignmentId = candidate.assignmentId as string;
       const target = await this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
         // Reakcja nadal włączona i przypomnienia organizacji nadal włączone - inaczej bez zajęcia.
         if (!(await this.stillWorking(tx, organizationId, setting))) return null;
-        const row = await tx.courseAssignment.findFirst({
-          where: { organizationId, id: assignmentId, archivedAt: null, status: { not: AssignmentStatus.COMPLETED }, dueDate: { not: null } },
-          select: {
-            dueDate: true,
-            course: { select: { title: true, durationMinutes: true } },
-            user: { select: { email: true, firstName: true, status: true, emailVerifiedAt: true, role: true } },
-          },
+        const user = await tx.user.findFirst({
+          where: { organizationId, id: userId, status: 'ACTIVE', emailVerifiedAt: { not: null }, role: { not: Role.SUPER_ADMIN } },
+          select: { email: true, firstName: true },
         });
-        if (!row || !row.dueDate || row.user.status !== 'ACTIVE' || row.user.emailVerifiedAt === null || row.user.role === Role.SUPER_ADMIN) return null;
-        if (!(await this.claim(tx, organizationId, 'OVERDUE_TRAINING', candidate, now))) return null;
-        return { email: row.user.email, firstName: row.user.firstName, title: row.course.title, durationMinutes: row.course.durationMinutes, dueDate: row.dueDate };
+        if (!user) return null;
+        const rows = await tx.courseAssignment.findMany({
+          where: {
+            organizationId,
+            userId,
+            id: { in: userCandidates.map((candidate) => candidate.assignmentId as string) },
+            archivedAt: null,
+            status: { not: AssignmentStatus.COMPLETED },
+            dueDate: { not: null },
+          },
+          select: { id: true, dueDate: true, course: { select: { title: true } } },
+        });
+        const stillOverdue = new Map(rows.map((row) => [row.id, row]));
+        const claimed: { candidate: ReactionCandidate; title: string; dueDate: Date }[] = [];
+        for (const candidate of userCandidates) {
+          const row = stillOverdue.get(candidate.assignmentId as string);
+          if (!row?.dueDate) continue;
+          if (await this.claim(tx, organizationId, 'OVERDUE_TRAINING', candidate, now)) claimed.push({ candidate, title: row.course.title, dueDate: row.dueDate });
+        }
+        if (claimed.length === 0) return null;
+        claimed.sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime() || a.title.localeCompare(b.title));
+        return { email: user.email, firstName: user.firstName, courses: claimed };
       });
       if (!target) {
         counts.skipped += 1;
@@ -368,7 +387,7 @@ export class RiskGroupReactionsService implements OnModuleInit {
       const outcome: MailOutcome = {};
       let thrown = false;
       try {
-        await this.email.send(trainingReminderMail('OVERDUE', target, timeZone, this.config.get<string>('FRONTEND_URL')), outcome);
+        await this.email.send(overdueDigestMail(target, timeZone, this.config.get<string>('FRONTEND_URL')), outcome);
       } catch (error) {
         // Wyjątek z wysyłki (np. błąd renderowania albo klienta) - jak przejściowe odrzucenie: zajęcie zwolnione, bieg przerwany.
         thrown = true;
@@ -383,7 +402,7 @@ export class RiskGroupReactionsService implements OnModuleInit {
       if (thrown || (result.status === 'REJECTED' && TRANSIENT_REJECTIONS.has(result.code))) {
         await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
           tx.riskGroupReactionRun.deleteMany({
-            where: { organizationId, userId: candidate.userId, group: 'OVERDUE_TRAINING', eventKey: candidate.eventKey },
+            where: { organizationId, userId, group: 'OVERDUE_TRAINING', eventKey: { in: target.courses.map((course) => course.candidate.eventKey) } },
           }),
         );
         counts.aborted = true;
@@ -466,6 +485,26 @@ export class RiskGroupReactionsService implements OnModuleInit {
       return 'FAILED';
     }
   }
+}
+
+/** Zbiorczy mail o zaległych szkoleniach (D-248): kursy z terminami w strefie organizacji, link do szkoleń. */
+export function overdueDigestMail(
+  target: { email: string; firstName: string | null; courses: { title: string; dueDate: Date }[] },
+  timeZone: string,
+  frontendUrlSetting: string | undefined,
+) {
+  const format = new Intl.DateTimeFormat('pl-PL', { timeZone, day: 'numeric', month: 'long', year: 'numeric' });
+  const frontendUrl = (frontendUrlSetting ?? 'http://localhost:3000').replace(/\/+$/, '');
+  return {
+    to: target.email,
+    subject: target.courses.length > 1 ? 'Minęły terminy szkoleń' : 'Minął termin szkolenia',
+    templateName: 'training-overdue-digest',
+    templateData: {
+      firstName: target.firstName,
+      courses: target.courses.map((course) => ({ title: course.title, dueDate: format.format(course.dueDate) })),
+      coursesUrl: `${frontendUrl}/courses`,
+    },
+  };
 }
 
 function describeError(error: unknown): string {

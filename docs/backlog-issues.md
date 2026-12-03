@@ -996,8 +996,15 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 ### B-202 Dashboard C3 (D-244): odłożone uwagi do reakcji automatycznych
 - Etykiety: `P3`, `mod:panel`, `jobs` · Źródło: dashboard etap C3.
 - Rozstrzygnięte w D-248 (decyzje właściciela 2026-12-03): (1) ponowne przypisanie, gdy kurs ukończono przed kliknięciem; (2) najwyżej
-  4 przypomnienia na przypisanie (zajęcia z (9) rosną więc najwyżej do 4 na przypisanie); (3) okno pon.-pt. 8-18 strefy organizacji, job co
-  godzinę; (8) jeden zbiorczy mail na osobę. Zostają (4)-(7).
+  4 maile na przypisanie (zajęcia z (9) rosną więc najwyżej do 4 na przypisanie plus znacznik maila osoby raz na tydzień); (3) okno pon.-pt.
+  8-18 strefy organizacji, job co godzinę; (8) jeden zbiorczy mail na osobę najwyżej raz na 7 dni (jeden rytm na osobę); mail do adminów o
+  powtórnych kliknięciach raz dziennie (ostatni bieg okna). Pkt (4) dziś: nadmiar ponad 500 akcji idzie w kolejnej godzinie okna. Zostają
+  (4)-(7) oraz (10) z security review D-248: job co godzinę liczy fakty grup
+  (`loadGroupFacts`) w każdym biegu w oknie, ok. 10 razy dziennie na organizację z włączoną reakcją - przy wielu organizacjach rozważyć
+  znacznik „pełny bieg dziś” albo rzadszy bieg dla przypisań (przypomnienia i tak raz na tydzień przypisania); (11) dzienny mail adminów
+  idzie tylko w biegu o 17 - przerwany albo spóźniony (po 18) bieg przesuwa go na kolejny dzień roboczy; rozważyć „godzina >= 17 albo
+  pierwszy bieg następnego dnia”; (12) zajęcia `OVERDUE_TRAINING` (znaczniki `digest:` i klucze przypisań) trwają do usunięcia konta -
+  opcjonalnie sprzątać znaczniki starsze niż 7 dni i klucze ukończonych/zarchiwizowanych przypisań (security review D-248).
 - Opis: (1) **ponowne przypisanie po ukończeniu** - osoba, która już ukończyła kurs z reakcji (albo ma go ręcznie), przy kolejnym kliknięciu
   jest pomijana, bo model dopuszcza jedno niezarchiwizowane przypisanie kursu; do decyzji: archiwizacja ukończonego i nowe przypisanie albo
   inny kurs dla powtórnego kliknięcia; (2) **limit przypomnień o zaległościach** - dziś co 7 dni bez końca, dopóki szkolenie nie jest

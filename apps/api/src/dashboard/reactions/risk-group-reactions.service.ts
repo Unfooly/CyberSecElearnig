@@ -6,15 +6,16 @@ import { MailOutcome, MailResult } from '../../email/interfaces/send-email-optio
 import { JobsService } from '../../jobs/jobs.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { TenantPrismaService } from '../../prisma/tenant-prisma.service';
-import { safeTimeZone } from '../../common/zoned-day';
+import { safeTimeZone, zonedHour } from '../../common/zoned-day';
 import { assignCourseToUsers, lockOrganizationAssignments } from '../../courses/assignments/course-assignments.service';
 import { assignPathToUsers, pathDueDate } from '../../courses/paths/learning-paths.service';
-import { TRANSIENT_REJECTIONS } from '../../courses/reminders/training-reminders.service';
+import { overdueDigestMail, TRANSIENT_REJECTIONS } from '../../courses/reminders/training-reminders.service';
 import { resolveResultsCacheTtlMs } from '../../phishing/results/results-snapshot-cache';
 import { MIN_GROUP_COUNT, riskGroupMembers, thresholdCount } from '../dashboard-insights';
 import { INSIGHTS_TX_OPTIONS, loadGroupFacts } from '../insights.service';
 import { loadReactionGates } from './reaction-gates';
 import {
+  ADMIN_MAIL_PENDING,
   CLICK_GROUPS,
   clickClaimsRetentionCutoff,
   gateAllows,
@@ -22,8 +23,10 @@ import {
   inReactionWindow,
   isReactionActive,
   latestClickedCampaign,
+  planOverdueDigest,
   REACTION_COURSE_DUE_DAYS,
   REACTION_GROUPS,
+  REACTION_HOURS,
   ReactionCandidate,
   reactionCandidates,
   ReactionSetting,
@@ -37,6 +40,8 @@ export const RISK_GROUP_REACTIONS_JOB = 'risk-group-reactions';
 // Co godzinę (w 15. minucie); organizacja obsługiwana tylko w swoim oknie pon.-pt. 8-18 (inReactionWindow, D-248, jak D-233).
 export const RISK_GROUP_REACTIONS_CRON = '15 * * * *';
 const PAGE_SIZE = 200;
+/** Wycofanie transakcji zbiorczego maila osoby, gdy nie ma czego wysłać (znacznik dnia nie może zostać bez maila). */
+class NothingToSendError extends Error {}
 // Przypisanie ścieżki jednej osobie: do 20 kursów w jednej transakcji - dłużej niż domyślne 5 s.
 const PATH_TX_OPTIONS = { maxWait: 5_000, timeout: 30_000 };
 
@@ -68,18 +73,20 @@ interface OrganizationRunResult {
 type Outcome = 'ASSIGNED' | 'SKIPPED' | 'TAKEN';
 
 /**
- * Automatyczne reakcje na grupy ryzyka (D-244) - job dzienny `risk-group-reactions` (CLAUDE.md, „Zadania w tle”).
+ * Automatyczne reakcje na grupy ryzyka (D-244) - job `risk-group-reactions` co godzinę, organizacja tylko w swoim oknie pon.-pt. 8-18
+ * (D-248; CLAUDE.md, „Zadania w tle”).
  * - Członkostwo: `riskGroupMembers` z tymi samymi faktami (`loadGroupFacts`) i tym samym opóźnieniem widoczności kliknięć co karta -
  *   nic nie reaguje na kliknięcie, którego administrator jeszcze nie widzi.
  * - Idempotentne i race-safe: zajęcie = wiersz `risk_group_reaction_runs` (UNIQUE organizacja + osoba + grupa + zdarzenie). Przypisanie
  *   kursu/ścieżki i zajęcie idą w JEDNEJ transakcji (błąd przypisania cofa zajęcie - kolejny bieg ponowi); przypisania pod
  *   `lockOrganizationAssignments` (gdy w organizacji trwa inne przypisanie - organizacja odłożona do kolejnego biegu). Przypomnienie: zajęcie,
  *   potem mail; przejściowe odrzucenie zwalnia zajęcie i przerywa bieg (jak przypomnienia D-233).
- * - Bez duplikatów: osoba z aktywnym (niezarchiwizowanym) przypisaniem tego kursu - pominięta (także ukończonym: drugiego aktywnego
- *   przypisania model nie dopuszcza); ścieżka raz na osobę (także gdy administrator przypisał ją wcześniej ręcznie).
+ * - Bez duplikatów: osoba z aktywnym (niezarchiwizowanym) przypisaniem tego kursu - pominięta, chyba że ukończyła je PRZED kliknięciem
+ *   (wtedy archiwizacja i nowe przypisanie, D-248; drugiego aktywnego model nie dopuszcza); ścieżka raz na osobę (także gdy administrator
+ *   przypisał ją wcześniej ręcznie).
  * - Bez furtek RLS: lista organizacji ACTIVE z globalnej `organizations` (id i strefa), reszta w runInOrgContext tej organizacji.
  * - Maile pracowników nie wspominają symulacji: przypisanie nie wysyła maila (jak przypisanie przez administratora), przypomnienie to
- *   neutralny szablon `training-reminder`. Mail do administratorów (REPEAT_CLICK) - wyłącznie liczba osób i link do dashboardu.
+ *   neutralny zbiorczy szablon `training-overdue-digest` (D-248). Mail do administratorów (REPEAT_CLICK) - wyłącznie liczba osób i link do dashboardu.
  * - Bramki (decyzja właściciela 2026-12-02): reakcje na kliknięcia tylko przy włączonych imiennych wynikach symulacji, zaległe - przy
  *   włączonych przypomnieniach; ustawienie i bramka sprawdzane ponownie w transakcji każdej osoby, przed zajęciem.
  * - Retencja: zajęcia grup kliknięć (klucz = id kampanii) starsze niż 180 dni są usuwane na początku biegu organizacji.
@@ -158,7 +165,18 @@ export class RiskGroupReactionsService implements OnModuleInit {
   async runForOrganization(organizationId: string, now: Date, timezone?: string | null): Promise<OrganizationRunResult> {
     const counts: OrganizationRunResult = { assigned: 0, reminders: 0, skipped: 0, failed: 0, deferred: false, aborted: false, purged: 0 };
     // Poza oknem organizacji (dzień roboczy, 8-18 w jej strefie) - nic, także retencja (wystarczy raz w oknie; job jest co godzinę).
-    if (!inReactionWindow(now, safeTimeZone(timezone))) return counts;
+    const timeZone = safeTimeZone(timezone);
+    if (!inReactionWindow(now, timeZone)) return counts;
+    try {
+      return await this.runReactions(organizationId, now, timeZone, counts);
+    } finally {
+      // Dzienny mail administratorów o powtórnych kliknięciach (ostatni bieg okna) - PO przypisaniach tego biegu (obejmuje też przypisania
+      // z 17:15) i niezależnie od ustawień: znaczniki z dnia czekają na wysyłkę także, gdy reakcję wyłączono w trakcie dnia.
+      await this.sendAdminDigest(organizationId, now, timeZone);
+    }
+  }
+
+  private async runReactions(organizationId: string, now: Date, timeZone: string, counts: OrganizationRunResult): Promise<OrganizationRunResult> {
     // Retencja zajęć grup kliknięć (klucz = id kampanii): starsze niż okno historii kliknięć - niezależnie od tego, czy reakcje są włączone.
     const purged = await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
       tx.riskGroupReactionRun.deleteMany({
@@ -172,7 +190,6 @@ export class RiskGroupReactionsService implements OnModuleInit {
     const active = settings.filter(isReactionActive);
     if (active.length === 0) return counts; // nic włączonego - bez czytania danych organizacji
 
-    const timeZone = safeTimeZone(timezone);
     const visibleUntil = new Date(now.getTime() - this.visibilityDelayMs);
     const planned = (group: RiskGroupReactionGroup): ReactionSetting | null => active.find((setting) => setting.group === group) ?? null;
     const courseOf = (group: RiskGroupReactionGroup) => planned(group)?.courseId ?? null;
@@ -216,17 +233,29 @@ export class RiskGroupReactionsService implements OnModuleInit {
     const claimedRows = await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
       tx.riskGroupReactionRun.findMany({
         where: { organizationId, userId: { in: userIds } },
-        select: { group: true, userId: true, eventKey: true },
+        select: { group: true, userId: true, eventKey: true, createdAt: true },
       }),
     );
     const claimed = new Set(claimedRows.map((row) => runKey(row.group, row.userId, row.eventKey)));
+    // Wstępny filtr przypomnień w pamięci (ten sam plan co w transakcji osoby): osoby bez maila w tym biegu nie zużywają budżetu ani transakcji.
+    const overdueRunsByUser = new Map<string, { eventKey: string; createdAt: Date }[]>();
+    for (const row of claimedRows) {
+      if (row.group === 'OVERDUE_TRAINING') overdueRunsByUser.set(row.userId, [...(overdueRunsByUser.get(row.userId) ?? []), row]);
+    }
+    const overdueByUser = new Map<string, { id: string; dueDate: Date }[]>();
+    for (const row of loaded.overdue) overdueByUser.set(row.userId, [...(overdueByUser.get(row.userId) ?? []), row]);
+    const mailedUsers = new Set(
+      [...new Set(candidates.OVERDUE_TRAINING.map((candidate) => candidate.userId))].filter(
+        (userId) => planOverdueDigest({ assignments: overdueByUser.get(userId) ?? [], runs: overdueRunsByUser.get(userId) ?? [], now, timeZone }) !== null,
+      ),
+    );
+    const overdueToMail = candidates.OVERDUE_TRAINING.filter((candidate) => mailedUsers.has(candidate.userId));
 
     let budget = this.maxActionsPerOrganizationRun;
     for (const group of ['FIRST_CLICK', 'REPEAT_CLICK'] as const) {
       const courseId = courseOf(group);
       if (!courseId || !activeGroups.has(group) || counts.deferred) continue;
       const dueDate = pathDueDate(now, timeZone, REACTION_COURSE_DUE_DAYS);
-      let assignedInGroup = 0;
       for (const candidate of withoutClaimed(group, candidates[group], claimed)) {
         if (budget <= 0) break;
         budget -= 1;
@@ -241,16 +270,22 @@ export class RiskGroupReactionsService implements OnModuleInit {
             // Aktywne przypisanie tego kursu (drugiego aktywnego model nie dopuszcza): nieukończone - bez zmian; ukończone PRZED tym
             // kliknięciem - archiwizacja jak przy „Rozpocznij od nowa” (D-069: historia, XP i certyfikaty zostają) i nowe przypisanie
             // (decyzja właściciela 2026-12-03, B-202 pkt 1, D-248). Ukończone po kliknięciu - kurs już „odrobiony”, bez ponownego przypisania.
-            if (!(await this.archiveCompletedBeforeClick(tx, organizationId, courseId, candidate))) return 'SKIPPED' as const;
+            if (!(await this.archiveCompletedBeforeClick(tx, organizationId, courseId, candidate, now))) return 'SKIPPED' as const;
             const created = await assignCourseToUsers(tx, organizationId, courseId, [candidate.userId], true, dueDate);
-            return created.created > 0 ? ('ASSIGNED' as const) : ('SKIPPED' as const);
+            if (created.created === 0) return 'SKIPPED' as const;
+            // Powtórne kliknięcie: znacznik do dziennego maila administratorów (ta sama transakcja co przypisanie, D-248).
+            if (group === 'REPEAT_CLICK') {
+              await tx.riskGroupReactionRun.createMany({
+                data: [{ organizationId, userId: candidate.userId, group, eventKey: `${ADMIN_MAIL_PENDING}${candidate.eventKey}`, createdAt: now }],
+                skipDuplicates: true,
+              });
+            }
+            return 'ASSIGNED' as const;
           }),
         );
-        if (outcome === 'ASSIGNED') assignedInGroup += 1;
+        if (outcome === 'ASSIGNED') counts.assigned += 1;
         if (outcome === 'DEFERRED') break;
       }
-      counts.assigned += assignedInGroup;
-      if (group === 'REPEAT_CLICK' && assignedInGroup > 0) await this.notifyAdmins(organizationId, assignedInGroup);
     }
 
     if (pathId && activeGroups.has('NEW_EMPLOYEES') && !counts.deferred) {
@@ -287,7 +322,7 @@ export class RiskGroupReactionsService implements OnModuleInit {
     if (activeGroups.has('OVERDUE_TRAINING')) {
       await this.sendOverdueReminders(
         organizationId,
-        withoutClaimed('OVERDUE_TRAINING', candidates.OVERDUE_TRAINING, claimed),
+        overdueToMail,
         budget,
         timeZone,
         counts,
@@ -331,9 +366,9 @@ export class RiskGroupReactionsService implements OnModuleInit {
   }
 
   /**
-   * Cotygodniowe przypomnienie o zaległych szkoleniach: zajęcia wszystkich zaległych przypisań osoby w jednej transakcji, potem JEDEN mail
-   * (neutralny szablon `training-overdue-digest`, D-248). Tylko konta ACTIVE z potwierdzonym e-mailem (jak przypomnienia D-233). Przejściowe
-   * odrzucenie - zajęcia tej osoby zwolnione, bieg przerwany.
+   * Cotygodniowe przypomnienie o zaległych szkoleniach: znacznik maila osoby i zajęcia jej zaległych przypisań w jednej transakcji, potem
+   * JEDEN mail (neutralny szablon `training-overdue-digest`, D-248). Tylko konta ACTIVE z potwierdzonym e-mailem (jak przypomnienia D-233).
+   * Przejściowe odrzucenie - znacznik i zajęcia tej osoby zwolnione, bieg przerwany.
    */
   private async sendOverdueReminders(
     organizationId: string,
@@ -344,43 +379,21 @@ export class RiskGroupReactionsService implements OnModuleInit {
     setting: ReactionSetting | null,
     now: Date,
   ): Promise<void> {
-    // Zbiorczo (decyzja właściciela 2026-12-03, D-248): wszystkie zaległe przypisania osoby z tego biegu w jednym mailu; limit 4 przypomnień
-    // liczony osobno dla każdego przypisania (klucz zdarzenia per przypisanie i tydzień). Budżet biegu liczy maile.
+    // Jeden rytm na osobę (decyzja właściciela 2026-12-03, D-248): plan maila (`planOverdueDigest`) w transakcji osoby z jej zajęciami -
+    // najpierw znacznik maila na dziś (UNIQUE: równoległy bieg tego dnia dostaje konflikt i nic nie wysyła), potem zajęcia przypisań.
+    // Budżet biegu liczy maile.
     const byUser = new Map<string, ReactionCandidate[]>();
     for (const candidate of candidates) byUser.set(candidate.userId, [...(byUser.get(candidate.userId) ?? []), candidate]);
     for (const [userId, userCandidates] of byUser) {
       if (budget <= 0) return;
       budget -= 1;
-      const target = await this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
-        // Reakcja nadal włączona i przypomnienia organizacji nadal włączone - inaczej bez zajęcia.
-        if (!(await this.stillWorking(tx, organizationId, setting))) return null;
-        const user = await tx.user.findFirst({
-          where: { organizationId, id: userId, status: 'ACTIVE', emailVerifiedAt: { not: null }, role: { not: Role.SUPER_ADMIN } },
-          select: { email: true, firstName: true },
+      // NothingToSendError łapany POZA transakcją - wyjątek wycofuje ją razem ze znacznikiem dnia.
+      const target = await this.tenantPrisma
+        .runInOrgContext(organizationId, (tx) => this.claimOverdueDigest(tx, organizationId, userId, userCandidates, setting, now, timeZone))
+        .catch((error: unknown) => {
+          if (error instanceof NothingToSendError) return null;
+          throw error;
         });
-        if (!user) return null;
-        const rows = await tx.courseAssignment.findMany({
-          where: {
-            organizationId,
-            userId,
-            id: { in: userCandidates.map((candidate) => candidate.assignmentId as string) },
-            archivedAt: null,
-            status: { not: AssignmentStatus.COMPLETED },
-            dueDate: { not: null },
-          },
-          select: { id: true, dueDate: true, course: { select: { title: true } } },
-        });
-        const stillOverdue = new Map(rows.map((row) => [row.id, row]));
-        const claimed: { candidate: ReactionCandidate; title: string; dueDate: Date }[] = [];
-        for (const candidate of userCandidates) {
-          const row = stillOverdue.get(candidate.assignmentId as string);
-          if (!row?.dueDate) continue;
-          if (await this.claim(tx, organizationId, 'OVERDUE_TRAINING', candidate, now)) claimed.push({ candidate, title: row.course.title, dueDate: row.dueDate });
-        }
-        if (claimed.length === 0) return null;
-        claimed.sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime() || a.title.localeCompare(b.title));
-        return { email: user.email, firstName: user.firstName, courses: claimed };
-      });
       if (!target) {
         counts.skipped += 1;
         continue;
@@ -403,7 +416,7 @@ export class RiskGroupReactionsService implements OnModuleInit {
       if (thrown || (result.status === 'REJECTED' && TRANSIENT_REJECTIONS.has(result.code))) {
         await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
           tx.riskGroupReactionRun.deleteMany({
-            where: { organizationId, userId, group: 'OVERDUE_TRAINING', eventKey: { in: target.courses.map((course) => course.candidate.eventKey) } },
+            where: { organizationId, userId, group: 'OVERDUE_TRAINING', eventKey: { in: target.keys } },
           }),
         );
         counts.aborted = true;
@@ -413,9 +426,89 @@ export class RiskGroupReactionsService implements OnModuleInit {
   }
 
   /**
+   * Transakcja zbiorczego maila osoby: plan (`planOverdueDigest`) z jej zajęciami, znacznik dnia, zajęcia przypisań. Null - nic do wysłania
+   * (bez zajęć); NothingToSendError - znacznik zajęty, ale żadnego przypisania (wycofanie całej transakcji).
+   */
+  private async claimOverdueDigest(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    userId: string,
+    userCandidates: ReactionCandidate[],
+    setting: ReactionSetting | null,
+    now: Date,
+    timeZone: string,
+  ): Promise<{ email: string; firstName: string | null; courses: { eventKey: string; title: string; dueDate: Date }[]; keys: string[] } | null> {
+    // Reakcja nadal włączona i przypomnienia organizacji nadal włączone - inaczej bez zajęcia.
+    if (!(await this.stillWorking(tx, organizationId, setting))) return null;
+    const user = await tx.user.findFirst({
+      where: { organizationId, id: userId, status: 'ACTIVE', emailVerifiedAt: { not: null }, role: { not: Role.SUPER_ADMIN } },
+      select: { email: true, firstName: true },
+    });
+    if (!user) return null;
+    const rows = await tx.courseAssignment.findMany({
+      where: {
+        organizationId,
+        userId,
+        id: { in: userCandidates.map((candidate) => candidate.assignmentId as string) },
+        archivedAt: null,
+        status: { not: AssignmentStatus.COMPLETED },
+        dueDate: { lt: now },
+      },
+      select: { id: true, dueDate: true, course: { select: { title: true } } },
+    });
+    const runs = await tx.riskGroupReactionRun.findMany({
+      where: { organizationId, userId, group: 'OVERDUE_TRAINING' },
+      select: { eventKey: true, createdAt: true },
+    });
+    const overdue = rows.flatMap((row) => (row.dueDate ? [{ id: row.id, dueDate: row.dueDate, title: row.course.title }] : []));
+    const plan = planOverdueDigest({ assignments: overdue, runs, now, timeZone });
+    if (!plan) return null;
+    const marker = { userId, eventKey: plan.markerKey };
+    if (!(await this.claim(tx, organizationId, 'OVERDUE_TRAINING', marker, now))) return null;
+    const byId = new Map(overdue.map((row) => [row.id, row]));
+    const courses: { eventKey: string; title: string; dueDate: Date }[] = [];
+    for (const item of plan.include) {
+      const row = byId.get(item.assignmentId);
+      if (row && (await this.claim(tx, organizationId, 'OVERDUE_TRAINING', { userId, eventKey: item.eventKey }, now))) {
+        courses.push({ eventKey: item.eventKey, title: row.title, dueDate: row.dueDate });
+      }
+    }
+    // Żadne przypisanie nie zajęte (równoległy bieg albo kolizja klucza) - wycofanie całej transakcji, także znacznika osoby: bez pustego maila.
+    if (courses.length === 0) throw new NothingToSendError();
+    return { email: user.email, firstName: user.firstName, courses, keys: [plan.markerKey, ...courses.map((course) => course.eventKey)] };
+  }
+
+  /**
+   * Dzienny mail administratorów o przypisaniach z powtórnego kliknięcia (decyzja właściciela 2026-12-03, D-248): tylko w OSTATNIM biegu
+   * okna (godzina 17 w strefie organizacji). Znaczniki `admin-mail-pending:` są wczytywane i usuwane w jednej transakcji; w mailu liczba
+   * RÓŻNYCH osób; ponowienie zadania albo równoległy bieg nie usunie tych samych wierszy i nie dubluje maila. Mail najwyżej raz (at-most-once):
+   * znaczniki usunięte przed wysyłką, awaria dostawcy w tej chwili gubi mail (w logu liczba nieudanych). Mail tylko przy włączonych imiennych
+   * wynikach (D-244, bramka pod FOR SHARE) - przy wyłączonych znaczniki znikają bez maila. Brak biegu o 17 (awaria, przerwany bieg) -
+   * znaczniki czekają do kolejnego dnia (liczba łączna).
+   */
+  private async sendAdminDigest(organizationId: string, now: Date, timeZone: string): Promise<void> {
+    if (zonedHour(now, timeZone) !== REACTION_HOURS.to - 1) return;
+    const pending = await this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+      const gates = await loadReactionGates(tx, organizationId, { lock: true });
+      const where = { organizationId, group: 'REPEAT_CLICK' as const, eventKey: { startsWith: ADMIN_MAIL_PENDING } };
+      // Liczba OSÓB (jedna osoba może mieć znaczniki z kilku kampanii albo dni) - usuwane dokładnie te wczytane wiersze.
+      const rows = await tx.riskGroupReactionRun.findMany({ where, select: { id: true, userId: true } });
+      if (rows.length === 0) return 0;
+      const removed = await tx.riskGroupReactionRun.deleteMany({ where: { ...where, id: { in: rows.map((row) => row.id) } } });
+      // Równoległy bieg usunął część wierszy - mail wysyła ten, który usunął wszystkie wczytane (drugi wycofuje się bez maila).
+      if (removed.count !== rows.length) throw new NothingToSendError();
+      return gateAllows('REPEAT_CLICK', gates) ? new Set(rows.map((row) => row.userId)).size : 0;
+    }).catch((error: unknown) => {
+      if (error instanceof NothingToSendError) return 0;
+      throw error;
+    });
+    if (pending > 0) await this.notifyAdmins(organizationId, pending);
+  }
+
+  /**
    * Mail do administratorów organizacji (REPEAT_CLICK): wyłącznie liczba osób i link do dashboardu; liczba po tym samym progu co karta
-   * (1-2 => „mniej niż 3 osoby”, decyzja właściciela 2026-12-02). Wołany tylko po przypisaniach z reakcji na kliknięcie, a te idą wyłącznie
-   * przy włączonych wynikach osobowych (sprawdzone w transakcji każdej osoby). `send()` nie rzuca - porażka z wyniku, w logu bez adresów.
+   * (1-2 => „mniej niż 3 osoby”, decyzja właściciela 2026-12-02). Wołany z `sendAdminDigest` raz dziennie, przy włączonych wynikach
+   * osobowych. `send()` nie rzuca - porażka z wyniku, w logu bez adresów.
    */
   private async notifyAdmins(organizationId: string, assigned: number): Promise<void> {
     const admins = await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
@@ -454,6 +547,7 @@ export class RiskGroupReactionsService implements OnModuleInit {
     organizationId: string,
     courseId: string,
     candidate: ReactionCandidate,
+    now: Date,
   ): Promise<boolean> {
     const existing = await tx.courseAssignment.findFirst({
       where: { organizationId, userId: candidate.userId, courseId, archivedAt: null },
@@ -467,11 +561,13 @@ export class RiskGroupReactionsService implements OnModuleInit {
       select: { clickedAt: true },
     });
     if (!click?.clickedAt || existing.completedAt.getTime() >= click.clickedAt.getTime()) return false;
-    const archived = await tx.courseAssignment.updateMany({
+    // Warunkowo (`archivedAt: null`): gdy pracownik równolegle zrobił „Rozpocznij od nowa”, nic nie archiwizujemy, a przypisanie z reakcji
+    // zaostrza jego nowe, otwarte przypisanie (obowiązek, termin) - reakcja nie jest „zużyta” bez skutku (security review D-248).
+    await tx.courseAssignment.updateMany({
       where: { id: existing.id, organizationId, archivedAt: null },
-      data: { archivedAt: new Date() },
+      data: { archivedAt: now },
     });
-    return archived.count > 0;
+    return true;
   }
 
   /** Atomowe zajęcie (UNIQUE): false = to zdarzenie już obsłużono (inny bieg albo wcześniej). */
@@ -516,26 +612,6 @@ export class RiskGroupReactionsService implements OnModuleInit {
       return 'FAILED';
     }
   }
-}
-
-/** Zbiorczy mail o zaległych szkoleniach (D-248): kursy z terminami w strefie organizacji, link do szkoleń. */
-export function overdueDigestMail(
-  target: { email: string; firstName: string | null; courses: { title: string; dueDate: Date }[] },
-  timeZone: string,
-  frontendUrlSetting: string | undefined,
-) {
-  const format = new Intl.DateTimeFormat('pl-PL', { timeZone, day: 'numeric', month: 'long', year: 'numeric' });
-  const frontendUrl = (frontendUrlSetting ?? 'http://localhost:3000').replace(/\/+$/, '');
-  return {
-    to: target.email,
-    subject: target.courses.length > 1 ? 'Minęły terminy szkoleń' : 'Minął termin szkolenia',
-    templateName: 'training-overdue-digest',
-    templateData: {
-      firstName: target.firstName,
-      courses: target.courses.map((course) => ({ title: course.title, dueDate: format.format(course.dueDate) })),
-      coursesUrl: `${frontendUrl}/courses`,
-    },
-  };
 }
 
 function describeError(error: unknown): string {

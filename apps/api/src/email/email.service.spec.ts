@@ -295,23 +295,24 @@ describe('renderTemplate - training-overdue-digest (D-248)', () => {
       coursesUrl: url,
     });
     expect(rendered?.html).toContain('Minęły terminy szkoleń');
-    expect(rendered?.html).toContain('Cześć Anna, terminy ukończenia 2 szkoleń minęły:');
-    expect(rendered?.html).toContain('<li>„&lt;b&gt;Łańcuszek&lt;/b&gt;” (termin minął 1 grudnia 2026)</li>');
+    expect(rendered?.html).toContain('Cześć Anna, minęły terminy ukończenia 2 szkoleń:');
+    expect(rendered?.html).toContain('<li>„&lt;b&gt;Łańcuszek&lt;/b&gt;” - termin minął 1 grudnia 2026</li>');
     expect(rendered?.html).not.toContain('<b>Łańcuszek</b>');
-    expect(rendered?.text).toContain('„Hasła” (termin minął 3 grudnia 2026)');
+    expect(rendered?.text).toContain('„Hasła” - termin minął 3 grudnia 2026');
     expect(rendered?.text).toContain(url);
     expect(`${rendered?.html}${rendered?.text}`).not.toMatch(/symulac|kampani|klikn/i);
   });
 
-  it('jeden kurs bez imienia: nagłówek w liczbie pojedynczej, zdanie wielką literą; ponad 20 pozycji - „i N innych”', () => {
+  it('jeden kurs bez imienia: jedno zdanie bez listy, wielką literą; ponad 20 pozycji - „i jeszcze N”', () => {
     const one = renderTemplate('training-overdue-digest', { courses: [{ title: 'Hasła', dueDate: '3 grudnia 2026' }], coursesUrl: url });
     expect(one?.html).toContain('Minął termin szkolenia');
-    expect(one?.text.startsWith('Termin ukończenia szkolenia minął: „Hasła”')).toBe(true);
+    expect(one?.html).not.toContain('<li>');
+    expect(one?.text.startsWith('Minął termin ukończenia szkolenia „Hasła” (3 grudnia 2026). Ukończ je jak najszybciej.')).toBe(true);
     const many = renderTemplate('training-overdue-digest', {
       courses: Array.from({ length: 23 }, (_, index) => ({ title: `Kurs ${index}`, dueDate: '1 grudnia 2026' })),
       coursesUrl: url,
     });
-    expect(many?.html).toContain('<li>i 3 innych</li>');
+    expect(many?.html).toContain('<li>i jeszcze 3</li>');
     expect(many?.html).not.toContain('Kurs 20');
   });
 });

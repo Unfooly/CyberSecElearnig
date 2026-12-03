@@ -222,23 +222,30 @@ const renderers: Record<string, Renderer> = {
   // `training-reminder` (bez wzmianki o symulacjach). Lista z katalogu treści, i tak escapowana; najwyżej 20 pozycji (reszta jako „i N innych”).
   'training-overdue-digest': (data, options) => {
     const greeting = data.firstName ? `Cześć ${plain(data.firstName)}, ` : '';
+    const capitalize = (text: string) => (greeting ? text : text.charAt(0).toUpperCase() + text.slice(1));
     const all = Array.isArray(data.courses) ? (data.courses as { title?: unknown; dueDate?: unknown }[]) : [];
-    const shown = all.slice(0, 20).map((course) => `„${plain(course.title ?? 'szkolenie')}” (termin minął ${plain(course.dueDate ?? '')})`);
-    const more = all.length > shown.length ? all.length - shown.length : 0;
-    const single = all.length <= 1;
-    const lead = single ? 'termin ukończenia szkolenia minął:' : `terminy ukończenia ${all.length} szkoleń minęły:`;
-    const sentence = greeting ? lead : lead.charAt(0).toUpperCase() + lead.slice(1);
     const tail = 'Ukończ je jak najszybciej.';
-    const moreLine = more > 0 ? `i ${more} ${more === 1 ? 'inne' : 'innych'}` : null;
-    const items = [...shown, ...(moreLine ? [moreLine] : [])];
+    const cta = { label: 'Przejdź do szkoleń', url: String(data.coursesUrl) };
+    if (all.length <= 1) {
+      const course = all[0] ?? {};
+      const sentence = capitalize(`minął termin ukończenia szkolenia „${plain(course.title ?? 'szkolenie')}” (${plain(course.dueDate ?? '')}).`);
+      return {
+        html: layout('Minął termin szkolenia', `<p>${escapeHtml(`${greeting}${sentence} ${tail}`)}</p>`, cta, options),
+        text: `${greeting}${sentence} ${tail} Przejdź do szkoleń: ${cta.url}`,
+      };
+    }
+    const shown = all.slice(0, 20).map((course) => `„${plain(course.title ?? 'szkolenie')}” - termin minął ${plain(course.dueDate ?? '')}`);
+    // „i jeszcze N” - bez odmiany liczebnika (inne/innych).
+    const items = all.length > shown.length ? [...shown, `i jeszcze ${all.length - shown.length}`] : shown;
+    const sentence = capitalize(`minęły terminy ukończenia ${all.length} szkoleń:`);
     return {
       html: layout(
-        single ? 'Minął termin szkolenia' : 'Minęły terminy szkoleń',
+        'Minęły terminy szkoleń',
         `<p>${escapeHtml(greeting + sentence)}</p><ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul><p>${escapeHtml(tail)}</p>`,
-        { label: 'Przejdź do szkoleń', url: String(data.coursesUrl) },
+        cta,
         options,
       ),
-      text: `${greeting}${sentence} ${items.join('; ')}. ${tail} Przejdź do szkoleń: ${String(data.coursesUrl)}`,
+      text: `${greeting}${sentence} ${items.join('; ')}. ${tail} Przejdź do szkoleń: ${cta.url}`,
     };
   },
   // Reakcja automatyczna „Powtórne kliknięcie” (D-244): mail do administratorów organizacji. Celowo WYŁĄCZNIE liczba osób i link do

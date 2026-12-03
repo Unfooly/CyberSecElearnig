@@ -282,6 +282,40 @@ describe('renderTemplate - training-reminder (D-233)', () => {
   });
 });
 
+describe('renderTemplate - training-overdue-digest (D-248)', () => {
+  const url = 'https://app.test/courses';
+
+  it('kilka kursów: lista z terminami, escapowanie, bez wzmianki o symulacjach', () => {
+    const rendered = renderTemplate('training-overdue-digest', {
+      firstName: 'Anna',
+      courses: [
+        { title: '<b>Łańcuszek</b>', dueDate: '1 grudnia 2026' },
+        { title: 'Hasła', dueDate: '3 grudnia 2026' },
+      ],
+      coursesUrl: url,
+    });
+    expect(rendered?.html).toContain('Minęły terminy szkoleń');
+    expect(rendered?.html).toContain('Cześć Anna, terminy ukończenia 2 szkoleń minęły:');
+    expect(rendered?.html).toContain('<li>„&lt;b&gt;Łańcuszek&lt;/b&gt;” (termin minął 1 grudnia 2026)</li>');
+    expect(rendered?.html).not.toContain('<b>Łańcuszek</b>');
+    expect(rendered?.text).toContain('„Hasła” (termin minął 3 grudnia 2026)');
+    expect(rendered?.text).toContain(url);
+    expect(`${rendered?.html}${rendered?.text}`).not.toMatch(/symulac|kampani|klikn/i);
+  });
+
+  it('jeden kurs bez imienia: nagłówek w liczbie pojedynczej, zdanie wielką literą; ponad 20 pozycji - „i N innych”', () => {
+    const one = renderTemplate('training-overdue-digest', { courses: [{ title: 'Hasła', dueDate: '3 grudnia 2026' }], coursesUrl: url });
+    expect(one?.html).toContain('Minął termin szkolenia');
+    expect(one?.text.startsWith('Termin ukończenia szkolenia minął: „Hasła”')).toBe(true);
+    const many = renderTemplate('training-overdue-digest', {
+      courses: Array.from({ length: 23 }, (_, index) => ({ title: `Kurs ${index}`, dueDate: '1 grudnia 2026' })),
+      coursesUrl: url,
+    });
+    expect(many?.html).toContain('<li>i 3 innych</li>');
+    expect(many?.html).not.toContain('Kurs 20');
+  });
+});
+
 describe('renderTemplate - demo-request', () => {
   it('escapuje dane z formularza i pokazuje liczbę pracowników', () => {
     const rendered = renderTemplate('demo-request', { email: '<b>x</b>@firma.pl', employeeCount: 120 });

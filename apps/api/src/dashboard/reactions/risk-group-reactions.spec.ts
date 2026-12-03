@@ -115,6 +115,14 @@ describe('reakcje automatyczne grup ryzyka (D-244) - logika', () => {
     // u6 - tylko 2 dni po terminie (jednorazowe przypomnienie D-233), u5 - pierwszy tydzień.
     expect(all.OVERDUE_TRAINING).toEqual([{ userId: 'u5', eventKey: overdueEventKey('a5', dueEndOfDayAgo(8), 1), assignmentId: 'a5' }]);
 
+    // Limit 4 przypomnień na przypisanie (D-248): tydzień 4 jeszcze tak, tydzień 5 - nie.
+    const week = (days: number) =>
+      reactionCandidates({ ...input, overdue: [{ id: 'a5', userId: 'u5', dueDate: dueEndOfDayAgo(days) }], active: new Set(['OVERDUE_TRAINING'] as const) })
+        .OVERDUE_TRAINING;
+    expect(week(28)).toHaveLength(1);
+    expect(week(34)).toHaveLength(1);
+    expect(week(35)).toEqual([]);
+
     const onlyRepeat = reactionCandidates({ ...input, active: new Set(['REPEAT_CLICK'] as const) });
     expect(onlyRepeat.FIRST_CLICK).toEqual([]);
     expect(onlyRepeat.OVERDUE_TRAINING).toEqual([]);

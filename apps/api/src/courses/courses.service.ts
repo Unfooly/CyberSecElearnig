@@ -215,7 +215,7 @@ export class CoursesService implements OnModuleInit {
         throw new NotFoundException('Kurs nie istnieje.');
       }
       await tx.courseAssignment.createMany({
-        data: [{ organizationId, userId, courseId, mandatory: false }],
+        data: [{ organizationId, userId, courseId, mandatory: false, source: 'SELF' }],
         skipDuplicates: true,
       });
       const assignment = await tx.courseAssignment.findFirst({
@@ -273,6 +273,8 @@ export class CoursesService implements OnModuleInit {
           mandatory: assignment.mandatory,
           dueDate: assignment.dueDate,
           courseVersionId: latestVersion?.id ?? null,
+          // Restart to powtórka tego samego przypisania - źródło bez zmian (D-247).
+          source: assignment.source,
         },
         select: { id: true },
       });

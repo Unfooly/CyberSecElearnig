@@ -458,7 +458,7 @@ describe('Reakcje automatyczne grup ryzyka (e2e)', () => {
       expect(await assignedLabels(orgA, courseFirst)).toEqual(['a-e1']);
       expect(await assignedLabels(orgA, courseRepeat)).toEqual(['a-e2']);
       const assignment = (await assignmentsOf(orgA, courseFirst))[0];
-      expect(assignment).toMatchObject({ mandatory: true, status: 'NOT_STARTED', archivedAt: null });
+      expect(assignment).toMatchObject({ mandatory: true, status: 'NOT_STARTED', archivedAt: null, source: 'AUTO_CLICK' });
       expect(assignment.dueDate?.toISOString()).toBe(REACTION_DUE.toISOString());
       expect((await runs(orgA)).map((row) => [row.group, label(orgA, row.userId), row.eventKey])).toEqual([
         ['FIRST_CLICK', 'a-e1', orgA.campaigns.K1],
@@ -740,7 +740,7 @@ describe('Reakcje automatyczne grup ryzyka (e2e)', () => {
       await reactions.runForOrganization(orgA.id, later(1));
       expect(await assignedLabels(orgA, coursePath)).toEqual(['a-e4']);
       const [assignment] = await assignmentsOf(orgA, coursePath);
-      expect(assignment).toMatchObject({ mandatory: true });
+      expect(assignment).toMatchObject({ mandatory: true, source: 'AUTO_NEW_EMPLOYEES' });
       expect(assignment.dueDate?.toISOString()).toBe('2030-06-20T21:59:59.999Z');
       const enrollments = await tenantPrisma.runInOrgContext(orgA.id, (tx) => tx.learningPathEnrollment.findMany({ where: { organizationId: orgA.id } }));
       expect(enrollments.map((row) => label(orgA, row.userId))).toEqual(['a-e4']);

@@ -1,4 +1,4 @@
-import { AssignmentStatus, CourseCategory } from '@prisma/client';
+import { AssignmentSource, AssignmentStatus, CourseCategory } from '@prisma/client';
 import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsISO8601, IsOptional, IsString, Matches, ValidateIf } from 'class-validator';
 
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -107,4 +107,21 @@ export interface CourseAssignmentRowDto {
   mandatory: boolean;
   dueDate: Date | null;
   completedAt: Date | null;
+  /** Źródło przypisania w postaci do pokazania (D-247): przy wyłączonych wynikach imiennych źródła automatyczne scalone w AUTOMATIC. */
+  source: VisibleAssignmentSource | null;
+}
+
+/** Źródło pokazywane administratorowi: zapisane źródło albo AUTOMATIC (maskowanie źródeł z kliknięć, D-247). */
+export type VisibleAssignmentSource = AssignmentSource | 'AUTOMATIC';
+
+const AUTOMATIC_SOURCES: ReadonlySet<AssignmentSource> = new Set<AssignmentSource>(['AUTO_NEW_EMPLOYEES', 'AUTO_CLICK', 'PHISHING_CLICK']);
+
+/**
+ * Maskowanie źródła (decyzja właściciela 2026-12-03, D-247): przy WYŁĄCZONYCH imiennych wynikach symulacji źródła z kliknięć (reakcja na
+ * kliknięcie, kurs po kliknięciu - z okresu, gdy wyniki były włączone) nie mogą wskazywać klikających. Scalamy wszystkie źródła
+ * automatyczne (także „Nowi pracownicy”) w AUTOMATIC, więc z listy nie da się odróżnić klikających od nowych pracowników.
+ */
+export function visibleAssignmentSource(source: AssignmentSource | null, personalResultsEnabled: boolean): VisibleAssignmentSource | null {
+  if (source === null) return null;
+  return !personalResultsEnabled && AUTOMATIC_SOURCES.has(source) ? 'AUTOMATIC' : source;
 }

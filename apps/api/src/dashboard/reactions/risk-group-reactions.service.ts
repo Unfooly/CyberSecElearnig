@@ -241,7 +241,7 @@ export class RiskGroupReactionsService implements OnModuleInit {
               select: { id: true },
             });
             if (existing) return 'SKIPPED' as const;
-            const created = await assignCourseToUsers(tx, organizationId, courseId, [candidate.userId], true, dueDate);
+            const created = await assignCourseToUsers(tx, organizationId, courseId, [candidate.userId], true, dueDate, 'AUTO_CLICK');
             return created.created > 0 ? ('ASSIGNED' as const) : ('SKIPPED' as const);
           }),
         );
@@ -270,7 +270,7 @@ export class RiskGroupReactionsService implements OnModuleInit {
                 select: { id: true },
               });
               if (enrolled) return 'SKIPPED' as const;
-              await assignPathToUsers(tx, organizationId, pathId, async () => [candidate.userId], now);
+              await assignPathToUsers(tx, organizationId, pathId, async () => [candidate.userId], now, 'AUTO_NEW_EMPLOYEES');
               return 'ASSIGNED' as const;
             },
             PATH_TX_OPTIONS,

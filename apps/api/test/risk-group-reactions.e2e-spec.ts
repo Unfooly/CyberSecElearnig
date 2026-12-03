@@ -593,7 +593,7 @@ describe('Reakcje automatyczne grup ryzyka (e2e)', () => {
       await tenantPrisma.runInOrgContext(orgA.id, (tx) =>
         tx.courseAssignment.createMany({
           data: [
-            { organizationId: orgA.id, userId: orgA.users['a-e1'], courseId: courseFirst, status: 'COMPLETED', completedAt: ago(30), score: 90 },
+            { organizationId: orgA.id, userId: orgA.users['a-e1'], courseId: courseFirst, status: 'COMPLETED', completedAt: ago(30), score: 90, source: 'ADMIN' },
             { organizationId: orgA.id, userId: orgA.users['a-e2'], courseId: courseRepeat, status: 'COMPLETED', completedAt: ago(10) },
           ],
         }),
@@ -605,8 +605,9 @@ describe('Reakcje automatyczne grup ryzyka (e2e)', () => {
       const archived = first.find((row) => row.archivedAt !== null);
       const active = first.find((row) => row.archivedAt === null);
       // Historia zostaje (status, wynik), nowe obowiązkowe z terminem reakcji.
-      expect(archived).toMatchObject({ status: 'COMPLETED', score: 90 });
-      expect(active).toMatchObject({ status: 'NOT_STARTED', mandatory: true });
+      // Źródło (D-247): zarchiwizowane zachowuje swoje, nowe przypisanie z reakcji to AUTO_CLICK.
+      expect(archived).toMatchObject({ status: 'COMPLETED', score: 90, source: 'ADMIN' });
+      expect(active).toMatchObject({ status: 'NOT_STARTED', mandatory: true, source: 'AUTO_CLICK' });
       expect(active?.dueDate?.toISOString()).toBe(REACTION_DUE.toISOString());
 
       const repeat = await assignmentsOf(orgA, courseRepeat);

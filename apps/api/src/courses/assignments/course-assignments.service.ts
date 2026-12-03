@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { AssignmentSource, Prisma } from '@prisma/client';
 import { TenantPrismaService } from '../../prisma/tenant-prisma.service';
 import { removeCourseFromEnrollments } from '../paths/path-enrollments';
 import {
@@ -9,6 +9,7 @@ import {
   CourseAssignmentOverviewDto,
   CourseAssignmentRowDto,
   UpdateCourseAssignmentDto,
+  visibleAssignmentSource,
 } from './course-assignment.dto';
 
 const INVALID_AUDIENCE = 'Nieprawidłowa lista odbiorców.';
@@ -82,6 +83,9 @@ export class CourseAssignmentsService {
 
   async listForCourse(organizationId: string, courseId: string): Promise<CourseAssignmentRowDto[]> {
     return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+      // Bramka wyników imiennych (D-247): przy wyłączonych - źródła automatyczne scalone (brak wiersza = wyłączone, fail-closed).
+      const settings = await tx.phishingResultSettings.findUnique({ where: { organizationId }, select: { personalResultsEnabled: true } });
+      const personalResultsEnabled = settings?.personalResultsEnabled === true;
       const rows = await tx.courseAssignment.findMany({
         where: { organizationId, courseId, archivedAt: null },
         select: {
@@ -90,6 +94,7 @@ export class CourseAssignmentsService {
           mandatory: true,
           dueDate: true,
           completedAt: true,
+          source: true,
           user: {
             select: { id: true, firstName: true, lastName: true, email: true, department: { select: { name: true } } },
           },
@@ -108,6 +113,7 @@ export class CourseAssignmentsService {
         mandatory: row.mandatory,
         dueDate: row.dueDate,
         completedAt: row.completedAt,
+        source: visibleAssignmentSource(row.source, personalResultsEnabled),
       }));
     });
   }
@@ -121,7 +127,7 @@ export class CourseAssignmentsService {
         throw new NotFoundException('Kurs nie istnieje.');
       }
       const userIds = await this.resolveAudience(tx, organizationId, dto);
-      return assignCourseToUsers(tx, organizationId, course.id, userIds, dto.mandatory, dueDate);
+      return assignCourseToUsers(tx, organizationId, course.id, userIds, dto.mandatory, dueDate, 'ADMIN');
     });
   }
 
@@ -261,6 +267,8 @@ export async function assignCourseToUsers(
   userIds: string[],
   mandatory: boolean,
   dueDate: Date | null,
+  // Kto tworzy przypisanie (D-247) - zapisywane tylko w NOWYCH wierszach; istniejące zaostrzane przypisania zachowują swoje źródło.
+  source: AssignmentSource,
 ): Promise<AssignCourseResult> {
   if (userIds.length === 0) {
     return { created: 0, updated: 0, skippedCompleted: 0 };
@@ -278,7 +286,7 @@ export async function assignCourseToUsers(
   // taki wiersz dostaje obowiązek i termin w zaostrzeniu niżej (obejmuje wszystkich odbiorców, nie tylko `open`).
   const created = fresh.length
     ? await tx.courseAssignment.createMany({
-        data: fresh.map((userId) => ({ organizationId, userId, courseId, mandatory, dueDate })),
+        data: fresh.map((userId) => ({ organizationId, userId, courseId, mandatory, dueDate, source })),
         skipDuplicates: true,
       })
     : { count: 0 };

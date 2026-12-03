@@ -133,6 +133,8 @@ export class TrackingService {
           // przypisaniu (D-065).
           mandatory: course.mandatory,
           dueDate: new Date(now.getTime() + FOLLOW_UP_COURSE_DUE_MS),
+          // Źródło (D-247): panel pokazuje je tylko przy włączonych wynikach imiennych.
+          source: 'PHISHING_CLICK',
         },
       ],
       skipDuplicates: true,

@@ -260,6 +260,56 @@ describe('Przypisywanie kursów: /course-assignments (e2e)', () => {
     );
   });
 
+  it('źródło przypisania (D-247): ADMIN z przypisania, automatyczne z kliknięć widoczne tylko przy włączonych wynikach imiennych', async () => {
+    await post(orgA.adminToken, { courseId, audience: 'USERS', userIds: [orgA.users.handlowiec], mandatory: false }).expect(200);
+    // Przypisania automatyczne wprost w bazie (tworzą je job reakcji i śledzenie kliknięć - osobne testy).
+    await tenantPrisma.runInOrgContext(orgA.id, (tx) =>
+      tx.courseAssignment.createMany({
+        data: [
+          { organizationId: orgA.id, userId: orgA.users.ksiegowa, courseId, source: 'PHISHING_CLICK' },
+          { organizationId: orgA.id, userId: orgA.users.nowy, courseId, source: 'AUTO_NEW_EMPLOYEES' },
+          { organizationId: orgA.id, userId: orgA.users.admin, courseId },
+        ],
+      }),
+    );
+    // Zaostrzenie istniejącego przypisania (obowiązek, termin) nie zmienia jego źródła.
+    await post(orgA.adminToken, { courseId, audience: 'USERS', userIds: [orgA.users.ksiegowa], mandatory: true, dueDate: future(5) }).expect(200);
+
+    const setPersonalResults = (enabled: boolean) =>
+      tenantPrisma.runInOrgContext(orgA.id, (tx) =>
+        tx.phishingResultSettings.upsert({
+          where: { organizationId: orgA.id },
+          create: { organizationId: orgA.id, personalResultsEnabled: enabled, justification: enabled ? 'Uzasadnienie testowe źródła przypisań.' : null, changedByEmail: 'x@x.test' },
+          update: { personalResultsEnabled: enabled, justification: enabled ? 'Uzasadnienie testowe źródła przypisań.' : null },
+        }),
+      );
+    const sources = async () => {
+      const { body } = await request(app.getHttpServer()).get(`/course-assignments?courseId=${courseId}`).set('Authorization', `Bearer ${orgA.adminToken}`).expect(200);
+      return Object.fromEntries(body.map((row: { userId: string; source: string | null }) => [row.userId, row.source]));
+    };
+    try {
+      // Brak wiersza ustawień = wyłączone (fail-closed): kliknięcie nieodróżnialne od nowego pracownika.
+      expect(await sources()).toEqual({
+        [orgA.users.handlowiec]: 'ADMIN',
+        [orgA.users.ksiegowa]: 'AUTOMATIC',
+        [orgA.users.nowy]: 'AUTOMATIC',
+        [orgA.users.admin]: null,
+      });
+      await setPersonalResults(true);
+      expect(await sources()).toMatchObject({ [orgA.users.ksiegowa]: 'PHISHING_CLICK', [orgA.users.nowy]: 'AUTO_NEW_EMPLOYEES' });
+      // Izolacja: włączone wyniki w A nie odsłaniają źródeł w B (B bez ustawień = wyłączone) i B nie widzi przypisań A.
+      await tenantPrisma.runInOrgContext(orgB.id, (tx) =>
+        tx.courseAssignment.create({ data: { organizationId: orgB.id, userId: orgB.users.handlowiec, courseId, source: 'AUTO_CLICK' } }),
+      );
+      const listB = await request(app.getHttpServer()).get(`/course-assignments?courseId=${courseId}`).set('Authorization', `Bearer ${orgB.adminToken}`).expect(200);
+      expect(listB.body.map((row: { userId: string; source: string | null }) => [row.userId, row.source])).toEqual([[orgB.users.handlowiec, 'AUTOMATIC']]);
+      await setPersonalResults(false);
+      expect(await sources()).toMatchObject({ [orgA.users.ksiegowa]: 'AUTOMATIC' });
+    } finally {
+      await tenantPrisma.runInOrgContext(orgA.id, (tx) => tx.phishingResultSettings.deleteMany({ where: { organizationId: orgA.id } }));
+    }
+  });
+
   it('podsumowanie liczy po terminie nieukończone przypisania z terminem w przeszłości', async () => {
     await tenantPrisma.runInOrgContext(orgA.id, (tx) =>
       tx.courseAssignment.create({

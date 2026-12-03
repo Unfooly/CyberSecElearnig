@@ -11,9 +11,11 @@ import {
   workingReactionGroups,
   latestClickedCampaign,
   needsTarget,
-  overdueEventKey,
-  overdueWeek,
+  OVERDUE_DIGEST_MARKER,
+  overdueAssignmentPrefix,
+  planOverdueDigest,
   reactionCandidates,
+  zonedDaysBetween,
   reactionTarget,
   runKey,
   settingChanged,
@@ -97,20 +99,65 @@ describe('reakcje automatyczne grup ryzyka (D-244) - logika', () => {
     expect(Object.fromEntries(latest)).toEqual({ u1: 'c-new', u2: 'c-old', u4: 'c-b' });
   });
 
-  it('tygodnie po terminie w dniach kalendarzowych strefy: D+1..D+6 => 0, D+7 => 1, D+13 => 1, D+14 => 2; przyszły termin => 0', () => {
-    expect(overdueWeek(dueEndOfDayAgo(1), NOW, TZ)).toBe(0);
-    expect(overdueWeek(dueEndOfDayAgo(6), NOW, TZ)).toBe(0);
-    expect(overdueWeek(dueEndOfDayAgo(7), NOW, TZ)).toBe(1);
-    expect(overdueWeek(dueEndOfDayAgo(13), NOW, TZ)).toBe(1);
-    expect(overdueWeek(dueEndOfDayAgo(14), NOW, TZ)).toBe(2);
-    expect(overdueWeek(dueEndOfDayAgo(0), NOW, TZ)).toBe(0);
-    expect(overdueWeek(new Date(NOW.getTime() + 3 * DAY), NOW, TZ)).toBe(0);
-    // Zmiana czasu (koniec marca) nie przesuwa tygodnia: termin 25.03, „dziś” 1.04 = 7 dni.
-    expect(overdueWeek(new Date('2030-03-25T22:59:59.999Z'), new Date('2030-04-01T07:00:00Z'), TZ)).toBe(1);
-    expect(overdueEventKey('a1', dueEndOfDayAgo(7), 1)).toBe('a1:2030-06-03T21:59:59.999Z:1');
+  it('dni po terminie w dniach kalendarzowych strefy; zmiana czasu nie przesuwa dni', () => {
+    expect(zonedDaysBetween(dueEndOfDayAgo(1), NOW, TZ)).toBe(1);
+    expect(zonedDaysBetween(dueEndOfDayAgo(7), NOW, TZ)).toBe(7);
+    expect(zonedDaysBetween(dueEndOfDayAgo(0), NOW, TZ)).toBe(0);
+    expect(zonedDaysBetween(new Date(NOW.getTime() + 3 * DAY), NOW, TZ)).toBe(-3);
+    // Termin 25.03, „dziś” 1.04 (po zmianie czasu) = 7 dni.
+    expect(zonedDaysBetween(new Date('2030-03-25T22:59:59.999Z'), new Date('2030-04-01T07:00:00Z'), TZ)).toBe(7);
+    expect(overdueAssignmentPrefix('a1', dueEndOfDayAgo(7))).toBe('a1:2030-06-03T21:59:59.999Z:');
   });
 
-  it('kto dostaje którą reakcję: tylko członkowie grupy z kontem ACTIVE i tylko włączone grupy; zaległe - przypisania od pełnego tygodnia', () => {
+  describe('planOverdueDigest - jeden rytm na osobę (D-248)', () => {
+    const run = (eventKey: string, createdAt: Date) => ({ eventKey, createdAt });
+    const plan = (assignments: { id: string; dueDate: Date }[], runs: { eventKey: string; createdAt: Date }[] = [], now = NOW) =>
+      planOverdueDigest({ assignments, runs, now, timeZone: TZ });
+
+    it('mail dopiero, gdy któraś zaległość ma pełny tydzień; wtedy wszystkie zaległe od 2. dnia (1. dnia - OVERDUE z D-233), najstarszy pierwszy', () => {
+      expect(plan([{ id: 'a', dueDate: dueEndOfDayAgo(6) }])).toBeNull();
+      expect(plan([{ id: 'a', dueDate: dueEndOfDayAgo(0) }])).toBeNull();
+      const result = plan([
+        { id: 'b', dueDate: dueEndOfDayAgo(2) },
+        { id: 'a', dueDate: dueEndOfDayAgo(9) },
+        { id: 'c', dueDate: dueEndOfDayAgo(0) },
+        { id: 'd', dueDate: dueEndOfDayAgo(1) },
+      ]);
+      expect(result).toEqual({
+        include: [
+          { assignmentId: 'a', eventKey: `${overdueAssignmentPrefix('a', dueEndOfDayAgo(9))}1` },
+          { assignmentId: 'b', eventKey: `${overdueAssignmentPrefix('b', dueEndOfDayAgo(2))}1` },
+        ],
+        markerKey: `${OVERDUE_DIGEST_MARKER}2030-06-10`,
+      });
+    });
+
+    it('najwyżej jeden mail na 7 dni kalendarzowych od ostatniego znacznika osoby', () => {
+      const assignments = [{ id: 'a', dueDate: dueEndOfDayAgo(20) }];
+      expect(plan(assignments, [run(`${OVERDUE_DIGEST_MARKER}2030-06-04`, ago(6))])).toBeNull();
+      expect(plan(assignments, [run(`${OVERDUE_DIGEST_MARKER}2030-06-03`, ago(7))])).not.toBeNull();
+    });
+
+    it('limit 4 na przypisanie (także zajęcia sprzed D-248 z tym samym prefiksem); po wyczerpaniu - bez maila, chyba że inna zaległość', () => {
+      const a = { id: 'a', dueDate: dueEndOfDayAgo(40) };
+      const prefix = overdueAssignmentPrefix(a.id, a.dueDate);
+      const three = [1, 2, 3].map((n) => run(`${prefix}${n}`, ago(40 - 7 * n)));
+      expect(plan([a], three)?.include).toEqual([{ assignmentId: 'a', eventKey: `${prefix}4` }]);
+      const four = [...three, run(`${prefix}4`, ago(12))];
+      expect(plan([a], four)).toBeNull();
+      // Nowa zaległość z pełnym tygodniem - mail tylko z nią.
+      const b = { id: 'b', dueDate: dueEndOfDayAgo(8) };
+      expect(plan([a, b], four)?.include.map((item) => item.assignmentId)).toEqual(['b']);
+      // Stare klucze z numerem tygodnia (luka: tygodnie 2 i 3) - pierwszy wolny numer, nie zajęty `sentCount + 1`.
+      expect(plan([a], [run(`${prefix}2`, ago(26)), run(`${prefix}3`, ago(19))])?.include).toEqual([{ assignmentId: 'a', eventKey: `${prefix}1` }]);
+      expect(plan([a], [run(`${prefix}1`, ago(33)), run(`${prefix}2`, ago(26))])?.include).toEqual([{ assignmentId: 'a', eventKey: `${prefix}3` }]);
+      // Zmiana terminu = nowy prefiks = nowy cykl.
+      const moved = { id: 'a', dueDate: dueEndOfDayAgo(10) };
+      expect(plan([moved], four)?.include).toEqual([{ assignmentId: 'a', eventKey: `${overdueAssignmentPrefix('a', moved.dueDate)}1` }]);
+    });
+  });
+
+  it('kto dostaje którą reakcję: tylko członkowie grupy z kontem ACTIVE i tylko włączone grupy; zaległe - przypisania od 2. dnia po terminie', () => {
     const users = [user('u1'), user('u2'), user('u3', 'INVITED'), user('u4', 'ACTIVE', 3), user('u5'), user('u6')];
     const clicks = [click('u1', 'c1', 20), click('u2', 'c1', 20), click('u2', 'c2', 100), click('u3', 'c1', 20)];
     const assignments = [
@@ -131,16 +178,11 @@ describe('reakcje automatyczne grup ryzyka (D-244) - logika', () => {
     expect(all.FIRST_CLICK).toEqual([{ userId: 'u1', eventKey: 'c1' }]);
     expect(all.REPEAT_CLICK).toEqual([{ userId: 'u2', eventKey: 'c1' }]);
     expect(all.NEW_EMPLOYEES).toEqual([{ userId: 'u4', eventKey: 'p1' }]);
-    // u6 - tylko 2 dni po terminie (jednorazowe przypomnienie D-233), u5 - pierwszy tydzień.
-    expect(all.OVERDUE_TRAINING).toEqual([{ userId: 'u5', eventKey: overdueEventKey('a5', dueEndOfDayAgo(8), 1), assignmentId: 'a5' }]);
-
-    // Limit 4 przypomnień na przypisanie (D-248): tydzień 4 jeszcze tak, tydzień 5 - nie.
-    const week = (days: number) =>
-      reactionCandidates({ ...input, overdue: [{ id: 'a5', userId: 'u5', dueDate: dueEndOfDayAgo(days) }], active: new Set(['OVERDUE_TRAINING'] as const) })
-        .OVERDUE_TRAINING;
-    expect(week(28)).toHaveLength(1);
-    expect(week(34)).toHaveLength(1);
-    expect(week(35)).toEqual([]);
+    // Zaległe: każde przypisanie członka grupy od 2. dnia po terminie (rytm i limit - planOverdueDigest); u1 spoza grupy - pominięty.
+    expect(all.OVERDUE_TRAINING).toEqual([
+      { userId: 'u5', eventKey: overdueAssignmentPrefix('a5', dueEndOfDayAgo(8)), assignmentId: 'a5' },
+      { userId: 'u6', eventKey: overdueAssignmentPrefix('a6', dueEndOfDayAgo(2)), assignmentId: 'a6' },
+    ]);
 
     const onlyRepeat = reactionCandidates({ ...input, active: new Set(['REPEAT_CLICK'] as const) });
     expect(onlyRepeat.FIRST_CLICK).toEqual([]);

@@ -196,9 +196,16 @@ export class TrainingRemindersService implements OnModuleInit {
   }
 }
 
+/** Dzień terminu w strefie organizacji, np. „10 grudnia 2026” (termin z UI to koniec dnia - w UTC bywa dniem wcześniej). */
+const formatDueDay = (date: Date, timeZone: string) =>
+  new Intl.DateTimeFormat('pl-PL', { timeZone, day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+
+/** Link do listy szkoleń pracownika z FRONTEND_URL (bez końcowych ukośników). */
+const coursesUrlFrom = (frontendUrlSetting: string | undefined) => `${(frontendUrlSetting ?? 'http://localhost:3000').replace(/\/+$/, '')}/courses`;
+
 /**
- * Mail przypomnienia o terminie (szablon `training-reminder`) - wspólny dla przypomnień D-233 i cotygodniowego przypomnienia reakcji
- * automatycznej „Zaległe szkolenia” (D-244). Neutralna treść: kurs, termin, link do szkoleń - bez wzmianki o symulacjach.
+ * Mail przypomnienia o terminie (szablon `training-reminder`) - przypomnienia D-233. Neutralna treść: kurs, termin, link do szkoleń - bez
+ * wzmianki o symulacjach. Cotygodniowe przypomnienia reakcji „Zaległe szkolenia” idą zbiorczo: `overdueDigestMail` (D-248).
  */
 export function trainingReminderMail(
   kind: ReminderKind,
@@ -206,8 +213,7 @@ export function trainingReminderMail(
   timeZone: string,
   frontendUrlSetting: string | undefined,
 ) {
-  const due = new Intl.DateTimeFormat('pl-PL', { timeZone, day: 'numeric', month: 'long', year: 'numeric' }).format(candidate.dueDate);
-  const frontendUrl = (frontendUrlSetting ?? 'http://localhost:3000').replace(/\/+$/, '');
+  const due = formatDueDay(candidate.dueDate, timeZone);
   const subject = kind === 'OVERDUE' ? 'Minął termin szkolenia' : kind === 'DUE_TOMORROW' ? 'Jutro mija termin szkolenia' : 'Przypomnienie o terminie szkolenia';
   return {
     to: candidate.email,
@@ -219,7 +225,28 @@ export function trainingReminderMail(
       durationMinutes: candidate.durationMinutes,
       dueDate: due,
       firstName: candidate.firstName,
-      coursesUrl: `${frontendUrl}/courses`,
+      coursesUrl: coursesUrlFrom(frontendUrlSetting),
+    },
+  };
+}
+
+/**
+ * Zbiorczy mail reakcji „Zaległe szkolenia” (D-248, szablon `training-overdue-digest`): kursy osoby z terminami (dzień w strefie
+ * organizacji) i link do szkoleń; temat w liczbie pojedynczej albo mnogiej. Bez wzmianki o symulacjach.
+ */
+export function overdueDigestMail(
+  target: { email: string; firstName: string | null; courses: { title: string; dueDate: Date }[] },
+  timeZone: string,
+  frontendUrlSetting: string | undefined,
+) {
+  return {
+    to: target.email,
+    subject: target.courses.length > 1 ? 'Minęły terminy szkoleń' : 'Minął termin szkolenia',
+    templateName: 'training-overdue-digest',
+    templateData: {
+      firstName: target.firstName,
+      courses: target.courses.map((course) => ({ title: course.title, dueDate: formatDueDay(course.dueDate, timeZone) })),
+      coursesUrl: coursesUrlFrom(frontendUrlSetting),
     },
   };
 }

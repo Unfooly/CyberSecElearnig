@@ -4,14 +4,14 @@
 //
 // Reakcje (wszystkie domyślnie wyłączone, ustawia ORG_ADMIN):
 //  - FIRST_CLICK  -> przypisanie wybranego kursu (obowiązkowy, termin 14 dni);
-//  - REPEAT_CLICK -> to samo + mail do administratorów z samą liczbą osób;
-//  - OVERDUE_TRAINING -> przypomnienie co 7 dni, dopóki przypisanie jest po terminie (pierwsze 7 dni po terminie - po jednorazowym OVERDUE z D-233),
-//    najwyżej 4 na przypisanie; zaległe kursy jednej osoby z tego samego biegu w JEDNYM mailu (D-248);
+//  - REPEAT_CLICK -> to samo + mail do administratorów z samą liczbą osób, raz dziennie zbiorczo (ostatni bieg okna, D-248);
+//  - OVERDUE_TRAINING -> zbiorczy mail osoby najwyżej co 7 dni (od tygodnia po terminie najstarszej zaległości - wcześniej działa jednorazowe
+//    OVERDUE z D-233) ze wszystkimi jej zaległymi kursami, każdy najwyżej 4 razy (D-248, `planOverdueDigest`);
 //  - NEW_EMPLOYEES -> przypisanie wybranej ścieżki (raz na osobę i ścieżkę).
 // Klucz zdarzenia (`eventKey`) z tabeli `risk_group_reaction_runs` (UNIQUE) to atomowe zajęcie: to samo zdarzenie nigdy dwa razy.
 
 import { RiskGroupReactionGroup } from '@prisma/client';
-import { zonedDayStart, zonedHour, zonedWeekday } from '../../common/zoned-day';
+import { zonedDateKey, zonedDayStart, zonedHour, zonedWeekday } from '../../common/zoned-day';
 import { ClickFacts, clickedCampaignsByUser, DAY_MS, REPEAT_CLICKERS_WINDOW_DAYS } from '../dashboard-summary';
 import type { CountableGroup, GroupUser } from '../dashboard-insights';
 
@@ -115,17 +115,71 @@ export function latestClickedCampaign(clicks: readonly ClickFacts[], now: Date, 
   return latest;
 }
 
-/**
- * Pełne tygodnie po terminie w dniach kalendarzowych strefy organizacji (termin z UI to koniec dnia D): dni D+1..D+6 => 0 (wtedy działa
- * jednorazowe przypomnienie OVERDUE z D-233), D+7..D+13 => 1, D+14 => 2 itd. Termin w przyszłości albo dziś => 0.
- */
-export function overdueWeek(dueDate: Date, now: Date, timeZone: string): number {
-  const days = Math.round((zonedDayStart(now, timeZone).getTime() - zonedDayStart(dueDate, timeZone).getTime()) / DAY_MS);
-  return days <= 0 ? 0 : Math.floor(days / OVERDUE_REPEAT_DAYS);
+/** Pełne dni kalendarzowe (strefa organizacji) od dnia `from` do dnia `now`; ten sam dzień => 0. */
+export function zonedDaysBetween(from: Date, now: Date, timeZone: string): number {
+  return Math.round((zonedDayStart(now, timeZone).getTime() - zonedDayStart(from, timeZone).getTime()) / DAY_MS);
 }
 
-/** Klucz zdarzenia przypomnienia: przypisanie + bieżący termin (zmiana terminu = nowy cykl) + numer tygodnia. */
-export const overdueEventKey = (assignmentId: string, dueDate: Date, week: number): string => `${assignmentId}:${dueDate.toISOString()}:${week}`;
+/** Prefiks zajęć jednego przypisania w przypomnieniach: przypisanie + bieżący termin (zmiana terminu = nowy cykl). Pełny klucz: + `:<n>`. */
+export const overdueAssignmentPrefix = (assignmentId: string, dueDate: Date): string => `${assignmentId}:${dueDate.toISOString()}:`;
+/**
+ * Zaległość trafia do zbiorczego maila od 2. dnia po terminie: 1. dnia idzie jednorazowe OVERDUE z D-233 - bez dwóch maili o tym samym
+ * kursie jednego dnia.
+ */
+export const OVERDUE_DIGEST_FROM_DAY = 2;
+/** Znacznik zbiorczego maila osoby (jeden na dzień strefy organizacji) - rytm „najwyżej jeden mail na 7 dni” (D-248). */
+export const OVERDUE_DIGEST_MARKER = 'digest:';
+/** Znacznik „przypisanie z powtórnego kliknięcia czeka na dzienny mail do administratorów” (grupa REPEAT_CLICK, D-248). */
+export const ADMIN_MAIL_PENDING = 'admin-mail-pending:';
+/** Zajęcia-znaczniki (nie reakcje na zdarzenia; ich klucze nie kolidują z id kampanii, ścieżek i przypisań) - rozróżnienie w testach. */
+export const isMarkerKey = (eventKey: string): boolean => eventKey.startsWith(OVERDUE_DIGEST_MARKER) || eventKey.startsWith(ADMIN_MAIL_PENDING);
+
+export interface OverdueDigestPlan {
+  /** Przypisania w mailu z kluczem zajęcia (`<prefiks><numer przypomnienia>`), najstarszy termin pierwszy. */
+  include: { assignmentId: string; eventKey: string }[];
+  /** Znacznik maila osoby na dziś. */
+  markerKey: string;
+}
+
+/**
+ * Zbiorczy mail osoby o zaległych szkoleniach (decyzja właściciela 2026-12-03, D-248) - JEDEN rytm na osobę:
+ * - najwyżej jeden mail na 7 dni kalendarzowych (od dnia ostatniego znacznika `digest:`);
+ * - mail idzie, gdy któreś zaległe przypisanie jest po terminie od pełnego tygodnia (pierwsze dni po terminie - jednorazowe OVERDUE z D-233);
+ *   w mailu są WSZYSTKIE zaległe przypisania osoby (od 2. dnia po terminie - OVERDUE_DIGEST_FROM_DAY), więc nowa zaległość czeka najwyżej do kolejnego maila osoby;
+ * - każde przypisanie najwyżej 4 razy (liczba zajęć z jego prefiksem; po 4. - pomijane, osoba zostaje w grupie „zaległe” na dashboardzie);
+ *   zajęcia sprzed D-248 (klucz z numerem tygodnia, ten sam prefiks) liczą się do limitu.
+ * `runs` - zajęcia OVERDUE_TRAINING tej osoby; `assignments` - jej zaległe przypisania (nieukończone, z terminem w przeszłości).
+ */
+export function planOverdueDigest(input: {
+  assignments: readonly { id: string; dueDate: Date }[];
+  runs: readonly { eventKey: string; createdAt: Date }[];
+  now: Date;
+  timeZone: string;
+}): OverdueDigestPlan | null {
+  const { now, timeZone } = input;
+  const lastMarker = input.runs
+    .filter((run) => run.eventKey.startsWith(OVERDUE_DIGEST_MARKER))
+    .reduce<Date | null>((latest, run) => (!latest || run.createdAt > latest ? run.createdAt : latest), null);
+  if (lastMarker && zonedDaysBetween(lastMarker, now, timeZone) < OVERDUE_REPEAT_DAYS) return null;
+  const include: OverdueDigestPlan['include'] = [];
+  let due = false;
+  const sorted = [...input.assignments].sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime() || a.id.localeCompare(b.id));
+  for (const assignment of sorted) {
+    if (assignment.dueDate.getTime() >= now.getTime()) continue;
+    const days = zonedDaysBetween(assignment.dueDate, now, timeZone);
+    if (days < OVERDUE_DIGEST_FROM_DAY) continue;
+    const prefix = overdueAssignmentPrefix(assignment.id, assignment.dueDate);
+    const taken = new Set(input.runs.filter((run) => run.eventKey.startsWith(prefix)).map((run) => run.eventKey));
+    if (taken.size >= OVERDUE_MAX_REMINDERS) continue;
+    // Pierwszy wolny numer (stare klucze z numerem tygodnia mogą mieć luki - `sentCount + 1` mógłby być już zajęty).
+    let next = 1;
+    while (taken.has(`${prefix}${next}`)) next += 1;
+    include.push({ assignmentId: assignment.id, eventKey: `${prefix}${next}` });
+    if (days >= OVERDUE_REPEAT_DAYS) due = true;
+  }
+  if (!due) return null;
+  return { include, markerKey: `${OVERDUE_DIGEST_MARKER}${zonedDateKey(now, timeZone)}` };
+}
 
 export interface OverdueAssignment {
   id: string;
@@ -177,13 +231,15 @@ export function reactionCandidates(input: {
   }
 
   if (input.active.has('OVERDUE_TRAINING')) {
+    // Kandydaci = zaległe przypisania członków grupy (od 2. dnia po terminie); rytm, limit i skład maila - `planOverdueDigest` w transakcji osoby.
     for (const assignment of input.overdue) {
       if (!activeUsers.has(assignment.userId) || !input.members.OVERDUE_TRAINING.has(assignment.userId)) continue;
-      if (assignment.dueDate.getTime() >= input.now.getTime()) continue;
-      const week = overdueWeek(assignment.dueDate, input.now, input.timeZone);
-      // Po 4. przypomnieniu cisza (osoba zostaje w grupie „zaległe” na dashboardzie); zmiana terminu zaczyna nowy cykl (klucz z terminem).
-      if (week < 1 || week > OVERDUE_MAX_REMINDERS) continue;
-      result.OVERDUE_TRAINING.push({ userId: assignment.userId, eventKey: overdueEventKey(assignment.id, assignment.dueDate, week), assignmentId: assignment.id });
+      if (assignment.dueDate.getTime() >= input.now.getTime() || zonedDaysBetween(assignment.dueDate, input.now, input.timeZone) < OVERDUE_DIGEST_FROM_DAY) continue;
+      result.OVERDUE_TRAINING.push({
+        userId: assignment.userId,
+        eventKey: overdueAssignmentPrefix(assignment.id, assignment.dueDate),
+        assignmentId: assignment.id,
+      });
     }
     result.OVERDUE_TRAINING.sort(byUser);
   }

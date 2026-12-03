@@ -5,7 +5,19 @@ import Button from '@/components/ui/Button';
 import Pill, { type PillTone } from '@/components/ui/Pill';
 import { Table, Td, Th, Tr } from '@/components/ui/Table';
 import { formatDateShort, isoToZonedInput, zonedInputToIso } from '@/lib/datetime';
-import { MAX_DUE_DAYS, endOfDayIso, type AssignmentStatus, type CourseAssignmentRow } from '@/lib/assignment-types';
+import {
+  ASSIGNMENT_SOURCE_LABEL,
+  MAX_DUE_DAYS,
+  endOfDayIso,
+  sourceKey,
+  sourceLabel,
+  type AssignmentSource,
+  type AssignmentStatus,
+  type CourseAssignmentRow,
+} from '@/lib/assignment-types';
+
+// Kolejność opcji filtra źródła: jak w etykietach, „Brak danych” na końcu.
+const SOURCE_ORDER: (AssignmentSource | 'NONE')[] = [...(Object.keys(ASSIGNMENT_SOURCE_LABEL) as AssignmentSource[]), 'NONE'];
 
 const STATUS: Record<AssignmentStatus, { label: string; tone: PillTone }> = {
   NOT_STARTED: { label: 'Nierozpoczęty', tone: 'off' },
@@ -17,9 +29,13 @@ const STATUS: Record<AssignmentStatus, { label: string; tone: PillTone }> = {
 const isOverdue = (row: CourseAssignmentRow, now: number) =>
   row.status === 'OVERDUE' || (row.status !== 'COMPLETED' && row.dueDate !== null && new Date(row.dueDate).getTime() < now);
 
-/** Osoby z przypisanym kursem: status, termin, zmiana terminu i cofnięcie (D-232). */
+/**
+ * Osoby z przypisanym kursem: status, termin, zmiana terminu i cofnięcie (D-232), źródło przypisania z filtrem (D-247). Źródło pokazujemy
+ * tak, jak podaje je API - przy wyłączonych wynikach imiennych źródła automatyczne są już scalone w „Automatycznie”.
+ */
 export default function CourseAssignmentsPanel({ courseId, onChanged }: { courseId: string; onChanged: () => void }) {
   const [rows, setRows] = useState<CourseAssignmentRow[] | null>(null);
+  const [sourceFilter, setSourceFilter] = useState<AssignmentSource | 'NONE' | 'ALL'>('ALL');
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ id: string; date: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -35,6 +51,8 @@ export default function CourseAssignmentsPanel({ courseId, onChanged }: { course
         return;
       }
       setRows(data as CourseAssignmentRow[]);
+      // Po przeładowaniu filtr wraca do „Wszystkie” - wybór sprzed zmiany nie ożywa po cichu, gdy źródło znów się pojawi.
+      setSourceFilter('ALL');
     } catch {
       setError('Nie udało się połączyć z serwerem.');
     }
@@ -87,6 +105,13 @@ export default function CourseAssignmentsPanel({ courseId, onChanged }: { course
     return <p className="px-5 py-4 text-sm text-muted">Ładowanie listy osób…</p>;
   }
 
+  // Filtr tylko z wartościami obecnymi na liście; wybór, którego już nie ma (np. po cofnięciu), działa jak „Wszystkie”.
+  const counts = new Map<AssignmentSource | 'NONE', number>();
+  for (const row of rows ?? []) counts.set(sourceKey(row), (counts.get(sourceKey(row)) ?? 0) + 1);
+  const presentSources = SOURCE_ORDER.filter((key) => counts.has(key));
+  const activeFilter = sourceFilter !== 'ALL' && counts.has(sourceFilter) ? sourceFilter : 'ALL';
+  const shown = rows ? (activeFilter === 'ALL' ? rows : rows.filter((row) => sourceKey(row) === activeFilter)) : null;
+
   return (
     <div>
       {error && (
@@ -95,7 +120,30 @@ export default function CourseAssignmentsPanel({ courseId, onChanged }: { course
         </p>
       )}
       {rows && rows.length === 0 && <p className="px-5 py-4 text-sm text-muted">Nikt nie ma jeszcze tego kursu.</p>}
-      {rows && rows.length > 0 && (
+      {rows && presentSources.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2 px-5 py-3 text-sm">
+          <label htmlFor={`source-filter-${courseId}`} className="font-semibold">
+            Źródło
+          </label>
+          <select
+            id={`source-filter-${courseId}`}
+            value={activeFilter}
+            onChange={(event) => setSourceFilter(event.target.value as AssignmentSource | 'NONE' | 'ALL')}
+            className="h-9 rounded-btn border border-border bg-surface px-2 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+          >
+            <option value="ALL">Wszystkie ({rows.length})</option>
+            {presentSources.map((key) => (
+              <option key={key} value={key}>
+                {sourceLabel(key)} ({counts.get(key)})
+              </option>
+            ))}
+          </select>
+          <p aria-live="polite" className="text-muted">
+            Pokazano {shown?.length ?? 0} z {rows.length}
+          </p>
+        </div>
+      )}
+      {shown && shown.length > 0 && (
         <Table>
           <thead>
             <tr>
@@ -103,11 +151,12 @@ export default function CourseAssignmentsPanel({ courseId, onChanged }: { course
               <Th>Dział</Th>
               <Th>Status</Th>
               <Th>Termin</Th>
+              <Th>Źródło</Th>
               <Th className="text-right">Akcje</Th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => {
+            {shown.map((row) => {
               const status = isOverdue(row, now) ? STATUS.OVERDUE : STATUS[row.status];
               const name = [row.firstName, row.lastName].filter(Boolean).join(' ') || row.email;
               const isEditing = editing?.id === row.assignmentId;
@@ -146,6 +195,7 @@ export default function CourseAssignmentsPanel({ courseId, onChanged }: { course
                       'bez terminu'
                     )}
                   </Td>
+                  <Td className="text-sm">{sourceLabel(sourceKey(row))}</Td>
                   <Td className="text-right">
                     {!done && (
                       <div className="flex justify-end gap-2">

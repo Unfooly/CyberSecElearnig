@@ -14,6 +14,7 @@ const row = (overrides: Partial<CourseAssignmentRow>): CourseAssignmentRow => ({
   mandatory: true,
   dueDate: '2099-01-10T22:59:00.000Z',
   completedAt: null,
+  source: 'ADMIN',
   ...overrides,
 });
 
@@ -22,6 +23,50 @@ describe('CourseAssignmentsPanel (D-232)', () => {
     cleanup();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it('źródło przypisania (D-247): kolumna z etykietą, filtr tylko z obecnymi wartościami i licznikami', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => [
+          row({ source: 'ADMIN' }),
+          row({ assignmentId: 'a2', firstName: 'Jan', lastName: 'Kot', source: 'AUTOMATIC' }),
+          row({ assignmentId: 'a3', firstName: 'Ewa', lastName: 'Lis', source: null }),
+          row({ assignmentId: 'a4', firstName: 'Olga', lastName: 'Sam', source: 'ADMIN' }),
+        ],
+      }),
+    );
+    render(<CourseAssignmentsPanel courseId="c1" onChanged={() => {}} />);
+
+    expect(await screen.findByText('Anna Nowak')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Źródło' })).toBeInTheDocument();
+    const filter = screen.getByRole('combobox', { name: 'Źródło' });
+    expect([...(filter as HTMLSelectElement).options].map((option) => option.textContent)).toEqual([
+      'Wszystkie (4)',
+      'Administrator (2)',
+      'Automatycznie (1)',
+      'Brak danych (1)',
+    ]);
+
+    expect(screen.getByText('Pokazano 4 z 4')).toHaveAttribute('aria-live', 'polite');
+    fireEvent.change(filter, { target: { value: 'AUTOMATIC' } });
+    expect(screen.getByText('Pokazano 1 z 4')).toBeInTheDocument();
+    expect(screen.getByText('Jan Kot')).toBeInTheDocument();
+    expect(screen.queryByText('Anna Nowak')).toBeNull();
+    expect(screen.getByRole('cell', { name: 'Automatycznie' })).toBeInTheDocument();
+
+    fireEvent.change(filter, { target: { value: 'ALL' } });
+    expect(screen.getAllByRole('cell', { name: 'Administrator' })).toHaveLength(2);
+    expect(screen.getByRole('cell', { name: 'Brak danych' })).toBeInTheDocument();
+  });
+
+  it('jedno źródło na liście: bez filtra', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => [row({ source: 'PATH' })] }));
+    render(<CourseAssignmentsPanel courseId="c1" onChanged={() => {}} />);
+    expect(await screen.findByRole('cell', { name: 'Ścieżka' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Źródło' })).toBeNull();
   });
 
   it('pokazuje status, po terminie z daty i ukończone bez akcji', async () => {

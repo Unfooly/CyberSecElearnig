@@ -52,8 +52,13 @@ describe('HomePage (landing)', () => {
     expect(screen.queryByText(/\[CENA\]|\[KWOTA\]/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Umów demo' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Zaloguj się' })).toHaveAttribute('href', '/login');
-    // Symulacje i zgłaszanie phishingu jeszcze niedostępne - oznaczone, nie obiecane.
-    expect(screen.getAllByText('Wkrótce')).toHaveLength(2);
+    // D-249: symulacje i zgłaszanie bez „Wkrótce”; nowe funkcje (ścieżki z certyfikatem, przypomnienia, reakcje, ryzyko) opisane.
+    expect(screen.queryByText(/wkrótce|po premierze/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Symulacje phishingu' })).toBeInTheDocument();
+    expect(screen.getByText(/Ścieżki szkoleń z certyfikatem/)).toBeInTheDocument();
+    expect(screen.getByText(/przypomnienia e-mailem przed terminem i po nim/)).toBeInTheDocument();
+    expect(screen.getByText(/Reakcje automatyczne: kurs po kliknięciu w symulację/)).toBeInTheDocument();
+    expect(screen.getByText(/Wskaźnik ryzyka organizacji/)).toBeInTheDocument();
     expect(redirect).not.toHaveBeenCalled();
   });
 
@@ -65,8 +70,10 @@ describe('HomePage (landing)', () => {
     expect(anchors.size).toBeGreaterThanOrEqual(5);
     for (const id of anchors) expect(container.querySelector(`#${id}`), `#${id}`).not.toBeNull();
     expect(screen.getAllByRole('img', { name: /Przykładowy/ }).length).toBeGreaterThanOrEqual(2);
-    // Funkcje, których nie ma w produkcie (certyfikaty B-069, ścieżki, przypomnienia o terminach), nie są obiecywane (review D-226).
-    expect(container.textContent).not.toMatch(/[Cc]ertyfikat|[Śś]cieżki (nauki|szkoleń)|kursy i ścieżki|przypomnie/);
+    // D-249: bez „wkrótce” także w opisach dla czytnika (aria-label); przycisku w programie pocztowym nie obiecujemy (jest formularz /report).
+    expect(container.innerHTML).not.toMatch(/wkrótce/i);
+    expect(screen.getByRole('img', { name: /Unfooly łączy/ })).not.toHaveAccessibleName(/wkrótce/i);
+    expect(container.textContent).not.toMatch(/Outlook|Gmail|wtyczk/);
   });
 
   it('zgodność: wybór przepisu pokazuje jego wymagania i to, jak pomaga Unfooly', () => {

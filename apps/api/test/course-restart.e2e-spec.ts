@@ -88,7 +88,8 @@ describe('Restart kursu: POST /courses/:id/restart (e2e)', () => {
         data: { organizationId: orgAId, email: `pracownik-a-${uniqueSuffix}@course-restart-e2e-test.test`, passwordHash: 'unused-in-tests', role: 'EMPLOYEE', status: 'ACTIVE', emailVerifiedAt: new Date() },
       });
       employeeAId = employee.id;
-      await tx.courseAssignment.create({ data: { organizationId: orgAId, userId: employee.id, courseId, mandatory: true } });
+      // Źródło ADMIN - restart je kopiuje (D-247).
+      await tx.courseAssignment.create({ data: { organizationId: orgAId, userId: employee.id, courseId, mandatory: true, source: 'ADMIN' } });
       return signToken({ sub: employee.id, organizationId: orgAId, role: 'EMPLOYEE', email: employee.email });
     });
     employeeBToken = await tenantPrisma.runInOrgContext(orgAId, async (tx) => {
@@ -198,6 +199,7 @@ describe('Restart kursu: POST /courses/:id/restart (e2e)', () => {
     expect(newAssignment?.status).toBe('NOT_STARTED');
     expect(newAssignment?.currentBlockIndex).toBe(0);
     expect(newAssignment?.mandatory).toBe(true);
+    expect(newAssignment?.source).toBe('ADMIN');
     // Nowe przypisanie przypina NAJNOWSZĄ wersję (zaimportowaną PO ukończeniu), nie tę, na której pracownik
     // faktycznie skończył kurs poprzednio.
     expect(newAssignment?.courseVersionId).toBe(newerVersion.id);

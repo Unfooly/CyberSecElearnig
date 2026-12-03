@@ -4,5 +4,94 @@
   "audioVersion": "v1",
   "model": "eleven_multilingual_v2",
   "language": "pl",
-  "entries": {}
+  "entries": {
+    "zaproszenie#narration": {
+      "hash": "8861f0898619e292",
+      "key": "audio/lancuszek/v1/zaproszenie/8861f0898619e292.mp3",
+      "textSha": "3adbfa2bfc7b033f",
+      "durationMs": 13514,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
+    },
+    "nowy-komunikator#narration": {
+      "hash": "7a4c3d9b4d054f29",
+      "key": "audio/lancuszek/v1/nowy-komunikator/7a4c3d9b4d054f29.mp3",
+      "textSha": "019e0760ae7e7d3f",
+      "durationMs": 12307,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
+    },
+    "wirus#narration": {
+      "hash": "f9cbd1ef9f452b38",
+      "key": "audio/lancuszek/v1/wirus/f9cbd1ef9f452b38.mp3",
+      "textSha": "119aae9c6309a1e4",
+      "durationMs": 12074,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
+    },
+    "lancuszek#narration": {
+      "hash": "3f3191cbf16b051d",
+      "key": "audio/lancuszek/v1/lancuszek/3f3191cbf16b051d.mp3",
+      "textSha": "61bf529101da7413",
+      "durationMs": 16904,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
+    },
+    "trzy-pytania#narration": {
+      "hash": "d301408656ef8df0",
+      "key": "audio/lancuszek/v1/trzy-pytania/d301408656ef8df0.mp3",
+      "textSha": "188d28db7f0af196",
+      "durationMs": 29815,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
+    },
+    "czas-na-quiz#narration": {
+      "hash": "bd8d2eeca0d1a301",
+      "key": "audio/lancuszek/v1/czas-na-quiz/bd8d2eeca0d1a301.mp3",
+      "textSha": "7e88e4addcb17976",
+      "durationMs": 4551,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
+    },
+    "prawda#narration": {
+      "hash": "fa53899d43279be8",
+      "key": "audio/lancuszek/v1/prawda/fa53899d43279be8.mp3",
+      "textSha": "95ad3d5e403bec1b",
+      "durationMs": 4969,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
+    },
+    "niebezpieczne#narration": {
+      "hash": "799344405effb7fc",
+      "key": "audio/lancuszek/v1/niebezpieczne/799344405effb7fc.mp3",
+      "textSha": "b9c3df9a2dd2d342",
+      "durationMs": 5201,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
+    },
+    "film#narration": {
+      "hash": "e316176a8be70704",
+      "key": "audio/lancuszek/v1/film/e316176a8be70704.mp3",
+      "textSha": "fd2bc3a7aa26631c",
+      "durationMs": 7152,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
+    },
+    "smishing#narration": {
+      "hash": "06db1e7fb3cd5a51",
+      "key": "audio/lancuszek/v1/smishing/06db1e7fb3cd5a51.mp3",
+      "textSha": "c9bd9e2f11859df8",
+      "durationMs": 1300,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
+    },
+    "raport#narration": {
+      "hash": "b57d47dfee332530",
+      "key": "audio/lancuszek/v1/raport/b57d47dfee332530.mp3",
+      "textSha": "eafe4bf0472ca209",
+      "durationMs": 8128,
+      "voice": "lektor-siec",
+      "voiceId": "zs057lc0shdaAFXkm2Fm"
+    }
+  }
 }

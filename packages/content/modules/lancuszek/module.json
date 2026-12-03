@@ -31,6 +31,31 @@
       "type": "NARRATIVE",
       "title": "Zaproszenie od „Marty”",
       "text": "Wieczorem Ola Malec z księgowości dostaje SMS-a z nieznanego numeru: „Hej, tu Marta z liceum! Przeszłam na nowy komunikator – pobierz go z linku, to pogadamy”.\n\nOla dawno nie miała kontaktu z Martą. Klika link i instaluje aplikację.",
+      "narration": {
+        "voice": "lektor-siec",
+        "text": "Wieczorem Ola Malec z księgowości dostaje SMS-a z nieznanego numeru: „Hej, tu Marta z liceum! Przeszłam na nowy komunikator – pobierz go z linku, to pogadamy”. Ola dawno nie miała kontaktu z Martą. Klika link i instaluje aplikację.",
+        "audioUrl": "audio/lancuszek/v1/zaproszenie/8861f0898619e292.mp3",
+        "durationMs": 13514,
+        "cues": [
+          {
+            "text": "Wieczorem Ola Malec z księgowości dostaje SMS-a z nieznanego numeru: „Hej, tu Marta z liceum!",
+            "startMs": 0
+          },
+          {
+            "text": "Przeszłam na nowy komunikator – pobierz go z linku, to pogadamy”.",
+            "startMs": 5666
+          },
+          {
+            "text": "Ola dawno nie miała kontaktu z Martą.",
+            "startMs": 9392
+          },
+          {
+            "text": "Klika link i instaluje aplikację.",
+            "startMs": 11308
+          }
+        ]
+      },
+      "illustrationLayout": "cover",
       "illustration": {
         "image": "assets/lancuszek/images/zaproszenie.4dafd788.webp",
         "alt": "Ola wieczorem na ławce w parku patrzy w telefon; na ekranie dymek wiadomości i duży fioletowy przycisk pobierania."
@@ -41,6 +66,27 @@
       "type": "NARRATIVE",
       "title": "Nowy komunikator",
       "text": "„Marta” pisze, że niedaleko otworzyli włoską restaurację, i dopytuje, gdzie Ola teraz pracuje. Ola odpowiada bez zastanowienia.\n\nPo chwili przychodzi plik **Menu.docx**: „Zerknij, w sobotę idziemy!”.",
+      "narration": {
+        "voice": "lektor-siec",
+        "text": "„Marta” pisze, że niedaleko otworzyli włoską restaurację, i dopytuje, gdzie Ola teraz pracuje. Ola odpowiada bez zastanowienia. Po chwili przychodzi plik z menu: „Zerknij, w sobotę idziemy!”.",
+        "audioUrl": "audio/lancuszek/v1/nowy-komunikator/7a4c3d9b4d054f29.mp3",
+        "durationMs": 12307,
+        "cues": [
+          {
+            "text": "„Marta” pisze, że niedaleko otworzyli włoską restaurację, i dopytuje, gdzie Ola teraz pracuje.",
+            "startMs": 0
+          },
+          {
+            "text": "Ola odpowiada bez zastanowienia.",
+            "startMs": 6084
+          },
+          {
+            "text": "Po chwili przychodzi plik z menu: „Zerknij, w sobotę idziemy!”.",
+            "startMs": 8034
+          }
+        ]
+      },
+      "illustrationLayout": "cover",
       "illustration": {
         "image": "assets/lancuszek/images/nowy-komunikator.f3d1c2a6.webp",
         "alt": "Dłonie trzymają telefon z otwartym komunikatorem: kilka dymków rozmowy i karta z niebieską ikoną dokumentu."
@@ -51,6 +97,27 @@
       "type": "NARRATIVE",
       "title": "Plik z niespodzianką",
       "text": "W domu Ola otwiera menu na służbowym laptopie. Dokument jest pusty, a laptop zaczyna dziwnie działać – razem z plikiem przyszedł złośliwy program.\n\nTakie pliki można wysłać przez każdy komunikator – także z konta kogoś, kogo znasz.",
+      "narration": {
+        "voice": "lektor-siec",
+        "text": "W domu Ola otwiera menu na służbowym laptopie. Dokument jest pusty, a laptop zaczyna dziwnie działać – razem z plikiem przyszedł złośliwy program. Takie pliki można wysłać przez każdy komunikator – także z konta kogoś, kogo znasz.",
+        "audioUrl": "audio/lancuszek/v1/wirus/f9cbd1ef9f452b38.mp3",
+        "durationMs": 12074,
+        "cues": [
+          {
+            "text": "W domu Ola otwiera menu na służbowym laptopie.",
+            "startMs": 0
+          },
+          {
+            "text": "Dokument jest pusty, a laptop zaczyna dziwnie działać – razem z plikiem przyszedł złośliwy program.",
+            "startMs": 2624
+          },
+          {
+            "text": "Takie pliki można wysłać przez każdy komunikator – także z konta kogoś, kogo znasz.",
+            "startMs": 7628
+          }
+        ]
+      },
+      "illustrationLayout": "cover",
       "illustration": {
         "image": "assets/lancuszek/images/wirus.4a7f8429.webp",
         "alt": "Ola w domu odsuwa się zaskoczona od laptopa, na którego ekranie świeci czerwony trójkąt ostrzegawczy; za oknem postać w kapturze."
@@ -303,6 +370,31 @@
       "type": "NARRATIVE",
       "title": "Łańcuszek przez komunikator",
       "text": "Tak działa częsty atak w komunikatorach:\n\n**1.** Znajomy przysyła film: „To Ty na tym nagraniu?”.\n\n**2.** Film „wymaga logowania” – strona wygląda jak prawdziwa, ale jest fałszywa.\n\n**3.** Oszust przejmuje Twoje konto i wysyła ten sam film wszystkim Twoim kontaktom.",
+      "narration": {
+        "voice": "lektor-siec",
+        "text": "Tak działa częsty atak w komunikatorach. Najpierw znajomy przysyła film: „To Ty na tym nagraniu?”. Film niby wymaga logowania – strona wygląda jak prawdziwa, ale jest fałszywa. Potem oszust przejmuje Twoje konto i wysyła ten sam film wszystkim Twoim kontaktom.",
+        "audioUrl": "audio/lancuszek/v1/lancuszek/3f3191cbf16b051d.mp3",
+        "durationMs": 16904,
+        "cues": [
+          {
+            "text": "Tak działa częsty atak w komunikatorach.",
+            "startMs": 0
+          },
+          {
+            "text": "Najpierw znajomy przysyła film: „To Ty na tym nagraniu?”.",
+            "startMs": 2844
+          },
+          {
+            "text": "Film niby wymaga logowania – strona wygląda jak prawdziwa, ale jest fałszywa.",
+            "startMs": 6478
+          },
+          {
+            "text": "Potem oszust przejmuje Twoje konto i wysyła ten sam film wszystkim Twoim kontaktom.",
+            "startMs": 11680
+          }
+        ]
+      },
+      "illustrationLayout": "cover",
       "illustration": {
         "image": "assets/lancuszek/images/lancuszek.f15bc444.webp",
         "alt": "Postać w kapturze trzyma telefon, z którego wylatują dziesiątki dymków z filmem i lecą po czerwonych przerywanych liniach do kontaktów."
@@ -313,6 +405,47 @@
       "type": "NARRATIVE",
       "title": "Trzy pytania od Adama",
       "text": "Ola zgłosiła sprawę do IT. Adam z działu IT wyczyścił jej laptopa i radzi, żeby przed rozmową w komunikatorze zadać sobie trzy pytania:\n\n**1. Czy aplikacja jest sprawdzona?** Instaluj ją ze sklepu z aplikacjami albo zatwierdzoną przez IT – nigdy z linku w SMS-ie.\n\n**2. Czy wiem, z kim piszę?** Gdy coś budzi wątpliwości, zadzwoń na znany numer.\n\n**3. Czy sprawdzam pliki?** Nie otwieraj plików od nieznajomych – w razie wątpliwości zapytaj IT.",
+      "narration": {
+        "voice": "lektor-siec",
+        "text": "Ola zgłosiła sprawę do IT. Adam z działu IT wyczyścił jej laptopa i radzi, żeby przed rozmową w komunikatorze zadać sobie trzy pytania. Pierwsze: czy aplikacja jest sprawdzona? Instaluj ją ze sklepu z aplikacjami albo zatwierdzoną przez IT – nigdy z linku w SMS-ie. Drugie: czy wiem, z kim piszę? Gdy coś budzi wątpliwości, zadzwoń na znany numer. Trzecie: czy sprawdzam pliki? Nie otwieraj plików od nieznajomych – w razie wątpliwości zapytaj IT.",
+        "audioUrl": "audio/lancuszek/v1/trzy-pytania/d301408656ef8df0.mp3",
+        "durationMs": 29815,
+        "cues": [
+          {
+            "text": "Ola zgłosiła sprawę do IT.",
+            "startMs": 0
+          },
+          {
+            "text": "Adam z działu IT wyczyścił jej laptopa i radzi, żeby przed rozmową w komunikatorze zadać sobie trzy pytania.",
+            "startMs": 1985
+          },
+          {
+            "text": "Pierwsze: czy aplikacja jest sprawdzona?",
+            "startMs": 8324
+          },
+          {
+            "text": "Instaluj ją ze sklepu z aplikacjami albo zatwierdzoną przez IT – nigdy z linku w SMS-ie.",
+            "startMs": 11355
+          },
+          {
+            "text": "Drugie: czy wiem, z kim piszę?",
+            "startMs": 17067
+          },
+          {
+            "text": "Gdy coś budzi wątpliwości, zadzwoń na znany numer.",
+            "startMs": 19842
+          },
+          {
+            "text": "Trzecie: czy sprawdzam pliki?",
+            "startMs": 22907
+          },
+          {
+            "text": "Nie otwieraj plików od nieznajomych – w razie wątpliwości zapytaj IT.",
+            "startMs": 25066
+          }
+        ]
+      },
+      "illustrationLayout": "cover",
       "illustration": {
         "image": "assets/lancuszek/images/trzy-pytania.d4934fed.webp",
         "alt": "Adam z działu IT, w okularach i musztardowym kardiganie, wskazuje trzy ikony: zieloną tarczę z haczykiem, sylwetkę ze znakiem zapytania i dokument z lupą."
@@ -323,6 +456,23 @@
       "type": "NARRATIVE",
       "title": "Czas na quiz",
       "text": "Sprawdź, czy rozpoznasz pułapki w komunikatorach i SMS-ach.",
+      "narration": {
+        "voice": "lektor-siec",
+        "text": "Czas na quiz. Sprawdź, czy rozpoznasz pułapki w komunikatorach i SMS-ach.",
+        "audioUrl": "audio/lancuszek/v1/czas-na-quiz/bd8d2eeca0d1a301.mp3",
+        "durationMs": 4551,
+        "cues": [
+          {
+            "text": "Czas na quiz.",
+            "startMs": 0
+          },
+          {
+            "text": "Sprawdź, czy rozpoznasz pułapki w komunikatorach i SMS-ach.",
+            "startMs": 1219
+          }
+        ]
+      },
+      "illustrationLayout": "cover",
       "illustration": {
         "image": "assets/lancuszek/images/quiz-start.da23c402.webp",
         "alt": "Adam z działu IT z tabletem w ręce, obok duży fioletowy znak zapytania."
@@ -333,6 +483,22 @@
       "type": "QUIZ",
       "title": "Prawda czy mit",
       "prompt": "Które zdania o komunikatorach są prawdziwe?",
+      "narration": {
+        "voice": "lektor-siec",
+        "text": "Które zdania o komunikatorach są prawdziwe? Zaznacz wszystkie poprawne odpowiedzi.",
+        "audioUrl": "audio/lancuszek/v1/prawda/fa53899d43279be8.mp3",
+        "durationMs": 4969,
+        "cues": [
+          {
+            "text": "Które zdania o komunikatorach są prawdziwe?",
+            "startMs": 0
+          },
+          {
+            "text": "Zaznacz wszystkie poprawne odpowiedzi.",
+            "startMs": 2717
+          }
+        ]
+      },
       "multiple": true,
       "options": [
         {
@@ -367,6 +533,22 @@
       "type": "QUIZ",
       "title": "Dlaczego to ryzyko",
       "prompt": "Dlaczego korzystanie z komunikatorów może być niebezpieczne?",
+      "narration": {
+        "voice": "lektor-siec",
+        "text": "Dlaczego korzystanie z komunikatorów może być niebezpieczne? Zaznacz wszystkie poprawne odpowiedzi.",
+        "audioUrl": "audio/lancuszek/v1/niebezpieczne/799344405effb7fc.mp3",
+        "durationMs": 5201,
+        "cues": [
+          {
+            "text": "Dlaczego korzystanie z komunikatorów może być niebezpieczne?",
+            "startMs": 0
+          },
+          {
+            "text": "Zaznacz wszystkie poprawne odpowiedzi.",
+            "startMs": 3158
+          }
+        ]
+      },
       "multiple": true,
       "options": [
         {
@@ -401,6 +583,26 @@
       "type": "QUIZ",
       "title": "Film od znajomego",
       "prompt": "Znajomy przysyła film „To Ty na tym nagraniu?” – co robisz?",
+      "narration": {
+        "voice": "lektor-siec",
+        "text": "Znajomy przysyła film: „To Ty na tym nagraniu?”. Co robisz? Zaznacz wszystkie poprawne odpowiedzi.",
+        "audioUrl": "audio/lancuszek/v1/film/e316176a8be70704.mp3",
+        "durationMs": 7152,
+        "cues": [
+          {
+            "text": "Znajomy przysyła film: „To Ty na tym nagraniu?”.",
+            "startMs": 0
+          },
+          {
+            "text": "Co robisz?",
+            "startMs": 3518
+          },
+          {
+            "text": "Zaznacz wszystkie poprawne odpowiedzi.",
+            "startMs": 4876
+          }
+        ]
+      },
       "multiple": true,
       "options": [
         {
@@ -435,6 +637,18 @@
       "type": "QUIZ",
       "title": "Smishing",
       "prompt": "Czym jest smishing?",
+      "narration": {
+        "voice": "lektor-siec",
+        "text": "Czym jest smishing?",
+        "audioUrl": "audio/lancuszek/v1/smishing/06db1e7fb3cd5a51.mp3",
+        "durationMs": 1300,
+        "cues": [
+          {
+            "text": "Czym jest smishing?",
+            "startMs": 0
+          }
+        ]
+      },
       "options": [
         {
           "text": "Sposobem na szybki restart telefonu.",
@@ -463,6 +677,22 @@
       "type": "SUMMARY",
       "title": "Raport",
       "text": "Ola od razu zgłosiła sprawę do IT. Adam wyczyścił laptopa, zanim dane firmy z niego wyciekły, a Ola ostrzegła znajomych, że „Marta” to oszust.\n\n**Trzy zasady**\n\n1. Plik albo aplikacja od nieznajomego? Nie otwieraj – zapytaj IT.\n2. Dziwna wiadomość od znajomego? Sprawdź ją innym kanałem.\n3. SMS z linkiem i pośpiechem? Nie klikaj i nie odpisuj.",
+      "narration": {
+        "voice": "lektor-siec",
+        "text": "Ola od razu zgłosiła sprawę do IT. Adam wyczyścił laptopa, zanim dane firmy z niego wyciekły, a Ola ostrzegła znajomych, że „Marta” to oszust.",
+        "audioUrl": "audio/lancuszek/v1/raport/b57d47dfee332530.mp3",
+        "durationMs": 8128,
+        "cues": [
+          {
+            "text": "Ola od razu zgłosiła sprawę do IT.",
+            "startMs": 0
+          },
+          {
+            "text": "Adam wyczyścił laptopa, zanim dane firmy z niego wyciekły, a Ola ostrzegła znajomych, że „Marta” to oszust.",
+            "startMs": 2101
+          }
+        ]
+      },
       "closing": {
         "image": "assets/lancuszek/scenes/pl/zamkniecie-raport.487d2811.svg",
         "stamp": "assets/lancuszek/scenes/pl/zamkniecie-pieczec.eb11c289.svg",

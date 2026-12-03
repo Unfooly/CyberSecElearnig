@@ -989,9 +989,9 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   3 osoby”.
 - Rozstrzygnięte w D-245 (pkt 1): natychmiastowe przypisanie kursu uzupełniającego po kliknięciu (`assignFollowUpCourse`) też tylko przy
   włączonych imiennych wynikach (fail-closed, test e2e, checklista).
-- Opis (zostaje): (2) stałe pole „źródło przypisania” (ręczne / reakcja / po kliknięciu) w `course_assignments`, gdyby admin miał je widzieć
-  albo filtrować.
-- Akceptacja: decyzja właściciela (2).
+- Rozstrzygnięte w D-247 (pkt 2, decyzja właściciela 2026-12-03): kolumna `course_assignments.source` (kto utworzył przypisanie), kolumna
+  „Źródło” i filtr w liście osób z kursem; przy wyłączonych wynikach imiennych źródła automatyczne scalone w „Automatycznie”.
+- Zamknięte po scaleniu PR z D-247.
 
 ### B-202 Dashboard C3 (D-244): odłożone uwagi do reakcji automatycznych
 - Etykiety: `P3`, `mod:panel`, `jobs` · Źródło: dashboard etap C3.
@@ -1036,6 +1036,19 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   (`usePhoneLayout`) zawsze wariant pionowy albo status/wyjaśnienia w nakładce zamiast w stopce.
 - Akceptacja: layout-check sprawdza na 390×844 stan po odsłuchu nagrania i ekran wyniku - `data-variant="portrait"` w obu.
 - Do dopisania przy okazji: test wariantu pionowego tła w trzech blokach z D-252 i test kolorów pustych pól ciemnej tablicy.
+
+### B-206 Źródło przypisania (D-247): kliknięcie wciąż do wywnioskowania przy wyłączonych wynikach imiennych
+- Etykiety: `P2`, `privacy`, `mod:phishing`, `mod:panel` · Źródło: security review D-247 (ryzyko sprzed zmiany, D-232/D-245).
+- Opis: (1) **odcisk terminu** - kurs po kliknięciu (`assignFollowUpCourse`) ma termin = chwila kliknięcia + 14 dni (co do milisekundy), a
+  pozostałe źródła koniec dnia (`pathDueDate`, `endOfDayIso`); `GET /course-assignments?courseId=` zwraca `dueDate` w pełnej precyzji, więc
+  przy wyłączonych wynikach wiersz „Automatycznie” z terminem spoza 23:59:59.999 to klikający (i godzina kliknięcia). Propozycja: termin kursu
+  po kliknięciu na koniec dnia w strefie organizacji (jak `pathDueDate`) i/lub zaokrąglanie `dueDate` do dnia w liście przy wyłączonych
+  wynikach (stare wiersze); (2) **„Automatycznie” na kursie spoza ścieżki „Nowi pracownicy”** - kurs po kliknięciu to pierwszy kurs kategorii
+  `PHISHING_SOCIAL_ENGINEERING`; jeśli nie należy do ścieżki reakcji „Nowi pracownicy”, każde „Automatycznie” na nim (i licznik w filtrze)
+  oznacza kliknięcie z okresu włączonych wyników. Opcje: przyjąć jako ryzyko szczątkowe (dziś), scalać przy wyłączonych wynikach także z
+  `ADMIN`/`PATH`, albo nie zwracać źródła dla kursów tej kategorii; (3) `listMyCourses` używa `include` bez `select` - mapowanie jest jawne,
+  ale `select` zamknąłby przyszły wyciek pól (`source`, `progress`) przez spread.
+- Akceptacja: decyzja właściciela (1, 2), test e2e listy przy wyłączonych wynikach.
 
 ### B-194 Niestabilny test `CoursePlayer.shell.test.tsx` („po błędzie serwera blokada jest zdjęta”)
 - Etykiety: `P3`, `test`, `tech-debt` · Źródło: CI PR #235 (2026-11-30) - przekroczony czas 5000 ms na CI, zielone po ponowieniu, lokalnie zielone.

@@ -238,12 +238,10 @@ export class RiskGroupReactionsService implements OnModuleInit {
             if (await this.handledElsewhere(tx, organizationId, group, candidate)) return 'SKIPPED' as const;
             if (!(await this.claim(tx, organizationId, group, candidate, now))) return 'TAKEN' as const;
             if (!(await this.isActiveMember(tx, organizationId, candidate.userId))) return 'SKIPPED' as const;
-            // Bez duplikatu: aktywne przypisanie tego kursu (nieukończone albo ukończone - drugiego aktywnego model nie dopuszcza).
-            const existing = await tx.courseAssignment.findFirst({
-              where: { organizationId, userId: candidate.userId, courseId, archivedAt: null },
-              select: { id: true },
-            });
-            if (existing) return 'SKIPPED' as const;
+            // Aktywne przypisanie tego kursu (drugiego aktywnego model nie dopuszcza): nieukończone - bez zmian; ukończone PRZED tym
+            // kliknięciem - archiwizacja jak przy „Rozpocznij od nowa” (D-069: historia, XP i certyfikaty zostają) i nowe przypisanie
+            // (decyzja właściciela 2026-12-03, B-202 pkt 1, D-248). Ukończone po kliknięciu - kurs już „odrobiony”, bez ponownego przypisania.
+            if (!(await this.archiveCompletedBeforeClick(tx, organizationId, courseId, candidate))) return 'SKIPPED' as const;
             const created = await assignCourseToUsers(tx, organizationId, courseId, [candidate.userId], true, dueDate);
             return created.created > 0 ? ('ASSIGNED' as const) : ('SKIPPED' as const);
           }),
@@ -444,6 +442,36 @@ export class RiskGroupReactionsService implements OnModuleInit {
     if (failed > 0) {
       this.logger.error(`Mail o reakcji automatycznej nie wysłany do ${failed} z ${admins.length} administratorów (organizacja ${organizationId}).`);
     }
+  }
+
+  /**
+   * Czy można utworzyć przypisanie kursu z reakcji na kliknięcie (`candidate.eventKey` = id klikniętej kampanii): true, gdy osoba nie ma
+   * aktywnego przypisania tego kursu albo ukończyła je PRZED pierwszym kliknięciem w tej kampanii - wtedy stare przypisanie jest archiwizowane
+   * (warunkowo: `archivedAt: null`, równoległy restart pracownika nie da dwóch aktywnych). W transakcji osoby, pod blokadą przypisań.
+   */
+  private async archiveCompletedBeforeClick(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    courseId: string,
+    candidate: ReactionCandidate,
+  ): Promise<boolean> {
+    const existing = await tx.courseAssignment.findFirst({
+      where: { organizationId, userId: candidate.userId, courseId, archivedAt: null },
+      select: { id: true, status: true, completedAt: true },
+    });
+    if (!existing) return true;
+    if (existing.status !== AssignmentStatus.COMPLETED || !existing.completedAt) return false;
+    const click = await tx.phishingCampaignRecipient.findFirst({
+      where: { organizationId, campaignId: candidate.eventKey, userId: candidate.userId, clickedAt: { not: null } },
+      orderBy: { clickedAt: 'asc' },
+      select: { clickedAt: true },
+    });
+    if (!click?.clickedAt || existing.completedAt.getTime() >= click.clickedAt.getTime()) return false;
+    const archived = await tx.courseAssignment.updateMany({
+      where: { id: existing.id, organizationId, archivedAt: null },
+      data: { archivedAt: new Date() },
+    });
+    return archived.count > 0;
   }
 
   /** Atomowe zajęcie (UNIQUE): false = to zdarzenie już obsłużono (inny bieg albo wcześniej). */

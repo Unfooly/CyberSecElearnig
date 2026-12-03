@@ -567,6 +567,36 @@ describe('Reakcje automatyczne grup ryzyka (e2e)', () => {
       expect(mailsTo('a-e5')).toHaveLength(2);
     });
 
+    it('ponowne kliknięcie po ukończeniu (D-248): ukończone PRZED kliknięciem - archiwizacja i nowe przypisanie; ukończone po - bez zmian', async () => {
+      await enable(orgA, { FIRST_CLICK: { courseId: courseFirst }, REPEAT_CLICK: { courseId: courseRepeat } });
+      // e1 ukończył kurs 30 dni temu, kliknął w K1 20 dni temu; e2 kliknął w K1 20 dni temu, kurs ukończył 10 dni temu.
+      await tenantPrisma.runInOrgContext(orgA.id, (tx) =>
+        tx.courseAssignment.createMany({
+          data: [
+            { organizationId: orgA.id, userId: orgA.users['a-e1'], courseId: courseFirst, status: 'COMPLETED', completedAt: ago(30), score: 90 },
+            { organizationId: orgA.id, userId: orgA.users['a-e2'], courseId: courseRepeat, status: 'COMPLETED', completedAt: ago(10) },
+          ],
+        }),
+      );
+      await reactions.runForOrganization(orgA.id, NOW);
+
+      const first = await assignmentsOf(orgA, courseFirst);
+      expect(first).toHaveLength(2);
+      const archived = first.find((row) => row.archivedAt !== null);
+      const active = first.find((row) => row.archivedAt === null);
+      // Historia zostaje (status, wynik), nowe obowiązkowe z terminem reakcji.
+      expect(archived).toMatchObject({ status: 'COMPLETED', score: 90 });
+      expect(active).toMatchObject({ status: 'NOT_STARTED', mandatory: true });
+      expect(active?.dueDate?.toISOString()).toBe(REACTION_DUE.toISOString());
+
+      const repeat = await assignmentsOf(orgA, courseRepeat);
+      expect(repeat).toEqual([expect.objectContaining({ status: 'COMPLETED', archivedAt: null })]);
+
+      // Drugi bieg: zdarzenie zajęte - bez kolejnej archiwizacji.
+      await reactions.runForOrganization(orgA.id, later(1));
+      expect(await assignmentsOf(orgA, courseFirst)).toHaveLength(2);
+    });
+
     it('okno reakcji (D-248): w sobotę i poza 8-18 strefy organizacji nic (także przypisania); w najbliższym oknie - nadrobione', async () => {
       await enable(orgA, { FIRST_CLICK: { courseId: courseFirst }, OVERDUE_TRAINING: {} });
       const saturday = later(5); // 15.06.2030, 9:15 w Warszawie

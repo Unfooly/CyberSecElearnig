@@ -29,53 +29,53 @@
     },
     "odprawa#steps.0.image": {
       "original": "scenes/odprawa-biurko.svg",
-      "hash": "5cd53e75",
-      "key": "assets/glos-z-helpdesku/scenes/odprawa-biurko.5cd53e75.svg"
+      "hash": "22e30e91",
+      "key": "assets/glos-z-helpdesku/scenes/odprawa-biurko.22e30e91.svg"
     },
     "odprawa#steps.1.image": {
       "original": "scenes/odprawa-rozmowa.svg",
-      "hash": "12648795",
-      "key": "assets/glos-z-helpdesku/scenes/odprawa-rozmowa.12648795.svg"
+      "hash": "3df5402c",
+      "key": "assets/glos-z-helpdesku/scenes/odprawa-rozmowa.3df5402c.svg"
     },
     "odprawa#steps.2.image": {
       "original": "scenes/odprawa-akta.svg",
-      "hash": "a96e90a3",
-      "key": "assets/glos-z-helpdesku/scenes/odprawa-akta.a96e90a3.svg"
+      "hash": "8660fc35",
+      "key": "assets/glos-z-helpdesku/scenes/odprawa-akta.8660fc35.svg"
     },
     "odprawa#steps.3.image": {
       "original": "scenes/odprawa-legitymacja.svg",
-      "hash": "f7ceead8",
-      "key": "assets/glos-z-helpdesku/scenes/odprawa-legitymacja.f7ceead8.svg"
+      "hash": "89f9818f",
+      "key": "assets/glos-z-helpdesku/scenes/odprawa-legitymacja.89f9818f.svg"
     },
     "odprawa#steps.2.closedImage": {
       "original": "scenes/odprawa-teczka.svg",
-      "hash": "60108548",
-      "key": "assets/glos-z-helpdesku/scenes/odprawa-teczka.60108548.svg"
+      "hash": "6a4c00dd",
+      "key": "assets/glos-z-helpdesku/scenes/odprawa-teczka.6a4c00dd.svg"
     },
     "odprawa#steps.0.portrait.image": {
       "original": "scenes/odprawa-biurko-pion.svg",
-      "hash": "d6b2e864",
-      "key": "assets/glos-z-helpdesku/scenes/odprawa-biurko-pion.d6b2e864.svg"
+      "hash": "231bfb14",
+      "key": "assets/glos-z-helpdesku/scenes/odprawa-biurko-pion.231bfb14.svg"
     },
     "odprawa#steps.1.portrait.image": {
       "original": "scenes/odprawa-rozmowa-pion.svg",
-      "hash": "f4a97dbc",
-      "key": "assets/glos-z-helpdesku/scenes/odprawa-rozmowa-pion.f4a97dbc.svg"
+      "hash": "7d0c0ccf",
+      "key": "assets/glos-z-helpdesku/scenes/odprawa-rozmowa-pion.7d0c0ccf.svg"
     },
     "odprawa#steps.2.portrait.image": {
       "original": "scenes/odprawa-akta-pion.svg",
-      "hash": "657fa6e1",
-      "key": "assets/glos-z-helpdesku/scenes/odprawa-akta-pion.657fa6e1.svg"
+      "hash": "92531429",
+      "key": "assets/glos-z-helpdesku/scenes/odprawa-akta-pion.92531429.svg"
     },
     "odprawa#steps.3.portrait.image": {
       "original": "scenes/odprawa-legitymacja-pion.svg",
-      "hash": "7be9c5ef",
-      "key": "assets/glos-z-helpdesku/scenes/odprawa-legitymacja-pion.7be9c5ef.svg"
+      "hash": "07711749",
+      "key": "assets/glos-z-helpdesku/scenes/odprawa-legitymacja-pion.07711749.svg"
     },
     "odprawa#steps.2.portrait.closedImage": {
       "original": "scenes/odprawa-teczka-pion.svg",
-      "hash": "ce26d46f",
-      "key": "assets/glos-z-helpdesku/scenes/odprawa-teczka-pion.ce26d46f.svg"
+      "hash": "2a022ec0",
+      "key": "assets/glos-z-helpdesku/scenes/odprawa-teczka-pion.2a022ec0.svg"
     },
     "biurko-karola#image": {
       "original": "scenes/biurko-karola.svg",
@@ -109,23 +109,23 @@
     },
     "biurko-karola#hotspots.0.media.scene.hotspots.0.media.src": {
       "original": "scenes/mfa-powiadomienia-zoom.svg",
-      "hash": "920ba0a0",
-      "key": "assets/glos-z-helpdesku/scenes/mfa-powiadomienia-zoom.920ba0a0.svg"
+      "hash": "3366b31c",
+      "key": "assets/glos-z-helpdesku/scenes/mfa-powiadomienia-zoom.3366b31c.svg"
     },
     "biurko-karola#hotspots.0.media.scene.hotspots.1.media.src": {
       "original": "scenes/rejestr-polaczen-zoom.svg",
-      "hash": "0d3f9f0a",
-      "key": "assets/glos-z-helpdesku/scenes/rejestr-polaczen-zoom.0d3f9f0a.svg"
+      "hash": "628af7df",
+      "key": "assets/glos-z-helpdesku/scenes/rejestr-polaczen-zoom.628af7df.svg"
     },
     "nagranie#background": {
       "original": "scenes/nagranie-tlo.svg",
-      "hash": "9add71e2",
-      "key": "assets/glos-z-helpdesku/scenes/nagranie-tlo.9add71e2.svg"
+      "hash": "0da831ea",
+      "key": "assets/glos-z-helpdesku/scenes/nagranie-tlo.0da831ea.svg"
     },
     "nagranie#backgroundPortrait": {
       "original": "scenes/nagranie-tlo-pion.svg",
-      "hash": "9bed0ab4",
-      "key": "assets/glos-z-helpdesku/scenes/nagranie-tlo-pion.9bed0ab4.svg"
+      "hash": "0b1bf76e",
+      "key": "assets/glos-z-helpdesku/scenes/nagranie-tlo-pion.0b1bf76e.svg"
     },
     "przesluchanie-karola#character.avatar": {
       "original": "avatars/karol.svg",
@@ -139,13 +139,13 @@
     },
     "rejestr#image": {
       "original": "scenes/rejestr-porownanie.svg",
-      "hash": "8c18f5cb",
-      "key": "assets/glos-z-helpdesku/scenes/rejestr-porownanie.8c18f5cb.svg"
+      "hash": "f5abcc2d",
+      "key": "assets/glos-z-helpdesku/scenes/rejestr-porownanie.f5abcc2d.svg"
     },
     "rejestr#imagePortrait": {
       "original": "scenes/rejestr-porownanie-pion.svg",
-      "hash": "f5a5ff06",
-      "key": "assets/glos-z-helpdesku/scenes/rejestr-porownanie-pion.f5a5ff06.svg"
+      "hash": "39c2c25c",
+      "key": "assets/glos-z-helpdesku/scenes/rejestr-porownanie-pion.39c2c25c.svg"
     },
     "rejestr#hotspots.0.media.src": {
       "original": "scenes/rejestr-porownanie-zoom.svg",
@@ -189,13 +189,13 @@
     },
     "omowienie#source.background": {
       "original": "scenes/omowienie-tlo.svg",
-      "hash": "8d0d7fd7",
-      "key": "assets/glos-z-helpdesku/scenes/omowienie-tlo.8d0d7fd7.svg"
+      "hash": "17691eeb",
+      "key": "assets/glos-z-helpdesku/scenes/omowienie-tlo.17691eeb.svg"
     },
     "omowienie#source.backgroundPortrait": {
       "original": "scenes/omowienie-tlo-pion.svg",
-      "hash": "af297a83",
-      "key": "assets/glos-z-helpdesku/scenes/omowienie-tlo-pion.af297a83.svg"
+      "hash": "9c1021a5",
+      "key": "assets/glos-z-helpdesku/scenes/omowienie-tlo-pion.9c1021a5.svg"
     },
     "rozwiazanie-sprawy#closing.image": {
       "original": "scenes/zamkniecie-raport.svg",

@@ -3,24 +3,18 @@
  "height": 1600,
  "background": {
   "flat": true,
-  "wall": "#D9C3A5"
+  "wall": "#28272F"
  },
  "items": [
   {
-   "id": "sloje",
-   "prop": "woodGrain",
+   "id": "blat",
+   "prop": "graphiteDesk",
    "x": 0,
    "y": 0,
    "params": {
     "w": 900,
     "h": 1600
    }
-  },
-  {
-   "id": "kubek",
-   "prop": "mugTop",
-   "x": 80,
-   "y": 150
   },
   {
    "id": "klucze",

@@ -3,14 +3,20 @@
  "height": 900,
  "background": {
   "flat": true,
-  "wall": "#D9C3A5"
+  "wall": "#28272F"
  },
  "items": [
   {
-   "id": "sloje",
-   "prop": "woodGrain",
+   "id": "blat",
+   "prop": "graphiteDesk",
    "x": 0,
-   "y": 0
+   "y": 0,
+   "params": {
+    "w": 1600,
+    "h": 900,
+    "glowX": 870,
+    "glowY": 380
+   }
   },
   {
    "id": "laptop",
@@ -48,18 +54,6 @@
    "prop": "penTop",
    "x": 100,
    "y": 820
-  },
-  {
-   "id": "kubek",
-   "prop": "mugTop",
-   "x": 600,
-   "y": 110
-  },
-  {
-   "id": "slad-kawy",
-   "prop": "coffeeRing",
-   "x": 1060,
-   "y": 230
   },
   {
    "id": "okulary",

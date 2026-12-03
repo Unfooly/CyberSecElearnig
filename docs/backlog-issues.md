@@ -1020,6 +1020,14 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   usunięcia konta - retencja jak przy kliknięciach, jeśli urosną.
 - Akceptacja: decyzja właściciela (1-3), testy e2e z zamrożonym zegarem dla każdej zmiany.
 
+### B-203 Moduł 2: ciemny pokój Karola (`biurko-karola`) - grafika low-poly zamiast sceny z kompozytora
+- Etykiety: `P2`, `content`, `mod:m2` · Źródło: D-251 (krok 2a jednolitego interfejsu D-250), 2026-12-03.
+- Opis: scena z przedmiotami `biurko-karola` (i `-pion`) to jasny pokój z kompozytora (drewniane biurko, okno w dzień) - sama zmiana koloru
+  ściany i podłogi nie daje ciemnego stylu. Potrzebna grafika low-poly (Flux + LoRA `unfooly_style`, jak `biuro-pawla` w module 1) z sześcioma
+  wyraźnymi przedmiotami: drzwi (lewa krawędź), kubek, monitor, żółta karteczka, telefon na biurku, plakat (prawa ściana); bez ludzi. Potem
+  nowe prostokąty `hotspots` i `portraitHotspots` w `module.json` (zbliżenia zostają). 2026-12-03 serwer ComfyUI był niedostępny.
+- Akceptacja: webp w poziomie i w pionie w `assets/images`, punkty klikania na przedmiotach, layout-check modułu 2 zielony (m9, m13).
+
 ### B-194 Niestabilny test `CoursePlayer.shell.test.tsx` („po błędzie serwera blokada jest zdjęta”)
 - Etykiety: `P3`, `test`, `tech-debt` · Źródło: CI PR #235 (2026-11-30) - przekroczony czas 5000 ms na CI, zielone po ponowieniu, lokalnie zielone.
 - Akceptacja: przyczyna (timery/oczekiwanie na stan) i stabilny test albo jawny dłuższy timeout z uzasadnieniem.

@@ -235,7 +235,7 @@ w scenie 1600×1000 to ≥ 44 px na scenie odniesienia trybu prostego (D-132).
 |---|---|---|
 | `strangerChatPhone` | (D-203) rozmowa z „Martą” w nowym komunikatorze | `profil` (nagłówek + pasek „Nieznany numer”), `pytania`, `odpowiedz` (wysłana), `plik`; sloty `slot-kontakt`, `slot-baner`, `slot-pytania`, `slot-odpowiedz`, `slot-plik-nazwa`, `slot-plik-opis`, `slot-czas-1`/`-2`/`-3` |
 | `smsPhone` | (D-203) SMS „konto wygasa” (smishing) | `nadawca` (nagłówek + pigułka daty), `presja`, `link`, `stop` (trzy wiersze jednej wiadomości); sloty `slot-nadawca`, `slot-data`, `slot-presja`, `slot-link`, `slot-stop` |
-| `graphiteDesk` | (D-231) ciemny, fasetowany blat z fioletową poświatą pod telefonem (`w`, `h`, `glowX`, `glowY`) - zamiast `woodGrain` w scenach telefonu modułu 3 | - |
+| `graphiteDesk` | (D-231) ciemny, fasetowany blat z fioletową poświatą pod telefonem (`w`, `h`, `glowX`, `glowY`) - zamiast `woodGrain` w scenach telefonu modułu 3 i (D-251) w scenach z góry modułu 2 (odprawa, tła odsłuchu i omówienia, rejestr) | - |
 | `chatZoom` | (D-231) zbliżenie elementu rozmowy/SMS-a bez ramy telefonu, tło przezroczyste; `kind`: `header`, `incoming`, `outgoing`, `file`, `smsHeader`, `smsRow` | sloty: `header` - `slot-kontakt`, `slot-baner`; `smsHeader` - `slot-nadawca`, `slot-data`; dymki - `slot-tekst`, `slot-czas`; `file` - `slot-nazwa`, `slot-opis`, `slot-czas`; `smsRow` - `slot-tekst` |
 | `chatPhoneIcon` | telefon z dymkami bez słów (miniatura modułu) | |
 

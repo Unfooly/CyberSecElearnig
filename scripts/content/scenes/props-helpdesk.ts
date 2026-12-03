@@ -418,7 +418,8 @@ export const mfaListZoom: PropFn<Record<string, never>> = () => {
     parts[`slot-wiersz-${i + 1}`] = { x: sh.sx + 150, y: y + 15, w: sh.sw - 340, h: rowH - 30 };
     return `<rect x="${sh.sx + 30}" y="${y}" width="${sh.sw - 60}" height="${rowH}" rx="22" fill="${P.white}"/>` +
       `<g transform="translate(${sh.sx + 96} ${y + rowH / 2})">${shieldIcon(52, P.purple)}</g>` +
-      t(sh.sx + sh.sw - 180, y + 56, tm, 44, { bold: true, fill: P.greyDark }) +
+      // 48 (było 44): godziny to tekst dowodu „mfa-seria” - przy 44 zbliżenie na telefonie 390 px miało 14.5 px (layout-check m9, D-138).
+      t(sh.sx + sh.sw - 180, y + 56, tm, 48, { bold: true, fill: P.greyDark }) +
       `<g transform="translate(${sh.sx + sh.sw - 88} ${y + rowH / 2 + 18})"><circle r="24" fill="${P.red}"/><path d="M-10 -10 L10 10 M10 -10 L-10 10" stroke="${P.white}" stroke-width="6" stroke-linecap="round"/></g>`;
   }).join('');
   return {
@@ -442,8 +443,9 @@ export const callLogZoom: PropFn<Record<string, never>> = () => {
     parts[`slot-nazwa-${i + 1}`] = { x: sh.sx + 160, y: y + 24, w: sh.sw - 360, h: 64 };
     return `<rect x="${sh.sx + 30}" y="${y}" width="${sh.sw - 60}" height="190" rx="24" fill="${hl ? '#FFE9EA' : P.white}"/>` +
       `<g transform="translate(${sh.sx + 96} ${y + 70})"><circle r="40" fill="${col}" opacity="0.18"/>${handset(52, col, 0)}</g>` +
-      t(sh.sx + 160, y + 150, num, 46, { fill: P.greyDark, spacing: 1 }) +
-      t(sh.sx + sh.sw - 60, y + 76, tm, 44, { anchor: 'end', bold: true, fill: P.greyDark });
+      // 48 (było 46/44): numer i godzina to tekst dowodu „rejestr-polaczen” - przy godzinie 44 zbliżenie na telefonie 390 px miało 14.5 px (m9, D-138).
+      t(sh.sx + 160, y + 150, num, 48, { fill: P.greyDark, spacing: 1 }) +
+      t(sh.sx + sh.sw - 60, y + 76, tm, 48, { anchor: 'end', bold: true, fill: P.greyDark });
   }).join('');
   return {
     w, h,

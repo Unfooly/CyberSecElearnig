@@ -3,12 +3,12 @@
  "height": 1600,
  "background": {
   "flat": true,
-  "wall": "#D9C3A5"
+  "wall": "#28272F"
  },
  "items": [
   {
-   "id": "sloje",
-   "prop": "woodGrain",
+   "id": "blat",
+   "prop": "graphiteDesk",
    "x": 0,
    "y": 0,
    "params": {
@@ -42,12 +42,6 @@
      "flagi!"
     ]
    }
-  },
-  {
-   "id": "kubek",
-   "prop": "mugTop",
-   "x": 620,
-   "y": 1180
   },
   {
    "id": "dlugopis",

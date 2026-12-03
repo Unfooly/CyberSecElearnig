@@ -57,7 +57,7 @@
               "durationMs": 6502
             }
           },
-          "image": "assets/glos-z-helpdesku/scenes/odprawa-biurko.5cd53e75.svg",
+          "image": "assets/glos-z-helpdesku/scenes/odprawa-biurko.22e30e91.svg",
           "hotspot": {
             "id": "telefon",
             "x": 49,
@@ -66,7 +66,7 @@
             "h": 54.2
           },
           "portrait": {
-            "image": "assets/glos-z-helpdesku/scenes/odprawa-biurko-pion.d6b2e864.svg",
+            "image": "assets/glos-z-helpdesku/scenes/odprawa-biurko-pion.231bfb14.svg",
             "hotspot": {
               "id": "telefon",
               "x": 31.1,
@@ -118,7 +118,7 @@
               ]
             }
           },
-          "image": "assets/glos-z-helpdesku/scenes/odprawa-rozmowa.12648795.svg",
+          "image": "assets/glos-z-helpdesku/scenes/odprawa-rozmowa.3df5402c.svg",
           "hotspot": {
             "id": "rozlacz",
             "x": 21.4,
@@ -127,7 +127,7 @@
             "h": 15.1
           },
           "portrait": {
-            "image": "assets/glos-z-helpdesku/scenes/odprawa-rozmowa-pion.f4a97dbc.svg",
+            "image": "assets/glos-z-helpdesku/scenes/odprawa-rozmowa-pion.7d0c0ccf.svg",
             "hotspot": {
               "id": "rozlacz",
               "x": 42,
@@ -235,8 +235,8 @@
               ]
             }
           },
-          "closedImage": "assets/glos-z-helpdesku/scenes/odprawa-teczka.60108548.svg",
-          "image": "assets/glos-z-helpdesku/scenes/odprawa-akta.a96e90a3.svg",
+          "closedImage": "assets/glos-z-helpdesku/scenes/odprawa-teczka.6a4c00dd.svg",
+          "image": "assets/glos-z-helpdesku/scenes/odprawa-akta.8660fc35.svg",
           "hotspot": {
             "id": "teczka",
             "x": 24.4,
@@ -260,8 +260,8 @@
             }
           },
           "portrait": {
-            "image": "assets/glos-z-helpdesku/scenes/odprawa-akta-pion.657fa6e1.svg",
-            "closedImage": "assets/glos-z-helpdesku/scenes/odprawa-teczka-pion.ce26d46f.svg",
+            "image": "assets/glos-z-helpdesku/scenes/odprawa-akta-pion.92531429.svg",
+            "closedImage": "assets/glos-z-helpdesku/scenes/odprawa-teczka-pion.2a022ec0.svg",
             "hotspot": {
               "id": "teczka",
               "x": 4.1,
@@ -313,7 +313,7 @@
               ]
             }
           },
-          "image": "assets/glos-z-helpdesku/scenes/odprawa-legitymacja.f7ceead8.svg",
+          "image": "assets/glos-z-helpdesku/scenes/odprawa-legitymacja.89f9818f.svg",
           "hotspot": {
             "id": "legitymacja",
             "x": 8.8,
@@ -342,7 +342,7 @@
             }
           },
           "portrait": {
-            "image": "assets/glos-z-helpdesku/scenes/odprawa-legitymacja-pion.7be9c5ef.svg",
+            "image": "assets/glos-z-helpdesku/scenes/odprawa-legitymacja-pion.07711749.svg",
             "hotspot": {
               "id": "legitymacja",
               "x": 13.3,
@@ -505,7 +505,7 @@
                   },
                   "media": {
                     "kind": "image",
-                    "src": "assets/glos-z-helpdesku/scenes/mfa-powiadomienia-zoom.920ba0a0.svg",
+                    "src": "assets/glos-z-helpdesku/scenes/mfa-powiadomienia-zoom.3366b31c.svg",
                     "alt": {
                       "pl": "Lista sześciu odrzuconych próśb o zatwierdzenie logowania, od 8:55 do 8:57."
                     }
@@ -533,7 +533,7 @@
                   },
                   "media": {
                     "kind": "image",
-                    "src": "assets/glos-z-helpdesku/scenes/rejestr-polaczen-zoom.0d3f9f0a.svg",
+                    "src": "assets/glos-z-helpdesku/scenes/rejestr-polaczen-zoom.628af7df.svg",
                     "alt": {
                       "pl": "Rejestr połączeń: 9:02 IT Helpdesk, 12 3XX XX 41, 39 minut; 10:15 wewnętrzny 214, 3 minuty."
                     }
@@ -712,8 +712,8 @@
         "pl": "Odsłuch nagrania"
       },
       "weight": 2,
-      "background": "assets/glos-z-helpdesku/scenes/nagranie-tlo.9add71e2.svg",
-      "backgroundPortrait": "assets/glos-z-helpdesku/scenes/nagranie-tlo-pion.9bed0ab4.svg",
+      "background": "assets/glos-z-helpdesku/scenes/nagranie-tlo.0da831ea.svg",
+      "backgroundPortrait": "assets/glos-z-helpdesku/scenes/nagranie-tlo-pion.0b1bf76e.svg",
       "narration": {
         "pl": {
           "text": "Telefony w dziale sprzedaży nagrywają rozmowy. Posłuchaj i stuknij „Czerwona flaga” za każdym razem, gdy dzwoniący manipuluje.",
@@ -1866,11 +1866,11 @@
       "tip": {
         "pl": "Porównaj oba wpisy. Skąd przyszło każde z połączeń? Potem „Dalej”."
       },
-      "image": "assets/glos-z-helpdesku/scenes/rejestr-porownanie.8c18f5cb.svg",
+      "image": "assets/glos-z-helpdesku/scenes/rejestr-porownanie.f5abcc2d.svg",
       "imageAlt": {
         "pl": "Rejestr połączeń: 9:02 „IT Helpdesk”, 12 3XX XX 41, 39 min; 10:15 wewnętrzny 214, 3 min. Obok intranet „Kontakt z IT”: 214. Helpdesk IT – tylko numer wewnętrzny. IT nigdy nie prosi o kody ani liczby z aplikacji. Wątpliwości? Rozłącz się i oddzwoń."
       },
-      "imagePortrait": "assets/glos-z-helpdesku/scenes/rejestr-porownanie-pion.f5a5ff06.svg",
+      "imagePortrait": "assets/glos-z-helpdesku/scenes/rejestr-porownanie-pion.39c2c25c.svg",
       "portraitHotspots": [
         {
           "id": "numer-zewnetrzny",
@@ -2743,8 +2743,8 @@
       "source": {
         "kind": "transcript",
         "fromBlock": "nagranie",
-        "background": "assets/glos-z-helpdesku/scenes/omowienie-tlo.8d0d7fd7.svg",
-        "backgroundPortrait": "assets/glos-z-helpdesku/scenes/omowienie-tlo-pion.af297a83.svg"
+        "background": "assets/glos-z-helpdesku/scenes/omowienie-tlo.17691eeb.svg",
+        "backgroundPortrait": "assets/glos-z-helpdesku/scenes/omowienie-tlo-pion.9c1021a5.svg"
       },
       "markers": [
         {

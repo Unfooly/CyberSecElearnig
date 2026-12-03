@@ -3,20 +3,18 @@
  "height": 900,
  "background": {
   "flat": true,
-  "wall": "#D9C3A5"
+  "wall": "#28272F"
  },
  "items": [
   {
-   "id": "sloje",
-   "prop": "woodGrain",
+   "id": "blat",
+   "prop": "graphiteDesk",
    "x": 0,
-   "y": 0
-  },
-  {
-   "id": "kubek",
-   "prop": "mugTop",
-   "x": 120,
-   "y": 90
+   "y": 0,
+   "params": {
+    "w": 1600,
+    "h": 900
+   }
   },
   {
    "id": "telefon",

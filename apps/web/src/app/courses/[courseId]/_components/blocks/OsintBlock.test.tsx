@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import OsintBlock from './OsintBlock';
 import { NotesPanel, NotesProvider } from '../player/notes';
 import { HintProvider } from '../player/hints';
@@ -194,6 +194,19 @@ describe('OsintBlock', () => {
     fireEvent.click(pawel);
     expect(pawel).toHaveAttribute('aria-pressed', 'false');
     expect(ready.current).toBeNull();
+  });
+
+  it('D-252: tło pod stroną (dekoracja), polecenie i stopka na jasnym podłożu; bez tła w treści - bez tła', () => {
+    setup(undefined, { content: { ...block, background: 'scenes/osint-tlo.svg' } });
+    const background = screen.getByTestId('block-background');
+    expect(background).toHaveAttribute('aria-hidden', 'true');
+    expect(background.querySelector('img')).toHaveAttribute('src', '/content/scenes/osint-tlo.svg');
+    expect(screen.getByTestId('osint-block')).toHaveClass('isolate');
+    expect(screen.getByTestId('osint-footer')).toHaveClass('bg-surface/95');
+    cleanup();
+    setup();
+    expect(screen.queryByTestId('block-background')).not.toBeInTheDocument();
+    expect(screen.getByTestId('osint-footer')).not.toHaveClass('bg-surface/95');
   });
 
   it('w widoku wyniku nagranie da się odsłuchać, ale bez wyróżnienia (blok już zapisany - `heard` nie dotarłby do serwera)', () => {

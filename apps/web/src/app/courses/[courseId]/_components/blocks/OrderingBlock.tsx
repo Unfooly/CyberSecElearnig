@@ -554,8 +554,8 @@ export default function OrderingBlock({
                   disabled={readOnly || disabled}
                   onClick={() => clickSlot(index)}
                   className={`absolute z-[1] flex items-center justify-center rounded-[calc(var(--u)*6)] border-[calc(var(--u)*3)] border-dashed font-extrabold outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                    // Pionowo podpis „Upuść tutaj” to instrukcja, nie ozdobna cyfra - pełniejszy kolor (czytelny na korku).
-                    active ? 'border-accent bg-accent/15 text-accent' : `border-ink/30 bg-white/10 ${portrait ? 'text-ink/70' : 'text-ink/25'}`
+                    // Pionowo podpis „Upuść tutaj” to instrukcja, nie ozdobna cyfra - pełniejszy kolor (czytelny na ciemnej tablicy, D-252).
+                    active ? 'border-accent bg-accent/25 text-white' : `border-white/35 bg-white/5 ${portrait ? 'text-white/85' : 'text-white/30'}`
                   } ${drag !== null && hoverTarget === index ? 'ring-4 ring-accent' : ''}`}
                   style={{ ...place(slot, layout), fontSize: portrait ? fs(20) : u(40) }}
                 >

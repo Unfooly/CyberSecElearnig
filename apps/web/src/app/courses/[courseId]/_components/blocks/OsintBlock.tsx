@@ -10,6 +10,7 @@ import { useNotes } from '../player/notes';
 import { DEFAULT_HINT, useHints } from '../player/hints';
 import { useOverlayLayer } from '../player/overlay-stack';
 import Hint from '../player/Hint';
+import BlockBackground from './BlockBackground';
 
 // OSINT (OSINT_SPOT, D-120/D-121): strona www (grafika z wpalonym tekstem, D-137) z obszarami; gracz zaznacza informacje, które wykorzystał
 // oszust (przyciski-przełączniki, aria-pressed; pole trafienia ≥ 44 px). Na telefonie w pionie - wariant pionowy strony (imagePortrait +
@@ -97,13 +98,19 @@ export default function OsintBlock({
   const traps = result ? spots.filter((spot) => outcomes.get(spot.id)?.marked && !outcomes.get(spot.id)?.used) : [];
   const hits = result ? spots.filter((spot) => outcomes.get(spot.id)?.used && outcomes.get(spot.id)?.marked).length : 0;
   const usedTotal = result ? spots.filter((spot) => outcomes.get(spot.id)?.used).length : 0;
+  // Na tle (D-252, jak odsłuch B-138) tekst poza stroną dostaje jasne podłoże - nie może leżeć wprost na grafice.
+  // Odstępy pionowe minimalne: ramka strony wybiera wariant pionowy po proporcjach (< 0,8) - dodatkowa wysokość nad i pod ramką na
+  // telefonie przełączała stronę na poziomą z drobnym tekstem (code review D-252).
+  const onBackground = block.background ? 'w-fit max-w-full rounded-card bg-surface/95 px-3 py-0.5 shadow-card' : '';
 
   return (
-    <div data-testid="osint-block" className="relative flex min-h-0 w-full flex-1 flex-col">
+    <div data-testid="osint-block" className={`relative flex min-h-0 w-full flex-1 flex-col ${block.background ? 'isolate' : ''}`}>
+      {/* Tło (D-252): ciemny blat pod stroną - dekoracja; teksty poza stroną na jasnym podłożu (nie wprost na grafice). */}
+      <BlockBackground contentBase={contentBase} image={block.background} imagePortrait={block.backgroundPortrait} />
       {!result && <Hint variant="bar" text={hints.hint ?? block.tip ?? DEFAULT_HINT.OSINT_SPOT} />}
-      {block.prompt && !result && <p className="mb-2 shrink-0 text-ink">{block.prompt}</p>}
+      {block.prompt && !result && <p className={`mb-2 shrink-0 text-ink ${onBackground}`}>{block.prompt}</p>}
       {result && (
-        <p data-testid="osint-summary" className="mb-2 shrink-0 text-ink">
+        <p data-testid="osint-summary" className={`mb-2 shrink-0 text-ink ${onBackground}`}>
           Wykorzystane informacje: {hits} z {usedTotal}
           {traps.length > 0 ? ` · pułapki: ${traps.length}` : ''}
           {result.points !== undefined ? ` · wynik ${Math.round(result.points * 100)}%` : ''}.
@@ -204,8 +211,9 @@ export default function OsintBlock({
         )}
       </div>
 
-      <div className="shrink-0 pt-2">
-        <p role="status" data-testid="osint-status" className="min-h-[1.25rem] text-sm text-ink">
+      <div data-testid="osint-footer" className={`shrink-0 ${block.background ? 'mt-1 rounded-card bg-surface/95 px-3 py-1 shadow-card' : 'pt-2'}`}>
+        {/* Na tle pusty status nie zajmuje miejsca (bez pustego paska na panelu i bez ujmowania wysokości ramce strony). */}
+        <p role="status" data-testid="osint-status" className={`text-sm text-ink ${block.background && !status ? '' : 'min-h-[1.25rem]'}`}>
           {status}
         </p>
         {!result ? (

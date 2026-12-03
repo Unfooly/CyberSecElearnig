@@ -149,6 +149,19 @@ describe('tła odsłuchu i omówienia na transkrypcji (B-138)', () => {
     );
   });
 
+  // Że pola trafiają do klienta (klasyfikacja `client`), pilnuje test wycieku w classification.spec.ts (fixtura je wypełnia).
+  it('D-252: tło przesłuchania, OSINT i rozmowy na żywo - z wariantem pionowym przechodzi; sam wariant pionowy to błąd', () => {
+    const types = ['INTERROGATION', 'OSINT_SPOT', 'LIVE_CALL'];
+    const of = (m: AnyModule, type: string) => m.blocks.find((b: AnyModule) => b.type === type);
+    const withBoth = mutate((m) => {
+      for (const type of types) Object.assign(of(m, type), { background: `scenes/${type}-tlo.svg`, backgroundPortrait: `scenes/${type}-tlo-pion.svg` });
+    });
+    expect(errorsOf(withBoth)).toBe('');
+    for (const type of types) {
+      expect(errorsOf(mutate((m) => (of(m, type).backgroundPortrait = 'scenes/tlo-pion.svg')))).toContain('backgroundPortrait: wariant pionowy wymaga background');
+    }
+  });
+
   it('tło tylko przy omówieniu na transkrypcji (grafika ma własny obraz)', () => {
     const m = mutate((module) => {
       replay(module).source = { kind: 'image', image: 'scenes/omowienie.svg', alt: 'Omówienie', background: 'scenes/omowienie-tlo.svg' };

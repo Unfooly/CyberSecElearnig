@@ -858,6 +858,10 @@ export function leakProbeBlocks(): Record<BlockType, Record<string, unknown>> {
   });
   // Tło odsłuchu (B-138).
   Object.assign(blocks.CALL_RECORDING as Record<string, unknown>, { background: 'scenes/nagranie-tlo.svg', backgroundPortrait: 'scenes/nagranie-tlo-pion.svg' });
+  // Tła przesłuchania, OSINT i rozmowy na żywo (D-252).
+  Object.assign(blocks.INTERROGATION as Record<string, unknown>, { background: 'scenes/przesluchanie-tlo.svg', backgroundPortrait: 'scenes/przesluchanie-tlo-pion.svg' });
+  Object.assign(blocks.OSINT_SPOT as Record<string, unknown>, { background: 'scenes/osint-tlo.svg', backgroundPortrait: 'scenes/osint-tlo-pion.svg' });
+  Object.assign(blocks.LIVE_CALL as Record<string, unknown>, { background: 'scenes/rozmowa-tlo.svg', backgroundPortrait: 'scenes/rozmowa-tlo-pion.svg' });
   Object.assign(replay.markers[1].anchor, { x: 40, y: 60 });
   for (const block of Object.values(blocks)) injectSpokenText(block);
   return blocks;

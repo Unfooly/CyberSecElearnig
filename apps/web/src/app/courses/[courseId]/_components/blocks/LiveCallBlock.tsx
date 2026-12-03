@@ -9,6 +9,7 @@ import { DEFAULT_HINT, useHints } from '../player/hints';
 import { useBlockingOverlayOpen } from '../player/overlay-stack';
 import Hint from '../player/Hint';
 import LineAudio from './LineAudio';
+import BlockBackground from './BlockBackground';
 
 // Rozmowa na żywo (LIVE_CALL, D-122/D-123). Ekran przed połączeniem: kto dzwoni, przełącznik „Wyłącz limit czasu” (WCAG 2.2.1 - domyślnie
 // z ustawienia konta, dotyczy tego podejścia) i „Odbierz”. Połączenie: kwestia dzwoniącego (napis + nagranie; „Wycisz” w nagłówku - WCAG
@@ -364,7 +365,9 @@ export default function LiveCallBlock({
     // Grafika się nie wczytała albo przełącznik i przyciski nie mieszczą się w slocie (niska ramka, dwuwierszowy podpis) - karta.
     const frame = call.ringScreen && ringImage && ringFrame && !ringImageFailed && !ringOverflow ? { ...ringFrame, slots: call.ringScreen.slots } : null;
     return (
-      <div data-testid="live-call" data-stage="ring" className="flex min-h-0 w-full flex-1 flex-col">
+      <div data-testid="live-call" data-stage="ring" className={`relative flex min-h-0 w-full flex-1 flex-col ${block.background ? 'isolate' : ''}`}>
+        {/* Tło (D-252): ciemny blat pod telefonem - dekoracja, bez treści. */}
+        <BlockBackground contentBase={contentBase} image={block.background} imagePortrait={block.backgroundPortrait} />
         <Hint variant="bar" text={hints.hint ?? block.tip ?? DEFAULT_HINT.LIVE_CALL} />
         {/* Ramka telefonu (B-138b), gdy obszar jest dość wysoki; niski ekran (telefon w poziomie) i treść bez grafiki - karta. */}
         <div ref={ringAreaRef} className="flex min-h-0 flex-1 items-center justify-center">
@@ -432,15 +435,20 @@ export default function LiveCallBlock({
   const lineId = `live-call-line-${block.id ?? 'blok'}`;
 
   return (
-    <div data-testid="live-call" data-stage={result ? 'result' : stage} className="flex min-h-0 w-full flex-1 flex-col">
+    <div data-testid="live-call" data-stage={result ? 'result' : stage} className={`relative flex min-h-0 w-full flex-1 flex-col ${block.background ? 'isolate' : ''}`}>
+      {/* Tło (D-252): rozmowa na węższym panelu, po bokach ciemny blat; wynik na jasnym podłożu (tekst nie leży wprost na grafice). */}
+      <BlockBackground contentBase={contentBase} image={block.background} imagePortrait={block.backgroundPortrait} />
       {result && outcome && (
-        <p data-testid="live-call-outcome" className={`mb-2 flex shrink-0 items-center gap-2 font-semibold ${outcome.tone}`}>
+        <p
+          data-testid="live-call-outcome"
+          className={`mb-2 flex shrink-0 items-center gap-2 font-semibold ${outcome.tone} ${block.background ? 'mx-auto w-fit max-w-full rounded-card bg-surface/95 px-3 py-1.5 shadow-card' : ''}`}
+        >
           <outcome.Icon aria-hidden="true" className="h-5 w-5" />
           {outcome.label}
           {result.points !== undefined ? <span className="font-normal text-slate-600">· wynik {Math.round(result.points * 100)}%</span> : null}
         </p>
       )}
-      <div className="flex min-h-0 flex-1 flex-col rounded-card bg-ink text-white shadow-card">
+      <div className={`flex min-h-0 flex-1 flex-col rounded-card bg-ink text-white shadow-card ${block.background ? 'mx-auto w-full max-w-[808px]' : ''}`}>
         <div className="flex shrink-0 items-center gap-3 border-b border-white/10 px-4 py-2">
           <Phone aria-hidden="true" className="h-5 w-5 text-success" />
           <p className="min-w-0 flex-1 truncate font-semibold">{call.caller.display}</p>

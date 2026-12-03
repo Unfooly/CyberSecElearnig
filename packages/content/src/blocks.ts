@@ -915,6 +915,9 @@ const interrogationSchema = z
       .min(1)
       .max(15),
     documents: dossierDocumentsSchema.optional(),
+    // Tło bloku (D-252): dekoracja za rozmową (ciemny pokój przesłuchań), jak tło odsłuchu (B-138) - bez alt i bez treści do odczytania.
+    background: limage().optional(),
+    backgroundPortrait: limage().optional(),
   })
   .strict();
 
@@ -964,6 +967,10 @@ const osintSpotBlockSchema = z
     spots: z.array(osintSpotSchema).min(2).max(20),
     portraitSpots: z.array(z.object({ id: idSchema, ...osintRect }).strict()).min(2).max(20).optional(),
     falseSpotPenalty: z.number().min(0).max(1).optional(),
+    // Tło bloku (D-252, jednolity ciemny interfejs D-250): dekoracja za stroną (ciemny blat), jak tło odsłuchu (B-138) - bez alt, bez
+    // treści do odczytania (D-147: grafika publiczna, żadnych wskazówek, które obszary są użyte). Wariant pionowy - telefon w pionie.
+    background: limage().optional(),
+    backgroundPortrait: limage().optional(),
   })
   .strict();
 
@@ -1024,6 +1031,9 @@ const liveCallSchema = z
     infoChoices: z.array(idSchema).max(40).optional(),
     reject: liveCallExit.optional(),
     hangUp: liveCallExit.optional(),
+    // Tło bloku (D-252): dekoracja za ekranem połączenia i rozmową (ciemny blat), jak tło odsłuchu (B-138) - bez alt i bez treści.
+    background: limage().optional(),
+    backgroundPortrait: limage().optional(),
   })
   .strict();
 
@@ -1638,6 +1648,8 @@ export const FIELD_CLASSIFICATION: Record<BlockType, FieldClassification> = {
       'questions[].lines[].fragment.note.text',
       'questions[].lines[].fragment.note.kind',
       ...DOSSIER_DOCUMENT_CLIENT,
+      'background',
+      'backgroundPortrait',
     ],
     [
       ...narrationSecret('questions[].lines[].'),
@@ -1675,6 +1687,8 @@ export const FIELD_CLASSIFICATION: Record<BlockType, FieldClassification> = {
       'spots[].media.secretEnding.label',
       'spots[].media.secretEnding.note',
       ...['id', 'x', 'y', 'w', 'h'].map((key) => `portraitSpots[].${key}`),
+      'background',
+      'backgroundPortrait',
     ],
     [...narrationSecret('spots[].media.'), 'spots[].used', 'spots[].note.text', 'spots[].note.kind', 'spots[].trapText', 'falseSpotPenalty'],
   ),
@@ -1699,6 +1713,8 @@ export const FIELD_CLASSIFICATION: Record<BlockType, FieldClassification> = {
       ...narrationClient('endings[].'),
       'reject',
       'hangUp',
+      'background',
+      'backgroundPortrait',
     ],
     [...narrationSecret('nodes[].'), ...narrationSecret('endings[].'), 'endings[].outcome', 'infoChoices[]'],
   ),

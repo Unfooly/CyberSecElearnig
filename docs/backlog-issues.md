@@ -1028,6 +1028,15 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   nowe prostokąty `hotspots` i `portraitHotspots` w `module.json` (zbliżenia zostają). 2026-12-03 serwer ComfyUI był niedostępny.
 - Akceptacja: webp w poziomie i w pionie w `assets/images`, punkty klikania na przedmiotach, layout-check modułu 2 zielony (m9, m13).
 
+### B-204 OSINT na telefonie: wariant strony nie powinien przełączać się w trakcie zadania
+- Etykiety: `P3`, `web`, `player` · Źródło: code review D-252 (krok 2b jednolitego interfejsu), 2026-12-03.
+- Opis: ramka strony OSINT wybiera wariant pionowy po proporcjach (`usePortraitContainer`, próg 0,8). Na 390×844 zapas jest mały: gdy
+  w stopce pojawi się status (np. po odsłuchu nagrania) albo lista wyjaśnień w wyniku, stopka rośnie i ramka może przejść na stronę
+  poziomą z drobnym tekstem. Zaznaczenia przetrwają (idą po id), ale tekst robi się nieczytelny. Pomysły: na telefonie
+  (`usePhoneLayout`) zawsze wariant pionowy albo status/wyjaśnienia w nakładce zamiast w stopce.
+- Akceptacja: layout-check sprawdza na 390×844 stan po odsłuchu nagrania i ekran wyniku - `data-variant="portrait"` w obu.
+- Do dopisania przy okazji: test wariantu pionowego tła w trzech blokach z D-252 i test kolorów pustych pól ciemnej tablicy.
+
 ### B-194 Niestabilny test `CoursePlayer.shell.test.tsx` („po błędzie serwera blokada jest zdjęta”)
 - Etykiety: `P3`, `test`, `tech-debt` · Źródło: CI PR #235 (2026-11-30) - przekroczony czas 5000 ms na CI, zielone po ponowieniu, lokalnie zielone.
 - Akceptacja: przyczyna (timery/oczekiwanie na stan) i stabilny test albo jawny dłuższy timeout z uzasadnieniem.

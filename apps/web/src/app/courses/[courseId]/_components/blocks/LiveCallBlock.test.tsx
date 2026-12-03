@@ -106,6 +106,18 @@ describe('LiveCallBlock', () => {
     expect(screen.getAllByTestId('live-call-choice')).toHaveLength(2);
   });
 
+  it('D-252: tło pod ekranem połączenia i pod rozmową (dekoracja); bez tła w treści - bez tła', () => {
+    setup({ block: { ...block, background: 'scenes/rozmowa-tlo.svg' } as ContentBlock });
+    expect(screen.getByTestId('block-background').querySelector('img')).toHaveAttribute('src', '/content/scenes/rozmowa-tlo.svg');
+    expect(screen.getByTestId('live-call')).toHaveClass('isolate');
+    fireEvent.click(screen.getByRole('button', { name: 'Odbierz' }));
+    expect(screen.getByTestId('live-call')).toHaveAttribute('data-stage', 'call');
+    expect(screen.getByTestId('block-background')).toHaveAttribute('aria-hidden', 'true');
+    cleanup();
+    setup();
+    expect(screen.queryByTestId('block-background')).not.toBeInTheDocument();
+  });
+
   describe('B-138b: ramka telefonu na ekranie przychodzącym', () => {
     const rect = { x: 15, y: 15, w: 70, h: 5 };
     const framed = {

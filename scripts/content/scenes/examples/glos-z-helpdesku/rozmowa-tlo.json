@@ -1,0 +1,32 @@
+{
+ "width": 1600,
+ "height": 900,
+ "background": {
+  "flat": true,
+  "wall": "#28272F"
+ },
+ "items": [
+  {
+   "id": "blat",
+   "prop": "graphiteDesk",
+   "x": 0,
+   "y": 0,
+   "params": {
+    "w": 1600,
+    "h": 900
+   }
+  },
+  {
+   "id": "dlugopis",
+   "prop": "penTop",
+   "x": 120,
+   "y": 200
+  },
+  {
+   "id": "klucze",
+   "prop": "keysTop",
+   "x": 1330,
+   "y": 640
+  }
+ ]
+}

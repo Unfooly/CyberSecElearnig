@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="static" viewBox="0 0 1600 900" width="1600" height="900">
+<style>
+.a-blink{animation:a-blink 1.2s ease-in-out infinite}
+.a-blink-slow{animation:a-blink 3s ease-in-out infinite}
+.a-glow{animation:a-glow 5s ease-in-out infinite}
+.a-pulse{animation:a-pulse 2.2s ease-in-out infinite}
+.a-steam{animation:a-steam 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
+.a-sway{animation:a-sway 6s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
+.a-flutter{animation:a-flutter 4.5s ease-in-out infinite;transform-box:fill-box;transform-origin:center top}
+.a-bounce{animation:a-bounce 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.a-ring{animation:a-ring 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.a-wave{animation:a-wave 1.2s ease-out infinite}
+.a-grow{animation:a-grow .9s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.a-shimmer{animation:a-shimmer 3.5s ease-in-out infinite}
+.d1{animation-delay:.35s}.d2{animation-delay:.7s}
+@keyframes a-blink{0%,100%{opacity:1}50%{opacity:.2}}
+@keyframes a-glow{0%,100%{opacity:1}50%{opacity:.65}}
+@keyframes a-pulse{0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes a-steam{0%{opacity:0;transform:translateY(6px)}40%{opacity:.9}100%{opacity:0;transform:translateY(-10px)}}
+@keyframes a-sway{0%,100%{transform:rotate(0)}50%{transform:rotate(1.6deg)}}
+@keyframes a-flutter{0%,100%{transform:rotate(0)}50%{transform:rotate(-1.4deg)}}
+@keyframes a-bounce{0%,70%,100%{transform:scale(1)}80%{transform:scale(1.18)}90%{transform:scale(.95)}}
+@keyframes a-ring{0%,100%{transform:rotate(0)}10%{transform:rotate(-2.5deg)}20%{transform:rotate(2.5deg)}30%{transform:rotate(-2.5deg)}40%{transform:rotate(0)}}
+@keyframes a-wave{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+@keyframes a-grow{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+@keyframes a-shimmer{0%,100%{opacity:.55}50%{opacity:1}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+#static:target *{animation:none!important}
+</style>
+<rect width="1600" height="900" fill="#28272F"/>
+<g id="item-blat" transform="translate(0 0) scale(1)"><defs><radialGradient id="graphite-desk-glow-blat" cx="800" cy="450" r="672" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6C5CE7" stop-opacity="0.42"/><stop offset="1" stop-color="#6C5CE7" stop-opacity="0"/></radialGradient></defs><rect width="1600" height="900" fill="#28272F"/><path d="M0 0 L672 0 L0 495.00000000000006 Z" fill="#34333E" opacity="0.9"/><path d="M672 0 L1600 0 L1248 342 Z" fill="#302F39" opacity="0.9"/><path d="M1600 0 L1600 558 L1248 342 Z" fill="#2C2B35" opacity="1"/><path d="M0 495.00000000000006 L480 900 L0 900 Z" fill="#2A2932" opacity="1"/><path d="M480 900 L1152 900 L880.0000000000001 630 Z" fill="#33323C" opacity="0.8"/><path d="M1600 558 L1600 900 L1152 900 Z" fill="#2F2E38" opacity="1"/><rect width="1600" height="900" fill="url(#graphite-desk-glow-blat)"/></g>
+<g id="item-dlugopis" transform="translate(120 200) scale(1)"><rect x="6" y="6" width="220" height="16" rx="8" fill="#2B2440" opacity="0.15"/><rect width="200" height="16" rx="8" fill="#6C5CE7"/><path d="M200 0 l36 8 l-36 8 z" fill="#B8BAD0"/><path d="M226 6 l10 2 l-10 2 z" fill="#2B2440"/><rect x="24" y="-4" width="70" height="6" rx="3" fill="#8C8FA8"/></g>
+<g id="item-klucze" transform="translate(1330 640) scale(1)"><circle cx="60" cy="60" r="34" fill="none" stroke="#8C8FA8" stroke-width="7"/><g transform="rotate(20 60 60)"><rect x="90" y="52" width="110" height="16" rx="5" fill="#B8BAD0"/><circle cx="96" cy="60" r="20" fill="#B8BAD0"/><circle cx="96" cy="60" r="7" fill="#D9C3A5"/><path d="M160 68 v12 h10 v-12 M180 68 v8 h10 v-8" fill="#B8BAD0"/></g><g transform="rotate(-35 60 60)"><rect x="-10" y="100" width="80" height="44" rx="8" fill="#6C5CE7"/><path d="M12.82 128L8.42 128L8.42 117.57L12.82 117.57Q14.36 117.57 15.24 118.35Q16.12 119.14 16.12 120.51L16.12 120.51Q16.12 121.04 15.92 121.52Q15.71 121.99 15.28 122.39L15.28 122.39Q15.98 122.85 16.26 123.47Q16.54 124.09 16.54 124.81L16.54 124.81Q16.54 126.32 15.55 127.16Q14.57 128 12.82 128L12.82 128ZM10.32 119.19L10.32 121.62L12.91 121.62Q13.50 121.62 13.85 121.27Q14.20 120.93 14.20 120.38L14.20 120.38Q14.20 119.84 13.85 119.52Q13.50 119.19 12.91 119.19L12.91 119.19L10.32 119.19ZM10.32 123.28L10.32 126.32L13.01 126.32Q13.74 126.32 14.19 125.91Q14.64 125.49 14.64 124.81L14.64 124.81Q14.64 124.12 14.19 123.70Q13.74 123.28 13.01 123.28L13.01 123.28L10.32 123.28ZM20.00 128L18.09 128L18.09 117.57L20.00 117.57L20.00 128ZM26.02 128.17L26.02 128.17Q24.81 128.17 23.88 127.66Q22.95 127.16 22.42 126.28Q21.89 125.40 21.89 124.28L21.89 124.28L21.89 117.57L23.79 117.57L23.79 124.18Q23.79 124.84 24.08 125.35Q24.36 125.86 24.87 126.14Q25.37 126.43 26.02 126.43L26.02 126.43Q26.66 126.43 27.16 126.14Q27.67 125.86 27.96 125.35Q28.24 124.84 28.24 124.18L28.24 124.18L28.24 117.57L30.15 117.57L30.15 124.28Q30.15 125.40 29.62 126.28Q29.08 127.16 28.15 127.66Q27.22 128.17 26.02 128.17ZM33.95 128L32.05 128L32.05 117.57L35.93 117.57Q36.99 117.57 37.81 117.95Q38.63 118.34 39.09 119.08Q39.55 119.81 39.55 120.86L39.55 120.86Q39.55 121.95 39.04 122.71Q38.53 123.46 37.66 123.81L37.66 123.81L40.06 128L37.90 128L35.75 124.15L33.95 124.15L33.95 128ZM33.95 119.25L33.95 122.47L35.96 122.47Q36.73 122.47 37.19 122.03Q37.65 121.59 37.65 120.86L37.65 120.86Q37.65 120.13 37.19 119.69Q36.73 119.25 35.96 119.25L35.96 119.25L33.95 119.25ZM46.44 128.17L46.44 128.17Q45.28 128.17 44.29 127.76Q43.31 127.36 42.56 126.63Q41.82 125.90 41.41 124.92Q41.00 123.94 41.00 122.78L41.00 122.78Q41.00 121.62 41.40 120.64Q41.81 119.66 42.55 118.93Q43.29 118.20 44.29 117.80Q45.28 117.40 46.44 117.40L46.44 117.40Q47.60 117.40 48.60 117.81Q49.59 118.21 50.33 118.94Q51.08 119.66 51.49 120.64Q51.90 121.62 51.90 122.78L51.90 122.78Q51.90 123.94 51.48 124.92Q51.06 125.90 50.32 126.63Q49.58 127.36 48.59 127.76Q47.60 128.17 46.44 128.17ZM46.44 126.43L46.44 126.43Q47.46 126.43 48.26 125.96Q49.06 125.48 49.52 124.65Q49.98 123.83 49.98 122.78L49.98 122.78Q49.98 121.73 49.52 120.90Q49.06 120.08 48.26 119.61Q47.46 119.14 46.44 119.14L46.44 119.14Q45.42 119.14 44.62 119.61Q43.82 120.08 43.36 120.90Q42.90 121.73 42.90 122.78L42.90 122.78Q42.90 123.83 43.36 124.65Q43.82 125.48 44.63 125.96Q45.43 126.43 46.44 126.43Z" fill="#FFFFFF"/></g></g>
+</svg>

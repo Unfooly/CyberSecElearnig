@@ -1111,6 +1111,10 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 - Akceptacja: (1) nagrane i `--check` zielony; (2)-(3) zrobione albo świadomie odrzucone (wpis tutaj).
 - **Stan 2026-11-23:** (2) zrobione (`chore/sprzatanie-m3-m4`: 5 SVG, 7 plików scen, klocki `chatPhone`/`loginScreen`, wpisy w
   `pseudo-locale.test.ts`, README kompozytora). Zostają (1) lektor i (3) liścik - przy nagrywaniu lektora.
+- **Stan 2026-12-03 (D-250):** (1) zrobione - 11 narracji (sceny rozmowy i SMS-a dojdą w kroku 3 D-250) głosem `lektor-siec` zamiast `komisarz` (jeden lektor, D-218), `--check` zielony.
+  (3) świadomie zostawione: liścik jest na starej grafice zamknięcia, której odtwarzacz nie pokazuje w module z okładką (`cover`) -
+  SUMMARY z `moduleInfo` przechodzi od razu do ekranu końcowego (D-169), więc liścika nikt nie widzi; do usunięcia razem z dawnym ekranem
+  zamknięcia (B-163). Zgłoszenie zamknięte.
 
 ### B-183 Moduł 4 według nagrania (D-201) - lektor i sprzątanie
 - Etykiety: `P2`, `mod:kursy`, `content` · Źródło: decyzja właściciela 2026-11-22 i code review D-201

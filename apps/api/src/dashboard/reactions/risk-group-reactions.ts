@@ -11,7 +11,7 @@
 // Klucz zdarzenia (`eventKey`) z tabeli `risk_group_reaction_runs` (UNIQUE) to atomowe zajęcie: to samo zdarzenie nigdy dwa razy.
 
 import { RiskGroupReactionGroup } from '@prisma/client';
-import { zonedDayStart } from '../../common/zoned-day';
+import { zonedDayStart, zonedHour, zonedWeekday } from '../../common/zoned-day';
 import { ClickFacts, clickedCampaignsByUser, DAY_MS, REPEAT_CLICKERS_WINDOW_DAYS } from '../dashboard-summary';
 import type { CountableGroup, GroupUser } from '../dashboard-insights';
 
@@ -24,6 +24,19 @@ export const REACTION_COURSE_DUE_DAYS = 14;
 export const OVERDUE_REPEAT_DAYS = 7;
 /** Najwyżej tyle przypomnień reakcji na jedno przypisanie (tygodnie 1-4 po terminie, ok. miesiąc) - decyzja właściciela 2026-12-03 (B-202, D-248). */
 export const OVERDUE_MAX_REMINDERS = 4;
+/** Okno działania reakcji w strefie organizacji (decyzja właściciela 2026-12-03, D-248): pon.-pt., godziny [8, 18). */
+export const REACTION_HOURS = { from: 8, to: 18 } as const;
+
+/**
+ * Czy organizacja jest teraz w swoim oknie reakcji (dzień roboczy pon.-pt. i godzina 8-17 w jej strefie). Poza oknem bieg organizacji nic nie
+ * robi (bez przypisań, maili i retencji) - job co godzinę dogoni pracę w najbliższym oknie (zajęcia z kluczem zdarzenia, bez duplikatów).
+ */
+export function inReactionWindow(now: Date, timeZone: string): boolean {
+  const weekday = zonedWeekday(now, timeZone);
+  const hour = zonedHour(now, timeZone);
+  return weekday >= 1 && weekday <= 5 && hour >= REACTION_HOURS.from && hour < REACTION_HOURS.to;
+}
+
 /** Rodzaj wpisu w `organization_settings_audit` (CHECK w migracji). */
 export const REACTION_AUDIT_KIND = 'RISK_GROUP_REACTION' as const;
 /** Ile wpisów historii zmian zwraca API. */

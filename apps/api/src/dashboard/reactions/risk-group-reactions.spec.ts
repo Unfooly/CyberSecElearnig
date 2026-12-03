@@ -5,6 +5,7 @@ import {
   clickClaimsRetentionCutoff,
   gateAllows,
   handledByGroups,
+  inReactionWindow,
   isReactionActive,
   sameActiveSetting,
   workingReactionGroups,
@@ -39,6 +40,24 @@ const user = (id: string, status: 'ACTIVE' | 'INVITED' = 'ACTIVE', activatedDays
   status,
   emailVerifiedAt: status === 'ACTIVE' ? ago(activatedDaysAgo) : null,
   createdAt: ago(activatedDaysAgo),
+});
+
+describe('okno reakcji (D-248)', () => {
+  it('pon.-pt. 8:00-17:59 w strefie organizacji; zima i lato; inna strefa', () => {
+    expect(inReactionWindow(NOW, TZ)).toBe(true); // poniedziałek 9:15
+    expect(inReactionWindow(new Date('2030-06-10T06:00:00Z'), TZ)).toBe(true); // 8:00
+    expect(inReactionWindow(new Date('2030-06-10T05:59:00Z'), TZ)).toBe(false); // 7:59
+    expect(inReactionWindow(new Date('2030-06-10T15:59:00Z'), TZ)).toBe(true); // 17:59
+    expect(inReactionWindow(new Date('2030-06-10T16:00:00Z'), TZ)).toBe(false); // 18:00
+    expect(inReactionWindow(new Date('2030-06-14T15:00:00Z'), TZ)).toBe(true); // piątek 17:00
+    expect(inReactionWindow(new Date('2030-06-15T09:00:00Z'), TZ)).toBe(false); // sobota
+    expect(inReactionWindow(new Date('2030-06-16T09:00:00Z'), TZ)).toBe(false); // niedziela
+    expect(inReactionWindow(new Date('2030-01-14T07:00:00Z'), TZ)).toBe(true); // zima: poniedziałek 8:00 (UTC+1)
+    // Niedziela 23:30 UTC to poniedziałek w Warszawie, ale noc; poniedziałek 22:00 UTC w Nowym Jorku - 18:00, poza oknem.
+    expect(inReactionWindow(new Date('2030-06-16T23:30:00Z'), TZ)).toBe(false);
+    expect(inReactionWindow(new Date('2030-06-10T16:15:00Z'), 'America/New_York')).toBe(true);
+    expect(inReactionWindow(new Date('2030-06-10T22:00:00Z'), 'America/New_York')).toBe(false);
+  });
 });
 
 describe('reakcje automatyczne grup ryzyka (D-244) - logika', () => {

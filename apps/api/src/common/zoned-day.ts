@@ -26,6 +26,12 @@ export function zonedHour(date: Date, timeZone: string): number {
   return partsIn(date, timeZone).hour;
 }
 
+/** Dzień tygodnia chwili `date` w strefie: 0 = niedziela ... 6 = sobota (jak Date#getUTCDay). */
+export function zonedWeekday(date: Date, timeZone: string): number {
+  const p = partsIn(date, timeZone);
+  return new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay();
+}
+
 /** Początek (północ) dnia `date` + `offsetDays` w strefie, jako moment UTC. */
 export function zonedDayStart(date: Date, timeZone: string, offsetDays = 0): Date {
   const p = partsIn(date, timeZone);

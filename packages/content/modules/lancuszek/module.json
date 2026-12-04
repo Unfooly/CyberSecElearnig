@@ -281,52 +281,52 @@
           }
         ]
       },
-      "image": "assets/lancuszek/scenes/pl/sms.f87ab18d.svg",
-      "imageAlt": "SMS od nadawcy KONTO-INFO, dziś 8:02: „Twoje konto wygasa dziś! Bez potwierdzenia stracisz dostęp. Potwierdź tutaj: konto.test/x7Rk. Aby zrezygnować z powiadomień, odpisz STOP na numer 7XXXX.”",
-      "imagePortrait": "assets/lancuszek/scenes/pl/sms-pion.12b82f9d.svg",
+      "image": "assets/lancuszek/scenes/pl/sms.491ac75e.webp",
+      "imageAlt": "Telefon na biurku, SMS-y od nadawcy KONTO-INFO, dziś 8:02, w trzech dymkach: „Twoje konto wygasa dziś! Bez potwierdzenia stracisz dostęp.”, „Potwierdź tutaj: konto.test/x7Rk” i „Aby zrezygnować z powiadomień, odpisz STOP na numer 7XXXX.”",
+      "imagePortrait": "assets/lancuszek/scenes/pl/sms-pion.84cbf010.webp",
       "portraitHotspots": [
         {
           "id": "nadawca",
-          "x": 9,
-          "y": 9.2,
-          "width": 82,
-          "height": 17.7
+          "x": 12.3,
+          "y": 10.5,
+          "width": 75.5,
+          "height": 10.6
         },
         {
           "id": "presja",
-          "x": 13.3,
-          "y": 28.6,
-          "width": 73.3,
-          "height": 18.3
+          "x": 12.3,
+          "y": 21,
+          "width": 75.5,
+          "height": 19.9
         },
         {
           "id": "link",
-          "x": 13.3,
-          "y": 46.6,
-          "width": 73.3,
-          "height": 18.3
+          "x": 12.3,
+          "y": 41,
+          "width": 75.5,
+          "height": 15.4
         },
         {
           "id": "stop",
-          "x": 13.3,
-          "y": 64.6,
-          "width": 73.3,
-          "height": 18.3
+          "x": 12.3,
+          "y": 56.4,
+          "width": 75.5,
+          "height": 34
         }
       ],
       "hotspots": [
         {
           "id": "nadawca",
           "label": "Nazwa nadawcy",
-          "x": 34.6,
-          "y": 6.6,
-          "width": 30.8,
-          "height": 19.2,
+          "x": 36.9,
+          "y": 0,
+          "width": 26.2,
+          "height": 19.1,
           "content": "Nazwę nadawcy SMS-a łatwo podrobić – wiadomość może udawać bank, kuriera albo znaną usługę. Oszustwo przez SMS to smishing.",
           "media": {
             "kind": "image",
-            "src": "assets/lancuszek/scenes/pl/nadawca-zoom.b04f457f.svg",
-            "alt": "Nagłówek SMS-a: nadawca KONTO-INFO, pod nim „Dziś 8:02”."
+            "src": "assets/lancuszek/scenes/pl/nadawca-zoom.7d2e9da1.svg",
+            "alt": "Nagłówek SMS-a: nadawca KONTO-INFO, pod nim „SMS · Dziś 8:02”."
           },
           "evidence": true,
           "required": true,
@@ -338,14 +338,14 @@
         {
           "id": "presja",
           "label": "Pośpiech i groźba",
-          "x": 36.2,
-          "y": 27.2,
-          "width": 27.6,
-          "height": 19.8,
+          "x": 36.9,
+          "y": 19.1,
+          "width": 26.2,
+          "height": 21.3,
           "content": "„Wygasa dziś”, „stracisz dostęp” – presja czasu ma sprawić, że klikniesz bez zastanowienia. Zachowaj spokój i sprawdź sprawę sam.",
           "media": {
             "kind": "image",
-            "src": "assets/lancuszek/scenes/pl/presja-zoom.1316aee5.svg",
+            "src": "assets/lancuszek/scenes/pl/presja-zoom.a4109711.svg",
             "alt": "Fragment SMS-a: „Twoje konto wygasa dziś! Bez potwierdzenia stracisz dostęp.”"
           },
           "evidence": true,
@@ -358,14 +358,14 @@
         {
           "id": "link",
           "label": "Skrócony link",
-          "x": 36.2,
-          "y": 46.2,
-          "width": 27.6,
-          "height": 19.8,
+          "x": 36.9,
+          "y": 40.4,
+          "width": 26.2,
+          "height": 16.5,
           "content": "Nie wiesz, dokąd prowadzi taki link – na fałszywej stronie oszuści przejmują hasła. Wejdź sam przez aplikację albo stronę usługi.",
           "media": {
             "kind": "image",
-            "src": "assets/lancuszek/scenes/pl/link-zoom.825e50f8.svg",
+            "src": "assets/lancuszek/scenes/pl/link-zoom.e6bce8bc.svg",
             "alt": "Fragment SMS-a: „Potwierdź tutaj:” i link konto.test/x7Rk."
           },
           "evidence": true,
@@ -378,14 +378,14 @@
         {
           "id": "stop",
           "label": "Odpisz STOP",
-          "x": 36.2,
-          "y": 65.2,
-          "width": 27.6,
-          "height": 19.8,
+          "x": 36.9,
+          "y": 56.9,
+          "width": 26.2,
+          "height": 36.4,
           "content": "Odpowiedź na taki numer może słono kosztować, a do tego potwierdza oszustom, że Twój numer działa. Na takie SMS-y nie odpisuj.",
           "media": {
             "kind": "image",
-            "src": "assets/lancuszek/scenes/pl/stop-zoom.ffeb0417.svg",
+            "src": "assets/lancuszek/scenes/pl/stop-zoom.2de60e61.svg",
             "alt": "Fragment SMS-a: „Aby zrezygnować z powiadomień, odpisz STOP na numer 7XXXX.”"
           },
           "evidence": true,

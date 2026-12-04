@@ -6,6 +6,6 @@
  "items": [
   { "id": "wiersz", "prop": "chatZoom", "x": 24, "y": 24, "params": { "kind": "smsRow" } },
   {"id":"tekst-link-opis","prop":"textBox","x":80,"y":70,"evidence":"link","params":{"w":528,"h":80,"text":{"$t":"link-opis"},"size":38,"valign":"middle","color":"#2B2440"}},
-  {"id":"tekst-link","prop":"textBox","x":80,"y":158,"evidence":"link","params":{"w":528,"h":80,"text":{"$t":"link"},"size":40,"valign":"middle","bold":true,"color":"#4E40B8"}}
+  {"id":"tekst-link","prop":"textBox","x":80,"y":158,"evidence":"link","params":{"w":528,"h":80,"text":{"$t":"link"},"size":40,"valign":"middle","bold":true,"color":"#1D4ED8"}}
  ]
 }

@@ -73,34 +73,34 @@
       "key": "assets/lancuszek/scenes/pl/plik-zoom.34a5df36.svg"
     },
     "sms#image": {
-      "original": "scenes/pl/sms.svg",
-      "hash": "f87ab18d",
-      "key": "assets/lancuszek/scenes/pl/sms.f87ab18d.svg"
+      "original": "scenes/pl/sms.webp",
+      "hash": "491ac75e",
+      "key": "assets/lancuszek/scenes/pl/sms.491ac75e.webp"
     },
     "sms#imagePortrait": {
-      "original": "scenes/pl/sms-pion.svg",
-      "hash": "12b82f9d",
-      "key": "assets/lancuszek/scenes/pl/sms-pion.12b82f9d.svg"
+      "original": "scenes/pl/sms-pion.webp",
+      "hash": "84cbf010",
+      "key": "assets/lancuszek/scenes/pl/sms-pion.84cbf010.webp"
     },
     "sms#hotspots.0.media.src": {
       "original": "scenes/pl/nadawca-zoom.svg",
-      "hash": "b04f457f",
-      "key": "assets/lancuszek/scenes/pl/nadawca-zoom.b04f457f.svg"
+      "hash": "7d2e9da1",
+      "key": "assets/lancuszek/scenes/pl/nadawca-zoom.7d2e9da1.svg"
     },
     "sms#hotspots.1.media.src": {
       "original": "scenes/pl/presja-zoom.svg",
-      "hash": "1316aee5",
-      "key": "assets/lancuszek/scenes/pl/presja-zoom.1316aee5.svg"
+      "hash": "a4109711",
+      "key": "assets/lancuszek/scenes/pl/presja-zoom.a4109711.svg"
     },
     "sms#hotspots.2.media.src": {
       "original": "scenes/pl/link-zoom.svg",
-      "hash": "825e50f8",
-      "key": "assets/lancuszek/scenes/pl/link-zoom.825e50f8.svg"
+      "hash": "e6bce8bc",
+      "key": "assets/lancuszek/scenes/pl/link-zoom.e6bce8bc.svg"
     },
     "sms#hotspots.3.media.src": {
       "original": "scenes/pl/stop-zoom.svg",
-      "hash": "ffeb0417",
-      "key": "assets/lancuszek/scenes/pl/stop-zoom.ffeb0417.svg"
+      "hash": "2de60e61",
+      "key": "assets/lancuszek/scenes/pl/stop-zoom.2de60e61.svg"
     },
     "lancuszek#illustration.image": {
       "original": "images/lancuszek.webp",

@@ -41,7 +41,7 @@ przejmujemy wyłącznie **przebieg i mechaniki**; teksty, postacie i grafiki są
 - **Ilustracje** (9, Dreamina Seedream 4.7 i2i, 18 kredytów, `grafiki_m3/specs-sceny.txt`): Ola z brandkitu (`woman_ref.png`), Adam (karta
   postaci z modułu 4), haker z brandkitu. Kadr bez etykiety „AI” i znaku wodnego (`grafiki_m3/illu-webp.cjs`). `quiz-start.webp` – ta sama
   ilustracja co w module 4.
-- **Rozmowa i SMS** – nowe klocki kompozytora `strangerChatPhone` i `smsPhone` (`scripts/content/scenes/props-lancuszek.ts`), sceny
+- **Rozmowa i SMS** – nowe klocki kompozytora `strangerChatPhone` i `smsPhone` (od D-255 SMS to `smsDossierScreen` na telefonie z biurka modułu 1) (`scripts/content/scenes/props-lancuszek.ts`), sceny
   `examples/lancuszek/{komunikator,sms}{,-pion}.json`; tekst wpalony z kontrolą dopasowania i pseudo-lokalizacji (D-143).
 - **Raport** – grafika zamknięcia przebudowana z nowymi zasadami i tytułem „Komunikatory”; pieczęć i liścik bez zmian.
 - Okładki i miniatura – bez zmian (telefon z filmem w czacie, haker za szybą – pasują do wątku łańcuszka).

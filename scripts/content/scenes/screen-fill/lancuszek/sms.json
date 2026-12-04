@@ -1,0 +1,17 @@
+{
+  "scene": "scenes/examples/lancuszek/sms.json",
+  "svg": "../../packages/content/modules/lancuszek/assets/scenes/pl/sms.svg",
+  "background": "../../packages/content/modules/wyludzone-haslo/assets/images/telefon.webp",
+  "crop": {
+    "x": 311,
+    "y": 60,
+    "w": 1298,
+    "h": 730
+  },
+  "out": "../../packages/content/modules/lancuszek/assets/scenes/pl/sms.webp",
+  "sha256": {
+    "svg": "c188bf91111d8ede505f2d7443aa3fe8b4bb2dafe0d62a6fa4ee7316c947ca4c",
+    "background": "43d8d84ccd050118dcdc0dbb28a45354f34b0f4c38bc0f1f9763e86d45d70b6e",
+    "out": "491ac75e959bf12b44adfad2f7ff44809d7a307706b36786dc9211f62b39ec5d"
+  }
+}

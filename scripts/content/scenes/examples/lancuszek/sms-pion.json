@@ -1,51 +1,33 @@
 {
- "width": 900,
- "height": 1600,
+ "width": 800,
+ "height": 1386,
+ "minTextPx": 16,
  "background": {
   "flat": true,
-  "wall": "#28272F"
+  "wall": "none"
  },
  "strings": {
   "pl": {
+   "inicjal": "K",
    "nadawca": "KONTO-INFO",
-   "data": "Dziś 8:02",
+   "meta": "SMS · Dziś 8:02",
    "presja": "Twoje konto wygasa dziś! Bez potwierdzenia stracisz dostęp.",
    "link-opis": "Potwierdź tutaj:",
    "link": "konto.test/x7Rk",
-   "stop": "Aby zrezygnować z powiadomień, odpisz STOP na numer 7XXXX."
+   "stop": "Aby zrezygnować z powiadomień, odpisz STOP na numer 7XXXX.",
+   "czas": "8:02"
   }
  },
  "items": [
-  {
-   "id": "blat",
-   "prop": "graphiteDesk",
-   "x": 0,
-   "y": 0,
-   "params": {
-    "w": 900,
-    "h": 1600,
-    "glowX": 450,
-    "glowY": 800
-   }
-  },
-  {
-   "id": "telefon",
-   "prop": "smsPhone",
-   "x": 47.5,
-   "y": 52,
-   "scale": 1.15,
-   "partHotspots": {
-    "nadawca": "nadawca",
-    "presja": "presja",
-    "link": "link",
-    "stop": "stop"
-   }
-  },
-  {"id":"tekst-nadawca","prop":"textBox","x":302.8,"y":190,"phoneScreen":true,"evidence":"nadawca","params":{"w":460,"h":92,"text":{"$t":"nadawca"},"size":50.6,"valign":"middle","bold":true,"color":"#FFFFFF"}},
-  {"id":"tekst-data","prop":"textBox","x":272.9,"y":346,"phoneScreen":true,"evidence":"nadawca","params":{"w":354.2,"h":60,"text":{"$t":"data"},"size":43,"align":"middle","valign":"middle","color":"#5A607A"}},
-  {"id":"tekst-presja","prop":"textBox","x":162.5,"y":482.1,"phoneScreen":true,"evidence":"presja","params":{"w":575,"h":243.8,"text":{"$t":"presja"},"size":46,"valign":"middle","color":"#2B2440"}},
-  {"id":"tekst-link-opis","prop":"textBox","x":162.5,"y":775,"phoneScreen":true,"evidence":"link","params":{"w":575,"h":80,"text":{"$t":"link-opis"},"size":46,"valign":"middle","color":"#2B2440"}},
-  {"id":"tekst-link","prop":"textBox","x":162.5,"y":860,"phoneScreen":true,"evidence":"link","params":{"w":575,"h":80,"text":{"$t":"link"},"size":46,"valign":"middle","bold":true,"color":"#4E40B8"}},
-  {"id":"tekst-stop","prop":"textBox","x":162.5,"y":1057.1,"phoneScreen":true,"evidence":"stop","params":{"w":575,"h":243.8,"text":{"$t":"stop"},"size":46,"valign":"middle","color":"#2B2440"}}
+  {"id":"ekran","prop":"smsDossierScreen","x":98,"y":145,"scale":0.863,"pad":0,"params":{"rx":31},"partHotspots":{"nadawca":"nadawca","presja":"presja","link":"link","stop":"stop"}},
+  {"id":"tekst-inicjal","prop":"textBox","x":119.571,"y":187.28,"scale":0.863,"decorative":true,"params":{"w":72,"h":72,"text":{"$t":"inicjal"},"size":38,"align":"middle","valign":"middle","bold":true,"color":"#FFFFFF"}},
+  {"id":"tekst-nadawca","prop":"textBox","x":199.817,"y":176.063,"scale":0.863,"evidence":"nadawca","params":{"w":560,"h":54,"text":{"$t":"nadawca"},"size":42,"valign":"middle","bold":true,"color":"#FFFFFF"}},
+  {"id":"tekst-meta","prop":"textBox","x":199.817,"y":224.383,"scale":0.863,"decorative":true,"params":{"w":560,"h":42,"text":{"$t":"meta"},"size":30,"valign":"middle","color":"#E4E0FB"}},
+  {"id":"tekst-autor","prop":"textBox","x":140.28,"y":331.377,"scale":0.863,"decorative":true,"params":{"w":542,"h":44,"text":{"$t":"nadawca"},"size":30,"valign":"middle","bold":true,"color":"#6C5CE7"}},
+  {"id":"tekst-presja","prop":"textBox","x":140.28,"y":372.794,"scale":0.863,"evidence":"presja","params":{"w":542,"h":190,"text":{"$t":"presja"},"size":42,"valign":"middle","color":"#2B2440"}},
+  {"id":"tekst-link-opis","prop":"textBox","x":140.28,"y":621.297,"scale":0.863,"evidence":"link","params":{"w":542,"h":58,"text":{"$t":"link-opis"},"size":42,"valign":"middle","color":"#2B2440"}},
+  {"id":"tekst-link","prop":"textBox","x":140.28,"y":671.343,"scale":0.863,"evidence":"link","params":{"w":542,"h":58,"text":{"$t":"link"},"size":42,"valign":"middle","bold":true,"color":"#1D4ED8"}},
+  {"id":"tekst-stop","prop":"textBox","x":140.28,"y":805.949,"scale":0.863,"evidence":"stop","params":{"w":542,"h":190,"text":{"$t":"stop"},"size":42,"valign":"middle","color":"#2B2440"}},
+  {"id":"tekst-czas","prop":"textBox","x":140.28,"y":969.891,"scale":0.863,"decorative":true,"params":{"w":542,"h":42,"text":{"$t":"czas"},"size":30,"align":"end","valign":"middle","color":"#6E6A85"}}
  ]
 }

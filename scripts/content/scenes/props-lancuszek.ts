@@ -1,15 +1,18 @@
 /**
- * Klocki modułu 3 (tryb prosty, D-132), wersja D-203 („Komunikatory i SMS-y”): `strangerChatPhone` (rozmowa z „Martą”), `smsPhone`
- * (smishing) i `chatPhoneIcon` (miniatura). Klocki poprzedniej wersji (`chatPhone`, `loginScreen`) usunięte w B-184.
+ * Klocki modułu 3 (tryb prosty, D-132), wersja D-203 („Komunikatory i SMS-y”): `strangerChatPhone` (rozmowa z „Martą”),
+ * `smsDossierScreen` (smishing - sam ekran w stylu czatu z modułu 1, D-255; zastąpił `smsPhone`) i `chatPhoneIcon` (miniatura).
+ * Klocki poprzedniej wersji (`chatPhone`, `loginScreen`) usunięte w B-184.
  * Klocki rysują tylko kształty i wystawiają sloty `slot-*` - napisy wpala scena klockami `textBox` ze `strings` (D-135), więc
  * dopasowanie i minimum 16 px na ekranie telefonu (390 px) sprawdza kompozytor. Komunikator generyczny: bez logo, bez nazwy aplikacji.
  *
  * Telefon ma stały rozmiar lokalny 700×1300; cele dotykowe mają co najmniej 230 jednostek wysokości - przy skali 0,76 w scenie poziomej
  * 1600×1000 to ≥ 44 px na scenie odniesienia 480×270 (D-132).
  *
- * UWAGA: pozycje klocków `textBox` w scenach `examples/lancuszek/{komunikator,komunikator-pion,sms,sms-pion}.json` (D-203) są przeliczone
+ * UWAGA: pozycje klocków `textBox` w scenach `examples/lancuszek/{komunikator,komunikator-pion}.json` (D-203) są przeliczone
  * ręcznie ze slotów poniżej (x sceny = x elementu + slot.x × skala; telefon poziomo: x 534, y 6, skala 0,76; pionowo: x 47,5, y 52,
- * skala 1,15) - zmiana slotu wymaga poprawki tych scen.
+ * skala 1,15) - zmiana slotu wymaga poprawki tych scen. Sceny `sms`/`sms-pion` (D-255) tak samo ze slotów `smsDossierScreen`
+ * we współrzędnych wycinka tła (poziomo: x 479, y 57, skala 0,486 - wycinek od (311, 60), ekran na pełnej grafice 1920×864 od
+ * (790, 117); pionowo: x 98, y 145, skala 0,863 - wycinek od (140, 160)); pilnuje tego screen-fill.test.ts.
  */
 import { P } from './palette.js';
 import type { PropFn, PropOutput } from './types.js';
@@ -57,7 +60,7 @@ const composer = () =>
 
 /**
  * Moduł 3 według nagrania „Usługi przesyłania wiadomości” (D-203): rozmowa Oli z „Martą” w nowym komunikatorze. Cztery cele sceny
- * (każdy ≥ 230 jednostek wysokości, jak w `smsPhone`): `profil` (nagłówek z nazwą + pasek „numeru nie ma w kontaktach”), `pytania`
+ * (każdy ≥ 230 jednostek wysokości): `profil` (nagłówek z nazwą + pasek „numeru nie ma w kontaktach”), `pytania`
  * (wiadomość od „Marty” z pytaniami o pracę), `odpowiedz` (wysłana odpowiedź Oli z prywatną informacją), `plik` (karta pliku).
  * Sloty: `slot-kontakt`, `slot-baner`, `slot-pytania`, `slot-czas-1`, `slot-odpowiedz`, `slot-czas-2`, `slot-plik-nazwa`,
  * `slot-plik-opis`, `slot-czas-3`.
@@ -109,38 +112,77 @@ export const strangerChatPhone: PropFn<Record<string, never>> = () => {
 };
 
 /**
- * SMS z fałszywym ostrzeżeniem o koncie (smishing, D-203). Cele (≥ 230 jednostek): `nadawca` (nagłówek z nazwą nadawcy + data),
- * `presja` (zdanie z groźbą i terminem), `link` (skrócony link), `stop` (prośba o odpisanie na numer specjalny) - trzy wiersze jednej
- * wiadomości. Sloty: `slot-nadawca`, `slot-data`, `slot-presja`, `slot-link`, `slot-stop`.
+ * Kolory czatu na telefonie z modułu 1 „Zabawa w phishing” (DOSSIER `layout: 'chat'` na ekranie telefonu, D-178/D-181:
+ * `ChatSheet` w DossierBlock.tsx) - SMS modułu 3 wygląda tak samo (uwaga właściciela 2026-12-04).
  */
-export const smsPhone: PropFn<Record<string, never>> = () => {
-  // Szeroka pigułka daty: miejsce na tekst o 35% dłuższy (pseudo-lokalizacja, D-143).
-  const dateRow: Rect = { x: 180, y: 254, w: 340, h: 56 };
-  const bubble: Rect = { x: 70, y: 350, w: 560, h: 760 };
-  const row = (i: number): Rect => ({ x: bubble.x, y: bubble.y + 10 + i * 250, w: bubble.w, h: 240 });
-  const slot = (r: Rect): Rect => ({ x: r.x + 30, y: r.y + 14, w: r.w - 60, h: r.h - 28 });
+export const DOSSIER_CHAT = { header: '#6C5CE7', screen: '#F4F2FB', link: '#1D4ED8', muted: '#6E6A85' } as const;
+
+/**
+ * Ekran SMS-a w stylu czatu z modułu 1 (`smsDossierScreen`): rozmiar lokalny, nagłówek, trzy dymki i granice celów (jednostki klocka).
+ * Cele `presja`/`link`/`stop` to pasy ekranu (`cuts`) po co najmniej 245 jednostek: w scenie poziomej (skala 340/700 na tle 1298×730)
+ * to 16,3% wysokości = 44 px na scenie odniesienia 480×270 trybu prostego (semantics.ts). Każdy dymek leży w całości w swoim pasie.
+ */
+export const SMS_SCREEN = {
+  w: 700,
+  h: 1284,
+  header: 170,
+  cuts: [490, 738],
+  bubbles: [
+    { x: 22, y: 196, w: 596, h: 274 },
+    { x: 22, y: 536, w: 596, h: 148 },
+    { x: 22, y: 750, w: 596, h: 260 },
+  ],
+} as const;
+
+/** Biały dymek przychodzący z ChatSheet (rounded-2xl, mały róg z lewej u dołu - rounded-bl-md) z delikatnym cieniem. */
+const incomingBubble = (b: Rect) => {
+  const r = 35, rs = 13;
+  const d =
+    `M${b.x + r} ${b.y} H${b.x + b.w - r} Q${b.x + b.w} ${b.y} ${b.x + b.w} ${b.y + r} V${b.y + b.h - r} Q${b.x + b.w} ${b.y + b.h} ${b.x + b.w - r} ${b.y + b.h}` +
+    ` H${b.x + rs} Q${b.x} ${b.y + b.h} ${b.x} ${b.y + b.h - rs} V${b.y + r} Q${b.x} ${b.y} ${b.x + r} ${b.y} Z`;
+  return `<path d="${d}" transform="translate(0 3)" fill="${P.ink}" opacity="0.06"/><path d="${d}" fill="${P.white}"/>`;
+};
+
+/**
+ * SMS z fałszywym ostrzeżeniem o koncie (smishing, D-203) jako SAM ekran telefonu w stylu czatu z modułu 1 (D-255): fioletowy nagłówek
+ * z kółkiem-inicjałem, jasne tło i trzy kolejne białe dymki od nadawcy (nazwa w pierwszym, godzina w ostatnim - jak grupowane wiadomości).
+ * Bez ramy telefonu - ekran kładzie scena na telefon z grafiki biurka modułu 1 (`screen-fill.ts`). `rx` - promień rogów ekranu tej
+ * grafiki w jednostkach klocka; `headerReach` - o ile cel `nadawca` sięga ponad ekran (górna ramka telefonu, cel dotykowy w poziomie).
+ * Cele: `nadawca`, `presja`, `link`, `stop`. Sloty: `slot-inicjal`, `slot-nadawca`, `slot-meta`, `slot-autor`, `slot-presja`,
+ * `slot-link-opis`, `slot-link`, `slot-stop`, `slot-czas`.
+ */
+export const smsDossierScreen: PropFn<{ rx?: number; headerReach?: number }> = ({ rx = 34, headerReach = 0 }) => {
+  const { w, h, header, cuts, bubbles } = SMS_SCREEN;
+  const [b1, b2, b3] = bubbles;
+  const inner = (b: Rect) => ({ x: b.x + 27, w: b.w - 54 });
+  // Wysokości tekstu z zapasem na tekst o 35% dłuższy (pseudo-lokalizacja, D-143).
+  const autor: Rect = { ...inner(b1), y: b1.y + 20, h: 44 };
+  const presja: Rect = { ...inner(b1), y: autor.y + autor.h + 4, h: 190 };
+  const linkOpis: Rect = { ...inner(b2), y: b2.y + 16, h: 58 };
+  const link: Rect = { ...inner(b2), y: linkOpis.y + linkOpis.h, h: 58 };
+  const stop: Rect = { ...inner(b3), y: b3.y + 16, h: 190 };
+  const czas: Rect = { ...inner(b3), y: stop.y + stop.h, h: 42 };
   return {
-    w: W, h: H,
+    w, h,
     svg:
-      shell('#F4F5FA') +
-      chatHeader('#3B4A6B') +
-      `<rect x="${dateRow.x}" y="${dateRow.y}" width="${dateRow.w}" height="${dateRow.h}" rx="28" fill="#E1E4EE"/>` +
-      `<rect x="${bubble.x}" y="${bubble.y}" width="${bubble.w}" height="${bubble.h}" rx="40" fill="${P.white}"/>` +
-      `<path d="M${bubble.x + 6} ${bubble.y + bubble.h - 30} l-26 30 l56 -10 z" fill="${P.white}"/>` +
-      // Delikatne linie między częściami wiadomości (pomagają trafić w wiersz, wiadomość nadal jedna).
-      `<rect x="${bubble.x + 30}" y="${row(1).y - 6}" width="${bubble.w - 60}" height="2" fill="#E6E8F0"/>` +
-      `<rect x="${bubble.x + 30}" y="${row(2).y - 6}" width="${bubble.w - 60}" height="2" fill="#E6E8F0"/>` +
-      composer(),
+      `<rect width="${w}" height="${h}" rx="${rx}" fill="${DOSSIER_CHAT.screen}"/>` +
+      `<path d="M0 ${rx} Q0 0 ${rx} 0 H${w - rx} Q${w} 0 ${w} ${rx} V${header} H0 Z" fill="${DOSSIER_CHAT.header}"/>` +
+      `<circle cx="61" cy="${header / 2}" r="36" fill="${P.white}" opacity="0.2"/>` +
+      bubbles.map(incomingBubble).join(''),
     parts: {
-      nadawca: { x: SCREEN.x, y: SCREEN.y, w: SCREEN.w, h: dateRow.y + dateRow.h + 12 - SCREEN.y },
-      presja: row(0),
-      link: row(1),
-      stop: row(2),
-      'slot-nadawca': { x: 222, y: 120, w: 400, h: 80 },
-      'slot-data': { x: dateRow.x + 16, y: dateRow.y + 6, w: dateRow.w - 32, h: dateRow.h - 12 },
-      'slot-presja': slot(row(0)),
-      'slot-link': slot(row(1)),
-      'slot-stop': slot(row(2)),
+      nadawca: { x: 0, y: -headerReach, w, h: header + headerReach },
+      presja: { x: 0, y: header, w, h: cuts[0] - header },
+      link: { x: 0, y: cuts[0], w, h: cuts[1] - cuts[0] },
+      stop: { x: 0, y: cuts[1], w, h: h - cuts[1] },
+      'slot-inicjal': { x: 25, y: header / 2 - 36, w: 72, h: 72 },
+      'slot-nadawca': { x: 118, y: 36, w: 560, h: 54 },
+      'slot-meta': { x: 118, y: 92, w: 560, h: 42 },
+      'slot-autor': autor,
+      'slot-presja': presja,
+      'slot-link-opis': linkOpis,
+      'slot-link': link,
+      'slot-stop': stop,
+      'slot-czas': czas,
     },
   };
 };
@@ -176,7 +218,7 @@ export const graphiteDesk: PropFn<{ w?: number; h?: number; glowX?: number; glow
 
 /**
  * Zbliżenia elementów rozmowy i SMS-a (D-231, poprawka właściciela: po kliknięciu był sam tekst na czarnym pasku). Ten sam kształt co
- * na ekranie telefonu (`strangerChatPhone` / `smsPhone`), wycięty i bez ramy telefonu - tło przezroczyste (D-101). Napisy wpala scena
+ * na ekranie telefonu (`strangerChatPhone` / `smsDossierScreen`), wycięty i bez ramy telefonu - tło przezroczyste (D-101). Napisy wpala scena
  * zbliżenia klockami `textBox` w slotach (jak w scenach telefonu, D-135). Rodzaje: `header` (nagłówek z nazwą + pasek „nieznany
  * numer”), `incoming` / `outgoing` (dymek + godzina), `file` (karta pliku), `smsHeader` (nadawca + data), `smsRow` (wiersz SMS-a).
  */
@@ -196,14 +238,17 @@ export const chatZoom: PropFn<{ kind?: 'header' | 'incoming' | 'outgoing' | 'fil
         parts: { 'slot-kontakt': { x: 196, y: 35, w: 420, h: 80 }, 'slot-baner': { x: pill.x + 24, y: pill.y + 8, w: pill.w - 48, h: pill.h - 16 } },
       };
     }
-    case 'smsHeader': {
-      const pill = { x: 140, y: 180, w: 360, h: 64 };
+    case 'smsHeader':
+      // Nagłówek czatu z modułu 1 (D-255): fioletowy pasek, kółko z inicjałem, nazwa i pod nią „SMS · data”.
       return {
-        w: 640, h: 244,
-        svg: header('#3B4A6B', '#E1E4EE', pill),
-        parts: { 'slot-nadawca': { x: 196, y: 35, w: 420, h: 80 }, 'slot-data': { x: pill.x + 16, y: pill.y + 6, w: pill.w - 32, h: pill.h - 12 } },
+        w: 640, h: 176,
+        svg: `<rect width="640" height="176" rx="44" fill="${DOSSIER_CHAT.header}"/><circle cx="82" cy="88" r="46" fill="${P.white}" opacity="0.2"/>`,
+        parts: {
+          'slot-inicjal': { x: 36, y: 42, w: 92, h: 92 },
+          'slot-nadawca': { x: 152, y: 30, w: 460, h: 64 },
+          'slot-data': { x: 152, y: 96, w: 460, h: 50 },
+        },
       };
-    }
     case 'incoming':
     case 'outgoing': {
       const fill = kind === 'incoming' ? P.white : '#DCD6FF';
@@ -225,9 +270,10 @@ export const chatZoom: PropFn<{ kind?: 'header' | 'incoming' | 'outgoing' | 'fil
         parts: { 'slot-nazwa': { x: 218, y: 44, w: 380, h: 66 }, 'slot-opis': { x: 218, y: 122, w: 380, h: 56 }, 'slot-czas': { x: 440, y: 226, w: 180, h: 54 } },
       };
     case 'smsRow':
+      // Fragment białego dymka czatu z modułu 1 (D-255) - z tym samym delikatnym cieniem co na ekranie.
       return {
-        w: 640, h: 260,
-        svg: `<rect x="20" y="0" width="600" height="260" rx="40" fill="${P.white}"/>`,
+        w: 640, h: 263,
+        svg: `<rect x="20" y="3" width="600" height="260" rx="35" fill="${P.ink}" opacity="0.06"/><rect x="20" y="0" width="600" height="260" rx="35" fill="${P.white}"/>`,
         parts: { 'slot-tekst': { x: 56, y: 20, w: 528, h: 220 } },
       };
     default:
@@ -236,4 +282,4 @@ export const chatZoom: PropFn<{ kind?: 'header' | 'incoming' | 'outgoing' | 'fil
   }
 };
 
-export const LANCUSZEK_PROPS = { chatPhoneIcon, strangerChatPhone, smsPhone, graphiteDesk, chatZoom };
+export const LANCUSZEK_PROPS = { chatPhoneIcon, strangerChatPhone, smsDossierScreen, graphiteDesk, chatZoom };

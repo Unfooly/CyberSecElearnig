@@ -74,13 +74,13 @@
     },
     "sms#image": {
       "original": "scenes/pl/sms.webp",
-      "hash": "491ac75e",
-      "key": "assets/lancuszek/scenes/pl/sms.491ac75e.webp"
+      "hash": "4638dc45",
+      "key": "assets/lancuszek/scenes/pl/sms.4638dc45.webp"
     },
     "sms#imagePortrait": {
       "original": "scenes/pl/sms-pion.webp",
-      "hash": "84cbf010",
-      "key": "assets/lancuszek/scenes/pl/sms-pion.84cbf010.webp"
+      "hash": "3940a840",
+      "key": "assets/lancuszek/scenes/pl/sms-pion.3940a840.webp"
     },
     "sms#hotspots.0.media.src": {
       "original": "scenes/pl/nadawca-zoom.svg",

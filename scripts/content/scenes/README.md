@@ -234,14 +234,23 @@ w scenie 1600×1000 to ≥ 44 px na scenie odniesienia trybu prostego (D-132).
 | prop | do czego | części |
 |---|---|---|
 | `strangerChatPhone` | (D-203) rozmowa z „Martą” w nowym komunikatorze | `profil` (nagłówek + pasek „Nieznany numer”), `pytania`, `odpowiedz` (wysłana), `plik`; sloty `slot-kontakt`, `slot-baner`, `slot-pytania`, `slot-odpowiedz`, `slot-plik-nazwa`, `slot-plik-opis`, `slot-czas-1`/`-2`/`-3` |
-| `smsPhone` | (D-203) SMS „konto wygasa” (smishing) | `nadawca` (nagłówek + pigułka daty), `presja`, `link`, `stop` (trzy wiersze jednej wiadomości); sloty `slot-nadawca`, `slot-data`, `slot-presja`, `slot-link`, `slot-stop` |
+| `smsDossierScreen` | (D-255, zastąpił `smsPhone` z D-203) SMS „konto wygasa” (smishing) jako sam ekran telefonu w stylu czatu z modułu 1 (`ChatSheet`): fioletowy nagłówek z inicjałem, trzy białe dymki; `rx` (promień rogów ekranu tła), `headerReach` (o ile cel nadawcy sięga ponad ekran) | `nadawca`, `presja`, `link`, `stop` (pasy ekranu po ≥ 245 jednostek, `SMS_SCREEN.cuts`); sloty `slot-inicjal`, `slot-nadawca`, `slot-meta`, `slot-autor`, `slot-presja`, `slot-link-opis`, `slot-link`, `slot-stop`, `slot-czas` |
 | `graphiteDesk` | (D-231) ciemny, fasetowany blat z fioletową poświatą pod telefonem (`w`, `h`, `glowX`, `glowY`) - zamiast `woodGrain` w scenach telefonu modułu 3 i (D-251) w scenach z góry modułu 2 (odprawa, tła odsłuchu i omówienia, rejestr) | - |
-| `chatZoom` | (D-231) zbliżenie elementu rozmowy/SMS-a bez ramy telefonu, tło przezroczyste; `kind`: `header`, `incoming`, `outgoing`, `file`, `smsHeader`, `smsRow` | sloty: `header` - `slot-kontakt`, `slot-baner`; `smsHeader` - `slot-nadawca`, `slot-data`; dymki - `slot-tekst`, `slot-czas`; `file` - `slot-nazwa`, `slot-opis`, `slot-czas`; `smsRow` - `slot-tekst` |
+| `chatZoom` | (D-231) zbliżenie elementu rozmowy/SMS-a bez ramy telefonu, tło przezroczyste; `kind`: `header`, `incoming`, `outgoing`, `file`, `smsHeader`, `smsRow` (dwa ostatnie od D-255 w stylu czatu z modułu 1) | sloty: `header` - `slot-kontakt`, `slot-baner`; `smsHeader` - `slot-inicjal`, `slot-nadawca`, `slot-data`; dymki - `slot-tekst`, `slot-czas`; `file` - `slot-nazwa`, `slot-opis`, `slot-czas`; `smsRow` - `slot-tekst` |
 | `chatPhoneIcon` | telefon z dymkami bez słów (miniatura modułu) | |
 
-Sceny D-203 (`examples/lancuszek/{komunikator,sms}{,-pion}.json`): pozycje `textBox` liczone ręcznie ze slotów - x sceny = x telefonu + slot.x ×
+Sceny D-203 (`examples/lancuszek/komunikator{,-pion}.json`): pozycje `textBox` liczone ręcznie ze slotów - x sceny = x telefonu + slot.x ×
 skala (poziomo: telefon x 534, y 6, skala 0,76; pionowo: x 47,5, y 52, skala 1,15). Klocki i sceny poprzedniej wersji („Łańcuszek”: telefon
 Oli, ekran logowania, odprawa) usunięte w B-184; obiekty w magazynie zostają dla starej wersji kursu.
+
+**Ekran telefonu na grafice tła (D-255, `screen-fill.ts`).** Sceny `examples/lancuszek/sms{,-pion}.json` mają rozmiar wycinka grafiki biurka z
+modułu 1 (`wyludzone-haslo/assets/images/telefon{,-pion}.webp`: poziomo 1298×730 od (311, 60), pionowo 800×1386 od (140, 160)), przezroczyste
+tło i sam ekran `smsDossierScreen` w prostokącie ekranu telefonu (poziomo x 479, y 57, skala 0,486; pionowo x 98, y 145, skala 0,863). Kompozytor
+robi tekst (krzywe, `"minTextPx": 16`, pseudo-lokalizacja) i hotspoty (procenty sceny = procenty WebP), a `screen-fill` nakłada SVG na wycinek
+tła i zapisuje WebP obok SVG. **Przepis** `scenes/screen-fill/<cel>/<scena>.json` (scena, SVG, tło, `crop`, wynik) dostaje skróty SHA-256 wejść
+i wyniku; `screen-fill.test.ts` pada, gdy SVG, tło albo WebP zmieni się bez ponownego uruchomienia, gdy scena zgubi `minTextPx` (WebP nie
+mierzy `layout-check` m9) albo gdy pozycja napisu rozjedzie się ze slotem klocka. Kolejność (z `scripts/content`): build SVG →
+`npx tsx scenes/screen-fill.ts scenes/screen-fill/lancuszek/sms.json` (i `sms-pion`) → `module.json` wskazuje WebP → publikacja `--assets`.
 
 ### Klocki modułu 4 (`props-naskroty.ts`, „Na skróty”, shadow IT, tryb prosty, D-153)
 

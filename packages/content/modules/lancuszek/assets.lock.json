@@ -43,34 +43,34 @@
       "key": "assets/lancuszek/images/wirus.4a7f8429.webp"
     },
     "rozmowa#image": {
-      "original": "scenes/pl/komunikator.svg",
-      "hash": "91c96b93",
-      "key": "assets/lancuszek/scenes/pl/komunikator.91c96b93.svg"
+      "original": "scenes/pl/komunikator.webp",
+      "hash": "802b9f01",
+      "key": "assets/lancuszek/scenes/pl/komunikator.802b9f01.webp"
     },
     "rozmowa#imagePortrait": {
-      "original": "scenes/pl/komunikator-pion.svg",
-      "hash": "22a0ad79",
-      "key": "assets/lancuszek/scenes/pl/komunikator-pion.22a0ad79.svg"
+      "original": "scenes/pl/komunikator-pion.webp",
+      "hash": "8108d0ab",
+      "key": "assets/lancuszek/scenes/pl/komunikator-pion.8108d0ab.webp"
     },
     "rozmowa#hotspots.0.media.src": {
       "original": "scenes/pl/profil-zoom.svg",
-      "hash": "62b6a0cc",
-      "key": "assets/lancuszek/scenes/pl/profil-zoom.62b6a0cc.svg"
+      "hash": "5b843c94",
+      "key": "assets/lancuszek/scenes/pl/profil-zoom.5b843c94.svg"
     },
     "rozmowa#hotspots.1.media.src": {
       "original": "scenes/pl/pytania-zoom.svg",
-      "hash": "2ae70e70",
-      "key": "assets/lancuszek/scenes/pl/pytania-zoom.2ae70e70.svg"
+      "hash": "c97c477c",
+      "key": "assets/lancuszek/scenes/pl/pytania-zoom.c97c477c.svg"
     },
     "rozmowa#hotspots.2.media.src": {
       "original": "scenes/pl/odpowiedz-zoom.svg",
-      "hash": "d79edeab",
-      "key": "assets/lancuszek/scenes/pl/odpowiedz-zoom.d79edeab.svg"
+      "hash": "5426d14c",
+      "key": "assets/lancuszek/scenes/pl/odpowiedz-zoom.5426d14c.svg"
     },
     "rozmowa#hotspots.3.media.src": {
       "original": "scenes/pl/plik-zoom.svg",
-      "hash": "34a5df36",
-      "key": "assets/lancuszek/scenes/pl/plik-zoom.34a5df36.svg"
+      "hash": "64345005",
+      "key": "assets/lancuszek/scenes/pl/plik-zoom.64345005.svg"
     },
     "sms#image": {
       "original": "scenes/pl/sms.webp",

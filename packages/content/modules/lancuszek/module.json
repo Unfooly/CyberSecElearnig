@@ -144,52 +144,52 @@
           }
         ]
       },
-      "image": "assets/lancuszek/scenes/pl/komunikator.91c96b93.svg",
-      "imageAlt": "Telefon Oli, rozmowa z „Martą”: pasek „Nieznany numer”; Marta o 18:02: „Hej, tu Marta! Gdzie teraz pracujesz?”; Ola o 18:05: „Na Słonecznej 5. W piątek mam wolne, wyjeżdżamy!”; o 18:06 plik Menu.docx, 48 KB.",
-      "imagePortrait": "assets/lancuszek/scenes/pl/komunikator-pion.22a0ad79.svg",
+      "image": "assets/lancuszek/scenes/pl/komunikator.802b9f01.webp",
+      "imageAlt": "Telefon Oli na biurku, rozmowa z „Martą” z numeru +48 7XX XXX XXX, nad nią pasek „Nieznany numer”; Marta o 18:02: „Hej, tu Marta! Gdzie teraz pracujesz?”; Ola o 18:05: „Na Słonecznej 5. W piątek mam wolne, wyjeżdżamy!”; Marta o 18:06 wysyła plik Menu.docx, 48 KB.",
+      "imagePortrait": "assets/lancuszek/scenes/pl/komunikator-pion.8108d0ab.webp",
       "portraitHotspots": [
         {
           "id": "profil",
-          "x": 9,
-          "y": 9.2,
-          "width": 82,
-          "height": 18.3
+          "x": 12.3,
+          "y": 10.5,
+          "width": 75.5,
+          "height": 18.7
         },
         {
           "id": "pytania",
-          "x": 13.3,
-          "y": 27.9,
-          "width": 70.8,
-          "height": 17.5
+          "x": 12.3,
+          "y": 29.1,
+          "width": 75.5,
+          "height": 20.5
         },
         {
           "id": "odpowiedz",
-          "x": 15.9,
-          "y": 45.9,
-          "width": 70.8,
-          "height": 17.5
+          "x": 12.3,
+          "y": 49.7,
+          "width": 75.5,
+          "height": 18.7
         },
         {
           "id": "plik",
-          "x": 13.3,
-          "y": 63.8,
-          "width": 73.3,
-          "height": 19.7
+          "x": 12.3,
+          "y": 68.4,
+          "width": 75.5,
+          "height": 22
         }
       ],
       "hotspots": [
         {
           "id": "profil",
           "label": "Nieznany numer",
-          "x": 34.6,
-          "y": 6.6,
-          "width": 30.8,
-          "height": 19.8,
+          "x": 36.9,
+          "y": 0,
+          "width": 26.2,
+          "height": 27.8,
           "content": "Profil łatwo podrobić: wystarczy cudze imię i zdjęcie. Gdy ktoś pisze z nowego numeru, sprawdź go innym kanałem, np. dzwoniąc na znany numer.",
           "media": {
             "kind": "image",
-            "src": "assets/lancuszek/scenes/pl/profil-zoom.62b6a0cc.svg",
-            "alt": "Nagłówek rozmowy: „Marta” i pod nim pasek „Nieznany numer”."
+            "src": "assets/lancuszek/scenes/pl/profil-zoom.5b843c94.svg",
+            "alt": "Nagłówek rozmowy: „Marta”, pod imieniem numer +48 7XX XXX XXX, niżej pasek „Nieznany numer”."
           },
           "evidence": true,
           "required": true,
@@ -201,14 +201,14 @@
         {
           "id": "pytania",
           "label": "Pytanie o pracę",
-          "x": 36.2,
-          "y": 26.4,
-          "width": 26.6,
-          "height": 19.1,
+          "x": 36.9,
+          "y": 27.8,
+          "width": 26.2,
+          "height": 22,
           "content": "Oszuści zbierają drobne informacje – gdzie pracujesz, w jakim dziale, w którym biurze – i wykorzystują je w kolejnych atakach.",
           "media": {
             "kind": "image",
-            "src": "assets/lancuszek/scenes/pl/pytania-zoom.2ae70e70.svg",
+            "src": "assets/lancuszek/scenes/pl/pytania-zoom.c97c477c.svg",
             "alt": "Wiadomość od „Marty” o 18:02: „Hej, tu Marta! Gdzie teraz pracujesz?”."
           },
           "evidence": true,
@@ -221,14 +221,14 @@
         {
           "id": "odpowiedz",
           "label": "Prywatne informacje",
-          "x": 37.2,
-          "y": 45.4,
-          "width": 26.6,
-          "height": 19.1,
+          "x": 36.9,
+          "y": 49.8,
+          "width": 26.2,
+          "height": 20,
           "content": "Adres biura i informacja, kiedy dom będzie pusty, to cenne dane dla oszusta. Nie podawaj ich w czacie – nawet komuś, kto przedstawia się jako znajomy.",
           "media": {
             "kind": "image",
-            "src": "assets/lancuszek/scenes/pl/odpowiedz-zoom.d79edeab.svg",
+            "src": "assets/lancuszek/scenes/pl/odpowiedz-zoom.5426d14c.svg",
             "alt": "Odpowiedź Oli o 18:05: „Na Słonecznej 5. W piątek mam wolne, wyjeżdżamy!”."
           },
           "evidence": true,
@@ -241,14 +241,14 @@
         {
           "id": "plik",
           "label": "Plik od „Marty”",
-          "x": 36.2,
-          "y": 64.4,
-          "width": 27.6,
-          "height": 21.4,
+          "x": 36.9,
+          "y": 69.7,
+          "width": 26.2,
+          "height": 23.6,
           "content": "Plik z komunikatora może zawierać złośliwy program. Nie otwieraj go na służbowym sprzęcie, a w razie wątpliwości zapytaj IT.",
           "media": {
             "kind": "image",
-            "src": "assets/lancuszek/scenes/pl/plik-zoom.34a5df36.svg",
+            "src": "assets/lancuszek/scenes/pl/plik-zoom.64345005.svg",
             "alt": "Plik od „Marty” o 18:06: Menu.docx, 48 KB."
           },
           "evidence": true,

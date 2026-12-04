@@ -1,0 +1,17 @@
+{
+  "scene": "scenes/examples/lancuszek/komunikator-pion.json",
+  "svg": "../../packages/content/modules/lancuszek/assets/scenes/pl/komunikator-pion.svg",
+  "background": "../../packages/content/modules/wyludzone-haslo/assets/images/telefon-pion.webp",
+  "crop": {
+    "x": 140,
+    "y": 160,
+    "w": 800,
+    "h": 1386
+  },
+  "out": "../../packages/content/modules/lancuszek/assets/scenes/pl/komunikator-pion.webp",
+  "sha256": {
+    "svg": "869f5d41f4a041518b13ff7e3bbef252eb8f8a9d4384eee36e9d6daf45e194d7",
+    "background": "f90a2270448e4a7a2902384076a8c3625d24c5c95bf8ec5b4ed2d21f2159524c",
+    "out": "8108d0ab0172dde776bc9f889521a9d3cb196171329486e2992cc434038327c3"
+  }
+}

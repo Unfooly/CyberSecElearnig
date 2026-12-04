@@ -1,14 +1,17 @@
 {
- "width": 1600,
- "height": 1000,
+ "width": 1298,
+ "height": 730,
  "phone": "panorama",
+ "minTextPx": 16,
  "background": {
   "flat": true,
-  "wall": "#28272F"
+  "wall": "none"
  },
  "strings": {
   "pl": {
+   "inicjal": "M",
    "kontakt": "Marta",
+   "meta": "+48 7XX XXX XXX",
    "baner": "Nieznany numer",
    "pytania": "Hej, tu Marta! Gdzie teraz pracujesz?",
    "odpowiedz": "Na Słonecznej 5. W piątek mam wolne, wyjeżdżamy!",
@@ -17,46 +20,19 @@
   }
  },
  "items": [
-  {
-   "id": "blat",
-   "prop": "graphiteDesk",
-   "x": 0,
-   "y": 0,
-   "params": {
-    "w": 1600,
-    "h": 1000,
-    "glowX": 800,
-    "glowY": 500
-   }
-  },
-  {
-   "id": "kubek",
-   "prop": "mugTop",
-   "x": 250,
-   "y": 640,
-   "scale": 1.2
-  },
-  {
-   "id": "telefon",
-   "prop": "strangerChatPhone",
-   "x": 534,
-   "y": 6,
-   "scale": 0.76,
-   "partHotspots": {
-    "profil": "profil",
-    "pytania": "pytania",
-    "odpowiedz": "odpowiedz",
-    "plik": "plik"
-   }
-  },
-  {"id":"tekst-kontakt","prop":"textBox","x":702.7,"y":97.2,"phoneScreen":true,"evidence":"profil","params":{"w":304,"h":60.8,"text":{"$t":"kontakt"},"size":33.4,"valign":"middle","bold":true,"color":"#FFFFFF"}},
-  {"id":"tekst-baner","prop":"textBox","x":620.6,"y":200.6,"phoneScreen":true,"evidence":"profil","params":{"w":358.7,"h":41,"text":{"$t":"baner"},"size":26,"align":"middle","valign":"middle","color":"#6B5310"}},
-  {"id":"tekst-pytania","prop":"textBox","x":610,"y":284.2,"phoneScreen":true,"evidence":"pytania","params":{"w":364.8,"h":104.9,"text":{"$t":"pytania"},"size":28,"valign":"middle","color":"#2B2440"}},
-  {"id":"tekst-czas-1","prop":"textBox","x":876,"y":404.2,"phoneScreen":true,"params":{"w":121.6,"h":41,"text":"18:02","size":27.4,"align":"end","valign":"middle","color":"#8C8FA8"}},
-  {"id":"tekst-odpowiedz","prop":"textBox","x":625.2,"y":474.2,"phoneScreen":true,"evidence":"odpowiedz","params":{"w":364.8,"h":104.9,"text":{"$t":"odpowiedz"},"size":28,"valign":"middle","color":"#2B2440"}},
-  {"id":"tekst-czas-2","prop":"textBox","x":891.2,"y":594.2,"phoneScreen":true,"params":{"w":121.6,"h":41,"text":"18:05","size":27.4,"align":"end","valign":"middle","color":"#8C8FA8"}},
-  {"id":"tekst-plik-nazwa","prop":"textBox","x":721,"y":682.4,"phoneScreen":true,"evidence":"plik","params":{"w":266,"h":45.6,"text":{"$t":"plik-nazwa"},"size":33.4,"valign":"middle","bold":true,"color":"#2B2440"}},
-  {"id":"tekst-plik-opis","prop":"textBox","x":721,"y":734.1,"phoneScreen":true,"evidence":"plik","params":{"w":266,"h":39.5,"text":{"$t":"plik-opis"},"size":27.4,"valign":"middle","color":"#8C8FA8"}},
-  {"id":"tekst-czas-3","prop":"textBox","x":891.2,"y":804,"phoneScreen":true,"params":{"w":121.6,"h":41,"text":"18:06","size":27.4,"align":"end","valign":"middle","color":"#8C8FA8"}}
+  {"id":"ekran","prop":"chatDossierScreen","x":479,"y":57,"scale":0.486,"pad":0,"params":{"rx":35,"headerReach":117},"partHotspots":{"profil":"profil","pytania":"pytania","odpowiedz":"odpowiedz","plik":"plik"}},
+  {"id":"tekst-inicjal","prop":"textBox","x":491.15,"y":80.814,"scale":0.486,"decorative":true,"params":{"w":72,"h":72,"text":{"$t":"inicjal"},"size":38,"align":"middle","valign":"middle","bold":true,"color":"#FFFFFF"}},
+  {"id":"tekst-kontakt","prop":"textBox","x":536.348,"y":74.496,"scale":0.486,"evidence":"profil","params":{"w":560,"h":54,"text":{"$t":"kontakt"},"size":42,"valign":"middle","bold":true,"color":"#FFFFFF"}},
+  {"id":"tekst-meta","prop":"textBox","x":536.348,"y":101.712,"scale":0.486,"decorative":true,"params":{"w":560,"h":42,"text":{"$t":"meta"},"size":30,"valign":"middle","color":"#E4E0FB"}},
+  {"id":"tekst-baner","prop":"textBox","x":519.824,"y":156.144,"scale":0.486,"evidence":"profil","params":{"w":532,"h":60,"text":{"$t":"baner"},"size":42,"align":"middle","valign":"middle","bold":true,"color":"#3D3570"}},
+  {"id":"tekst-autor-1","prop":"textBox","x":502.814,"y":222.24,"scale":0.486,"decorative":true,"params":{"w":546,"h":42,"text":{"$t":"kontakt"},"size":30,"valign":"middle","bold":true,"color":"#6C5CE7"}},
+  {"id":"tekst-pytania","prop":"textBox","x":502.814,"y":243.624,"scale":0.486,"evidence":"pytania","params":{"w":546,"h":178,"text":{"$t":"pytania"},"size":42,"valign":"middle","color":"#2B2440"}},
+  {"id":"tekst-czas-1","prop":"textBox","x":502.814,"y":330.132,"scale":0.486,"decorative":true,"params":{"w":546,"h":42,"text":"18:02","size":30,"align":"end","valign":"middle","color":"#6E6A85"}},
+  {"id":"tekst-odpowiedz","prop":"textBox","x":530.03,"y":381.648,"scale":0.486,"evidence":"odpowiedz","params":{"w":546,"h":190,"text":{"$t":"odpowiedz"},"size":42,"valign":"middle","color":"#FFFFFF"}},
+  {"id":"tekst-czas-2","prop":"textBox","x":530.03,"y":473.988,"scale":0.486,"decorative":true,"params":{"w":546,"h":42,"text":"18:05","size":30,"align":"end","valign":"middle","color":"#E4E0FB"}},
+  {"id":"tekst-autor-2","prop":"textBox","x":502.814,"y":528.42,"scale":0.486,"decorative":true,"params":{"w":546,"h":42,"text":{"$t":"kontakt"},"size":30,"valign":"middle","bold":true,"color":"#6C5CE7"}},
+  {"id":"tekst-plik-nazwa","prop":"textBox","x":567.452,"y":558.552,"scale":0.486,"evidence":"plik","params":{"w":400,"h":62,"text":{"$t":"plik-nazwa"},"size":42,"valign":"middle","bold":true,"color":"#2B2440"}},
+  {"id":"tekst-plik-opis","prop":"textBox","x":567.452,"y":590.628,"scale":0.486,"evidence":"plik","params":{"w":400,"h":56,"text":{"$t":"plik-opis"},"size":42,"valign":"middle","color":"#6E6A85"}},
+  {"id":"tekst-czas-3","prop":"textBox","x":502.814,"y":628.536,"scale":0.486,"decorative":true,"params":{"w":546,"h":42,"text":"18:06","size":30,"align":"end","valign":"middle","color":"#6E6A85"}}
  ]
 }

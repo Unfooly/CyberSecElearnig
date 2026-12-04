@@ -1,11 +1,12 @@
 {
  "width": 688,
- "height": 308,
+ "height": 331,
  "background": { "flat": true, "wall": "none" },
- "strings": { "pl": { "pytania": "Hej, tu Marta! Gdzie teraz pracujesz?" } },
+ "strings": { "pl": { "kontakt": "Marta", "pytania": "Hej, tu Marta! Gdzie teraz pracujesz?" } },
  "items": [
   { "id": "dymek", "prop": "chatZoom", "x": 24, "y": 24, "params": { "kind": "incoming" } },
-  {"id":"tekst-pytania","prop":"textBox","x":88,"y":42,"evidence":"pytania","params":{"w":512,"h":164,"text":{"$t":"pytania"},"size":38,"valign":"middle","color":"#2B2440"}},
-  {"id":"tekst-czas","prop":"textBox","x":454,"y":230,"params":{"w":180,"h":54,"text":"18:02","size":32,"align":"end","valign":"middle","color":"#8C8FA8"}}
+  {"id":"tekst-autor","prop":"textBox","x":76,"y":42,"params":{"w":536,"h":46,"text":{"$t":"kontakt"},"size":34,"valign":"middle","bold":true,"color":"#6C5CE7"}},
+  {"id":"tekst-pytania","prop":"textBox","x":76,"y":90,"evidence":"pytania","params":{"w":536,"h":160,"text":{"$t":"pytania"},"size":40,"valign":"middle","color":"#2B2440"}},
+  {"id":"tekst-czas","prop":"textBox","x":76,"y":252,"params":{"w":536,"h":40,"text":"18:02","size":32,"align":"end","valign":"middle","color":"#6E6A85"}}
  ]
 }

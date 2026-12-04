@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { sha256 } from './photo-fill.js';
-import { SMS_SCREEN, smsDossierScreen } from './props-lancuszek.js';
+import { CHAT_SCREEN, SMS_SCREEN, chatDossierScreen, smsDossierScreen } from './props-lancuszek.js';
 import type { ScreenRecipe } from './screen-fill.js';
 import type { SceneSpec } from './types.js';
 
@@ -34,14 +34,33 @@ describe('smsDossierScreen i screen-fill (D-255)', () => {
     expect(smsDossierScreen({ headerReach: 117 }).parts!.nadawca).toEqual({ x: 0, y: -117, w: SMS_SCREEN.w, h: SMS_SCREEN.header + 117 });
   });
 
+  it('klocek rozmowy (D-256): cele profil/pytania/odpowiedz/plik po min. 245 jednostek, dymki i teksty w swoich celach', () => {
+    const parts = chatDossierScreen({}).parts!;
+    for (const id of ['profil', 'pytania', 'odpowiedz', 'plik']) expect({ id, h: parts[id].h >= 245 }).toEqual({ id, h: true });
+    const { pill, ask, reply, file } = CHAT_SCREEN;
+    const slots: [Rect, string[], string][] = [
+      [pill, ['slot-baner'], 'profil'],
+      [ask, ['slot-autor-1', 'slot-pytania', 'slot-czas-1'], 'pytania'],
+      [reply, ['slot-odpowiedz', 'slot-czas-2'], 'odpowiedz'],
+      [file, ['slot-autor-2', 'slot-plik-nazwa', 'slot-plik-opis', 'slot-czas-3'], 'plik'],
+    ];
+    for (const [bubble, ids, target] of slots) {
+      expect({ target, bubble: inside(bubble, parts[target]) }).toEqual({ target, bubble: true });
+      for (const id of ids) expect({ id, inBubble: inside(parts[id], bubble) }).toEqual({ id, inBubble: true });
+    }
+    expect(chatDossierScreen({ headerReach: 117 }).parts!.profil).toEqual({ x: 0, y: -117, w: CHAT_SCREEN.w, h: CHAT_SCREEN.cuts[0] + 117 });
+  });
+
   // Pozycje napisów są przeliczone ręcznie ze slotów klocka (x = ekran.x + slot.x × skala) - zmiana slotu bez poprawki sceny przesunęłaby tekst.
-  it.each(['sms', 'sms-pion'])('%s: każdy napis `tekst-*` leży w swoim slocie ekranu', (name) => {
+  const screens = { sms: [smsDossierScreen, 9], komunikator: [chatDossierScreen, 13] } as const;
+  it.each(['sms', 'sms-pion', 'komunikator', 'komunikator-pion'])('%s: każdy napis `tekst-*` leży w swoim slocie ekranu', (name) => {
     const scene = JSON.parse(readFileSync(join(here, 'examples', 'lancuszek', `${name}.json`), 'utf8')) as SceneSpec;
     const screen = scene.items.find((item) => item.id === 'ekran')!;
     const s = screen.scale ?? 1;
-    const parts = smsDossierScreen(screen.params ?? {}).parts!;
+    const [prop, count] = screens[name.replace('-pion', '') as keyof typeof screens];
+    const parts = prop(screen.params ?? {}).parts!;
     const texts = scene.items.filter((item) => item.id.startsWith('tekst-'));
-    expect(texts).toHaveLength(9);
+    expect(texts).toHaveLength(count);
     for (const item of texts) {
       const slot = parts[`slot-${item.id.slice('tekst-'.length)}`];
       expect(slot, item.id).toBeDefined();
@@ -53,7 +72,7 @@ describe('smsDossierScreen i screen-fill (D-255)', () => {
   });
 
   // Wykrywanie nieaktualnego WebP (jak photo-fill, D-208): przepis zapisuje skróty SVG, tła i wyniku z ostatniego uruchomienia.
-  it.each(['sms', 'sms-pion'])('%s: scena ma rozmiar tła (wycinka), przepis aktualny, gotowy WebP', (name) => {
+  it.each(['sms', 'sms-pion', 'komunikator', 'komunikator-pion'])('%s: scena ma rozmiar tła (wycinka), przepis aktualny, gotowy WebP', (name) => {
     const recipe = JSON.parse(readFileSync(join(here, 'screen-fill', 'lancuszek', `${name}.json`), 'utf8')) as ScreenRecipe;
     const hint = `uruchom: npx tsx scenes/screen-fill.ts scenes/screen-fill/lancuszek/${name}.json (z scripts/content), potem --assets`;
     expect(recipe.scene).toBe(`scenes/examples/lancuszek/${name}.json`);

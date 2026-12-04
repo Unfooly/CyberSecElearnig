@@ -1,11 +1,13 @@
 {
  "width": 688,
- "height": 304,
+ "height": 324,
  "background": { "flat": true, "wall": "none" },
- "strings": { "pl": { "kontakt": "Marta", "baner": "Nieznany numer" } },
+ "strings": { "pl": { "inicjal": "M", "kontakt": "Marta", "meta": "+48 7XX XXX XXX", "baner": "Nieznany numer" } },
  "items": [
   { "id": "naglowek", "prop": "chatZoom", "x": 24, "y": 24, "params": { "kind": "header" } },
-  {"id":"tekst-kontakt","prop":"textBox","x":220,"y":59,"evidence":"profil","params":{"w":420,"h":80,"text":{"$t":"kontakt"},"size":42,"valign":"middle","bold":true,"color":"#FFFFFF"}},
-  {"id":"tekst-baner","prop":"textBox","x":108,"y":212,"evidence":"profil","params":{"w":472,"h":60,"text":{"$t":"baner"},"size":38,"align":"middle","valign":"middle","color":"#6B5310"}}
+  {"id":"tekst-inicjal","prop":"textBox","x":60,"y":66,"decorative":true,"params":{"w":92,"h":92,"text":{"$t":"inicjal"},"size":44,"align":"middle","valign":"middle","bold":true,"color":"#FFFFFF"}},
+  {"id":"tekst-kontakt","prop":"textBox","x":176,"y":54,"evidence":"profil","params":{"w":460,"h":64,"text":{"$t":"kontakt"},"size":46,"valign":"middle","bold":true,"color":"#FFFFFF"}},
+  {"id":"tekst-meta","prop":"textBox","x":176,"y":120,"decorative":true,"params":{"w":460,"h":50,"text":{"$t":"meta"},"size":34,"valign":"middle","color":"#E4E0FB"}},
+  {"id":"tekst-baner","prop":"textBox","x":78,"y":232,"evidence":"profil","params":{"w":532,"h":60,"text":{"$t":"baner"},"size":40,"align":"middle","valign":"middle","bold":true,"color":"#3D3570"}}
  ]
 }

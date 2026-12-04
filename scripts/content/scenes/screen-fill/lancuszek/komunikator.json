@@ -1,0 +1,17 @@
+{
+  "scene": "scenes/examples/lancuszek/komunikator.json",
+  "svg": "../../packages/content/modules/lancuszek/assets/scenes/pl/komunikator.svg",
+  "background": "../../packages/content/modules/wyludzone-haslo/assets/images/telefon.webp",
+  "crop": {
+    "x": 311,
+    "y": 60,
+    "w": 1298,
+    "h": 730
+  },
+  "out": "../../packages/content/modules/lancuszek/assets/scenes/pl/komunikator.webp",
+  "sha256": {
+    "svg": "acf980aff06aff785f3725f6afac1c321cf7d6188245935d6b7de04f749994ad",
+    "background": "43d8d84ccd050118dcdc0dbb28a45354f34b0f4c38bc0f1f9763e86d45d70b6e",
+    "out": "802b9f01fd52248fa8436beb28d1afdd294cb9d0e35f20d64114c02e6a527a19"
+  }
+}

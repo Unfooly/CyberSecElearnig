@@ -23,11 +23,11 @@
   {"id":"tekst-inicjal","prop":"textBox","x":119.571,"y":187.28,"scale":0.863,"decorative":true,"params":{"w":72,"h":72,"text":{"$t":"inicjal"},"size":38,"align":"middle","valign":"middle","bold":true,"color":"#FFFFFF"}},
   {"id":"tekst-nadawca","prop":"textBox","x":199.817,"y":176.063,"scale":0.863,"evidence":"nadawca","params":{"w":560,"h":54,"text":{"$t":"nadawca"},"size":42,"valign":"middle","bold":true,"color":"#FFFFFF"}},
   {"id":"tekst-meta","prop":"textBox","x":199.817,"y":224.383,"scale":0.863,"decorative":true,"params":{"w":560,"h":42,"text":{"$t":"meta"},"size":30,"valign":"middle","color":"#E4E0FB"}},
-  {"id":"tekst-autor","prop":"textBox","x":140.28,"y":331.377,"scale":0.863,"decorative":true,"params":{"w":542,"h":44,"text":{"$t":"nadawca"},"size":30,"valign":"middle","bold":true,"color":"#6C5CE7"}},
-  {"id":"tekst-presja","prop":"textBox","x":140.28,"y":372.794,"scale":0.863,"evidence":"presja","params":{"w":542,"h":190,"text":{"$t":"presja"},"size":42,"valign":"middle","color":"#2B2440"}},
-  {"id":"tekst-link-opis","prop":"textBox","x":140.28,"y":621.297,"scale":0.863,"evidence":"link","params":{"w":542,"h":58,"text":{"$t":"link-opis"},"size":42,"valign":"middle","color":"#2B2440"}},
-  {"id":"tekst-link","prop":"textBox","x":140.28,"y":671.343,"scale":0.863,"evidence":"link","params":{"w":542,"h":58,"text":{"$t":"link"},"size":42,"valign":"middle","bold":true,"color":"#1D4ED8"}},
-  {"id":"tekst-stop","prop":"textBox","x":140.28,"y":805.949,"scale":0.863,"evidence":"stop","params":{"w":542,"h":190,"text":{"$t":"stop"},"size":42,"valign":"middle","color":"#2B2440"}},
-  {"id":"tekst-czas","prop":"textBox","x":140.28,"y":969.891,"scale":0.863,"decorative":true,"params":{"w":542,"h":42,"text":{"$t":"czas"},"size":30,"align":"end","valign":"middle","color":"#6E6A85"}}
+  {"id":"tekst-autor","prop":"textBox","x":140.28,"y":322.749,"scale":0.863,"decorative":true,"params":{"w":582,"h":42,"text":{"$t":"nadawca"},"size":30,"valign":"middle","bold":true,"color":"#6C5CE7"}},
+  {"id":"tekst-presja","prop":"textBox","x":140.28,"y":360.714,"scale":0.863,"evidence":"presja","params":{"w":582,"h":210,"text":{"$t":"presja"},"size":42,"valign":"middle","color":"#2B2440"}},
+  {"id":"tekst-link-opis","prop":"textBox","x":140.28,"y":621.297,"scale":0.863,"evidence":"link","params":{"w":582,"h":58,"text":{"$t":"link-opis"},"size":42,"valign":"middle","color":"#2B2440"}},
+  {"id":"tekst-link","prop":"textBox","x":140.28,"y":671.343,"scale":0.863,"evidence":"link","params":{"w":582,"h":58,"text":{"$t":"link"},"size":42,"valign":"middle","bold":true,"color":"#1D4ED8"}},
+  {"id":"tekst-stop","prop":"textBox","x":140.28,"y":805.949,"scale":0.863,"evidence":"stop","params":{"w":582,"h":240,"text":{"$t":"stop"},"size":42,"valign":"middle","color":"#2B2440"}},
+  {"id":"tekst-czas","prop":"textBox","x":140.28,"y":1013.034,"scale":0.863,"decorative":true,"params":{"w":582,"h":42,"text":{"$t":"czas"},"size":30,"align":"end","valign":"middle","color":"#6E6A85"}}
  ]
 }

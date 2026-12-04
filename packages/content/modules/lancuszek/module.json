@@ -281,9 +281,9 @@
           }
         ]
       },
-      "image": "assets/lancuszek/scenes/pl/sms.491ac75e.webp",
+      "image": "assets/lancuszek/scenes/pl/sms.4638dc45.webp",
       "imageAlt": "Telefon na biurku, SMS-y od nadawcy KONTO-INFO, dziś 8:02, w trzech dymkach: „Twoje konto wygasa dziś! Bez potwierdzenia stracisz dostęp.”, „Potwierdź tutaj: konto.test/x7Rk” i „Aby zrezygnować z powiadomień, odpisz STOP na numer 7XXXX.”",
-      "imagePortrait": "assets/lancuszek/scenes/pl/sms-pion.84cbf010.webp",
+      "imagePortrait": "assets/lancuszek/scenes/pl/sms-pion.3940a840.webp",
       "portraitHotspots": [
         {
           "id": "nadawca",

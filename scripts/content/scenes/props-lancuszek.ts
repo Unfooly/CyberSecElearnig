@@ -128,9 +128,9 @@ export const SMS_SCREEN = {
   header: 170,
   cuts: [490, 738],
   bubbles: [
-    { x: 22, y: 196, w: 596, h: 274 },
-    { x: 22, y: 536, w: 596, h: 148 },
-    { x: 22, y: 750, w: 596, h: 260 },
+    { x: 22, y: 188, w: 636, h: 288 },
+    { x: 22, y: 536, w: 636, h: 148 },
+    { x: 22, y: 750, w: 636, h: 310 },
   ],
 } as const;
 
@@ -156,11 +156,11 @@ export const smsDossierScreen: PropFn<{ rx?: number; headerReach?: number }> = (
   const [b1, b2, b3] = bubbles;
   const inner = (b: Rect) => ({ x: b.x + 27, w: b.w - 54 });
   // Wysokości tekstu z zapasem na tekst o 35% dłuższy (pseudo-lokalizacja, D-143).
-  const autor: Rect = { ...inner(b1), y: b1.y + 20, h: 44 };
-  const presja: Rect = { ...inner(b1), y: autor.y + autor.h + 4, h: 190 };
+  const autor: Rect = { ...inner(b1), y: b1.y + 18, h: 42 };
+  const presja: Rect = { ...inner(b1), y: autor.y + autor.h + 2, h: 210 };
   const linkOpis: Rect = { ...inner(b2), y: b2.y + 16, h: 58 };
   const link: Rect = { ...inner(b2), y: linkOpis.y + linkOpis.h, h: 58 };
-  const stop: Rect = { ...inner(b3), y: b3.y + 16, h: 190 };
+  const stop: Rect = { ...inner(b3), y: b3.y + 16, h: 240 };
   const czas: Rect = { ...inner(b3), y: stop.y + stop.h, h: 42 };
   return {
     w, h,

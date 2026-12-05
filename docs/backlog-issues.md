@@ -1061,6 +1061,23 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   ale `select` zamknąłby przyszły wyciek pól (`source`, `progress`) przez spread.
 - Akceptacja: decyzja właściciela (1, 2), test e2e listy przy wyłączonych wynikach.
 
+### B-207 Propozycje funkcji z makiet „fiolet” (D-257) - poza zakresem przebudowy wyglądu
+- Etykiety: `P3`, `web`, `idea` · Źródło: makiety `_incoming/widoki-fiolet/` (2026-12-05); zasada właściciela: „nie dodawaj funkcji z makiet,
+  których dziś nie ma - zapisz je w backlogu”.
+- Opis: makiety pokazują elementy, których aplikacja nie ma: (1) **wyszukiwarka** w nagłówku panelu administratora; (2) **dzwonek
+  powiadomień**; (3) **logowanie kontem Microsoft** na ekranie logowania (SSO Entra ID - backlog v2 w CLAUDE.md); (4) lista **„Co widać w
+  wiadomości”** (zgłoszenia/kampanie). Każda wymaga osobnej decyzji (zakres, dane, prywatność), nie tylko wyglądu.
+- Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
+
+### B-208 Eksport PNG/ICO logo w nowym kolorze kropki (#8B5CF6, D-257)
+- Etykiety: `P3`, `brand` · Źródło: PR 1 przebudowy „fiolet” (D-257).
+- Opis: pliki rastrowe zostały z kropką `#6C5CE7`: `docs/brand/logo/{png/*,favicon.ico,preview.png}`,
+  `apps/web/public/brand/{png/*,favicon.ico,icon-192.png,icon-512.png}` (m.in. logo w e-mailach `brand/png/unfooly-wordmark-1600.png`).
+  SVG są już w nowym kolorze. Do tego grafiki z dawnym akcentem wpisanym w obraz (bez podmiany, decyzja właściciela): okładki i grafiki
+  modułów (`packages/content/modules/*/assets`, m.in. sceny modułu 3 i miniatura), `apps/web/public/og/og-unfooly.svg` (podgląd linku),
+  certyfikat PDF (`apps/api/src/certificates/certificate-pdf.ts` - akcent w tekście nagłówka na białym, #8B5CF6 nie ma tam AA).
+- Akceptacja: eksport PNG/ICO z obecnych SVG (te same wymiary), decyzja co do certyfikatu i obrazu OG.
+
 ### B-194 Niestabilny test `CoursePlayer.shell.test.tsx` („po błędzie serwera blokada jest zdjęta”)
 - Etykiety: `P3`, `test`, `tech-debt` · Źródło: CI PR #235 (2026-11-30) - przekroczony czas 5000 ms na CI, zielone po ponowieniu, lokalnie zielone.
 - Akceptacja: przyczyna (timery/oczekiwanie na stan) i stabilny test albo jawny dłuższy timeout z uzasadnieniem.

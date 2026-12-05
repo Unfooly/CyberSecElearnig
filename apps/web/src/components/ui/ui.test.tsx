@@ -16,7 +16,8 @@ describe('Button', () => {
     render(<Button onClick={onClick}>Zapisz</Button>);
     const button = screen.getByRole('button', { name: 'Zapisz' });
     expect(button).toHaveAttribute('type', 'button');
-    expect(button).toHaveClass('bg-accent-fill', 'h-10');
+    // h-btn = 40 px w jasnym motywie, pigułka 44 px w ciemnym panelu (D-257); poświata tylko w ciemnym panelu (shadow-glow).
+    expect(button).toHaveClass('bg-accent-fill', 'h-btn', 'shadow-glow');
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalled();
   });
@@ -129,6 +130,19 @@ describe('Card', () => {
     );
     expect(screen.getByRole('heading', { name: 'Działy' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Zobacz' })).toBeInTheDocument();
+  });
+
+  it('karta wyróżniona (D-257): obrys liliowy 35% i poświata; zwykła - linia i bez poświaty', () => {
+    render(
+      <>
+        <Card highlight>wyróżniona</Card>
+        <Card>zwykła</Card>
+      </>,
+    );
+    expect(screen.getByText('wyróżniona')).toHaveClass('card-surface', 'border-lilac/35', 'shadow-glow-card');
+    expect(screen.getByText('wyróżniona')).not.toHaveClass('border-border');
+    expect(screen.getByText('zwykła')).toHaveClass('border-border', 'shadow-card');
+    expect(screen.getByText('zwykła')).not.toHaveClass('shadow-glow-card');
   });
 });
 

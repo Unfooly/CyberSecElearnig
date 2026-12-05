@@ -6,7 +6,7 @@ import { decodeJwtPayload } from '@/lib/jwt';
 import { redirectIfPending } from '@/lib/organization';
 import type { PhishingTemplate, PhishingTemplateEdit } from '@/lib/phishing-types';
 import { isSafeId } from '@/lib/safe-id';
-import Topbar from '@/components/Topbar';
+import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import PageHeader from '@/components/ui/PageHeader';
 import TemplateEditor from '../_components/TemplateEditor';
@@ -37,8 +37,7 @@ export default async function PhishingTemplatePage({ params }: { params: { id: s
   }
 
   return (
-    <div className="min-h-dvh bg-paper">
-      <Topbar userEmail={userEmail} />
+    <AppShell userEmail={userEmail}>
       <PageContainer size={1280}>
         <PageHeader title={templateResult.ok ? templateResult.data.name : 'Szablon'} />
         {templateResult.ok ? (
@@ -49,6 +48,6 @@ export default async function PhishingTemplatePage({ params }: { params: { id: s
           </p>
         )}
       </PageContainer>
-    </div>
+    </AppShell>
   );
 }

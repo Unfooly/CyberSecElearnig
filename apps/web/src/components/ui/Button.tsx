@@ -4,7 +4,8 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'reac
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'border-transparent bg-accent-fill text-white hover:bg-accent-hover',
+  // shadow-glow: poświata przycisku głównego tylko w ciemnym panelu (D-257; w jasnym motywie i na wydruku `none`).
+  primary: 'border-transparent bg-accent-fill text-white shadow-glow hover:bg-accent-hover disabled:shadow-none',
   secondary: 'border-border bg-surface text-ink hover:bg-hover',
   ghost: 'border-transparent bg-transparent text-accent-ink hover:bg-accent-soft',
   // Akcja nieodwracalna (anulowanie kampanii, usunięcie): ciemniejszy odcień czerwieni marki, biały tekst >= 4.5:1 (#B83A2F ~5.6:1).
@@ -15,9 +16,10 @@ const VARIANTS: Record<ButtonVariant, string> = {
 export const FOCUS_RING = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
 export function buttonClasses(variant: ButtonVariant = 'primary', size: 'md' | 'sm' = 'md'): string {
-  // `sm` na ekranie dotykowym ma 44 px wysokości (cel dotyku WCAG 2.5.5), z myszą zostaje zwarty (32 px).
-  const sizing = size === 'sm' ? 'h-8 px-3 text-[13px] [@media(pointer:coarse)]:h-11' : 'h-10 px-4 text-sm';
-  return `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-btn border font-bold transition-colors disabled:cursor-default disabled:opacity-50 ${FOCUS_RING} ${sizing} ${VARIANTS[variant]}`;
+  // `sm` na ekranie dotykowym ma 44 px wysokości (cel dotyku WCAG 2.5.5), z myszą zostaje zwarty (32 px). `md` = h-btn: 40 px w jasnym
+  // motywie, pigułka 44 px w ciemnym panelu (D-257).
+  const sizing = size === 'sm' ? 'h-8 px-3 text-[13px] [@media(pointer:coarse)]:h-11' : 'h-btn px-4 text-sm';
+  return `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-pill border font-bold transition-colors disabled:cursor-default disabled:opacity-50 ${FOCUS_RING} ${sizing} ${VARIANTS[variant]}`;
 }
 
 interface CommonProps {

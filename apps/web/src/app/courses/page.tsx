@@ -8,7 +8,7 @@ import { decodeJwtPayload } from '@/lib/jwt';
 import type { CourseAssignmentSummary, CourseCatalogItem } from '@/lib/courses-types';
 import type { GamificationOverview, Leaderboard } from '@/lib/gamification-types';
 import type { MyLearningPath } from '@/lib/assignment-types';
-import Topbar from '@/components/Topbar';
+import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import EmployeeHome from './_components/EmployeeHome';
 import { redirectIfPending } from '@/lib/organization';
@@ -69,8 +69,7 @@ export default async function CoursesPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-paper">
-      <Topbar userEmail={userEmail} role={payload?.role} />
+    <AppShell userEmail={userEmail} role={payload?.role}>
       <PageContainer size={1280}>
         <EmployeeHome
           courses={coursesResult.ok ? coursesResult.data : null}
@@ -83,7 +82,7 @@ export default async function CoursesPage() {
           paths={pathsResult.ok && Array.isArray(pathsResult.data) ? pathsResult.data : null}
         />
       </PageContainer>
-    </div>
+    </AppShell>
   );
 }
 

@@ -1,9 +1,12 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 
-// `card-surface` (globals.css, D-243): w ciemnym panelu tło i obrys z delikatnym gradientem akcentu; w jasnym motywie i na wydruku - bez zmian.
-// Uwaga: w ciemnym panelu tła, obrysu ani hover karty nie nadpiszesz klasą w `className` (reguła 0,2,0 po utilities) - użyj własnego kontenera.
-export default function Card({ className = '', ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={`card-surface rounded-card border border-border bg-surface shadow-card ${className}`} {...rest} />;
+// `card-surface` (globals.css, D-257): w ciemnym panelu płaskie tło z rozjaśnieniem w lewym górnym rogu; w jasnym motywie i na wydruku -
+// bez zmian. Uwaga: w ciemnym panelu tła karty nie nadpiszesz klasą `bg-*` w `className` (reguła 0,2,0 po utilities) - użyj własnego
+// kontenera. Obrys i cień można nadpisać klasą.
+// `highlight` - karta wyróżniona (D-257): obrys liliowy 35% i poświata; jedna z trzech rzeczy, które w panelu świecą.
+export default function Card({ className = '', highlight = false, ...rest }: HTMLAttributes<HTMLDivElement> & { highlight?: boolean }) {
+  const tone = highlight ? 'border-lilac/35 shadow-glow-card' : 'border-border shadow-card';
+  return <div className={`card-surface rounded-card border bg-surface ${tone} ${className}`} {...rest} />;
 }
 
 // Nagłówek karty z separatorem: tytuł po lewej, opcjonalna akcja po prawej.

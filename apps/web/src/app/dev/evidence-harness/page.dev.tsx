@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import Topbar from '@/components/Topbar';
+import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import { parsePeriod } from '@/lib/dashboard-format';
 import type { DashboardEvidence } from '@/lib/dashboard-standing-types';
@@ -71,11 +71,10 @@ export default function EvidenceHarnessPage({ searchParams = {} }: { searchParam
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   const days = parsePeriod(searchParams.days, 365);
   return (
-    <div data-theme="dark" className="min-h-dvh bg-paper text-ink">
-      <Topbar userEmail="anna.kowalska@firma.pl" />
+    <AppShell userEmail="anna.kowalska@firma.pl">
       <PageContainer size={1280}>
         <EvidenceView evidence={{ ...(searchParams.data === 'empty' ? EMPTY : DEMO), periodDays: days }} />
       </PageContainer>
-    </div>
+    </AppShell>
   );
 }

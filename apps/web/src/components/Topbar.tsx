@@ -12,48 +12,11 @@ import { useLogout } from '@/lib/use-logout';
 import { buttonClasses } from './ui/Button';
 import Logo from './Logo';
 import UserMenu from './UserMenu';
+import { activeNavHref, isAdminShell, visibleNavItems } from './shell/nav';
 
-interface NavItem {
-  label: string;
-  href: string;
-  // Zbudowane ekrany - reszta to nieaktywne placeholdery odzwierciedlające
-  // moduły MVP z CLAUDE.md, żeby struktura nawigacji była kompletna, ale
-  // nie sugerowała nieistniejących ekranów (patrz dawny Sidebar.tsx).
-  built: boolean;
-  // Pozycja panelu administratora organizacji - ukrywana dla innych ról (EMPLOYEE nie widzi
-  // modułów zarządzania, w tym symulacji phishingowych). To wyłącznie UX: dostęp egzekwują
-  // middleware.ts i apps/api (RolesGuard).
-  adminOnly?: boolean;
-  // Widoczność dla wskazanych ról (np. skrzynka zgłoszeń: ORG_ADMIN i DEPARTMENT_MANAGER); ma pierwszeństwo przed adminOnly.
-  visibleFor?: Role[];
-}
-
-const NAV_ITEMS: NavItem[] = [
-  { label: 'Dashboard', href: '/dashboard', built: true, adminOnly: true },
-  { label: 'Zespół', href: '/dashboard/users', built: true, adminOnly: true },
-  { label: 'Przypisania', href: '/dashboard/assignments', built: true, adminOnly: true },
-  { label: 'Kursy', href: '/courses', built: true },
-  { label: 'Osiągnięcia', href: '/courses/achievements', built: true },
-  { label: 'Ustawienia', href: '/dashboard/settings', built: true, adminOnly: true },
-  { label: 'Kampanie phishingowe', href: '/dashboard/phishing/campaigns', built: true, adminOnly: true },
-  { label: 'Zgłoszenia', href: '/reports', built: true, visibleFor: [Role.ORG_ADMIN, Role.DEPARTMENT_MANAGER] },
-];
-
-// Wydzielone (feat/mobile-app-shell): ta sama logika filtrowania po roli używana w pasku (lg+) i w panelu
-// mobilnym (poniżej lg) - jedno miejsce prawdy, żeby oba widoki nie rozjechały się przy kolejnej zmianie ról/pozycji.
-function visibleNavItems(role: Role | undefined): NavItem[] {
-  return NAV_ITEMS.filter((item) =>
-    item.visibleFor ? role === undefined || item.visibleFor.includes(role) : !item.adminOnly || role === undefined || role === Role.ORG_ADMIN,
-  );
-}
-
-// j.w. dla podświetlenia aktywnej pozycji - najdłuższy pasujący prefiks wygrywa (bez tego /courses/achievements
-// podświetlałoby jednocześnie "Kursy" i "Osiągnięcia", oba są prefiksami).
-function activeNavHref(items: NavItem[], pathname: string): string | undefined {
-  const builtHrefs = items.filter((item) => item.built).map((item) => item.href);
-  return builtHrefs.filter((href) => pathname === href || pathname.startsWith(`${href}/`)).sort((a, b) => b.length - a.length)[0];
-}
-
+// Pasek górny (D-257): panel pracownika - poziomy pasek 68 px (logo, Kursy, Osiągnięcia, „Zgłoś podejrzany mail”, avatar); panel
+// administratora - wyłącznie poniżej lg (górny pasek z burgerem, bez ramy), od lg zastępuje go pasek boczny (AdminShell w AppShell).
+// Od lg pasek pracownika nie jest przyklejony i ma przezroczyste tło - pod nim zaczyna się plama poświaty strony (jak na makiecie 02).
 export default function Topbar({
   userEmail,
   role,
@@ -209,17 +172,20 @@ export default function Topbar({
           (notch) ma niezerowy safe-area-inset-left/right, nie tylko -top. Jawne pl-/pr- zamiast px- (i osobno na
           sm:), bo sm:px-10 nadpisywałby CAŁE padding-left/right skrótem, gubiąc wcięcie na szerszych telefonach w
           poziomie (iPhone w poziomie i tak trafia w breakpoint sm). */}
-      <header className="sticky top-0 z-40 min-h-[calc(4rem+env(safe-area-inset-top))] border-b border-border bg-surface pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] sm:pl-[calc(2.5rem+env(safe-area-inset-left))] sm:pr-[calc(2.5rem+env(safe-area-inset-right))]">
-        <div className="flex h-16 items-center gap-3 sm:gap-9">
+      <header
+        data-shell-bar={isAdminShell(role) ? 'admin' : 'employee'}
+        className={`sticky top-0 z-40 min-h-[calc(4rem+env(safe-area-inset-top))] border-b border-border bg-paper ${isAdminShell(role) ? 'lg:hidden' : 'lg:static lg:bg-transparent'} pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] sm:pl-[calc(2.5rem+env(safe-area-inset-left))] sm:pr-[calc(2.5rem+env(safe-area-inset-right))]`}
+      >
+        <div className="flex h-16 items-center gap-3 sm:gap-9 lg:h-[68px]">
           {/* Strona startowa roli (D-144): /dashboard jest tylko dla ORG_ADMIN-a, a link na ekranie Next prefetchuje. Bez roli (strony
               /dashboard/* nie przekazują jej - jak w visibleNavItems: brak roli = widok admina) - /dashboard; strony pracownika rolę przekazują. */}
           <Link href={role === undefined ? '/dashboard' : homePathForRole(role)} className="shrink-0" aria-label="Unfooly - strona główna">
             {/* Kolor liter z tokenu tekstu - ciemne na jasnym panelu pracownika, białe w ciemnym panelu administratora (D-237). */}
-            <Logo variant="theme" />
+            <Logo variant="theme" height={30} />
           </Link>
 
           {/* min-w-0 + przewijanie poziome WEWNĄTRZ paska (od lg w górę - poniżej lg pasek zastępuje hamburger). */}
-          <nav className="hidden h-16 min-w-0 flex-1 items-center gap-1 overflow-x-auto whitespace-nowrap [&>*]:shrink-0 lg:flex">
+          <nav className="hidden h-16 min-w-0 flex-1 lg:h-[68px] items-center gap-1 overflow-x-auto whitespace-nowrap [&>*]:shrink-0 lg:flex">
             {visibleItems.map((item) => {
               if (!item.built) {
                 return (

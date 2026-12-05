@@ -91,15 +91,31 @@ describe.each([
   });
 });
 
-describe('ciemny motyw - wartości z decyzji właściciela (D-237)', () => {
-  it('tło, powierzchnie, linie i tekst', () => {
-    expect(dark.paper).toEqual([14, 14, 16]);
-    expect(dark.surface).toEqual([23, 23, 26]);
-    expect(dark.raised).toEqual([30, 30, 34]);
-    expect(dark.border).toEqual([42, 42, 47]);
-    expect(dark.ink).toEqual([242, 242, 239]);
-    expect(dark.muted).toEqual([168, 168, 163]);
-    expect(dark['accent-fill']).toEqual([92, 76, 214]);
+describe('ciemny motyw - paleta „fiolet” z decyzji właściciela (D-257)', () => {
+  it('tło, rama, karta, tekst, akcenty i stany', () => {
+    expect(dark.paper).toEqual([11, 8, 16]); // #0B0810
+    expect(dark.frame).toEqual([14, 10, 20]); // #0E0A14
+    expect(dark.surface).toEqual([22, 17, 30]); // #16111E
+    expect(dark.ink).toEqual([255, 255, 255]);
+    expect(dark.muted).toEqual([167, 161, 178]); // #A7A1B2
+    expect(dark.accent).toEqual([139, 92, 246]); // #8B5CF6
+    expect(dark['accent-ink']).toEqual([167, 139, 250]); // #A78BFA
+    expect(dark.lilac).toEqual([205, 185, 247]); // #CDB9F7
+    expect(dark['accent-deep']).toEqual([91, 47, 181]); // #5B2FB5
+    expect(dark.success).toEqual([127, 224, 195]); // #7FE0C3
+    expect(dark.warning).toEqual([242, 176, 74]); // #F2B04A
+    expect(dark.danger).toEqual([240, 112, 95]); // #F0705F
+  });
+
+  it('biały na samym akcencie #8B5CF6 nie spełnia AA - dlatego tło przycisku głównego jest przyciemnione (#7C4DEE)', () => {
+    expect(contrast(WHITE, dark.accent)).toBeLessThan(4.5);
+    expect(dark['accent-fill']).toEqual([124, 77, 238]);
+    expect(contrast(WHITE, dark['accent-fill'])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('linie = biały 9% na karcie (kolor nieprzezroczysty, dopuszczalna różnica zaokrąglenia 1)', () => {
+    const expected = over(dark.surface, { rgb: WHITE, alpha: 0.09 });
+    dark.border.forEach((value, i) => expect(Math.abs(value - expected[i])).toBeLessThanOrEqual(1));
   });
 });
 
@@ -113,43 +129,56 @@ function over(background: Rgb, layer: { rgb: Rgb; alpha: number }): Rgb {
   return background.map((value, i) => value * (1 - layer.alpha) + layer.rgb[i] * layer.alpha) as Rgb;
 }
 
-describe('ciemny motyw - gradienty (D-243)', () => {
-  // Najjaśniejszy możliwy punkt tła strony: obie poświaty w pełnej sile w jednym miejscu, pod pasem sekcji w pełnej sile jego akcentu.
-  const page = over(over(dark.paper, rgba('glow-accent')), rgba('glow-lilac'));
-  const band = over(over(page, rgba('band-bg')), rgba('band-glow'));
+describe('ciemny motyw - poświata i tła (D-257)', () => {
+  // Najjaśniejsze punkty: środek plamy poświaty (pełna siła) na tle strony i na ramie; pas sekcji na tym samym punkcie; róg karty (sheen).
+  const glowOnPage = over(dark.paper, rgba('glow-top'));
+  const glowOnFrame = over(dark.frame, rgba('glow-top'));
+  const band = over(glowOnFrame, rgba('band-bg'));
+  const cardCorner = over(dark.surface, rgba('card-sheen'));
   const texts = ['ink', 'ink-2', 'muted', 'accent-ink', 'success-ink', 'warning-ink', 'danger-ink'];
 
-  it.each(texts)('%s na najjaśniejszym punkcie tła strony i pasa sekcji >= 4.5:1', (text) => {
-    expect(contrast(dark[text], page)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(dark[text], band)).toBeGreaterThanOrEqual(4.5);
+  it.each(texts)('%s w środku plamy poświaty (strona i rama), na pasie sekcji i w rogu karty >= 4.5:1', (text) => {
+    for (const background of [glowOnPage, glowOnFrame, band, cardCorner]) {
+      expect(contrast(dark[text], background)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
-  it.each(texts)('%s na końcu gradientu karty (card-tint) >= 4.5:1', (text) => {
-    expect(contrast(dark[text], dark['card-tint'])).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('pigułki „soft” na końcu gradientu karty >= 4.5:1', () => {
-    const tintSoft = softs(darkBlock, dark['card-tint']);
+  it('pigułki „soft” w rogu karty >= 4.5:1', () => {
+    const cornerSoft = softs(darkBlock, cardCorner);
     for (const [text, tone] of [
       ['accent-ink', 'accent'],
       ['success-ink', 'success'],
       ['warning-ink', 'warning'],
       ['danger-ink', 'danger'],
     ] as const) {
-      expect({ tone, ok: contrast(dark[text], tintSoft[tone]) >= 4.5 }).toEqual({ tone, ok: true });
+      expect({ tone, ok: contrast(dark[text], cornerSoft[tone]) >= 4.5 }).toEqual({ tone, ok: true });
     }
   });
 
-  it('gradienty są tylko na ekranie (wydruk płaski) i tylko pod ciemnym motywem', () => {
+  it('tła są tylko na ekranie (wydruk płaski) i tylko pod ciemnym motywem; jedna plama poświaty', () => {
     const screenStart = css.indexOf('\n@media screen {\n');
     expect(screenStart).toBeGreaterThan(-1);
     const screenBlock = css.slice(screenStart, css.indexOf('\n}\n', screenStart));
-    for (const selector of ["[data-theme='dark']::before {", "[data-theme='dark'] .dash-band-alt {", "[data-theme='dark'] .card-surface {"]) {
+    for (const selector of ["[data-theme='dark'] .page-glow {", "[data-theme='dark'] .dash-band-alt {", "[data-theme='dark'] .card-surface {"]) {
       expect(screenBlock).toContain(selector);
       expect(css.indexOf(selector)).toBe(css.indexOf(selector, screenStart));
     }
-    // Żadnej innej reguły dla .card-surface (np. bez zakresu motywu, poza @media screen).
-    expect(css.match(/^.*\.card-surface\b.*\{$/gm)?.map((line) => line.trim())).toEqual(["[data-theme='dark'] .card-surface {"]);
+    // Żadnej innej reguły dla .card-surface ani .page-glow (np. bez zakresu motywu, poza @media screen).
+    expect(css.match(/^.*\.(card-surface|page-glow)\b.*\{$/gm)?.map((line) => line.trim())).toEqual([
+      "[data-theme='dark'] .page-glow {",
+      "[data-theme='dark'] .card-surface {",
+    ]);
+    // „Nic więcej nie świeci”: jedyny radialny gradient tła panelu to plama poświaty (pozostałe w arkuszu to drobne faktury odtwarzacza).
+    expect(screenBlock.match(/radial-gradient\(/g)).toHaveLength(1);
+    expect(css.match(/var\(--glow-top\)/g)).toHaveLength(1);
+  });
+
+  it('poświata przycisku i karty wyróżnionej tylko w ciemnym panelu: :root i wydruk mają `none`', () => {
+    expect(rootBlock).toContain('--shadow-glow: none;');
+    expect(rootBlock).toContain('--shadow-glow-card: none;');
+    expect(printBlock).toContain('--shadow-glow: none;');
+    expect(printBlock).toContain('--shadow-glow-card: none;');
+    expect(darkBlock).toContain('--shadow-glow: 0 0 22px -4px rgba(139, 92, 246, 0.9);');
   });
 });
 
@@ -161,6 +190,11 @@ describe('wydruk (@media print) - zawsze jasny', () => {
     }
     for (const name of Object.keys(lightSoft)) expect(printBlock).toContain(`--${name}-soft-c:`);
     expect(printBlock).toContain('--shadow-card: none;');
+    // Kształty wracają do jasnych (D-257: w panelu karta 22 px i pigułki).
+    for (const declaration of ['--r-card: 16px;', '--r-btn: 10px;', '--r-pill: 10px;', '--btn-h: 40px;']) {
+      expect(rootBlock).toContain(declaration);
+      expect(printBlock).toContain(declaration);
+    }
   });
 });
 

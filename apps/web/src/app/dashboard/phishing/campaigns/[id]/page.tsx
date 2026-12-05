@@ -6,7 +6,7 @@ import { decodeJwtPayload } from '@/lib/jwt';
 import { redirectIfPending } from '@/lib/organization';
 import type { Campaign, PersonalResultsSettings, ResultsView } from '@/lib/phishing-types';
 import { isSafeId } from '@/lib/safe-id';
-import Topbar from '@/components/Topbar';
+import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import PageHeader from '@/components/ui/PageHeader';
 import { ButtonLink } from '@/components/ui/Button';
@@ -47,8 +47,7 @@ export default async function PhishingCampaignPage({ params }: { params: { id: s
     : [null, null];
 
   return (
-    <div className="min-h-dvh bg-paper">
-      <Topbar userEmail={userEmail} />
+    <AppShell userEmail={userEmail}>
       <PageContainer size={1280}>
         {/* Powrót do listy kampanii (B-190: wcześniej tylko przez górne menu). */}
         <PageHeader
@@ -76,6 +75,6 @@ export default async function PhishingCampaignPage({ params }: { params: { id: s
           </p>
         )}
       </PageContainer>
-    </div>
+    </AppShell>
   );
 }

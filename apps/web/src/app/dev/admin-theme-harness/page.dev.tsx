@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { Inbox } from 'lucide-react';
-import Topbar from '@/components/Topbar';
+import { Role } from '@cyberszkolo/shared';
+import AppShell from '@/components/shell/AppShell';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import EmptyState from '@/components/ui/EmptyState';
@@ -14,12 +15,12 @@ import HarnessModal from './HarnessModal';
 
 // Podgląd ciemnego motywu panelu administratora (D-237) bez backendu i logowania - WYŁĄCZNIE do zrzutów i ręcznego przeglądu (plik `.dev.tsx`
 // istnieje tylko z NEXT_PUBLIC_DEV_HARNESS=1, notFound() to druga linia obrony). Wspólne elementy panelu (formularze, przyciski, tabela,
-// pusty stan, okno) pod data-theme="dark"; sam dashboard - /dev/dashboard-harness. `?modal=1` - otwarte okno; `?theme=light` - porównanie.
-export default function AdminThemeHarnessPage({ searchParams = {} }: { searchParams?: { modal?: string; theme?: string } }) {
+// pusty stan, okno) w szkielecie panelu (AppShell, D-257); sam dashboard - /dev/dashboard-harness. `?modal=1` - otwarte okno;
+// `?shell=employee` - szkielet panelu pracownika (poziomy pasek zamiast paska bocznego).
+export default function AdminThemeHarnessPage({ searchParams = {} }: { searchParams?: { modal?: string; shell?: string } }) {
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   return (
-    <div data-theme={searchParams.theme === 'light' ? undefined : 'dark'} className="min-h-dvh bg-paper text-ink">
-      <Topbar userEmail="anna.kowalska@firma.pl" />
+    <AppShell userEmail="anna.kowalska@firma.pl" role={searchParams.shell === 'employee' ? Role.EMPLOYEE : undefined}>
       <PageContainer size={1280}>
         <PageHeader title="Elementy panelu" subtitle="Podgląd motywu" />
 
@@ -94,6 +95,6 @@ export default function AdminThemeHarnessPage({ searchParams = {} }: { searchPar
         </Card>
       </PageContainer>
       {searchParams.modal === '1' && <HarnessModal />}
-    </div>
+    </AppShell>
   );
 }

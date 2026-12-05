@@ -6,7 +6,7 @@ import { decodeJwtPayload } from '@/lib/jwt';
 import type { PersonalResultsSettings, VisibilityAuditEntry } from '@/lib/phishing-types';
 import { fetchOrganization } from '@/lib/organization';
 import PendingHeader from '@/components/PendingHeader';
-import Topbar from '@/components/Topbar';
+import AppShell from '@/components/shell/AppShell';
 import PageHeader from '@/components/ui/PageHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import PhishingResultsSettings from './PhishingResultsSettings';
@@ -45,30 +45,37 @@ export default async function SettingsPage() {
         ])
       : [null, null, null, null];
 
-  return (
+  const content = (
+    // Wspólny kontener (B-190): margines i szerokość jak w reszcie panelu.
+    <PageContainer size={760}>
+      <PageHeader title="Ustawienia organizacji" />
+      {result.ok ? (
+        <>
+          <SettingsClient organization={result.data} />
+          {reminderSettings?.ok && <TrainingReminderSettings initialEnabled={reminderSettings.data.remindersEnabled} />}
+          {resultsSettings?.ok && (
+            <PhishingResultsSettings initial={resultsSettings.data} initialAudit={resultsAudit?.ok ? resultsAudit.data : []} />
+          )}
+          {settingsHistory?.ok && isSettingsHistoryPage(settingsHistory.data) && (
+            // key = najnowszy wpis: po zapisie ustawienia (router.refresh) nowa pierwsza strona zastępuje stan karty (także dociągnięte starsze).
+            <SettingsHistory key={settingsHistory.data.items[0]?.id ?? 'pusto'} initial={settingsHistory.data} timezone={result.data.timezone} />
+          )}
+        </>
+      ) : (
+        <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger">
+          Nie udało się załadować ustawień. Spróbuj odświeżyć stronę za chwilę.
+        </p>
+      )}
+    </PageContainer>
+  );
+
+  // Organizacja PENDING: bez paska bocznego i ramy - tylko uproszczony nagłówek (ciemny motyw daje app/dashboard/layout.tsx).
+  return isPending ? (
     <div className="min-h-dvh bg-paper">
-      {isPending ? <PendingHeader /> : <Topbar userEmail={userEmail} />}
-      {/* Wspólny kontener (B-190): margines i szerokość jak w reszcie panelu. */}
-      <PageContainer size={760}>
-        <PageHeader title="Ustawienia organizacji" />
-        {result.ok ? (
-          <>
-            <SettingsClient organization={result.data} />
-            {reminderSettings?.ok && <TrainingReminderSettings initialEnabled={reminderSettings.data.remindersEnabled} />}
-            {resultsSettings?.ok && (
-              <PhishingResultsSettings initial={resultsSettings.data} initialAudit={resultsAudit?.ok ? resultsAudit.data : []} />
-            )}
-            {settingsHistory?.ok && isSettingsHistoryPage(settingsHistory.data) && (
-              // key = najnowszy wpis: po zapisie ustawienia (router.refresh) nowa pierwsza strona zastępuje stan karty (także dociągnięte starsze).
-              <SettingsHistory key={settingsHistory.data.items[0]?.id ?? 'pusto'} initial={settingsHistory.data} timezone={result.data.timezone} />
-            )}
-          </>
-        ) : (
-          <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger">
-            Nie udało się załadować ustawień. Spróbuj odświeżyć stronę za chwilę.
-          </p>
-        )}
-      </PageContainer>
+      <PendingHeader />
+      {content}
     </div>
+  ) : (
+    <AppShell userEmail={userEmail}>{content}</AppShell>
   );
 }

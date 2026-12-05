@@ -29,6 +29,8 @@
   --c-ink: 19 19 19;
   --c-ink-2: 61 61 58;
   --c-paper: 246 246 244;
+  /* Rama treści panelu administratora (D-257) - w jasnym motywie = paper. */
+  --c-frame: 246 246 244;
   --c-surface: 255 255 255;
   --c-raised: 250 250 248;
   /* Tło elementu pod kursorem (przycisk drugorzędny, pozycja menu) - w jasnym motywie = paper (jak przed D-237). */
@@ -41,6 +43,8 @@
   --c-accent-fill: 108 92 231;
   --c-accent-hover: 91 75 214;
   --c-accent-ink: 63 50 181;
+  /* Ciemny akcent (D-257: segment „bez reakcji” na wykresach) - w jasnym motywie = accent-ink. */
+  --c-accent-deep: 63 50 181;
   --c-lilac: 108 92 231;
   --c-success: 30 158 106;
   --c-success-ink: 23 119 79;
@@ -61,7 +65,14 @@
 
   --r-card: 16px;
   --r-btn: 10px;
+  /* Promień przycisku (Button) - w ciemnym panelu pigułka (D-257), w jasnym motywie jak `--r-btn`. */
+  --r-pill: 10px;
+  /* Wysokość przycisku `md` (D-257: w ciemnym panelu pigułka 44 px). */
+  --btn-h: 40px;
   --shadow-card: 0 1px 2px rgba(19, 19, 19, 0.04), 0 8px 24px -16px rgba(19, 19, 19, 0.18);
+  /* Poświata przycisku głównego i karty wyróżnionej - tylko ciemny panel (D-257). */
+  --shadow-glow: none;
+  --shadow-glow-card: none;
   /* Ruch (BRAND.md „Ruch”, D-090) - te same wartości w tailwind.config.ts i src/lib/motion.ts. */
   --motion-fast: 120ms;
   --motion-base: 200ms;
@@ -70,28 +81,31 @@
   --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
-/* Ciemny motyw panelu administratora (D-237): ustawia go app/dashboard/layout.tsx na kontenerze strony. Panel pracownika i odtwarzacz
-   zostają jasne. Kontrast tekstu (AA) sprawdza src/lib/theme-contrast.test.ts. */
+/* Wygląd „fiolet” (D-257, decyzja właściciela 2026-12-05): jedna ciemna paleta dla panelu administratora i panelu pracownika (AppShell
+   ustawia atrybut na kontenerze strony; /dashboard/** także przez app/dashboard/layout.tsx). Odtwarzacz kursu, strony prawne i wydruk
+   raportu zostają jasne (:root i @media print). Kontrast tekstu (AA) sprawdza src/lib/theme-contrast.test.ts. */
 [data-theme='dark'] {
   color-scheme: dark;
-  --c-ink: 242 242 239;
-  --c-ink-2: 201 201 196;
-  --c-paper: 14 14 16;
-  --c-surface: 23 23 26;
-  --c-raised: 30 30 34;
-  --c-hover: 30 30 34;
-  --c-border: 42 42 47;
-  --c-border-strong: 54 54 60;
-  /* Szarości rozjaśnione 2026-12-02 (audyt axe + pomiar pikseli): muted ~6:1 zamiast 4,5-5,3:1 na kartach i pasach z gradientem. */
-  --c-muted: 168 168 163;
-  --c-muted-2: 142 142 137;
-  --c-accent: 139 127 240;
-  /* Tło przycisku głównego przyciemnione 2026-12-02 (prośba właściciela): biały tekst ~6,1:1 zamiast 4,77:1. */
-  --c-accent-fill: 92 76 214;
-  /* Przycisk główny pod kursorem: ciemniej, nie jaśniej - biały tekst ~7,6:1. */
-  --c-accent-hover: 76 61 196;
-  --c-accent-ink: 184 174 255;
-  --c-lilac: 184 174 255;
+  --c-ink: 255 255 255;
+  --c-ink-2: 228 224 236;
+  /* Tło strony #0B0810, rama treści panelu administratora #0E0A14, karta #16111E. */
+  --c-paper: 11 8 16;
+  --c-frame: 14 10 20;
+  --c-surface: 22 17 30;
+  --c-raised: 30 24 40;
+  --c-hover: 30 24 40;
+  /* Linie rgba(255,255,255,.09) jako kolor nieprzezroczysty (na karcie) - modyfikatory /alpha w Tailwindzie działają dalej. */
+  --c-border: 43 38 50;
+  --c-border-strong: 60 54 70;
+  --c-muted: 167 161 178;
+  --c-muted-2: 142 136 154;
+  --c-accent: 139 92 246;
+  /* Biały na #8B5CF6 ma 4,23:1 - tło przycisku głównego przyciemnione do #7C4DEE (5,06:1), pod kursorem #6D3FE0 (6,11:1). */
+  --c-accent-fill: 124 77 238;
+  --c-accent-hover: 109 63 224;
+  --c-accent-ink: 167 139 250;
+  --c-accent-deep: 91 47 181;
+  --c-lilac: 205 185 247;
   --c-success: 127 224 195;
   --c-success-ink: 127 224 195;
   --c-warning: 242 176 74;
@@ -103,42 +117,47 @@
   /* Mięta serii ciemniejsza niż #7FE0C3 - jaśniejsza wypada poza pasmo jasności wykresu na ciemnym tle (validate_palette, L 0.48-0.70). */
   --c-series-bad: 240 112 95;
   --c-series-good: 48 173 136;
-  --accent-soft-c: rgb(139 127 240 / 0.14);
+  --accent-soft-c: rgb(139 92 246 / 0.16);
   --success-soft-c: rgb(127 224 195 / 0.13);
   --warning-soft-c: rgb(242 176 74 / 0.13);
   --danger-soft-c: rgb(240 112 95 / 0.13);
 
   /* Zmienne hex dla stylów spoza Tailwinda (np. wykresy SVG: stroke="var(--accent)"). */
-  --ink: #f2f2ef;
-  --paper: #0e0e10;
-  --surface: #17171a;
-  --border: #2a2a2f;
-  --muted: #a8a8a3;
-  --muted-2: #8e8e89;
-  --accent: #8b7ff0;
-  --accent-hover: #4c3dc4;
-  --accent-soft: rgb(139 127 240 / 0.14);
-  --accent-ink: #b8aeff;
+  --ink: #ffffff;
+  --paper: #0b0810;
+  --surface: #16111e;
+  --border: #2b2632;
+  --muted: #a7a1b2;
+  --muted-2: #8e889a;
+  --accent: #8b5cf6;
+  --accent-hover: #6d3fe0;
+  --accent-soft: rgb(139 92 246 / 0.16);
+  --accent-ink: #a78bfa;
   --success: #7fe0c3;
   --success-soft: rgb(127 224 195 / 0.13);
   --warning: #f2b04a;
   --warning-soft: rgb(242 176 74 / 0.13);
   --danger: #f0705f;
   --danger-soft: rgb(240 112 95 / 0.13);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-card: none;
 
-  /* Delikatne gradienty panelu (D-243) - wyłącznie ekran, wydruk płaski (reguły w @media screen niżej). Kontrast tekstu na najjaśniejszym
-     punkcie (tło + obie poświaty + pas sekcji; koniec gradientu karty) sprawdza theme-contrast.test.ts. */
-  /* Poświaty tła strony: akcent (lewy górny róg) i lilac (prawa strona), przypięte do okna. */
-  --glow-accent: rgb(139 127 240 / 0.07);
-  --glow-lilac: rgb(184 174 255 / 0.035);
-  /* Pas sekcji (co druga grupa dashboardu): odrobinę jaśniejszy ton + akcent przy górnej krawędzi + linia u góry. */
+  /* Kształty (D-257): karta 22 px, przyciski-pigułki 44 px (`rounded-pill` - tylko przyciski); pola, komunikaty i rozwijane sekcje
+     (`rounded-btn`) 12 px - pigułka na wielowierszowym polu ucinałaby rogi tekstu. */
+  --r-card: 22px;
+  --r-btn: 12px;
+  --r-pill: 9999px;
+  --btn-h: 44px;
+
+  /* Poświata (D-257) - TYLKO trzy miejsca: jedna radialna plama akcentu u góry strony (.page-glow), przycisk główny i karta wyróżniona.
+     Nic więcej nie świeci. Wyłącznie ekran - wydruk zeruje (@media print). Kontrast tekstu w najjaśniejszym punkcie plamy: theme-contrast.test.ts. */
+  --glow-top: rgb(139 92 246 / 0.22);
+  --shadow-glow: 0 0 22px -4px rgba(139, 92, 246, 0.9);
+  --shadow-glow-card: 0 0 32px -8px rgba(139, 92, 246, 0.55);
+  /* Pas sekcji (co druga grupa dashboardu): odrobinę jaśniejszy ton i linie - bez poświaty. */
   --band-bg: rgb(255 255 255 / 0.022);
-  --band-glow: rgb(139 127 240 / 0.045);
   --band-line: rgb(255 255 255 / 0.05);
-  /* Karta: tło od powierzchni do powierzchni podbarwionej akcentem (po przekątnej), obrys od akcentu (lewy górny róg) do zwykłej linii. */
-  --c-card-tint: 28 26 40;
-  --c-card-edge: 72 66 118;
+  /* Karta: delikatne rozjaśnienie w lewym górnym rogu (białe 3,5% gasnące do 60%). */
+  --card-sheen: rgb(255 255 255 / 0.035);
 
   background: var(--paper);
   color: var(--ink);
@@ -150,7 +169,7 @@ html:has([data-theme='dark']) {
   color-scheme: dark;
 }
 body:has([data-theme='dark']) {
-  background: #0e0e10;
+  background: #0b0810;
 }
 
 @layer base {
@@ -181,6 +200,7 @@ body:has([data-theme='dark']) {
     --c-ink: 19 19 19;
     --c-ink-2: 61 61 58;
     --c-paper: 255 255 255;
+    --c-frame: 246 246 244;
     --c-surface: 255 255 255;
     --c-raised: 250 250 248;
     --c-hover: 246 246 244;
@@ -192,6 +212,7 @@ body:has([data-theme='dark']) {
     --c-accent-fill: 108 92 231;
     --c-accent-hover: 91 75 214;
     --c-accent-ink: 63 50 181;
+    --c-accent-deep: 63 50 181;
     --c-lilac: 108 92 231;
     --c-success: 30 158 106;
     --c-success-ink: 23 119 79;
@@ -224,6 +245,12 @@ body:has([data-theme='dark']) {
     --danger: #d9483b;
     --danger-soft: #fdecea;
     --shadow-card: none;
+    --shadow-glow: none;
+    --shadow-glow-card: none;
+    --r-card: 16px;
+    --r-btn: 10px;
+    --r-pill: 10px;
+    --btn-h: 40px;
     background: white !important;
     color: #131313;
   }
@@ -235,78 +262,27 @@ body:has([data-theme='dark']) {
   }
 }
 
-/* Gradienty ciemnego panelu (D-243, prośba właściciela 2026-12-02: „delikatne gradienty na tle plus na ramkach w kolorze Unfooly, tło
-   zmienia się w zależności od sekcji”). Tylko ekran: wydruk zostaje jasny i płaski (karty wracają do klas bg-surface/border-border).
-   Kolory wyłącznie z tokenów w bloku [data-theme='dark'] wyżej. Przejścia w kilku krokach (color-mix) zamiast jednego liniowego -
-   mniej widoczne pasy (banding) przy niskiej alfie na ciemnym tle. */
+/* Tła ciemnego panelu (D-257). Tylko ekran: wydruk zostaje jasny i płaski (karty wracają do klas bg-surface/border-border).
+   Kolory wyłącznie z tokenów w bloku [data-theme='dark'] wyżej. */
 @media screen {
-  /* Poświata tła: warstwa przypięta do okna (position: fixed, nie background-attachment - to na iOS nie działa i kosztuje przy przewijaniu)
-     pod treścią kontenera motywu (isolation: własny kontekst warstw, więc z-index: -1 nie schodzi pod tło kontenera). */
-  [data-theme='dark'] {
-    isolation: isolate;
-  }
-  [data-theme='dark']::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background:
-      radial-gradient(
-        ellipse 70% 60% at 8% -6%,
-        var(--glow-accent),
-        color-mix(in srgb, var(--glow-accent) 55%, transparent) 30%,
-        color-mix(in srgb, var(--glow-accent) 20%, transparent) 55%,
-        transparent 78%
-      ),
-      radial-gradient(
-        ellipse 55% 55% at 100% 45%,
-        var(--glow-lilac),
-        color-mix(in srgb, var(--glow-lilac) 45%, transparent) 35%,
-        transparent 75%
-      );
+  /* Jedyna plama poświaty: radialny akcent u góry - na ramie treści panelu administratora albo u góry strony panelu pracownika
+     (AppShell dokłada klasę dokładnie jednemu elementowi). Kolor tła elementu zostaje pod gradientem. */
+  [data-theme='dark'] .page-glow {
+    background-image: radial-gradient(900px 500px at 18% -8%, var(--glow-top), transparent 65%);
+    background-repeat: no-repeat;
   }
 
-  /* Pas sekcji (DashboardBand tone="alt"): pełna szerokość, odrobinę jaśniejszy ton z akcentem gasnącym od górnej krawędzi. */
+  /* Pas sekcji (DashboardBand tone="alt"): pełna szerokość, odrobinę jaśniejszy ton, linie u góry i u dołu. */
   [data-theme='dark'] .dash-band-alt {
-    background:
-      linear-gradient(
-        180deg,
-        var(--band-glow),
-        color-mix(in srgb, var(--band-glow) 40%, transparent) 90px,
-        transparent 220px
-      ),
-      var(--band-bg);
+    background: var(--band-bg);
     box-shadow:
       inset 0 1px 0 var(--band-line),
       inset 0 -1px 0 var(--band-line);
   }
 
-  /* Karta („ramka”): tło po przekątnej z lekkim akcentem i obrys z akcentem w lewym górnym rogu (dwie warstwy tła: padding-box = wnętrze,
-     border-box = pas pod przezroczystą krawędzią). Specyficzność 0,2,0 wygrywa z bg-surface/border-border z Tailwinda. */
+  /* Karta: płaskie tło z rozjaśnieniem w lewym górnym rogu, zwykła linia obrysu. Specyficzność 0,2,0 wygrywa z bg-surface z Tailwinda. */
   [data-theme='dark'] .card-surface {
-    /* Grubsza ramka na ekranie (prośba właściciela 2026-12-02); wydruk zostaje z 1 px z Tailwinda. */
-    border-width: 2px;
-    border-color: transparent;
-    /* Zapas bez color-mix (Safari < 16.2, Chrome < 111): odrzucą deklarację niżej, a ta zostawia widoczny obrys i płaskie tło. */
-    background:
-      linear-gradient(rgb(var(--c-surface)), rgb(var(--c-surface))) padding-box,
-      linear-gradient(rgb(var(--c-border)), rgb(var(--c-border))) border-box;
-    background:
-      linear-gradient(
-          150deg,
-          rgb(var(--c-surface)) 30%,
-          color-mix(in srgb, rgb(var(--c-card-tint)) 50%, rgb(var(--c-surface))) 65%,
-          rgb(var(--c-card-tint))
-        )
-        padding-box,
-      linear-gradient(
-          150deg,
-          rgb(var(--c-card-edge)),
-          color-mix(in srgb, rgb(var(--c-card-edge)) 40%, rgb(var(--c-border))) 22%,
-          rgb(var(--c-border)) 45%
-        )
-        border-box;
+    background: linear-gradient(160deg, var(--card-sheen), transparent 60%), rgb(var(--c-surface));
   }
 }
 

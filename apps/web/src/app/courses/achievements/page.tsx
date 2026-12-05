@@ -7,7 +7,7 @@ import { fetchJson } from '@/lib/fetch-json';
 import { requestAcceptLanguage } from '@/lib/bff';
 import { decodeJwtPayload } from '@/lib/jwt';
 import type { Badge } from '@/lib/gamification-types';
-import Topbar from '@/components/Topbar';
+import AppShell from '@/components/shell/AppShell';
 import AchievementsProfile from './_components/AchievementsProfile';
 import { redirectIfPending } from '@/lib/organization';
 
@@ -51,8 +51,7 @@ export default async function AchievementsPage() {
   return (
     // Tło, kontener i błąd w tokenach aplikacji (B-190: strona miała własną paletę slate i inny kontener niż reszta). Bez małego linku
     // „← Wróć do kursów” - „Kursy” są w górnym menu, a link był celem dotyku poniżej 44 px.
-    <div className="min-h-dvh bg-paper">
-      <Topbar userEmail={userEmail} role={payload?.role} />
+    <AppShell userEmail={userEmail} role={payload?.role}>
       <PageContainer size={1280}>
         {result.ok && Array.isArray(result.data) ? (
           <AchievementsProfile badges={result.data} displayName={nameResult.ok ? displayNameOf(nameResult.data) : null} />
@@ -65,6 +64,6 @@ export default async function AchievementsPage() {
           </>
         )}
       </PageContainer>
-    </div>
+    </AppShell>
   );
 }

@@ -2,7 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ACCESS_TOKEN_COOKIE } from '@/lib/config';
 import { decodeJwtPayload } from '@/lib/jwt';
-import Topbar from '@/components/Topbar';
+import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import AssignmentsPageClient from './_components/AssignmentsPageClient';
 
@@ -15,11 +15,10 @@ export default function AssignmentsPage() {
   const userEmail = decodeJwtPayload(accessToken)?.email ?? null;
 
   return (
-    <div className="min-h-dvh bg-paper">
-      <Topbar userEmail={userEmail} />
+    <AppShell userEmail={userEmail}>
       <PageContainer size={1280}>
         <AssignmentsPageClient />
       </PageContainer>
-    </div>
+    </AppShell>
   );
 }

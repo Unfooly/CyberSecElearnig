@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { ACCESS_TOKEN_COOKIE, API_URL } from '@/lib/config';
 import { fetchJson } from '@/lib/fetch-json';
 import { decodeJwtPayload } from '@/lib/jwt';
-import Topbar from '@/components/Topbar';
+import AppShell from '@/components/shell/AppShell';
 import PageHeader from '@/components/ui/PageHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import AvatarSettings from './_components/AvatarSettings';
@@ -37,8 +37,7 @@ export default async function AccountPage() {
   });
 
   return (
-    <div className="min-h-dvh bg-paper">
-      <Topbar userEmail={payload?.email ?? null} role={payload?.role} />
+    <AppShell userEmail={payload?.email ?? null} role={payload?.role}>
       {/* Wspólny kontener (B-190): ten sam margines na telefonie co reszta aplikacji (wcześniej 24 px zamiast 16 px). */}
       <PageContainer size={760}>
         <PageHeader title="Ustawienia konta" subtitle="Ustawienia Twojego konta w Unfooly." />
@@ -51,6 +50,6 @@ export default async function AccountPage() {
           initialLocale={preferencesResult.ok && isContentLocale(preferencesResult.data.contentLocale) ? preferencesResult.data.contentLocale : null}
         />
       </PageContainer>
-    </div>
+    </AppShell>
   );
 }

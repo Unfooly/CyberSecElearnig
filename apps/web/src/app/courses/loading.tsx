@@ -3,7 +3,8 @@
 // prefers-reduced-motion. Bez Topbara - ten renderuje strona (dane sesji), szkielet zajmuje tylko obszar treści.
 export default function CoursesLoading() {
   return (
-    <div className="min-h-dvh bg-paper" aria-busy="true">
+    // Ciemny motyw jak strona (D-257) - bez błysku jasnego tła przy wejściu na /courses.
+    <div data-theme="dark" className="min-h-dvh bg-paper" aria-busy="true">
       <p className="sr-only" role="status">
         Ładowanie…
       </p>

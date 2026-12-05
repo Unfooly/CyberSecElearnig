@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { Role } from '@cyberszkolo/shared';
-import Topbar from '@/components/Topbar';
+import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import { ACCESS_TOKEN_COOKIE } from '@/lib/config';
 import { decodeJwtPayload } from '@/lib/jwt';
@@ -25,11 +25,10 @@ export default function ReportDetailPage({ params }: { params: { id: string } })
   }
 
   return (
-    <div className="min-h-dvh bg-paper">
-      <Topbar userEmail={payload.email ?? null} role={payload.role} />
+    <AppShell userEmail={payload.email ?? null} role={payload.role}>
       <PageContainer size={900}>
         <ReportDetail id={params.id} />
       </PageContainer>
-    </div>
+    </AppShell>
   );
 }

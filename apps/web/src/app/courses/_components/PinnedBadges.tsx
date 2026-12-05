@@ -51,7 +51,7 @@ export default function PinnedBadges({ pinned, className = '' }: { pinned: Pinne
             {open === badge.code && (
               <span
                 role="tooltip"
-                className="absolute bottom-full left-1/2 z-20 mb-1 -translate-x-1/2 whitespace-nowrap rounded-btn bg-ink px-2 py-1 text-xs font-semibold text-white shadow-card"
+                className="absolute bottom-full left-1/2 z-20 mb-1 -translate-x-1/2 whitespace-nowrap rounded-btn border border-border bg-surface px-2 py-1 text-xs font-semibold text-ink shadow-card"
               >
                 {badge.title}
               </span>

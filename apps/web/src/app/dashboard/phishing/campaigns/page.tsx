@@ -6,7 +6,7 @@ import { fetchJson } from '@/lib/fetch-json';
 import { decodeJwtPayload } from '@/lib/jwt';
 import { redirectIfPending } from '@/lib/organization';
 import type { Campaign } from '@/lib/phishing-types';
-import Topbar from '@/components/Topbar';
+import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import { buttonClasses } from '@/components/ui/Button';
 import PageHeader from '@/components/ui/PageHeader';
@@ -32,8 +32,7 @@ export default async function PhishingCampaignsPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-paper">
-      <Topbar userEmail={userEmail} />
+    <AppShell userEmail={userEmail}>
       <PageContainer size={1280}>
         <PageHeader
           title="Kampanie phishingowe"
@@ -57,6 +56,6 @@ export default async function PhishingCampaignsPage() {
           </p>
         )}
       </PageContainer>
-    </div>
+    </AppShell>
   );
 }

@@ -50,7 +50,7 @@ export default function LanguageSettings({ initialLocale }: { initialLocale: Con
     <Card className="mt-6">
       <CardHeader title="Język szkoleń" id="language-settings-title" />
       <fieldset className="px-5 py-4" aria-labelledby="language-settings-title" aria-describedby="language-settings-hint">
-        <p id="language-settings-hint" className="text-sm text-slate-600">
+        <p id="language-settings-hint" className="text-sm text-muted">
           Szkolenia, które mają ten język, wyświetlą się w nim. Pozostałe - po polsku.
         </p>
         <div className="mt-2 flex flex-col gap-1" data-testid="content-locale">
@@ -70,7 +70,7 @@ export default function LanguageSettings({ initialLocale }: { initialLocale: Con
             </label>
           ))}
         </div>
-        <p role="status" className={`mt-1 min-h-[1.25rem] text-sm ${message?.tone === 'error' ? 'text-danger' : 'text-slate-600'}`}>
+        <p role="status" className={`mt-1 min-h-[1.25rem] text-sm ${message?.tone === 'error' ? 'text-danger-ink' : 'text-muted'}`}>
           {message?.text ?? ''}
         </p>
       </fieldset>

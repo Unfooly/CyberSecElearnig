@@ -250,15 +250,18 @@ describe('renderTemplate - branding', () => {
 
     expect(rendered?.html).toContain('src="https://app.unfooly.test/brand/png/unfooly-wordmark-1600.png"');
     expect(rendered?.html).not.toContain('.svg');
-    expect(rendered?.html).toContain('#6C5CE7');
+    // Przycisk na przyciemnionym akcencie (D-257: biały na #7C4DEE 5,06:1), bez starego koloru marki.
+    expect(rendered?.html).toContain('background:#7C4DEE');
+    expect(rendered?.html).not.toContain('#6C5CE7');
     expect(rendered?.html).not.toContain('#059669');
   });
 
-  it('bez adresu aplikacji pokazuje tekstowy wordmark zamiast niedziałającego obrazka', () => {
+  it('bez adresu aplikacji pokazuje tekstowy wordmark zamiast niedziałającego obrazka (kropka w kolorze marki #8B5CF6)', () => {
     const rendered = renderTemplate('email-verification', { verificationUrl: 'http://localhost:3000/verify-email?token=x' });
 
     expect(rendered?.html).not.toContain('<img');
     expect(rendered?.html).toContain('unfooly');
+    expect(rendered?.html).toContain('<span style="color:#8B5CF6">.</span>');
   });
 });
 

@@ -4,12 +4,15 @@
 // `theme` - litery w kolorze tokenu tekstu (--c-ink): ciemne w jasnym motywie, białe w ciemnym panelu administratora (D-237).
 export type LogoVariant = 'dark' | 'white' | 'mono' | 'theme';
 
+// Kolor kropki = akcent marki #8B5CF6 (D-257; wcześniej #6C5CE7).
+const BRAND_DOT = '#8B5CF6';
+
 const COLORS: Record<LogoVariant, { letters: string; dot: string }> = {
-  dark: { letters: '#131313', dot: '#6C5CE7' },
-  white: { letters: '#F6F6F4', dot: '#6C5CE7' },
+  dark: { letters: '#131313', dot: BRAND_DOT },
+  white: { letters: '#F6F6F4', dot: BRAND_DOT },
   mono: { letters: 'currentColor', dot: 'currentColor' },
   // currentColor z klasą text-ink na <svg> - bez polegania na var() w atrybutach prezentacji SVG.
-  theme: { letters: 'currentColor', dot: '#6C5CE7' },
+  theme: { letters: 'currentColor', dot: BRAND_DOT },
 };
 
 const LETTER_PATHS = [

@@ -8,6 +8,6 @@
   <circle cx="519" cy="150" r="37" fill="none" stroke="#131313" stroke-width="26"/>
   <path transform="translate(591 0)" d="M13 60 V187" fill="none" stroke="#131313" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
   <path transform="translate(639 0)" d="M87 113 L45 232 M13 113 L56 200" fill="none" stroke="#131313" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="779" cy="182" r="18" fill="#6C5CE7"/>
+  <circle cx="779" cy="182" r="18" fill="#8B5CF6"/>
   </g>
 </svg>

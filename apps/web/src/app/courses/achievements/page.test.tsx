@@ -119,7 +119,10 @@ describe('AchievementsPage', () => {
     const jsx = await AchievementsPage();
     const { container } = render(jsx);
 
-    expect(screen.getByRole('link', { name: 'Kursy' })).toHaveAttribute('href', '/courses');
+    // Token bez roli = szkielet administratora: „Kursy” jest w górnym pasku (telefon) i w pasku bocznym (od lg, D-257).
+    const courseLinks = screen.getAllByRole('link', { name: 'Kursy' });
+    expect(courseLinks.length).toBeGreaterThan(0);
+    for (const link of courseLinks) expect(link).toHaveAttribute('href', '/courses');
     expect(screen.queryByRole('link', { name: /wróć do kursów/i })).not.toBeInTheDocument();
     expect(container.querySelector('main')).toHaveClass('max-w-[1280px]');
   });

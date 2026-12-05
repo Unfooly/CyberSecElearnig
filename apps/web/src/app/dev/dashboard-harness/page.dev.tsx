@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import Topbar from '@/components/Topbar';
+import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import { parsePeriod } from '@/lib/dashboard-format';
 import type { RiskOverview } from '@/lib/dashboard-types';
@@ -307,8 +307,7 @@ export default function DashboardHarnessPage({
   const small = searchParams.data === 'small';
   const days = parsePeriod(searchParams.days);
   return (
-    <div data-theme="dark" className="min-h-dvh bg-paper text-ink">
-      <Topbar userEmail="anna.kowalska@firma.pl" />
+    <AppShell userEmail="anna.kowalska@firma.pl">
       <PageContainer size="full">
         <DashboardView
           summary={{ ...(small ? SMALL : DEMO), periodDays: days }}
@@ -330,6 +329,6 @@ export default function DashboardHarnessPage({
           reactionsPreview={{ ...REACTIONS_PREVIEW, open: searchParams.reactions === 'open' }}
         />
       </PageContainer>
-    </div>
+    </AppShell>
   );
 }

@@ -60,7 +60,8 @@ function AchievementCard({
   // niezdobyta - neutralna grafika, którą API podaje w `icon` (nigdy grafika osiągnięcia, D-111).
   const image = achievementImage(badge.icon);
   const rank = rankLabel(badge);
-  const back = badge.rank ? RANK_BACK[badge.rank] : 'bg-ink';
+  // Rewers bez rangi: ciemny akcent (D-257) - `bg-ink` w ciemnym panelu jest biały, a tekst rewersu jest biały.
+  const back = badge.rank ? RANK_BACK[badge.rank] : 'bg-accent-deep';
 
   return (
     <li className="relative">
@@ -141,7 +142,7 @@ function AchievementCard({
           onClick={() => onTogglePin!(badge.code)}
           aria-label={`${pinned ? 'Odepnij' : 'Przypnij do profilu'}: ${badge.title ?? ''}`}
           data-testid="achievement-pin"
-          className="absolute inset-x-3 bottom-3 z-10 min-h-[44px] rounded-btn bg-white px-3 text-[15px] font-bold text-ink shadow-card hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-safe:animate-overlay-in"
+          className="absolute inset-x-3 bottom-3 z-10 min-h-[44px] rounded-btn bg-surface px-3 text-[15px] font-bold text-ink shadow-card hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-safe:animate-overlay-in"
         >
           {pinned ? 'Odepnij' : 'Przypnij do profilu'}
         </button>

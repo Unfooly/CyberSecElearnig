@@ -6,7 +6,7 @@ import { decodeJwtPayload } from '@/lib/jwt';
 import { redirectIfPending } from '@/lib/organization';
 import type { PhishingConfig, PhishingTemplate } from '@/lib/phishing-types';
 import type { DepartmentOption } from '@/lib/users-types';
-import Topbar from '@/components/Topbar';
+import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import PageHeader from '@/components/ui/PageHeader';
 import { ButtonLink } from '@/components/ui/Button';
@@ -36,8 +36,7 @@ export default async function NewPhishingCampaignPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-paper">
-      <Topbar userEmail={userEmail} />
+    <AppShell userEmail={userEmail}>
       <PageContainer size={1080}>
         <PageHeader
           title="Nowa kampania phishingowa"
@@ -55,6 +54,6 @@ export default async function NewPhishingCampaignPage() {
           </p>
         )}
       </PageContainer>
-    </div>
+    </AppShell>
   );
 }

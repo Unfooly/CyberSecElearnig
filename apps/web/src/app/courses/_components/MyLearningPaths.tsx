@@ -27,7 +27,7 @@ export default function MyLearningPaths({ paths }: { paths: MyLearningPath[] }) 
               {path.courses.map((course, index) => (
                 <li key={index} className="flex items-start gap-2">
                   {course.completed ? (
-                    <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#17774F]" />
+                    <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-success-ink" />
                   ) : (
                     <span aria-hidden="true" className="mt-1 h-3 w-3 shrink-0 rounded-full border-2 border-border" />
                   )}

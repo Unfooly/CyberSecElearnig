@@ -14,6 +14,8 @@ const config: Config = {
       colors: {
         ink: { DEFAULT: channel('ink'), 2: channel('ink-2') },
         paper: channel('paper'),
+        // Rama treści panelu administratora (D-257, #0E0A14 w ciemnym motywie).
+        frame: channel('frame'),
         surface: channel('surface'),
         // Podniesiona powierzchnia (wiersz pod kursorem, kafelek w karcie).
         raised: channel('raised'),
@@ -22,7 +24,15 @@ const config: Config = {
         border: { DEFAULT: channel('border'), strong: channel('border-strong') },
         muted: { DEFAULT: channel('muted'), 2: channel('muted-2') },
         // `accent` - akcent tekstu i wykresów; `accent-fill` - tło przycisku głównego (w ciemnym motywie ciemniejsze niż akcent, biały tekst AA).
-        accent: { DEFAULT: channel('accent'), fill: channel('accent-fill'), hover: channel('accent-hover'), soft: 'var(--accent-soft-c)', ink: channel('accent-ink') },
+        // `deep` - ciemny akcent (#5B2FB5, D-257) dla elementów nietekstowych (segmenty wykresów).
+        accent: {
+          DEFAULT: channel('accent'),
+          fill: channel('accent-fill'),
+          hover: channel('accent-hover'),
+          soft: 'var(--accent-soft-c)',
+          ink: channel('accent-ink'),
+          deep: channel('accent-deep'),
+        },
         lilac: channel('lilac'),
         // `*-ink` - tekst w kolorze stanu (na tle `*-soft` i na powierzchni), z kontrastem AA w obu motywach.
         success: { DEFAULT: channel('success'), soft: 'var(--success-soft-c)', ink: channel('success-ink') },
@@ -41,10 +51,15 @@ const config: Config = {
         // Wyłącznie numer sprawy i treść dokumentów w teczce (BRAND.md) - nie do nagłówków ani UI.
         typewriter: ['var(--font-typewriter)', '"Courier Prime"', 'ui-monospace', 'monospace'],
       },
-      borderRadius: { card: '16px', btn: '10px' },
+      // Ze zmiennych (globals.css): jasny motyw 16/10/10 px; ciemny panel (D-257) karta 22 px, pola i komunikaty 12 px, przycisk - pigułka.
+      borderRadius: { card: 'var(--r-card)', btn: 'var(--r-btn)', pill: 'var(--r-pill)' },
+      height: { btn: 'var(--btn-h)' },
       boxShadow: {
         // Ze zmiennej (globals.css): w ciemnym motywie bez jasnej poświaty.
         card: 'var(--shadow-card)',
+        // Poświata (D-257) - wyłącznie przycisk główny (`glow`) i karta wyróżniona (`glow-card`); poza ciemnym panelem i na wydruku `none`.
+        glow: 'var(--shadow-glow)',
+        'glow-card': 'var(--shadow-glow-card)',
       },
       // Ruch (BRAND.md, „Ruch”; D-090): czasy i krzywe - te same wartości w src/lib/motion.ts (animacje z JS) i globals.css (--motion-*).
       // Animować wyłącznie transform/opacity; każda animacja pod motion-safe albo z obsługą prefers-reduced-motion.

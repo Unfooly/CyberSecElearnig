@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { ACCESS_TOKEN_COOKIE, API_URL } from '@/lib/config';
 import { fetchJson } from '@/lib/fetch-json';
 import { decodeJwtPayload } from '@/lib/jwt';
-import Topbar from '@/components/Topbar';
+import AppShell from '@/components/shell/AppShell';
 import PageHeader from '@/components/ui/PageHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import { redirectIfPending } from '@/lib/organization';
@@ -34,8 +34,7 @@ export default async function EvidencePage({ searchParams = {} }: { searchParams
   }
 
   return (
-    <div className="min-h-dvh bg-paper">
-      <Topbar userEmail={userEmail} />
+    <AppShell userEmail={userEmail}>
       <PageContainer size={1280}>
         {result.ok ? (
           <EvidenceView evidence={result.data} />
@@ -50,6 +49,6 @@ export default async function EvidencePage({ searchParams = {} }: { searchParams
           </>
         )}
       </PageContainer>
-    </div>
+    </AppShell>
   );
 }

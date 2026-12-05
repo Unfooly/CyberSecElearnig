@@ -4,7 +4,7 @@ import { ACCESS_TOKEN_COOKIE, API_URL } from '@/lib/config';
 import { fetchJson } from '@/lib/fetch-json';
 import { decodeJwtPayload } from '@/lib/jwt';
 import type { CourseAssignmentSummary, CourseDetail } from '@/lib/courses-types';
-import Topbar from '@/components/Topbar';
+import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import CoursePlayer from './_components/CoursePlayer';
 import { redirectIfPending } from '@/lib/organization';
@@ -42,8 +42,7 @@ export default async function CoursePlayerPage({ params }: { params: { courseId:
   if (!startResult.ok) {
     return (
       // Tokeny aplikacji i droga dalej (B-190: wcześniej czerwony tekst bez ponowienia i bez linku - wyjściem był tylko górny pasek).
-      <div className="min-h-dvh bg-paper">
-        <Topbar userEmail={userEmail} role={payload?.role} />
+      <AppShell userEmail={userEmail} role={payload?.role}>
         <PageContainer size={760}>
           <div role="alert" className="rounded-card border border-border bg-danger-soft p-5 text-sm font-semibold text-danger">
             <p>Nie udało się załadować kursu. Spróbuj ponownie za chwilę.</p>
@@ -57,7 +56,7 @@ export default async function CoursePlayerPage({ params }: { params: { courseId:
             </div>
           </div>
         </PageContainer>
-      </div>
+      </AppShell>
     );
   }
 

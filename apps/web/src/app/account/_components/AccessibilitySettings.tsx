@@ -52,7 +52,7 @@ export default function AccessibilitySettings({ initialNoTimeLimits }: { initial
         <label className="flex min-h-[44px] cursor-pointer items-start justify-between gap-4">
           <span>
             <span className="block font-semibold text-ink">Bez limitów czasu</span>
-            <span id="no-time-limits-hint" className="block text-sm text-slate-600">
+            <span id="no-time-limits-hint" className="block text-sm text-muted">
               W szkoleniach z odliczaniem czasu (np. rozmowa na żywo) nie będzie limitu na odpowiedź. Możesz go też wyłączyć przed każdą taką
               rozmową.
             </span>
@@ -68,7 +68,7 @@ export default function AccessibilitySettings({ initialNoTimeLimits }: { initial
             className="mt-1 h-5 w-5 shrink-0 accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           />
         </label>
-        <p role="status" className={`min-h-[1.25rem] text-sm ${message?.tone === 'error' ? 'text-danger' : 'text-slate-600'}`}>
+        <p role="status" className={`min-h-[1.25rem] text-sm ${message?.tone === 'error' ? 'text-danger-ink' : 'text-muted'}`}>
           {message?.text ?? ''}
         </p>
       </div>

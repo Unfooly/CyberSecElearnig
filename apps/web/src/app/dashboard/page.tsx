@@ -4,7 +4,7 @@ import { ACCESS_TOKEN_COOKIE, API_URL } from '@/lib/config';
 import { fetchJson } from '@/lib/fetch-json';
 import { formatDateLong } from '@/lib/datetime';
 import { decodeJwtPayload } from '@/lib/jwt';
-import Topbar from '@/components/Topbar';
+import AppShell from '@/components/shell/AppShell';
 import PageHeader from '@/components/ui/PageHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import { redirectIfPending } from '@/lib/organization';
@@ -55,15 +55,14 @@ export default async function DashboardPage({ searchParams = {} }: { searchParam
 
   if (!summaryResult.ok && !riskResult.ok) {
     return (
-      <div className="min-h-dvh bg-paper">
-        <Topbar userEmail={userEmail} />
+      <AppShell userEmail={userEmail}>
         <PageContainer size="full">
           <PageHeader title="Dashboard" />
           <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger-ink">
             Nie udało się załadować danych dashboardu. Spróbuj odświeżyć stronę za chwilę.
           </p>
         </PageContainer>
-      </div>
+      </AppShell>
     );
   }
 
@@ -73,8 +72,7 @@ export default async function DashboardPage({ searchParams = {} }: { searchParam
   const now = new Date();
 
   return (
-    <div className="min-h-dvh bg-paper">
-      <Topbar userEmail={userEmail} />
+    <AppShell userEmail={userEmail}>
       <PageContainer size="full">
         <DashboardView
           summary={summaryResult.ok ? summaryResult.data : null}
@@ -88,6 +86,6 @@ export default async function DashboardPage({ searchParams = {} }: { searchParam
           departmentOptions={departmentOptions}
         />
       </PageContainer>
-    </div>
+    </AppShell>
   );
 }

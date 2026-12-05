@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import PageHeader from '@/components/ui/PageHeader';
-import Topbar from '@/components/Topbar';
+import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import { ACCESS_TOKEN_COOKIE } from '@/lib/config';
 import { decodeJwtPayload } from '@/lib/jwt';
@@ -18,12 +18,11 @@ export default function ReportPage() {
   const payload = decodeJwtPayload(accessToken);
 
   return (
-    <div className="min-h-dvh bg-paper">
-      <Topbar userEmail={payload?.email ?? null} role={payload?.role} />
+    <AppShell userEmail={payload?.email ?? null} role={payload?.role}>
       <PageContainer size={760}>
         <PageHeader title="Zgłoś podejrzaną wiadomość" subtitle="Dostałeś/-aś e-mail, który wygląda podejrzanie? Zgłoś go - to najlepsze, co możesz zrobić." />
         <ReportForm />
       </PageContainer>
-    </div>
+    </AppShell>
   );
 }

@@ -2,7 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { Role } from '@cyberszkolo/shared';
 import PageHeader from '@/components/ui/PageHeader';
-import Topbar from '@/components/Topbar';
+import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import { ACCESS_TOKEN_COOKIE } from '@/lib/config';
 import { decodeJwtPayload } from '@/lib/jwt';
@@ -25,8 +25,7 @@ export default function ReportsPage() {
   const isAdmin = payload.role === Role.ORG_ADMIN;
 
   return (
-    <div className="min-h-dvh bg-paper">
-      <Topbar userEmail={payload.email ?? null} role={payload.role} />
+    <AppShell userEmail={payload.email ?? null} role={payload.role}>
       <PageContainer size={1080}>
         <PageHeader
           title="Zgłoszenia podejrzanych wiadomości"
@@ -34,6 +33,6 @@ export default function ReportsPage() {
         />
         {isAdmin ? <AdminInbox /> : <DepartmentInbox />}
       </PageContainer>
-    </div>
+    </AppShell>
   );
 }

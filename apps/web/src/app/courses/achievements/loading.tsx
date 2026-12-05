@@ -2,7 +2,8 @@
 // który nie pasuje do siatki odznak.
 export default function AchievementsLoading() {
   return (
-    <div className="min-h-dvh bg-paper" aria-busy="true">
+    // Ciemny motyw jak strona (D-257) - bez błysku jasnego tła.
+    <div data-theme="dark" className="min-h-dvh bg-paper" aria-busy="true">
       <p className="sr-only" role="status">
         Ładowanie…
       </p>

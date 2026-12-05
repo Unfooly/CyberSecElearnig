@@ -21,7 +21,10 @@ Logotyp to **własne, geometryczne liternictwo** (nie font) — pliki SVG są sa
 Zasady:
 - W nawigacji logotyp ma **26 px wysokości** (`height: 26px; width: auto`). Minimalna wysokość: 18 px.
 - Pole ochronne: co najmniej wysokość litery „u" z każdej strony.
-- Kropka jest zawsze w kolorze akcentu `#6C5CE7` (poza wersją mono). Nie zmieniaj jej koloru ani nie usuwaj.
+- Kropka jest zawsze w kolorze akcentu `#8B5CF6` (D-257, 2026-12-05; wcześniej `#6C5CE7`), poza wersją mono. Nie zmieniaj jej koloru ani
+  nie usuwaj. W panelu (pasek pracownika) logotyp ma 30 px; w zwiniętym pasku bocznym administratora - znak `u.` w kółku 50 px.
+- Pliki rastrowe z dawnym `#6C5CE7` (nie podmieniane w D-257): `logo/png/*`, `logo/favicon.ico`, `logo/preview.png`,
+  `apps/web/public/brand/{png/*,favicon.ico,icon-192.png,icon-512.png}` - do ponownego eksportu z SVG przy najbliższej okazji.
 - Nie odtwarzaj logotypu fontem. Używaj SVG (najlepiej inline w komponencie `<Logo />`, żeby dziedziczyć kolor przez `currentColor` w wersji mono).
 
 ## Kolory (CSS variables)
@@ -48,18 +51,44 @@ Zasady:
 }
 ```
 
-**Ciemny motyw panelu administratora (D-237):** te same nazwy tokenów, inne wartości pod `[data-theme='dark']` (globals.css): tło #0E0E10,
-powierzchnia #17171A, podniesiona #1E1E22, linie #2A2A2F/#36363C, tekst #F2F2EF, muted #8E8E89, akcent #8B7FF0 (przycisk główny
-`accent-fill` #6C5CE7), lilac #B8AEFF, mint (success) #7FE0C3, warning #F2B04A, danger #F0705F; „soft” = kolor z alfą ~0,13. Tekst w
-kolorze stanu zawsze przez `success-ink`/`warning-ink`/`danger-ink`, nigdy hex na sztywno. Wydruk zawsze jasny.
+**Paleta „fiolet” (D-257, decyzja właściciela 2026-12-05) - jedna dla strony głównej, logowania, panelu administratora i panelu
+pracownika.** Zastępuje wartości ciemnego motywu z D-237 i gradienty z D-243. Te same nazwy tokenów pod `[data-theme='dark']`
+(globals.css; ustawia go `AppShell`):
 
-**Gradienty ciemnego panelu (D-243):** wyłącznie w kolorach marki i bardzo delikatnie - poświata tła strony (akcent 7% w lewym górnym
-rogu, lilac 3,5% z prawej, przypięta do okna), pasy sekcji dashboardu (co druga grupa kart: biel 2,2% + akcent 4,5% gasnący od górnej
-krawędzi, linia 5% u góry i u dołu; komponent `DashboardBand`), karty (klasa `card-surface` we wspólnym `Card`, kafelkach KPI i oknie
-`Modal`: tło po przekątnej od `surface` do `card-tint` #1C1A28, obrys od `card-edge` #484276 w lewym górnym rogu do zwykłej linii).
-Tokeny: `--glow-accent`, `--glow-lilac`, `--band-bg`, `--band-glow`, `--band-line`, `--c-card-tint`, `--c-card-edge` (blok
-`[data-theme='dark']`), reguły w `@media screen` - wydruk płaski i jasny, jasny motyw bez zmian. Bez neonu i poświat wokół elementów;
-nowe gradienty tylko przez te tokeny.
+| token | wartość | do czego |
+|---|---|---|
+| `paper` | #0B0810 | tło strony |
+| `frame` | #0E0A14 | rama treści panelu administratora |
+| `surface` | #16111E | karta, menu, okno, podpowiedź (zawsze nieprzezroczyste) |
+| `raised` / `hover` | #1E1828 | element pod kursorem, kafelek w karcie |
+| `border` | #2B2632 (= biel 9% na karcie) | linie |
+| obrys wyróżniony | `lilac` 35% (`border-lilac/35`) | karta wyróżniona |
+| `accent` | #8B5CF6 | akcent marki, wykresy, aktywna zakładka |
+| `accent-fill` / `accent-hover` | #7C4DEE / #6D3FE0 | tło przycisku głównego (biały na #8B5CF6 ma 4,23:1 < AA; na #7C4DEE 5,06:1) |
+| `accent-ink` | #A78BFA | tekst w kolorze akcentu |
+| `lilac` | #CDB9F7 | liliowy (drugi wiersz nagłówka, wyróżnienia) |
+| `accent-deep` | #5B2FB5 | ciemny akcent (segmenty wykresów, rewers karty bez rangi) |
+| `ink` / `muted` | #FFFFFF / #A7A1B2 | tekst / tekst drugorzędny |
+| `success` / `warning` / `danger` | #7FE0C3 / #F2B04A / #F0705F | dobrze / uwaga / źle |
+
+Tekst w kolorze stanu zawsze przez `success-ink`/`warning-ink`/`danger-ink`, nigdy hex na sztywno. Kontrast AA wszystkich par pilnuje
+`apps/web/src/lib/theme-contrast.test.ts`. Wydruk raportu zawsze jasny (`@media print` przywraca jasne tokeny). Odtwarzacz kursu i strony
+prawne zostają w jasnym `:root` do czasu PR odtwarzacza.
+
+**Zasada poświaty (D-257): świecą TYLKO trzy rzeczy.** (1) Jedna radialna plama akcentu u góry strony (`--glow-top`, klasa `page-glow`: na
+ramie panelu administratora albo na tle strony pracownika - dokładnie jeden element). (2) Przycisk główny: `shadow-glow` =
+`0 0 22px -4px rgba(139,92,246,.9)` (w `Button` primary). (3) Karta wyróżniona: `<Card highlight>` = obrys `lilac` 35% + `shadow-glow-card`.
+Nic więcej nie świeci - bez poświat wokół innych elementów i bez nowych gradientów. Karta ma jedynie rozjaśnienie białe 3,5% w lewym górnym
+rogu (`--card-sheen`), pas sekcji dashboardu - biel 2,2% i linie 5% (bez akcentu). Wszystko wyłącznie na ekranie; wydruk płaski.
+
+**Szkielet panelu (D-257, `components/shell/`).** Administrator od 1024 px: pasek boczny 96 px z okrągłymi ikonami 44 px (aktywna
+wypełniona `accent-fill` z poświatą; podpowiedź na kursorze i fokusie, `aria-label` na każdej), przycisk „Rozwiń menu” do 240 px z
+nazwami (stan w `localStorage`, klucz `unfooly.sidebar.expanded`), na dole „Wyloguj”; treść w ramie: 14 px od krawędzi okna, promień
+34 px, obrys `border`, tło `frame`, u góry ramy „Zgłoś podejrzany mail” i menu użytkownika. Poniżej 1024 px: górny pasek z burgerem, bez
+ramy. Pracownik i kierownik działu: bez paska bocznego - poziomy pasek 68 px (logo, Kursy, Osiągnięcia, „Zgłoś podejrzany mail”, avatar).
+Kształty: nagłówek strony 40 px / 800 (od 1024 px), przyciski-pigułki 44 px (`h-btn`, `rounded-pill` = 9999 px - tylko przyciski),
+pola, komunikaty i rozwijane sekcje 12 px (`rounded-btn`), karty 22 px (`rounded-card`). Stan paska bocznego: `localStorage` (źródło)
+powielony w cookie `unfooly_sidebar`, żeby serwer od razu renderował właściwą szerokość.
 
 Semantyka: **accent** = akcja i postęp, **success** = komplet/ukończone, **warning** = zaległe/terminy, **danger** = tylko akcje destrukcyjne (Usuń) oraz pieczątki w treści szkoleń (POUFNE, PRIORYTET). Nie używaj zieleni jako koloru marki — zieleń zostaje wyłącznie statusem. **highlight** to kolor funkcyjny zakreślacza, nie tło ani akcent interfejsu.
 
@@ -96,7 +125,7 @@ theme: {
   wagi 400 i 700 - WYŁĄCZNIE numer sprawy w odprawie i treść dokumentów w teczce sprawy. Nigdzie indziej (nagłówki, przyciski,
   tekst maszyny do pisania w odprawie - ten jest w Plus Jakarta Sans, „maszynowość” daje sama animacja pisania).
 
-## Komponenty (zobacz `mockups/*.html` — tam jest gotowy CSS dla każdego)
+## Komponenty (jasny motyw - odtwarzacz i strony prawne; panel: sekcja „Szkielet panelu” wyżej; stare `mockups/*.html` są nieaktualne)
 
 - **Nav**: 64 px, białe tło, dolna krawędź `--border`. Aktywna pozycja: tekst `--ink` + 2 px podkreślenie `--accent`. Moduły niegotowe: tekst `--muted-2` + pill „Wkrótce" (zamiast szarego, nieklikalnego linku bez wyjaśnienia).
 - **Card**: `--surface`, border 1 px `--border`, radius 16 px, cień `card`. Nagłówek karty z separatorem.
@@ -143,6 +172,7 @@ Ikony liniowe (stroke 2 px, zaokrąglone końce) — np. Lucide. Bez emoji w int
 
 ## Czego nie robić
 
-- Nie używać gradientów, cieni kolorowych ani obrazków „stockowych".
+- Nie używać gradientów, cieni kolorowych ani obrazków „stockowych" - poza trzema poświatami z zasady D-257 (plama u góry strony,
+  przycisk główny, karta wyróżniona).
 - Nie mieszać zieleni marki (stara CyberSzkoło) z nowym fioletem — zieleń tylko jako status success.
 - Nie stosować Inter/Roboto/Arial jako fontu UI.

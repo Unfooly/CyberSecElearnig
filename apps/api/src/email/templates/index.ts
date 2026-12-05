@@ -45,12 +45,13 @@ function layout(
 ): string {
   const base = options.assetBaseUrl?.replace(/\/+$/, '');
   // Bez publicznego adresu (np. lokalny dev) obrazek i tak by się nie załadował,
-  // więc zostaje tekstowy wordmark.
+  // więc zostaje tekstowy wordmark. Kolor marki (D-257): kropka #8B5CF6; tło przycisku #7C4DEE - biały na #8B5CF6 miałby 4,23:1 (< AA),
+  // na #7C4DEE ma 5,06:1.
   const brand = base
     ? `<img src="${escapeHtml(base + LOGO_PATH)}" alt="${escapeHtml(PRODUCT_NAME)}" width="${LOGO_WIDTH}" height="${LOGO_HEIGHT}" style="display:block;border:0;height:${LOGO_HEIGHT}px;width:${LOGO_WIDTH}px">`
-    : `<span style="font-size:22px;font-weight:800;letter-spacing:-0.02em;color:#131313">${escapeHtml(PRODUCT_NAME.toLowerCase())}<span style="color:#6C5CE7">.</span></span>`;
+    : `<span style="font-size:22px;font-weight:800;letter-spacing:-0.02em;color:#131313">${escapeHtml(PRODUCT_NAME.toLowerCase())}<span style="color:#8B5CF6">.</span></span>`;
   const cta = button
-    ? `<p style="margin:24px 0"><a href="${escapeHtml(button.url)}" style="display:inline-block;background:#6C5CE7;color:#ffffff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px">${escapeHtml(button.label)}</a></p>` +
+    ? `<p style="margin:24px 0"><a href="${escapeHtml(button.url)}" style="display:inline-block;background:#7C4DEE;color:#ffffff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px">${escapeHtml(button.label)}</a></p>` +
       `<p style="color:#6F6F6B;font-size:13px;line-height:1.5">Jeśli przycisk nie działa, skopiuj ten adres do przeglądarki:<br><a href="${escapeHtml(button.url)}" style="color:#3F32B5;word-break:break-all">${escapeHtml(button.url)}</a></p>`
     : '';
   return (

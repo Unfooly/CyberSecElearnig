@@ -79,7 +79,7 @@ export default function FilmSection() {
         <h2 id="film-heading" className="text-center text-[26px] font-extrabold leading-[1.15] tracking-[-0.03em] text-white sm:text-[32px]">
           Tak wygląda jedno kliknięcie.
         </h2>
-        <div className="relative w-full max-w-[960px] overflow-hidden rounded-[20px] border border-[#283048] bg-[#171C2A] shadow-[0_40px_100px_-50px_rgba(108,92,231,.7)]">
+        <div className="relative w-full max-w-[960px] overflow-hidden rounded-card border border-border bg-surface">
           <video
             ref={videoRef}
             data-testid="landing-film"
@@ -101,7 +101,7 @@ export default function FilmSection() {
             <button
               type="button"
               onClick={start}
-              className="absolute inset-0 m-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent text-white shadow-card transition-colors duration-base hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="absolute inset-0 m-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent-fill text-white shadow-glow transition-colors duration-base hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               aria-label="Odtwórz film"
             >
               <Play size={28} strokeWidth={2.4} aria-hidden="true" />
@@ -112,14 +112,14 @@ export default function FilmSection() {
             <button
               type="button"
               onClick={togglePause}
-              className="absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-ink/70 text-white transition-colors duration-base hover:bg-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-black/70 text-white transition-colors duration-base hover:bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               aria-label={playing ? 'Wstrzymaj film' : 'Wznów film'}
             >
               {playing ? <Pause size={20} strokeWidth={2.4} aria-hidden="true" /> : <Play size={20} strokeWidth={2.4} aria-hidden="true" />}
             </button>
           )}
         </div>
-        <details id="film-description" className="w-full max-w-[960px] text-sm text-[#A8AFC2]">
+        <details id="film-description" className="w-full max-w-[960px] text-sm text-muted">
           <summary className="cursor-pointer font-semibold text-white">Opis filmu</summary>
           {/* Opis wskazany wprost (lista, nie <details>) - czytnik poda pełny tekst także przy zwiniętym opisie. */}
           <ol id="film-description-text" className="mt-2 list-decimal space-y-1 pl-5">

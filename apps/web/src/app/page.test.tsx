@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import HomePage, { generateMetadata } from './page';
+import { previewDescription } from './_landing/DashboardPreview';
+import { DEMO_RISK, DEMO_SUMMARY } from '@/lib/dashboard-demo-data';
 
 vi.mock('next/headers', () => ({ cookies: vi.fn(), headers: vi.fn() }));
 vi.mock('next/navigation', () => ({
@@ -40,13 +42,18 @@ describe('HomePage (landing)', () => {
     vi.mocked(redirect).mockClear();
   });
 
-  it('dla niezalogowanego renderuje landing (D-226): hero, sekcje, zgodność, cennik z wyceną indywidualną i formularz demo', () => {
+  it('dla niezalogowanego renderuje landing (D-226, wygląd „fiolet” D-257): hero, sekcje, zgodność, cennik z wyceną indywidualną i formularz demo', () => {
     mockCookies({});
-    render(HomePage());
+    const { container } = render(HomePage());
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Pracownicy, których nie da się nabrać.');
-    for (const name of [/Szkolenie jak gra/, /Raport, który pokażesz zarządowi/, /Szkolenia, które przejdą audyt/, /Program szkoleń bez ręcznej pracy/]) {
+    expect(container.firstElementChild).toHaveAttribute('data-theme', 'dark');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Zespół, któregonikt nie nabierze');
+    expect(screen.getByText('Szkolenia i symulacje phishingu dla firm')).toBeInTheDocument();
+    for (const name of [/Trzy rzeczy, jedno miejsce/, /Start w jedno popołudnie/, /Szkolenia, które przejdą audyt/, /Sprawdź, czy Twój zespół da się nabrać/]) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
+    }
+    for (const step of ['Zaproś zespół', 'Przypisz ścieżkę', 'Mierz i raportuj']) {
+      expect(screen.getByRole('heading', { level: 3, name: new RegExp(step) })).toBeInTheDocument();
     }
     expect(screen.getByText('Wycena indywidualna')).toBeInTheDocument();
     expect(screen.queryByText(/\[CENA\]|\[KWOTA\]/)).not.toBeInTheDocument();
@@ -56,23 +63,40 @@ describe('HomePage (landing)', () => {
     expect(screen.queryByText(/wkrótce|po premierze/i)).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Symulacje phishingu' })).toBeInTheDocument();
     expect(screen.getByText(/Ścieżki szkoleń z certyfikatem/)).toBeInTheDocument();
-    expect(screen.getByText(/przypomnienia e-mailem przed terminem i po nim/)).toBeInTheDocument();
+    expect(screen.getByText(/e-mailem przed terminem i po nim/)).toBeInTheDocument();
     expect(screen.getByText(/Reakcje automatyczne: kurs po kliknięciu w symulację/)).toBeInTheDocument();
     expect(screen.getByText(/Wskaźnik ryzyka organizacji/)).toBeInTheDocument();
     expect(redirect).not.toHaveBeenCalled();
   });
 
-  it('każda kotwica z menu, przycisków i stopki ma sekcję na stronie; podglądy aplikacji mają opis dla czytnika', () => {
+  it('każda kotwica z menu, przycisków i stopki ma sekcję na stronie; podglądy aplikacji mają opis dla czytnika', async () => {
     mockCookies({});
     const { container } = render(HomePage());
 
-    const anchors = new Set([...container.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute('href')!.slice(1)));
+    // Bez linków z podglądu dashboardu - to nieaktywna ozdoba (inert), jej kotwice należą do panelu.
+    const anchors = new Set(
+      [...container.querySelectorAll('a[href^="#"]')]
+        .filter((a) => !a.closest('[data-testid="dashboard-preview"]'))
+        .map((a) => a.getAttribute('href')!.slice(1)),
+    );
     expect(anchors.size).toBeGreaterThanOrEqual(5);
     for (const id of anchors) expect(container.querySelector(`#${id}`), `#${id}`).not.toBeNull();
-    expect(screen.getAllByRole('img', { name: /Przykładowy/ }).length).toBeGreaterThanOrEqual(2);
-    // D-249: bez „wkrótce” także w opisach dla czytnika (aria-label); przycisku w programie pocztowym nie obiecujemy (jest formularz /report).
+    // Podgląd dashboardu (D-257): prawdziwe komponenty na danych demo, ozdoba bez fokusu i kliknięć (inert, aria-hidden), opis dla czytnika.
+    const preview = screen.getByTestId('dashboard-preview');
+    expect(preview).toHaveAttribute('inert');
+    expect(preview).toHaveAttribute('aria-hidden', 'true');
+    // Treść ładowana leniwie (bez renderu na serwerze) - czekamy na nią.
+    await waitFor(() => expect(preview).toHaveTextContent('Co zrobić najpierw'), { timeout: 5000 });
+    // Opis z tych samych danych demo co obraz (nie wpisany na sztywno).
+    expect(preview.closest('figure')).toHaveAccessibleName(previewDescription());
+    expect(previewDescription()).toContain(`ryzyko ludzkie ${DEMO_RISK.organization.score} na 100`);
+    expect(previewDescription()).toContain(`${DEMO_SUMMARY.kpis.activeUsers.value} z ${DEMO_SUMMARY.kpis.activeUsers.total}`);
+    // Przyciski rekomendacji w podglądzie bez linków - gość nie pobiera stron panelu z wyprzedzeniem.
+    expect(preview.querySelector('a[href^="/dashboard"]')).toBeNull();
+    expect(preview).toHaveTextContent('Przypisz kurs');
+    for (const link of screen.getAllByRole('link', { name: 'Załóż konto firmy' })) expect(link).toHaveAttribute('href', '/register');
+    // D-249: bez „wkrótce” także w opisach dla czytnika; przycisku w programie pocztowym nie obiecujemy (jest formularz /report).
     expect(container.innerHTML).not.toMatch(/wkrótce/i);
-    expect(screen.getByRole('img', { name: /Unfooly łączy/ })).not.toHaveAccessibleName(/wkrótce/i);
     expect(container.textContent).not.toMatch(/Outlook|Gmail|wtyczk/);
   });
 
@@ -127,7 +151,7 @@ describe('HomePage (landing)', () => {
     mockAcceptLanguage('pl-PL');
     render(HomePage());
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Pracownicy, których nie da się nabrać.');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Zespół, któregonikt nie nabierze');
     expect(screen.queryByTestId('coming-soon-video')).not.toBeInTheDocument();
   });
 });

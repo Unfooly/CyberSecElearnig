@@ -1,0 +1,42 @@
+import RiskCard from '../dashboard/_components/RiskCard';
+import Recommendations from '../dashboard/_components/Recommendations';
+import KpiGrid from '../dashboard/_components/KpiGrid';
+import { NAV_ITEMS } from '@/components/shell/nav';
+import { DEMO_RISK, DEMO_SUMMARY, DEMO_TODAY } from '@/lib/dashboard-demo-data';
+
+// Treść podglądu dashboardu (D-258): prawdziwe komponenty panelu na danych demo. Ładowana leniwie (DashboardPreviewLazy) - wykres ryzyka
+// ciągnie bibliotekę wykresów (~105 kB gzip), której strona główna nie potrzebuje do pierwszego wyświetlenia.
+export default function DashboardPreviewBody() {
+  return (
+    // Pomniejszenie jak na makiecie (zoom zmienia też szerokość układu, więc karty układają się jak na komputerze).
+    <div className="flex gap-3.5 [zoom:0.5] sm:[zoom:0.66] lg:[zoom:0.72]">
+      {/* Pasek boczny panelu w miniaturze - te same ikony co w aplikacji. */}
+      <div className="hidden w-12 shrink-0 flex-col items-center gap-3 pt-2 md:flex">
+        <span className="mb-2 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface text-lg font-extrabold">
+          u<span className="text-accent">.</span>
+        </span>
+        {NAV_ITEMS.map((item, index) => {
+          const Icon = item.icon;
+          return (
+            <span
+              key={item.href}
+              className={`flex h-9 w-9 items-center justify-center rounded-full ${
+                index === 0 ? 'bg-accent-fill text-white' : 'border border-border text-muted'
+              }`}
+            >
+              <Icon size={16} strokeWidth={2} />
+            </span>
+          );
+        })}
+      </div>
+      <div className="min-w-0 flex-1 space-y-4 py-2 pr-1 text-left sm:space-y-5">
+        <p className="text-[28px] font-extrabold tracking-[-0.02em] text-ink sm:text-[32px]">Dashboard</p>
+        <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+          <RiskCard risk={DEMO_RISK} days={90} today={DEMO_TODAY} />
+          <Recommendations items={DEMO_SUMMARY.recommendations} preview />
+        </div>
+        <KpiGrid kpis={DEMO_SUMMARY.kpis} />
+      </div>
+    </div>
+  );
+}

@@ -14,10 +14,12 @@ export function nextCourse(courses: CourseAssignmentSummary[]): CourseAssignment
   return pending.find((course) => course.status === 'OVERDUE') ?? pending.find((course) => course.status === 'IN_PROGRESS') ?? pending[0];
 }
 
-const CARD = 'overflow-hidden rounded-[20px] bg-[#23232A] text-white shadow-card';
+// Wygląd „fiolet” (D-260, makieta 02): karta z tokenów ciemnego motywu, wyróżniona liliowym obrysem i poświatą - jedyna świecąca karta
+// strony pracownika (zasada poświaty D-257).
+const CARD = 'overflow-hidden rounded-card border border-lilac/35 bg-surface text-ink shadow-glow-card';
 
 // Strona główna pracownika jak gra (B-190 pkt b, D-222): jedna duża karta „Następna sprawa” z grafiką modułu i jednym przyciskiem - to
-// pierwsza rzecz na ekranie, także na telefonie. Ciemne tło jak ekran startu modułu (#23232A), żeby wejście do sprawy było spójne.
+// pierwsza rzecz na ekranie, także na telefonie.
 export default function NextCaseHero({ courses, contentBase }: { courses: CourseAssignmentSummary[]; contentBase: string }) {
   const done = courses.filter((course) => course.status === 'COMPLETED').length;
 
@@ -27,7 +29,7 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
         <h2 id="next-case-heading" className="text-[22px] font-extrabold tracking-[-0.01em]">
           Nie masz jeszcze przypisanych modułów
         </h2>
-        <p className="mt-2 text-[#B9B9B3]">Gdy administrator przypisze Ci szkolenie, pojawi się tutaj jako pierwszy moduł do ukończenia.</p>
+        <p className="mt-2 text-muted">Gdy administrator przypisze Ci szkolenie, pojawi się tutaj jako pierwszy moduł do ukończenia.</p>
       </section>
     );
   }
@@ -36,16 +38,16 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
   if (!next) {
     return (
       <section aria-labelledby="next-case-heading" className={`${CARD} flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:p-8`}>
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-success/20 text-[#7FE0C3]" aria-hidden="true">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-success-soft text-success-ink" aria-hidden="true">
           <Trophy size={28} strokeWidth={2} />
         </span>
         <div className="flex-1">
           <h2 id="next-case-heading" className="text-[22px] font-extrabold tracking-[-0.01em]">
             Wszystkie moduły ukończone
           </h2>
-          <p className="mt-1 text-[#B9B9B3]">Świetna robota! Nic więcej nie jest teraz wymagane.</p>
+          <p className="mt-1 text-muted">Świetna robota! Nic więcej nie jest teraz wymagane.</p>
         </div>
-        <ButtonLink href="/courses/achievements" className="h-12 px-6">
+        <ButtonLink href="/courses/achievements" size="lg">
           Zobacz osiągnięcia
         </ButtonLink>
       </section>
@@ -59,7 +61,7 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
 
   return (
     <section aria-labelledby="next-case-heading" className={`${CARD} grid md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]`}>
-      <div className="relative bg-[#1A1A20]">
+      <div className="relative bg-raised">
         {hasThumbnail ? (
           <div className="h-full [&_img]:h-full [&_img]:rounded-none [&_img]:border-0">
             <CourseThumbnail contentBase={contentBase} thumbnail={next.thumbnail} title={next.title} loading="eager" />
@@ -70,29 +72,25 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
           </div>
         )}
       </div>
-      <div className="flex flex-col gap-4 p-6 sm:p-8">
+      <div className="flex flex-col gap-4 p-6 sm:p-10">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-[0.08em] text-[#B8AEFF]">
-            Następny moduł · {position} z {courses.length}
+          <span className="text-sm font-semibold text-lilac">
+            Następny moduł, {position} z {courses.length}
           </span>
           {next.status === 'OVERDUE' && <Pill tone="danger">Zaległa</Pill>}
           {next.status !== 'OVERDUE' && next.mandatory && <Pill tone="warn">Obowiązkowa</Pill>}
         </div>
-        <h2 id="next-case-heading" className="text-[24px] font-extrabold leading-tight tracking-[-0.02em] [text-wrap:balance] sm:text-[28px]">
+        <h2 id="next-case-heading" className="text-[28px] font-extrabold leading-tight tracking-[-0.025em] [text-wrap:balance] sm:text-[40px]">
           {next.title}
         </h2>
-        <p className="flex items-center gap-1.5 text-sm font-semibold text-[#B9B9B3]">
-          <Clock size={16} strokeWidth={2.2} aria-hidden="true" /> około {next.durationMinutes} min
+        <p className="flex items-center gap-1.5 text-base text-muted">
+          <Clock size={17} strokeWidth={2.2} aria-hidden="true" /> około {next.durationMinutes} min
         </p>
-        {started && (
-          <div className="[&_p]:text-[#B9B9B3]">
-            <ProgressBar currentBlockIndex={next.currentBlockIndex} totalBlocks={next.totalBlocks} label={`Postęp: ${next.title}`} />
-          </div>
-        )}
-        <ButtonLink href={`/courses/${next.courseId}`} className="mt-auto h-12 w-full px-6 text-base sm:w-auto sm:self-start">
+        {started && <ProgressBar currentBlockIndex={next.currentBlockIndex} totalBlocks={next.totalBlocks} label={`Postęp: ${next.title}`} thick />}
+        <ButtonLink href={`/courses/${next.courseId}`} size="xl" className="mt-auto w-full sm:w-auto sm:self-start">
           {label} <ArrowRight size={18} strokeWidth={2.4} aria-hidden="true" />
         </ButtonLink>
-        <p className="text-xs font-semibold text-[#8A8A90]">
+        <p className="text-sm text-muted">
           Ukończone: {done} z {courses.length} {plural(courses.length, 'modułu', 'modułów', 'modułów')}
         </p>
       </div>

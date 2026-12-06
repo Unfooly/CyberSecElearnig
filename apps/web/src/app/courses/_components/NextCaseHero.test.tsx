@@ -34,7 +34,7 @@ describe('NextCaseHero (D-222)', () => {
   it('nowy moduł: numer w ścieżce, tytuł, czas i jeden przycisk „Zacznij moduł” do kursu', () => {
     render(<NextCaseHero courses={[course('1', 'COMPLETED'), course('2', 'NOT_STARTED', { mandatory: true }), course('3', 'NOT_STARTED')]} contentBase="/content" />);
 
-    expect(screen.getByText('Następny moduł · 2 z 3')).toBeInTheDocument();
+    expect(screen.getByText('Następny moduł, 2 z 3')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Sprawa 2' })).toBeInTheDocument();
     expect(screen.getByText('Obowiązkowa')).toBeInTheDocument();
     expect(screen.getByText(/około 8 min/)).toBeInTheDocument();

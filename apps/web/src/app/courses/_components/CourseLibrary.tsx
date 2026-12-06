@@ -5,6 +5,7 @@ import type { CourseAssignmentSummary } from '@/lib/courses-types';
 import { CATEGORY_LABELS } from '@/lib/course-categories';
 import { Library } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState';
+import { FOCUS_RING } from '@/components/ui/Button';
 import { SelectField } from '@/components/ui/Fields';
 import CourseCard from './CourseCard';
 
@@ -43,14 +44,14 @@ export default function CourseLibrary({ courses, contentBase }: { courses: Cours
 
   return (
     <section aria-labelledby="my-cases-heading">
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         {/* Jedna lista przypisanych spraw (B-190: wcześniej ta sama lista była też wyżej jako „Twoja ścieżka nauki”). */}
-        <h2 id="my-cases-heading" className="text-lg font-bold tracking-[-0.01em]">
+        <h2 id="my-cases-heading" className="text-[22px] font-bold tracking-[-0.015em]">
           Twoje moduły
         </h2>
         <label className="flex items-center gap-2 text-sm font-semibold text-muted">
           Kategoria
-          <SelectField value={category} onChange={(event) => setCategory(event.target.value)} className="h-9 [&_select]:h-9">
+          <SelectField value={category} onChange={(event) => setCategory(event.target.value)} className="h-11 [&_select]:h-11">
             <option value="all">Wszystkie kategorie</option>
             {categories.map((c) => (
               <option key={c} value={c}>
@@ -62,15 +63,16 @@ export default function CourseLibrary({ courses, contentBase }: { courses: Cours
       </div>
 
       {/* Filtry jako przełączniki (aria-pressed), nie niepełny wzorzec tablist bez paneli i strzałek (B-190). */}
-      <div role="group" aria-label="Pokaż moduły" className="mb-4 flex flex-wrap gap-1 border-b border-border">
+      {/* Wygląd „fiolet” (D-260, makieta 02): pigułki - wybrana wypełniona kolorem przycisku głównego, pozostałe z obrysem. */}
+      <div role="group" aria-label="Pokaż moduły" className="mb-5 flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button
             key={t.key}
             type="button"
             aria-pressed={tab === t.key}
             onClick={() => setTab(t.key)}
-            className={`-mb-px min-h-11 shrink-0 border-b-2 px-3.5 py-2.5 font-semibold ${
-              tab === t.key ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'
+            className={`min-h-11 shrink-0 rounded-pill border px-4 py-2 font-semibold transition-colors ${FOCUS_RING} ${
+              tab === t.key ? 'border-accent-fill bg-accent-fill text-white' : 'border-border text-muted hover:border-border-strong hover:text-ink'
             }`}
           >
             {t.label} ({counts[t.key]})

@@ -8,9 +8,10 @@ import { useOverlayLayer } from './overlay-stack';
 // Przyciski CC i głośnika z okienkiem głośności (D-162) - wspólne dla dolnego paska (NarrationBar) i ekranu startu modułu (D-163), żeby
 // oba miejsca zmieniały te same ustawienia gracza (napisy i głośność w przeglądarce, „Wycisz lektora” na koncie).
 
-// Kolory przycisków CC i głośnika jak na makiecie szablonu: włączony - jasny fiolet, wyłączony - biały.
-export const ON = 'border-[#CFC9F5] bg-accent-soft text-accent-ink';
-const OFF = 'border-border bg-white text-slate-600';
+// Kolory przycisków CC i głośnika z tokenów motywu (D-266): włączony - fiolet akcentu, wyłączony - kolor powierzchni. W jasnym motywie
+// prawie jak dawniej (jasny fiolet / biały; obrys włączonego nieco ciemniejszy niż dawne #CFC9F5), w ciemnym (ekran startu „fiolet”) - przezroczysty fiolet / ciemna karta.
+export const ON = 'border-accent/40 bg-accent-soft text-accent-ink';
+const OFF = 'border-border bg-surface text-muted';
 
 export default function NarrationControls({
   state,
@@ -111,16 +112,16 @@ export default function NarrationControls({
             aria-label="Głośność lektora"
             data-testid="volume-panel"
             // Zaczepione o lewy brzeg głośnika (makieta: okienko nad nim, w prawo) - na wąskim pasku o lewy brzeg paska (globals.css).
-            className={`pbar-volume-panel absolute left-0 z-30 flex w-56 flex-col gap-3 rounded-xl border border-border bg-white p-3 shadow-lg ${
+            className={`pbar-volume-panel absolute left-0 z-30 flex w-56 flex-col gap-3 rounded-xl border border-border bg-surface p-3 shadow-lg ${
               openDown ? 'top-full mt-2' : 'bottom-full mb-2'
             }`}
           >
             {volumeAdjustable ? (
-              <label className="flex flex-col gap-1 text-sm font-semibold text-slate-700">
+              <label className="flex flex-col gap-1 text-sm font-semibold text-ink">
                 <span className="flex justify-between">
                   <span>Głośność</span>
                   {/* Wartość ogłasza aria-valuetext suwaka - tu tylko dla oka (inaczej nazwa suwaka zmieniałaby się z wartością). */}
-                  <span aria-hidden="true" className="tabular-nums text-slate-500">
+                  <span aria-hidden="true" className="tabular-nums text-muted">
                     {percent}%
                   </span>
                 </span>
@@ -137,7 +138,7 @@ export default function NarrationControls({
                 />
               </label>
             ) : (
-              <p className="text-sm text-slate-600">Głośność ustawisz przyciskami urządzenia.</p>
+              <p className="text-sm text-muted">Głośność ustawisz przyciskami urządzenia.</p>
             )}
             {/* Stała etykieta + aria-pressed (wciśnięty = lektor wyciszony) - bez sprzeczności „Włącz…, wciśnięty”. */}
             <button
@@ -146,7 +147,7 @@ export default function NarrationControls({
               onClick={onToggleEnabled}
               disabled={togglePending}
               className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] border px-3 text-sm font-semibold disabled:opacity-60 ${
-                enabled ? 'border-border bg-white text-ink hover:bg-paper' : ON
+                enabled ? 'border-border bg-surface text-ink hover:bg-paper' : ON
               }`}
             >
               <VolumeOff aria-hidden="true" className="h-4 w-4" />

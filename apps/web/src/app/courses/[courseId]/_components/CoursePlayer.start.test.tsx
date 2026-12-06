@@ -56,7 +56,10 @@ describe('CoursePlayer: ekran startu modułu (D-163)', () => {
   it('nierozpoczęty kurs zaczyna od ekranu startu: numer sprawy i czas, tytuł, opis, kategoria, okładka (pozioma i pionowa), X do listy', () => {
     const { container } = render(<CoursePlayer courseId="course-1" initial={course()} contentBase={BASE} />);
     expect(screen.getByTestId('module-start')).toBeInTheDocument();
-    expect(screen.getByText('Moduł 5 · ok. 6 min')).toBeInTheDocument();
+    // Plakietki (D-266): numer modułu i czas osobno, w liście „O module”.
+    const chips = screen.getByRole('list', { name: 'O module' });
+    expect([...chips.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Moduł 5', 'ok. 6 min']);
+    expect(screen.getByTestId('module-start')).toHaveAttribute('data-theme', 'dark');
     expect(screen.getByRole('heading', { level: 1, name: 'Najłatwiejsze drzwi' })).toBeInTheDocument();
     expect(screen.getByText('Jak przestępca szuka wejścia do sieci')).toBeInTheDocument();
     expect(screen.getByTestId('module-start-category')).toHaveTextContent('Higiena IT');
@@ -72,8 +75,9 @@ describe('CoursePlayer: ekran startu modułu (D-163)', () => {
   it('bez okładki - ciemne tło bez obrazu; bez numeru sprawy - sam czas; kategoria spoza listy - surowa wartość', () => {
     render(<CoursePlayer courseId="course-1" initial={course({ moduleInfo: info({ cover: null, caseNumber: null, category: 'NOWA' }) })} contentBase={BASE} />);
     expect(screen.queryByTestId('module-start-cover')).not.toBeInTheDocument();
-    expect(screen.getByTestId('module-start')).toHaveClass('bg-[#23232A]');
-    expect(screen.getByText('ok. 6 min')).toBeInTheDocument();
+    // Tło strony ciemnego motywu (D-266, dawniej #23232A).
+    expect(screen.getByTestId('module-start')).toHaveClass('bg-paper');
+    expect([...screen.getByRole('list', { name: 'O module' }).querySelectorAll('li')].map((li) => li.textContent)).toEqual(['ok. 6 min']);
     expect(screen.getByTestId('module-start-category')).toHaveTextContent('NOWA');
     // Bez uwagi startu (także starsze API bez pola) - bez czerwonej ramki.
     expect(screen.queryByRole('note')).not.toBeInTheDocument();

@@ -2,8 +2,8 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, ChevronRight, ShieldCheck, X } from 'lucide-react';
-import Logo from '@/components/Logo';
+import { AlertTriangle, ShieldCheck, X } from 'lucide-react';
+import Button, { FOCUS_RING } from '@/components/ui/Button';
 import { contentAssetUrl } from '@/lib/content-assets';
 import { categoryLabel } from '@/lib/course-categories';
 import type { ModuleInfo } from '@/lib/courses-types';
@@ -11,9 +11,9 @@ import { OverlayStackProvider, useCloseTopOverlay } from './player/overlay-stack
 import NarrationControls from './player/NarrationControls';
 import type { NarrationBarState } from './player/useNarrationBar';
 
-// Ekran startu modułu (szablon modułu Unfooly, D-163): przed pierwszym blokiem nierozpoczętego kursu. Komputer (≥ 640 px): okładka na całe
-// tło, jasny panel z lewej (~50%, zaokrąglona prawa krawędź) z logo, „Sprawa N · ok. X min”, tytułem, jednym zdaniem, Start i CC/głośnikiem;
-// kategoria w prawym górnym rogu. Telefon: okładka u góry (pionowa, jeśli jest), karta wysuwająca się od dołu. Brak okładki - #23232A.
+// Ekran startu modułu (szablon modułu Unfooly, D-163; wygląd „fiolet” D-266): przed pierwszym blokiem nierozpoczętego kursu. Komputer
+// (≥ 640 px): ciemne tło z poświatą, okładka w prawej części zanikająca maską, z lewej plakietki „Moduł N / ok. X min”, tytuł, jedno
+// zdanie, Start i CC/głośnik; kategoria w prawym górnym rogu. Telefon: okładka u góry (pionowa, jeśli jest), karta wysuwająca się od dołu. Brak okładki - samo tło strony (#0B0810).
 // Bez paska postępu i dolnego paska (makieta) - to nie jest blok kursu; „Start” jest gestem, po którym lektor pierwszego bloku może grać.
 
 export interface ModuleStartScreenProps {
@@ -52,7 +52,10 @@ function StartScreenInner({ title, info, contentBase, lang, onStart, narration, 
   const landscape = contentAssetUrl(contentBase, info.cover?.start, 'image');
   // Telefon: pionowa okładka, bez niej - pozioma wykadrowana do prawej połowy (tam są ważne elementy).
   const portrait = contentAssetUrl(contentBase, info.cover?.startPortrait ?? undefined, 'image');
-  const kicker = [info.caseNumber !== null ? `Moduł ${info.caseNumber}` : null, `ok. ${info.durationMinutes} min`].filter(Boolean).join(' · ');
+  const chips = [
+    ...(info.caseNumber !== null ? [{ label: `Moduł ${info.caseNumber}`, accent: true }] : []),
+    { label: `ok. ${info.durationMinutes} min`, accent: false },
+  ];
   const controls = (
     <div className="flex gap-2">
       <NarrationControls state={narration} enabled={narrationEnabled} onToggleEnabled={onToggleNarration} togglePending={togglePending} placement="auto" />
@@ -60,7 +63,8 @@ function StartScreenInner({ title, info, contentBase, lang, onStart, narration, 
   );
 
   return (
-    <div data-testid="module-start" className="relative flex h-dvh flex-col overflow-hidden bg-[#23232A] text-ink">
+    // Ciemny motyw „fiolet” (makieta modul-1, D-266): tło strony z poświatą, okładka w prawej części zanikająca w tło (maska), treść z lewej.
+    <div data-testid="module-start" data-theme="dark" className="page-glow relative flex h-dvh flex-col overflow-hidden bg-paper text-ink">
       {landscape && (
         <picture>
           {portrait && <source media="(max-width: 639px)" srcSet={portrait} />}
@@ -68,30 +72,31 @@ function StartScreenInner({ title, info, contentBase, lang, onStart, narration, 
             src={landscape}
             alt=""
             data-testid="module-start-cover"
-            // Szeroko (uwaga właściciela 2026-11-17: „przytnij i dopasuj”): okładka tylko w prawej części ekranu (od 40% - pod zaokrągloną
-            // krawędzią panelu, JAWNA szerokość 60% - <img> z position:absolute nie rozciąga się między left i right), `cover` kadrowany od lewej
-            // strony obrazu, gdzie są postacie - nie znikają pod jasnym panelem. Telefon w pionie bez zmian.
-            className="module-start-cover absolute inset-x-0 top-0 h-[58%] w-full object-cover object-[75%_50%] sm:inset-y-0 sm:left-[40%] sm:h-full sm:w-[60%] sm:object-[30%_50%]"
+            // Szeroko (uwaga właściciela 2026-11-17: „przytnij i dopasuj”): okładka tylko w prawej części ekranu (od 40%, JAWNA szerokość 60% -
+            // <img> z position:absolute nie rozciąga się między left i right), `cover` kadrowany od lewej strony obrazu, gdzie są postacie. Lewa
+            // krawędź zanika w tło (maska, makieta) zamiast dawnego jasnego panelu z łukiem. Telefon: u dołu zanika w kartę.
+            className="module-start-cover absolute inset-x-0 top-0 h-[58%] w-full object-cover object-[75%_50%] [mask-image:linear-gradient(180deg,#000_70%,transparent)] sm:inset-y-0 sm:left-[40%] sm:h-full sm:w-[60%] sm:object-[30%_50%] sm:[mask-image:linear-gradient(90deg,transparent,#000_38%)]"
           />
         </picture>
       )}
 
-      {/* Jasny panel z lewej (komputer): zaokrąglona prawa krawędź jak na makiecie (elipsa wycięta z prostokąta). */}
-      <div aria-hidden="true" className="module-start-panel absolute inset-y-0 left-0 hidden w-1/2 bg-paper [clip-path:ellipse(100%_120%_at_0%_50%)] sm:block" />
+      {/* Lewa część ekranu (komputer) na treść - dziś bez tła (okładka zanika maską), element zostaje jako miara szerokości kolumny treści
+          (globals.css: szerszy na niskim ekranie; layout-check `start` s4). */}
+      <div aria-hidden="true" className="module-start-panel absolute inset-y-0 left-0 hidden w-1/2 sm:block" />
 
       <header className="relative z-10 flex h-14 shrink-0 items-center px-2 sm:h-16 sm:px-4">
         <Link
           href="/courses"
           aria-label="Zakończ i wróć do listy kursów"
-          className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-ink/45 text-white hover:bg-ink/60 sm:bg-transparent sm:text-slate-600 sm:hover:bg-ink/5"
+          className={`flex h-11 w-11 items-center justify-center rounded-[14px] border border-white/10 bg-paper/60 text-ink hover:bg-white/10 ${FOCUS_RING}`}
         >
           <X aria-hidden="true" className="h-5 w-5" />
         </Link>
         <p
           data-testid="module-start-category"
-          className="ml-auto flex min-w-0 items-center gap-2 rounded-full bg-ink/55 px-3 py-[7px] text-xs font-bold uppercase tracking-[0.05em] text-white sm:px-3.5 sm:py-2 sm:text-[13px]"
+          className="ml-auto flex min-w-0 items-center gap-2 rounded-pill border border-white/10 bg-paper/70 px-3 py-[7px] text-xs font-bold text-ink sm:px-3.5 sm:py-2 sm:text-[13px]"
         >
-          <ShieldCheck aria-hidden="true" className="hidden h-4 w-4 shrink-0 text-[#B9B0FF] sm:block" />
+          <ShieldCheck aria-hidden="true" className="hidden h-4 w-4 shrink-0 text-accent-ink sm:block" />
           <span className="truncate">{categoryLabel(info.category)}</span>
         </p>
       </header>
@@ -103,25 +108,34 @@ function StartScreenInner({ title, info, contentBase, lang, onStart, narration, 
       <div className="module-start-panel relative flex min-h-0 flex-1 flex-col justify-end sm:w-1/2 sm:justify-center">
         <main
           aria-labelledby="module-start-title"
-          className="module-start-card flex max-h-[78%] min-h-[min(470px,56%)] flex-col gap-3.5 overflow-y-auto rounded-t-3xl bg-paper px-5 pb-6 pt-7 sm:max-h-full sm:min-h-0 sm:overflow-visible sm:gap-5 sm:rounded-none sm:bg-transparent sm:py-6 sm:pl-[clamp(24px,7.5vw,96px)] sm:pr-[clamp(24px,6vw,96px)]"
+          className="module-start-card flex max-h-[78%] min-h-[min(470px,56%)] flex-col gap-3.5 overflow-y-auto rounded-t-3xl border-t border-white/10 bg-surface px-5 pb-6 pt-7 sm:max-h-full sm:min-h-0 sm:overflow-visible sm:gap-5 sm:rounded-none sm:border-0 sm:bg-transparent sm:py-6 sm:pl-[clamp(24px,7.5vw,110px)] sm:pr-[clamp(24px,6vw,96px)]"
         >
-          {/* Logo tylko na komputerze (na telefonie karta zaczyna się od numeru sprawy - makieta). Opakowanie: SVG logo ma display:block
-              w stylu, a w kolumnie flex rozciągałby się na całą szerokość. */}
-          <div className="module-start-logo hidden self-start sm:block">
-            <Logo height={26} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <p className="text-[13px] font-bold uppercase tracking-[0.09em] text-accent-ink sm:text-sm">{kicker}</p>
+          <div className="module-start-head flex flex-col gap-2 sm:gap-5">
+            {/* Plakietki zamiast dawnego wiersza „MODUŁ 4 · OK. 7 MIN” (makieta): numer modułu w kolorze akcentu, czas - neutralnie. */}
+            <ul aria-label="O module" className="flex flex-wrap gap-2.5">
+              {chips.map((chip) => (
+                <li
+                  key={chip.label}
+                  className={`inline-flex h-[26px] items-center rounded-pill border px-[11px] text-[13px] font-bold sm:h-[30px] sm:px-[13px] ${
+                    chip.accent ? 'border-accent-ink/40 bg-white/5 text-accent-ink' : 'border-white/10 bg-white/5 text-ink'
+                  }`}
+                >
+                  {chip.label}
+                </li>
+              ))}
+            </ul>
             <h1
               id="module-start-title"
               lang={lang}
-              className="text-[36px] font-extrabold leading-[1.05] tracking-[-0.03em] text-ink sm:text-[clamp(36px,4.1vw,52px)] sm:leading-[1.04]"
+              // Rozmiar od szerokości ekranu (makieta: 84 px przy 1600) z zapasem na długie słowa przekładu; słowo dłuższe niż kolumna łamie
+              // się (overflow-wrap) zamiast wychodzić poza nią (layout-check s3, pseudo-lokalizacja).
+              className="text-[36px] font-extrabold leading-[1.05] tracking-[-0.03em] text-ink [overflow-wrap:break-word] sm:text-[clamp(36px,4.3vw,84px)] sm:leading-none sm:tracking-[-0.04em]"
             >
               {title}
             </h1>
           </div>
           {info.subtitle && (
-            <p lang={lang} className="module-start-subtitle text-base leading-normal text-[#4A4A47] sm:text-lg">
+            <p lang={lang} className="module-start-subtitle max-w-[30em] text-base leading-normal text-muted sm:text-xl">
               {info.subtitle}
             </p>
           )}
@@ -131,32 +145,29 @@ function StartScreenInner({ title, info, contentBase, lang, onStart, narration, 
               role="note"
               data-testid="module-start-notice"
               lang={lang}
-              className="module-start-warning flex items-start gap-2.5 rounded-xl border-2 border-[#D9483B] bg-[#FDF0EE] px-3.5 py-2.5 text-base font-medium leading-snug text-ink"
+              // Ramka zostaje czerwona #D9483B (D-171, layout-check s9); tło i ikona z tokenów ciemnego motywu (jasne #FDF0EE z białym tekstem byłoby nieczytelne).
+              className="module-start-warning flex items-start gap-2.5 rounded-xl border-2 border-[#D9483B] bg-danger-soft px-3.5 py-2.5 text-base font-medium leading-snug text-ink"
             >
-              <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[#B23A2E]" />
+              <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-danger" />
               <span>{info.notice}</span>
             </p>
           )}
           {/* Komputer: [Start] [CC] [głośnik] w jednym rzędzie. Telefon: rząd znika (display: contents) - CC/głośnik pod opisem, Start na
               dole karty na całą szerokość (order), jak na makiecie; jeden przycisk Start w DOM. */}
-          <div className="contents sm:mt-1.5 sm:flex sm:items-center sm:gap-[18px]">
-            <button
-              type="button"
-              onClick={onStart}
-              className="order-1 mt-auto inline-flex h-[54px] w-full shrink-0 items-center justify-center gap-2.5 rounded-xl bg-ink px-[30px] text-[17px] font-bold text-white hover:bg-slate-800 sm:order-none sm:mt-0 sm:w-auto"
-            >
+          <div className="module-start-actions contents sm:mt-4 sm:flex sm:items-center sm:gap-3.5">
+            {/* Przycisk główny „fiolet” (fiolet z poświatą, D-257) - rozmiar xl jak na makiecie; telefon: na całą szerokość na dole karty. */}
+            <Button type="button" size="xl" onClick={onStart} className="module-start-go order-1 mt-auto w-full shrink-0 sm:order-none sm:mt-0 sm:w-auto sm:px-11 sm:text-lg">
               Start
-              <ChevronRight aria-hidden="true" className="h-[18px] w-[18px]" />
-            </button>
+            </Button>
             {controls}
           </div>
           {/* Telefon: pod Start (ta sama wartość order, kolejność DOM) - zgodnie z kolejnością czytania. */}
           {toggleError && (
-            <p role="alert" className="order-1 text-sm text-red-700 sm:order-none">
+            <p role="alert" className="order-1 text-sm text-danger-ink sm:order-none">
               {toggleError}
             </p>
           )}
-          <p className="module-start-note order-2 text-center text-[13px] text-[#6F6F6B] sm:order-none sm:text-left">
+          <p className="module-start-note order-2 text-center text-[13px] text-muted sm:order-none sm:text-left sm:text-sm">
             Postęp zapisuje się sam<span className="hidden sm:inline"> – możesz przerwać w każdej chwili</span>.
           </p>
         </main>

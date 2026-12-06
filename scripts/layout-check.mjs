@@ -2427,9 +2427,9 @@ try {
   }
 
   // EKRAN STARTU MODUŁU (szablon modułu, D-163): `?start=1` - moduły 1-5 z okładką (`cover` z treści, D-167, D-170, D-173), moduł 2 bez
-  // okładki (`noCover=1` - ciemne tło #23232A) i moduł 5 w pseudo-lokalizacji (dłuższy tytuł i opis). Sprawdzamy:
+  // okładki (`noCover=1` - tło strony #0B0810, D-266) i moduł 5 w pseudo-lokalizacji (dłuższy tytuł i opis). Sprawdzamy:
   //  (s1) strona bez przewijania; (s2) Start, X, CC i głośnik w całości na ekranie, cele >= 44 px; (s3) tytuł bez przepełnienia w poziomie,
-  //  opis >= 16 px; (s4) komputer: tytuł, opis i Start w jasnym panelu (lewa połowa); telefon: karta przy dolnej krawędzi, okładka nad nią;
+  //  opis >= 16 px; (s4) komputer: tytuł, opis i Start w kolumnie treści (lewa połowa); telefon: karta przy dolnej krawędzi, okładka nad nią;
   //  (s5) kategoria w ekranie i nie nachodzi na X; (s6) okładka się wczytała / bez okładki - ciemne tło; (s7) okienko głośności w ekranie,
   //  suwak i „Wycisz lektora” nieprzycięte (elementFromPoint), karta bez przewijania przy otwartym okienku, Escape je zamyka; (s8) Start prowadzi do pierwszego bloku (obszar bloku widoczny, ekranu startu nie ma);
   //  (s9) uwaga startu w czerwonej ramce (D-171; moduł 1, też xx): w ekranie, nad Start, w panelu, ≥ 16 px, bez przepełnienia.
@@ -2504,11 +2504,11 @@ try {
           if (Math.abs(info.card.y + info.card.height - viewport.height) > 1) fail(`${label}: (s4) karta nie przylega do dolnej krawędzi - ${JSON.stringify(info.card)}.`);
           if (testCase.cover && !(info.cover.box.y < info.card.y)) fail(`${label}: (s4) okładka nie jest nad kartą.`);
         } else {
-          // Szerokość jasnego panelu z DOM (50%, na niskim ekranie szerszy - globals.css); elipsa zwęża go u góry i u dołu, treść jest
+          // Szerokość kolumny treści z DOM (`div.module-start-panel`, 50%, na niskim ekranie szerszy - globals.css; od D-266 bez tła), treść jest
           // wyśrodkowana w pionie.
           const panelRight = (await page.locator('div.module-start-panel[aria-hidden="true"]').boundingBox()).width + 1;
           for (const [what, box] of [['tytuł', info.h1], ['opis', info.subtitle], ['uwaga', info.notice?.box], ['Start', start]]) {
-            if (box && box.x + box.width > panelRight) fail(`${label}: (s4) ${what} wychodzi poza jasny panel (prawa krawędź ${box.x + box.width} > ${panelRight}).`);
+            if (box && box.x + box.width > panelRight) fail(`${label}: (s4) ${what} wychodzi poza kolumnę treści (prawa krawędź ${box.x + box.width} > ${panelRight}).`);
           }
         }
         // (s9) Uwaga startu (D-171): jest tam, gdzie moduł ją ma, w ekranie, przed Start, tekst ≥ 16 px bez przepełnienia, czerwona ramka.
@@ -2532,7 +2532,8 @@ try {
             fail(`${label}: (s6) okładka nie leży w prawej części ekranu (od ${fromLeft * 100}% do krawędzi) - ${JSON.stringify(box)}.`);
           }
         }
-        if (!testCase.cover && (info.cover || info.background !== 'rgb(35, 35, 42)')) fail(`${label}: (s6) bez okładki oczekiwano tła #23232A (jest ${info.background}).`);
+        // Wygląd „fiolet” (D-266): tło ekranu startu = tło strony ciemnego motywu (#0B0810), dawniej #23232A.
+        if (!testCase.cover && (info.cover || info.background !== 'rgb(11, 8, 16)')) fail(`${label}: (s6) bez okładki oczekiwano tła #0B0810 (jest ${info.background}).`);
         // (s7) Okienko głośności w ekranie, Escape zamyka.
         await page.getByRole('button', { name: /^Głośność lektora|^Lektor wyciszony/ }).click();
         const panel = await page.getByTestId('volume-panel').boundingBox();

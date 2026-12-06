@@ -233,7 +233,7 @@ describe('CoursePlayer: śledztwo (dowody, podpowiedzi)', () => {
     const exploreCalls = (fetchMock: ReturnType<typeof vi.fn>) => fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/explore'));
 
     it('D-199: osiągnięcie przyznane zapisem stanu (/explore) - okienko z odznaką (grafika, nazwa, ranga), paski ramki inert, Esc zamyka okienko, nie zbliżenie pod nim', async () => {
-      const unlocked = { code: 'curious-detective', title: 'Ciekawski detektyw', icon: 'pl/osiagniecie-ciekawski-detektyw-95296dd5', rank: 'SECRET' };
+      const unlocked = { code: 'curious-detective', title: 'Ciekawski detektyw', icon: 'pl/osiagniecie-ciekawski-detektyw-4409e316', rank: 'SECRET' };
       const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ unlockedBadges: [unlocked] }) });
       vi.stubGlobal('fetch', fetchMock);
       render(<CoursePlayer courseId="course-1" initial={twoItems()} narrationEnabled={false} />);
@@ -241,7 +241,7 @@ describe('CoursePlayer: śledztwo (dowody, podpowiedzi)', () => {
       const dialog = await screen.findByRole('dialog', { name: 'Nowe osiągnięcie!' });
       expect(dialog).toHaveTextContent('Ciekawski detektyw');
       expect(dialog).toHaveTextContent('Tajne');
-      expect(dialog.querySelector('img')).toHaveAttribute('src', '/achievements/pl/osiagniecie-ciekawski-detektyw-95296dd5.webp');
+      expect(dialog.querySelector('img')).toHaveAttribute('src', '/achievements/pl/osiagniecie-ciekawski-detektyw-4409e316.svg');
       expect(within(dialog).getByRole('button', { name: 'Super!' })).toHaveFocus();
       // Paski ramki nieaktywne pod oknem (aria-modal). jsdom nie implementuje `inert` - PlayerStage ustawia go jako właściwość JS (przodkowie).
       const inertAncestor = (node: HTMLElement | null): boolean => {

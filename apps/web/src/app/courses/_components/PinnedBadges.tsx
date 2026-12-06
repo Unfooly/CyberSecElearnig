@@ -45,7 +45,7 @@ export default function PinnedBadges({ pinned, className = '' }: { pinned: Pinne
             >
               {image && (
                 // eslint-disable-next-line @next/next/no-img-element -- statyczna grafika z public/achievements
-                <img src={image} alt="" width={24} height={24} className="h-6 w-6 rounded-full object-cover" />
+                <img src={image} alt="" width={24} height={24} className="h-6 w-6 object-contain" />
               )}
             </button>
             {open === badge.code && (

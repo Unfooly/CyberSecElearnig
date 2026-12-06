@@ -1076,6 +1076,20 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   inicjałami** w wierszu tytułu dashboardu (dziś w pasku górnym).
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
+### B-209 Rangi odznak a kolory ramek nowego zestawu (D-261) i PNG odznak do maili/certyfikatów
+- Etykiety: `P3`, `web`, `mod:grywalizacja`, `decyzja` · Źródło: PR 5 przebudowy „fiolet” (D-261), zestaw `_incoming/odznaki/`.
+- Opis: (1) kolor ramki odznaki w zestawie oznacza rangę, ale dla części odznak różni się od rangi w katalogu (migracja
+  `20260928200000_achievements`): „Moduł bez skazy”, „Pełny zapis”, „Najpierw pytam IT” - w zestawie rzadka (niebieska), w bazie
+  `LEGENDARY`; „Pierwszy moduł ukończony” - w zestawie zwykła (fioletowa), w bazie `MILESTONE` (bazy nie ma rangi „zwykła”);
+  „Trzy moduły” - kamień milowy w obu. Dziś podpis pod odznaką pokazuje rangę z bazy, więc kolor ramki i podpis mogą się nie zgadzać.
+  Do decyzji: zmiana rang w bazie (nowa migracja - merge ręczny, wpływ na XP i rewers karty `bg-rank-*`) albo przekolorowanie ramek
+  w SVG. (2) zestaw ma też wersje PNG (256 px) - dziś żaden mail ani certyfikat nie pokazuje odznak, więc nie są w repo; dołożyć, gdy
+  powstanie mail „nowe osiągnięcie” albo odznaka na certyfikacie.
+  (3) security review D-261 (do rozważenia): nagłówek `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox`
+  dla `/achievements/:path*` w `next.config.mjs` - plik SVG otwarty wprost jest dokumentem w originie aplikacji; dziś pliki są czyste
+  (test białej listy elementów), nagłówek to druga linia obrony na przyszłe podmiany.
+- Akceptacja: decyzja właściciela co do (1); (2) przy pierwszym użyciu odznak poza przeglądarką; (3) osobny mały PR.
+
 ### B-208 Eksport PNG/ICO logo w nowym kolorze kropki (#8B5CF6, D-257)
 - Etykiety: `P3`, `brand` · Źródło: PR 1 przebudowy „fiolet” (D-257).
 - Opis: pliki rastrowe zostały z kropką `#6C5CE7`: `docs/brand/logo/{png/*,favicon.ico,preview.png}`,

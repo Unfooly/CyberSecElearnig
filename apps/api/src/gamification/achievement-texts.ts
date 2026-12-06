@@ -5,7 +5,7 @@ import { ACHIEVEMENT_CODES } from './gamification.constants';
  * Nazwy, opisy i warunki osiągnięć w języku szkoleń gracza (poprawki m3, pkt c; bez migracji - decyzja właściciela 2026-10-19).
  * Tabela `badges` trzyma jedną wersję tekstu (nazwa EN, opis i warunek PL, D-111) - tu jest komplet per język; kod spoza mapy
  * (np. wycofane odznaki) dostaje teksty z bazy. Ten sam język co treść kursu (D-133: konto > przeglądarka > EN), także dla grafiki
- * odznaki (`localizedIcon`: wersje z kompozytora w public/achievements/<język>/). Tytuły modułów w warunkach zostają po polsku - moduły
+ * odznaki (`localizedIcon`: katalog języka w public/achievements/<język>/; od D-261 ten sam plik SVG w obu językach). Tytuły modułów w warunkach zostają po polsku - moduły
  * są dziś tylko po polsku. Nazwy PL zaakceptowane przez właściciela (D-146); teksty EN opisów i warunków - robocze, do przeglądu przy wersji EN.
  */
 interface AchievementTexts {
@@ -117,17 +117,17 @@ export function localizedBadgeTexts(
 
 /**
  * Tajne trofea są w public/achievements pod nazwą z hashem treści (B-155, bez migracji: baza trzyma nazwę bez hasha) - pierwsze 8 znaków
- * sha256 pliku WebP (D-174: grafiki z generatora, bez tekstu, ten sam plik w obu językach). Zmiana grafiki = nowy hash tutaj, pilnuje
- * achievement-texts.spec.ts.
+ * sha256 treści pliku SVG z końcami linii LF (D-261: heksagonalne odznaki „fiolet”, bez tekstu, ten sam plik w obu językach; wcześniej WebP, D-174). Zmiana grafiki
+ * = nowy hash tutaj, pilnuje achievement-texts.spec.ts.
  */
 export const SECRET_ICON_FILES: Record<string, Record<ContentLocale, string>> = {
-  'osiagniecie-ciekawski-detektyw': { pl: 'osiagniecie-ciekawski-detektyw-95296dd5', en: 'osiagniecie-ciekawski-detektyw-95296dd5' },
-  'osiagniecie-off-the-record': { pl: 'osiagniecie-off-the-record-6abb6a44', en: 'osiagniecie-off-the-record-6abb6a44' },
+  'osiagniecie-ciekawski-detektyw': { pl: 'osiagniecie-ciekawski-detektyw-4409e316', en: 'osiagniecie-ciekawski-detektyw-4409e316' },
+  'osiagniecie-off-the-record': { pl: 'osiagniecie-off-the-record-a7e5f8de', en: 'osiagniecie-off-the-record-a7e5f8de' },
 };
 
 /**
  * Grafika odznaki w języku gracza: nazwa pliku z bazy z katalogiem języka („pl/osiagniecie-pierwsza-sprawa”) - web składa z niej
- * /achievements/<język>/<nazwa>.webp (achievementImage). Nazwa spoza wzorca - bez zmian (web i tak jej nie pokaże).
+ * /achievements/<język>/<nazwa>.svg (achievementImage). Nazwa spoza wzorca - bez zmian (web i tak jej nie pokaże).
  */
 export function localizedIcon(icon: string | null, locale: ContentLocale): string | null {
   if (!icon || !/^[a-z0-9-]{1,80}$/.test(icon)) return icon;

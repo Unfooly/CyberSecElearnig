@@ -85,7 +85,7 @@ export default function TabsBlock({
           selected ? 'bg-surface text-ink' : 'bg-accent-ink text-white hover:bg-accent-hover'
         }`
       : `min-h-[44px] rounded-t border-b-2 px-3 py-2 text-sm font-medium ${
-          selected ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-600 hover:text-slate-900'
+          selected ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'
         }`;
 
   // Teczka na biurku ma STAŁĄ wysokość (D-186, uwaga właściciela 2026-11-20: „teczka zmienia wysokość w zależności od kontentu, a powinna
@@ -101,7 +101,7 @@ export default function TabsBlock({
         className={
           folder
             ? `flex shrink-0 gap-1.5 max-sm:flex-col sm:flex-wrap ${block.stamp ? 'sm:pr-44' : ''}`
-            : 'mb-3 flex flex-wrap gap-1 border-b border-slate-200'
+            : 'mb-3 flex flex-wrap gap-1 border-b border-border'
         }
       >
         {tabs.map((tab, index) => (
@@ -136,7 +136,7 @@ export default function TabsBlock({
             folder
               ? // flow-root: zdjęcie (float, D-191) nie wychodzi poza kartkę przy krótkiej treści.
                 `${desk ? 'min-h-0 flex-1 overflow-y-auto' : 'flow-root min-h-[220px]'} rounded-b-xl rounded-tr-xl bg-surface max-sm:mt-2 max-sm:rounded-xl p-5 text-ink shadow-[0_1px_0_rgba(0,0,0,0.04),inset_0_0_0_1px_rgba(63,50,181,0.12)] sm:p-7`
-              : 'rounded bg-slate-50 p-3'
+              : 'rounded bg-raised p-3'
           }
         >
           {/* Zdjęcie przypięte do kartki (D-191, uwaga właściciela 2026-11-21: przy ofierze ataku „jego zdjęcie twarzy”): jak zdjęcie
@@ -164,7 +164,7 @@ export default function TabsBlock({
               />
             </figure>
           )}
-          <div className={folder ? 'space-y-3 text-[15px] leading-relaxed sm:text-base' : 'space-y-2 text-slate-800'}>
+          <div className={folder ? 'space-y-3 text-[15px] leading-relaxed sm:text-base' : 'space-y-2 text-ink-2'}>
             <SimpleMarkdown text={active.content} />
           </div>
         </div>
@@ -178,7 +178,7 @@ export default function TabsBlock({
   const onDesk = desk ? 'w-fit shrink-0 rounded-card bg-surface/95 px-3 py-1.5 shadow-card' : '';
   const body = (
     <>
-      {block.prompt && <p className={`mb-3 text-lg text-slate-900 ${onDesk}`}>{block.prompt}</p>}
+      {block.prompt && <p className={`mb-3 text-lg text-ink ${onDesk}`}>{block.prompt}</p>}
       {folder ? (
         <div
           data-testid="folder"
@@ -199,7 +199,7 @@ export default function TabsBlock({
       ) : (
         content
       )}
-      <ExploreFooter done={doneCount} total={required.length} noun="zakładek" review={review} className={desk ? `mt-4 text-sm text-slate-700 ${onDesk}` : undefined} />
+      <ExploreFooter done={doneCount} total={required.length} noun="zakładek" review={review} className={desk ? `mt-4 text-sm text-ink-2 ${onDesk}` : undefined} />
     </>
   );
   if (!desk) return <div>{body}</div>;

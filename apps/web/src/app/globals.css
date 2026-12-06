@@ -2,8 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Tokeny marki Unfooly (docs/brand/BRAND.md). */
-:root {
+/* Tokeny marki Unfooly (docs/brand/BRAND.md). `[data-theme='light']` - jasna wyspa wewnątrz ciemnego motywu (D-270): przedmioty
+   udające prawdziwe programy i dokumenty w odtwarzaczu (klient poczty, przeglądarka, teczka, kartki, zbliżenia z przezroczystym tłem
+   rysowane pod jasne tło, D-101) zostają jasne na ciemnej ramce. Ten sam blok = ta sama paleta, bez kopii wartości. */
+:root,
+[data-theme='light'] {
   --ink: #131313;
   --paper: #f6f6f4;
   --surface: #ffffff;
@@ -161,6 +164,19 @@
 
   background: var(--paper);
   color: var(--ink);
+}
+
+/* Jasna wyspa (D-270): kolor tekstu i natywne kontrolki od nowa - inaczej tekst bez własnej klasy dziedziczy biel z ciemnego przodka.
+   Bez tła: wyspa ma własne (kartka, okno programu). Zmienne istniejące tylko w ciemnym bloku (poświata, pas, połysk karty) gaszone
+   tutaj - inaczej dziedziczą się z ciemnego przodka. Nadal przeciekają do wyspy selektory potomne: wariant `dark:` Tailwinda
+   (`[data-theme="dark"] *`) i reguły `[data-theme='dark'] .page-glow|.dash-band-alt|.card-surface` - w wyspie nie używaj ani jednych, ani drugich. */
+[data-theme='light'] {
+  color-scheme: light;
+  color: var(--ink);
+  --glow-top: transparent;
+  --band-bg: transparent;
+  --band-line: transparent;
+  --card-sheen: transparent;
 }
 
 /* Tło całej strony pod ciemnym panelem (przewinięcie poza treść, gumka na iOS) i ciemny pasek przewijania strony - color-scheme musi

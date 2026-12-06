@@ -524,15 +524,15 @@ function SceneView({
     // nagłówek shrink-0, kontener obrazu flex-1 min-h-0 (jawna wysokość dla formuły "contain" .scene-box).
     <div className="flex min-h-0 w-full flex-1 flex-col">
       <div className="shrink-0">
-        {block.prompt && <p className="mb-3 text-lg text-slate-900">{block.prompt}</p>}
+        {block.prompt && <p className="mb-3 text-lg text-ink">{block.prompt}</p>}
         {doorOnlyLabel !== null && !review ? (
           // Scena-przejście (D-178: biuro powtarzane jak na nagraniu): nic do zebrania, tylko „drzwi” - zamiast licznika „Wszystko
           // obejrzane.” (mylące, gdy gracz jeszcze nic nie kliknął) wskazówka, co kliknąć dalej.
-          <p className="mb-2 text-sm text-slate-600">Kliknij „{doorOnlyLabel}”, żeby iść dalej.</p>
+          <p className="mb-2 text-sm text-muted">Kliknij „{doorOnlyLabel}”, żeby iść dalej.</p>
         ) : (
           <>
-            <p className="mb-2 text-sm text-slate-600">Wybierz przedmioty na scenie, żeby się im przyjrzeć.</p>
-            <ExploreFooter done={doneCount} total={required.length} noun="elementów" review={review} className="mb-2 text-xs text-slate-500" />
+            <p className="mb-2 text-sm text-muted">Wybierz przedmioty na scenie, żeby się im przyjrzeć.</p>
+            <ExploreFooter done={doneCount} total={required.length} noun="elementów" review={review} className="mb-2 text-xs text-muted" />
           </>
         )}
       </div>
@@ -555,7 +555,7 @@ function SceneView({
               ref={boxRef}
               data-scene-variant={portraitScene ? 'portrait' : 'landscape'}
               // Wariant pionowy (D-116): "contain" jak scena odprawy (.briefing-scene-box - bez panoramy na telefonie w pionie).
-              className={`${portraitScene ? 'briefing-scene-box mx-auto' : 'scene-box'} relative isolate overflow-hidden rounded border border-slate-200`}
+              className={`${portraitScene ? 'briefing-scene-box mx-auto' : 'scene-box'} relative isolate overflow-hidden rounded border border-border`}
               style={
                 {
                   '--scene-ratio': String(aspectRatio),

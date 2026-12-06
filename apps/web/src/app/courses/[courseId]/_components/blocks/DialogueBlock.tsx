@@ -484,7 +484,7 @@ export default function DialogueBlock({
           format={(done, total) => `Wymagane pytania: ${done}/${total}`}
           readyText="Wszystkie wymagane pytania zadane."
           review={review}
-          className={`dialogue-progress ${onPhone ? 'mt-2' : 'mt-4'} ${review ? 'dialogue-progress-review text-xs text-slate-500' : 'text-sm text-slate-600'}`}
+          className={`dialogue-progress ${onPhone ? 'mt-2' : 'mt-4'} ${review ? 'dialogue-progress-review text-xs' : 'text-sm'} ${onPhone ? (review ? 'text-slate-500' : 'text-slate-600') : 'text-muted'}`}
         />
       </div>
     </div>

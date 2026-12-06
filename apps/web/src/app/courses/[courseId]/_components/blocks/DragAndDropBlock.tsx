@@ -34,14 +34,14 @@ export default function DragAndDropBlock({
 
   return (
     <div>
-      <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">Posegreguj</p>
-      <p className="mb-4 text-lg text-slate-900">{block.prompt}</p>
+      <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Posegreguj</p>
+      <p className="mb-4 text-lg text-ink">{block.prompt}</p>
 
       <ul className="space-y-2">
         {items.map((item, index) => (
           <li
             key={index}
-            className="flex items-center justify-between gap-3 rounded border border-slate-200 px-3 py-2"
+            className="flex items-center justify-between gap-3 rounded border border-border px-3 py-2 text-ink"
           >
             <span>{item.text}</span>
             <div className="flex gap-2">
@@ -56,8 +56,8 @@ export default function DragAndDropBlock({
                   }
                   className={`rounded px-3 py-1 text-xs font-medium ${
                     classified[index] === categoryIndex
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      ? 'bg-ink text-paper'
+                      : 'bg-hover text-ink-2 hover:bg-border'
                   }`}
                 >
                   {category}

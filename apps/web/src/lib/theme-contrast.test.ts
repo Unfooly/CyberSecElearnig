@@ -55,7 +55,8 @@ function contrast(a: Rgb, b: Rgb): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-const rootBlock = block(':root');
+// Jasne tokeny dzielą blok z jasną wyspą (D-270) - jedna lista wartości dla :root i dla [data-theme='light'] w ciemnym motywie.
+const rootBlock = block(":root,\n[data-theme='light']");
 const darkBlock = block("[data-theme='dark']");
 const printBlock = block("[data-theme='dark']", '  ', css.indexOf('@media print'));
 const light = channels(rootBlock);
@@ -184,6 +185,25 @@ describe('ciemny motyw - poświata i tła (D-257)', () => {
     expect(printBlock).toContain('--shadow-glow: none;');
     expect(printBlock).toContain('--shadow-glow-card: none;');
     expect(darkBlock).toContain('--shadow-glow: 0 0 22px -4px rgba(139, 92, 246, 0.9);');
+  });
+});
+
+describe('jasna wyspa w ciemnym motywie (D-270)', () => {
+  it('[data-theme=light] ma te same tokeny co :root, własny kolor tekstu i jasny color-scheme, bez tła', () => {
+    // Osobna reguła po bloku ciemnym (pierwsze wystąpienie selektora to druga linia wspólnego bloku z :root).
+    const island = block("[data-theme='light']", '', css.indexOf("\n[data-theme='dark'] {\n"));
+    expect(island).toContain('color-scheme: light;');
+    expect(island).toContain('color: var(--ink);');
+    expect(island).not.toMatch(/background/);
+    // Kanały kolorów tylko we wspólnym bloku z :root - wyspa ich nie kopiuje (jedna lista wartości).
+    expect(island).not.toMatch(/--c-/);
+  });
+
+  it('każda zmienna z ciemnego bloku ma jasną wartość we wspólnym bloku albo w regule wyspy - nic nie dziedziczy się z ciemnego przodka', () => {
+    const island = block("[data-theme='light']", '', css.indexOf("\n[data-theme='dark'] {\n"));
+    const names = (source: string) => new Set([...source.matchAll(/^\s*(--[a-z0-9-]+):/gm)].map((match) => match[1]));
+    const covered = new Set([...names(rootBlock), ...names(island)]);
+    expect([...names(darkBlock)].filter((name) => !covered.has(name))).toEqual([]);
   });
 });
 

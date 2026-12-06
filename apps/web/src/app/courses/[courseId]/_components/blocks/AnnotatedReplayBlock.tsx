@@ -202,7 +202,7 @@ function ReplayImage({ block, contentBase, index, onPick }: { block: ContentBloc
   return (
     <div ref={frameRef} className="hotspot-nested-scene-frame relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
       {source && url && (
-      <div className="hotspot-nested-scene-box relative overflow-hidden rounded border border-slate-200" style={{ '--scene-ratio': String(aspectRatio), aspectRatio: 'var(--scene-ratio)' } as CSSProperties}>
+      <div className="hotspot-nested-scene-box relative overflow-hidden rounded border border-border" style={{ '--scene-ratio': String(aspectRatio), aspectRatio: 'var(--scene-ratio)' } as CSSProperties}>
         {/* eslint-disable-next-line @next/next/no-img-element -- zasób z CONTENT_BASE_URL */}
         <img
           src={url}

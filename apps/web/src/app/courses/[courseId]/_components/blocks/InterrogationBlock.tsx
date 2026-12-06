@@ -545,7 +545,7 @@ export default function InterrogationBlock({
                         <span className="mt-1 flex flex-wrap gap-1.5 text-xs font-semibold">
                           {isNoted && <span className="rounded-full bg-highlight px-2 py-0.5 text-ink">W notatniku</span>}
                           {outcome?.correct && <span className="rounded-full bg-danger px-2 py-0.5 text-white">Sprzeczność obalona</span>}
-                          {outcome && !outcome.correct && <span className="rounded-full bg-slate-200 px-2 py-0.5 text-slate-700">Podważona – bez skutku</span>}
+                          {outcome && !outcome.correct && <span className="rounded-full bg-border px-2 py-0.5 text-ink-2">Podważona – bez skutku</span>}
                         </span>
                       )}
                     </button>
@@ -605,7 +605,7 @@ export default function InterrogationBlock({
             type="button"
             data-testid="interrogation-console-open"
             onClick={() => setConsoleOpen(true)}
-            className={`mb-2 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-ink bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-ink/85 ${FOCUS_RING}`}
+            className={`mb-2 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-ink bg-ink px-4 py-2 text-sm font-semibold text-paper hover:bg-ink-2 ${FOCUS_RING}`}
           >
             <Monitor aria-hidden="true" className="h-4 w-4" />
             Konsola{dossier.ready ? ' ✓' : ''}
@@ -632,7 +632,7 @@ export default function InterrogationBlock({
             ))}
           </ul>
         )}
-        <p className="dialogue-progress mt-3 text-sm text-slate-600">
+        <p className="dialogue-progress mt-3 text-sm text-muted">
           {ready
             ? 'Przesłuchanie zakończone – „Dalej” w pasku.'
             : `Wymagane pytania: ${askedRequired}/${required.length}${consoleAvailable && !dossier.ready ? ' · konsola: zaznacz ślady włamania' : ''}`}
@@ -715,7 +715,7 @@ export default function InterrogationBlock({
                   onClick={() => challenge(pickerFor, note)}
                   className={`flex min-h-[44px] w-full items-start gap-2 rounded-btn border border-border bg-paper px-3 py-2 text-left text-sm text-ink hover:bg-accent-soft disabled:opacity-60 ${FOCUS_RING}`}
                 >
-                  <span className="mt-0.5 shrink-0 text-amber-800">
+                  <span className="mt-0.5 shrink-0 text-warning-ink">
                     <NoteKindIcon kind={note.kind} />
                   </span>
                   <span>{note.text}</span>

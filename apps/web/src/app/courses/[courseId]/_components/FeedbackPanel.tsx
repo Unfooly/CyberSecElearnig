@@ -11,18 +11,18 @@ export default function FeedbackPanel({ feedback }: { feedback: LastResult }) {
   const isScoreable = feedback.correct !== undefined;
 
   return (
-    <div className="rounded-lg bg-white p-6 shadow-sm">
+    <div className="rounded-lg bg-surface p-6 shadow-sm">
       {isScoreable ? (
         <p
-          className={`text-lg font-medium ${feedback.correct ? 'text-green-700' : 'text-red-700'}`}
+          className={`text-lg font-medium ${feedback.correct ? 'text-success-ink' : 'text-danger-ink'}`}
         >
           {feedback.correct ? 'Poprawna odpowiedź!' : 'Niepoprawna odpowiedź.'}
         </p>
       ) : (
-        <p className="text-lg font-medium text-slate-900">Blok ukończony.</p>
+        <p className="text-lg font-medium text-ink">Blok ukończony.</p>
       )}
       {feedback.reaction?.text && (
-        <p data-testid="feedback-reaction" className="mt-2 text-sm text-slate-700">
+        <p data-testid="feedback-reaction" className="mt-2 text-sm text-ink-2">
           {feedback.reaction.text}
         </p>
       )}

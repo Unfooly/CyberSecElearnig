@@ -25,11 +25,11 @@ export default function CaseEvidenceSection({ className = '' }: { className?: st
   const total = summary.total;
 
   return (
-    <section aria-label="Dowody" data-testid="case-evidence" className={`rounded bg-indigo-50 p-4 ring-1 ring-indigo-200 ${className}`}>
-      <h3 className="mb-2 text-sm font-semibold text-indigo-900">
+    <section aria-label="Dowody" data-testid="case-evidence" className={`rounded bg-accent-soft p-4 ring-1 ring-accent/30 ${className}`}>
+      <h3 className="mb-2 text-sm font-semibold text-accent-ink">
         Zebrane dowody: {collected} z {total}
       </h3>
-      <ul className="space-y-1 text-sm text-slate-800">
+      <ul className="space-y-1 text-sm text-ink-2">
         {summary.perBlock.map((entry) => {
           const missed = Math.max(0, entry.total - entry.collected);
           return (
@@ -37,7 +37,7 @@ export default function CaseEvidenceSection({ className = '' }: { className?: st
               <span className="font-medium">{blockTitles[entry.blockId] ?? 'Scena'}</span>
               {': '}
               {entry.collected} z {entry.total}
-              {missed > 0 && <span className="text-slate-600"> ({missedPhrase(missed)})</span>}
+              {missed > 0 && <span className="text-ink-2"> ({missedPhrase(missed)})</span>}
             </li>
           );
         })}

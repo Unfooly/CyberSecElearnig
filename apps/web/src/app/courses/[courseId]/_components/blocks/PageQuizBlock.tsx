@@ -76,7 +76,7 @@ export default function PageQuizBlock({
           <fieldset data-testid="page-quiz-options" aria-labelledby={promptId} disabled={disabled && !readOnly} className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {options.map((option, index) => {
               const chosen = selected === index;
-              const tone = readOnly && chosen ? (result?.correct ? 'border-green-600 bg-green-50' : 'border-red-600 bg-red-50') : chosen ? 'border-accent bg-white' : 'border-border bg-white';
+              const tone = readOnly && chosen ? (result?.correct ? 'border-success bg-success-soft' : 'border-danger bg-danger-soft') : chosen ? 'border-accent bg-surface' : 'border-border bg-surface';
               return (
                 <label
                   key={index}
@@ -103,12 +103,12 @@ export default function PageQuizBlock({
           {readOnly && (
             <div role="status" data-testid="page-quiz-result" className="mt-3">
               {result?.correct !== undefined && (
-                <p className={`text-base font-semibold ${result.correct ? 'text-green-700' : 'text-red-700'}`}>
+                <p className={`text-base font-semibold ${result.correct ? 'text-success-ink' : 'text-danger-ink'}`}>
                   {result.correct ? 'Poprawna odpowiedź!' : 'Niepoprawna odpowiedź.'}
                 </p>
               )}
               {result?.reaction?.text && (
-                <p data-testid="feedback-reaction" className="mt-1 text-sm text-slate-800">
+                <p data-testid="feedback-reaction" className="mt-1 text-sm text-ink-2">
                   {result.reaction.text}
                 </p>
               )}
@@ -119,7 +119,7 @@ export default function PageQuizBlock({
               type="button"
               disabled={selected === null || disabled}
               onClick={() => selected !== null && onSubmit?.(selected)}
-              className="mt-3 min-h-[44px] rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+              className="mt-3 min-h-[44px] rounded bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-2 disabled:opacity-50"
             >
               Wybierz odpowiedź
             </button>

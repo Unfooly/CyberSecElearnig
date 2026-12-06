@@ -29,11 +29,11 @@ type ExploreFooterProps = {
 
 export default function ExploreFooter({ done, total, noun, verb = 'Obejrzano', readyText = 'Wszystko obejrzane.', review, className, format }: ExploreFooterProps) {
   if (review) {
-    return <p className={className ?? 'mt-4 text-xs text-slate-500'}>Podgląd ukończonego bloku: możesz przejrzeć go ponownie, nic się nie zapisuje.</p>;
+    return <p className={className ?? 'mt-4 text-xs text-muted'}>Podgląd ukończonego bloku: możesz przejrzeć go ponownie, nic się nie zapisuje.</p>;
   }
   const ready = done >= total;
   return (
-    <p className={className ?? 'mt-4 text-sm text-slate-600'} aria-live="polite">
+    <p className={className ?? 'mt-4 text-sm text-muted'} aria-live="polite">
       {ready ? readyText : format ? format(done, total) : `${verb} ${done} z ${total} ${noun}.`}
     </p>
   );

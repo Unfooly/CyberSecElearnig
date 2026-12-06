@@ -44,7 +44,7 @@ export default function NarrativeBlock({
               ? 'mb-3 text-xl font-extrabold leading-tight tracking-[-0.01em] text-[#C9C2FF] sm:text-[1.75rem]'
               : featured
                 ? 'mb-4 text-2xl font-extrabold leading-tight tracking-[-0.01em] text-accent-ink sm:text-[2rem]'
-                : 'mb-3 text-lg font-medium text-slate-900'
+                : 'mb-3 text-lg font-medium text-ink'
           }
         >
           {block.title}
@@ -56,8 +56,8 @@ export default function NarrativeBlock({
             onPhoto
               ? 'space-y-3 text-base leading-relaxed text-white sm:text-lg'
               : featured
-                ? 'space-y-3 text-base leading-relaxed text-slate-800 sm:text-lg'
-                : 'space-y-2 text-slate-800'
+                ? 'space-y-3 text-base leading-relaxed text-ink-2 sm:text-lg'
+                : 'space-y-2 text-ink-2'
           }
         >
           <SimpleMarkdown text={block.text} />

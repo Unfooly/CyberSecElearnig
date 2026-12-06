@@ -68,7 +68,7 @@ export default function ReviewBlock({
       block.type === 'SCENE_HOTSPOTS' || block.type === 'DIALOGUE' || block.type === 'BRIEFING' || block.type === 'DOSSIER' || block.type === 'ANNOTATED_REPLAY';
     return (
       <div data-testid="review-block" className={isFill ? 'flex min-h-0 w-full flex-1 flex-col' : undefined}>
-        <p className={`mb-3 text-xs font-medium uppercase tracking-wide text-slate-500 ${isFill ? 'shrink-0' : ''}`}>Podgląd ukończonego bloku</p>
+        <p className={`mb-3 text-xs font-medium uppercase tracking-wide text-muted ${isFill ? 'shrink-0' : ''}`}>Podgląd ukończonego bloku</p>
         <ExploratoryBlock
           block={block}
           contentBase={contentBase}
@@ -92,7 +92,7 @@ export default function ReviewBlock({
     // D-132: każda karta z własnym werdyktem i zdaniem (próby z postępu albo z tej sesji), bez wyniku.
     return (
       <div data-testid="review-block">
-        <p className="mb-3 text-xs font-medium uppercase tracking-wide text-slate-500">Podgląd ukończonego bloku</p>
+        <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted">Podgląd ukończonego bloku</p>
         <SwipeSortBlock block={block} courseId={courseId} progress={result} review />
       </div>
     );
@@ -103,7 +103,7 @@ export default function ReviewBlock({
     const isBoard = BOARD_TYPES.includes(block.type);
     return (
       <div data-testid="review-block" className={isBoard ? 'flex min-h-0 w-full flex-1 flex-col' : undefined}>
-        <p className={`mb-3 text-xs font-medium uppercase tracking-wide text-slate-500 ${isBoard ? 'shrink-0' : ''}`}>Podgląd ukończonego bloku</p>
+        <p className={`mb-3 text-xs font-medium uppercase tracking-wide text-muted ${isBoard ? 'shrink-0' : ''}`}>Podgląd ukończonego bloku</p>
         <ScoredBlock
           block={block}
           courseId={courseId}
@@ -112,7 +112,7 @@ export default function ReviewBlock({
           caseNo={caseNo}
           contentBase={contentBase}
         />
-        <p className={`mt-2 text-xs text-slate-500 ${isBoard ? 'shrink-0' : ''}`}>Ukończonego bloku nie można zmienić. Przejdź „Dalej”, aby wrócić do bieżącego miejsca.</p>
+        <p className={`mt-2 text-xs text-muted ${isBoard ? 'shrink-0' : ''}`}>Ukończonego bloku nie można zmienić. Przejdź „Dalej”, aby wrócić do bieżącego miejsca.</p>
       </div>
     );
   }
@@ -125,10 +125,10 @@ export default function ReviewBlock({
     const picked = Array.isArray(decided.item) ? decided.item : typeof decided.item === 'number' ? [decided.item] : [];
     return (
       <div data-testid="review-block">
-        <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">Podgląd ukończonego bloku</p>
+        <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Podgląd ukończonego bloku</p>
         <Illustrated illustration={block.illustration} contentBase={contentBase}>
           <div className="flex flex-col gap-2.5">
-            <p className="text-lg font-bold text-slate-900">{block.prompt ?? block.title}</p>
+            <p className="text-lg font-bold text-ink">{block.prompt ?? block.title}</p>
             <ul className="flex flex-col gap-2.5">
               {(block.options ?? []).map((option, index) => {
                 const mark = marks.get(index);
@@ -143,10 +143,10 @@ export default function ReviewBlock({
                 );
               })}
             </ul>
-            <p className={`text-sm font-medium ${decided.result === 'good' ? 'text-green-700' : 'text-red-700'}`}>
+            <p className={`text-sm font-medium ${decided.result === 'good' ? 'text-success-ink' : 'text-danger-ink'}`}>
               {decided.result === 'good' ? 'Odpowiedź była poprawna.' : 'Odpowiedź była niepoprawna - poprawne oznaczone znakiem ✓.'}
             </p>
-            <p className="text-xs text-slate-500">Ukończonego bloku nie można zmienić. Przejdź „Dalej”, aby wrócić do bieżącego miejsca.</p>
+            <p className="text-xs text-muted">Ukończonego bloku nie można zmienić. Przejdź „Dalej”, aby wrócić do bieżącego miejsca.</p>
           </div>
         </Illustrated>
       </div>
@@ -159,26 +159,26 @@ export default function ReviewBlock({
 
   return (
     <div data-testid="review-block">
-      <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">Podgląd ukończonego bloku</p>
+      <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Podgląd ukończonego bloku</p>
       <Illustrated illustration={block.type === 'QUIZ' ? block.illustration : undefined} contentBase={contentBase}>
         <div>
-          <p className="mb-3 text-lg text-slate-900">{headline}</p>
-          {block.prompt && block.title && <p className="mb-3 text-slate-700">{block.prompt}</p>}
+          <p className="mb-3 text-lg text-ink">{headline}</p>
+          {block.prompt && block.title && <p className="mb-3 text-ink-2">{block.prompt}</p>}
           {chosen && (
-            <p className="mb-2 text-sm text-slate-800">
+            <p className="mb-2 text-sm text-ink-2">
               Twoja odpowiedź: <span className="font-semibold">{chosen}</span>
             </p>
           )}
 
           {result && result.correct !== undefined && !simpleMode ? (
-            <p className={`text-sm font-medium ${result.correct ? 'text-green-700' : 'text-red-700'}`}>
+            <p className={`text-sm font-medium ${result.correct ? 'text-success-ink' : 'text-danger-ink'}`}>
               {result.correct ? 'Twoja odpowiedź była poprawna.' : 'Twoja odpowiedź była niepoprawna.'}
               {typeof result.points === 'number' && result.points > 0 && result.points < 1 && ` Punkty: ${Math.round(result.points * 100)}%.`}
             </p>
           ) : (
-            <p className="text-sm font-medium text-slate-700">Blok ukończony.</p>
+            <p className="text-sm font-medium text-ink-2">Blok ukończony.</p>
           )}
-          <p className="mt-2 text-xs text-slate-500">Ukończonego bloku nie można zmienić. Przejdź „Dalej”, aby wrócić do bieżącego miejsca.</p>
+          <p className="mt-2 text-xs text-muted">Ukończonego bloku nie można zmienić. Przejdź „Dalej”, aby wrócić do bieżącego miejsca.</p>
         </div>
       </Illustrated>
     </div>

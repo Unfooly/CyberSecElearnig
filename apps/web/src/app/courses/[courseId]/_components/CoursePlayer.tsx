@@ -272,7 +272,7 @@ function renderBlockContent(block: ContentBlock, ctx: RenderContext) {
     default:
       // Nieznany typ bloku (np. backend dodał nowy typ, front się jeszcze
       // nie zaktualizował) - jawny komunikat zamiast pustego <div>.
-      return <p className="text-slate-500">Ten typ treści nie jest jeszcze obsługiwany.</p>;
+      return <p className="text-muted">Ten typ treści nie jest jeszcze obsługiwany.</p>;
   }
 }
 
@@ -1036,7 +1036,7 @@ export default function CoursePlayer({
         <FeedbackPanel feedback={feedback} />
       );
   } else if (!currentBlock) {
-    stage = <p className="text-slate-500">Nie znaleziono treści tego bloku.</p>;
+    stage = <p className="text-muted">Nie znaleziono treści tego bloku.</p>;
   } else {
     // Bieżący blok z serwera zostaje ZAMONTOWANY (ukryty), gdy oglądamy podgląd wcześniejszego: jego stan (odwiedzone punkty, dodane do
     // notatnika dowody, rozmowa, zaznaczona opcja) przeżywa "Wstecz" i "Dalej", więc licznik dowodów i notatnik (stan ponad blokiem) nie
@@ -1264,7 +1264,7 @@ export default function CoursePlayer({
             stage={
               <>
                 {error && (
-                  <p role="alert" className="mb-4 rounded bg-red-50 px-3 py-2 text-sm text-red-700">
+                  <p role="alert" className="mb-4 rounded bg-danger-soft px-3 py-2 text-sm text-danger-ink">
                     {error}
                   </p>
                 )}

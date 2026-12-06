@@ -27,6 +27,11 @@ export function formatDateShort(iso: string | Date, timeZone: string = DEFAULT_T
   return new Intl.DateTimeFormat(LOCALE, { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(new Date(iso));
 }
 
+/** Data cyframi z godziną, np. "14.12.2026, 09:00" (okno wysyłki na liście kampanii obok karty najbliższej kampanii, D-262). */
+export function formatDateTimeCompact(iso: string | Date, timeZone: string = DEFAULT_TIMEZONE): string {
+  return new Intl.DateTimeFormat(LOCALE, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', timeZone }).format(new Date(iso));
+}
+
 /** Rok kalendarzowy w strefie (stopka: przełom roku nie rozjeżdża SSR i klienta). */
 export function formatYear(iso: string | Date = new Date(), timeZone: string = DEFAULT_TIMEZONE): string {
   return new Intl.DateTimeFormat(LOCALE, { year: 'numeric', timeZone }).format(new Date(iso));

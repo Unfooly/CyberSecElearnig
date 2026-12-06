@@ -136,12 +136,38 @@ describe('CampaignsList', () => {
 
     // Nagłówek "hidden" bez odpowiadającej komórki (albo odwrotnie) przesuwałby kolumny na telefonie - stąd
     // sprawdzenie też <td>, nie tylko <th>. Jeden wiersz danych: komórki w kolejności kolumn nagłówka.
-    const [nameTd, statusTd, windowTd, recipientsTd, sentTd, uncertainTd] = screen.getAllByRole('cell');
+    // Kolejność z makiety 07 (D-262): status w ostatniej kolumnie.
+    const [nameTd, recipientsTd, windowTd, sentTd, uncertainTd, statusTd] = screen.getAllByRole('cell');
     expect([nameTd, statusTd]).toEqual([nameCell, statusCell]);
     for (const cell of [windowTd, recipientsTd, sentTd, uncertainTd]) {
       const classes = cell.className.split(' ');
       expect(classes).toContain('hidden');
       expect(classes).toContain('md:table-cell');
     }
+  });
+
+  it('karta „Najbliższa kampania” (D-262): trwająca przed zaplanowaną, nadawca i temat, link do szczegółów; bez nich - sama tabela', () => {
+    const scheduled: Campaign = { ...campaign, id: 'c2', name: 'Kampania zimowa', status: 'SCHEDULED', windowStart: '2026-12-20T08:00:00.000Z' };
+    const { rerender } = render(<CampaignsList campaigns={[scheduled, campaign]} />);
+    const card = screen.getByTestId('next-campaign');
+    expect(card).toHaveTextContent('Trwająca kampania');
+    expect(card).toHaveTextContent('Kampania jesienna');
+    expect(card).toHaveTextContent('Od: Szybka Paczka <powiadomienia@symulacje.example.test>');
+    expect(card).toHaveTextContent('Paczka');
+    expect(screen.getByRole('link', { name: 'Szczegóły kampanii' })).toHaveAttribute('href', '/dashboard/phishing/campaigns/c1');
+    // Karta przed tabelą w DOM (fokus z klawiatury zgodny z wyglądem na telefonie, gdzie stoi nad tabelą).
+    expect(card.compareDocumentPosition(screen.getByRole('table')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const later: Campaign = { ...scheduled, id: 'c3', name: 'Kampania wiosenna', windowStart: '2027-03-01T08:00:00.000Z' };
+    rerender(<CampaignsList campaigns={[later, scheduled]} />);
+    expect(screen.getByTestId('next-campaign')).toHaveTextContent('Najbliższa kampania');
+    expect(screen.getByTestId('next-campaign')).toHaveTextContent('Kampania zimowa');
+
+    const runningLater: Campaign = { ...campaign, id: 'c4', name: 'Kampania późniejsza', windowStart: '2027-02-01T08:00:00.000Z' };
+    rerender(<CampaignsList campaigns={[runningLater, scheduled, campaign]} />);
+    expect(screen.getByTestId('next-campaign')).toHaveTextContent('Kampania jesienna');
+
+    rerender(<CampaignsList campaigns={[{ ...campaign, status: 'COMPLETED' }]} />);
+    expect(screen.queryByTestId('next-campaign')).toBeNull();
   });
 });

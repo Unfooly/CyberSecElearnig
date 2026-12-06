@@ -1074,6 +1074,12 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   pojedynczej osoby w kolejności wysyłki, wymaga progu i decyzji jak wyniki osobowe (D-230); (8) **„odhaczone” rekomendacje** (wykonane
   działania z ptaszkiem, np. „Zarząd ukończył ścieżkę NIS2”) - API zwraca tylko bieżące rekomendacje, bez historii; (9) **awatar z
   inicjałami** w wierszu tytułu dashboardu (dziś w pasku górnym).
+  Z makiet 05-07 (strony administratora, PR 6a, D-262): (10) Zespół - **pigułki filtra statusu** (wszyscy / aktywni / zaproszeni) - API
+  listy osób nie filtruje po statusie, a filtr po stronie przeglądarki działałby tylko na bieżącej stronie; (11) Zespół - **kolumna postępu
+  szkoleń obowiązkowych** per osoba (lista osób nie podaje przypisań); (12) Zespół - przycisk **„Szczegóły”** prowadzący do karty osoby
+  (takiej strony nie ma - dziś jest edycja w oknie); (13) Przypisania - kafelek **„Najbliższy termin”** (przegląd kursów nie podaje
+  terminów); (14) Kampanie - **podgląd treści maila i poziom trudności** w karcie najbliższej kampanii (lista kampanii podaje tylko
+  nadawcę i temat; treść - w szczegółach kampanii przez szablon).
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
 ### B-209 Rangi odznak a kolory ramek nowego zestawu (D-261) i PNG odznak do maili/certyfikatów

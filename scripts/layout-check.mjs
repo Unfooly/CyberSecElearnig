@@ -2689,8 +2689,8 @@ try {
   // (`noCover=1`), moduł 5 xx. Sprawdzamy:
   //  (k1) strona bez przewijania; (k2) pieczątka, nagłówek i trzy kafelki widoczne bez przewijania, wartości kafelków nieucięte;
   //  (k3) przyciski ≥ 44 px i osiągalne (komputer: bez przewijania panelu; telefon i nisko: po przewinięciu karty - w ekranie);
-  //  (k4) komputer: treść w jasnym panelu (≤ 60% szerokości); telefon: karta przy dolnej krawędzi, okładka nad nią;
-  //  (k5) zasady ≥ 15 px; (k6) okładka wczytana albo ciemne tło #23232A.
+  //  (k4) komputer: treść w lewych 60% szerokości (D-272: ciemny motyw zamiast jasnego panelu); telefon: karta przy dolnej krawędzi,
+  //       okładka nad nią; (k5) zasady ≥ 15 px; (k6) okładka wczytana, tło ciemnego motywu #0B0810.
   if (runs('koniec')) {
     const END_CASES = [
       { name: 'moduł 5 z okładką i nagrodą', query: 'module=najlatwiejsze-drzwi&block=podsumowanie&completed=1&start=1&reward=1', cover: true },
@@ -2752,7 +2752,7 @@ try {
           if (testCase.cover && !(info.cover.y < info.card.y)) fail(`${label}: (k4) okładka nie jest nad kartą.`);
         } else {
           const panelRight = viewport.width * 0.6 + 1;
-          for (const box of info.content) if (box.x + box.width > panelRight) fail(`${label}: (k4) treść wychodzi poza jasny panel (${(box.x + box.width).toFixed(0)} > ${panelRight.toFixed(0)}).`);
+          for (const box of info.content) if (box.x + box.width > panelRight) fail(`${label}: (k4) treść wychodzi poza lewe 60% ekranu (${(box.x + box.width).toFixed(0)} > ${panelRight.toFixed(0)}).`);
         }
         if (info.rulesFont !== null && info.rulesFont < 14.9) fail(`${label}: (k5) zasady ${info.rulesFont}px < 15px.`);
         if (testCase.cover && !info.coverLoaded) fail(`${label}: (k6) okładka się nie wczytała.`);
@@ -2763,7 +2763,9 @@ try {
             fail(`${label}: (k6) okładka nie leży w prawej części ekranu (od 45% do krawędzi) - ${JSON.stringify(box)}.`);
           }
         }
-        if (!testCase.cover && (info.cover || info.background !== 'rgb(35, 35, 42)')) fail(`${label}: (k6) bez okładki oczekiwano tła #23232A (jest ${info.background}).`);
+        // Ciemny motyw (D-272): tło ekranu to `--paper` ciemnego motywu (#0B0810), z okładką i bez.
+        if (info.background !== 'rgb(11, 8, 16)') fail(`${label}: (k6) oczekiwano ciemnego tła #0B0810 (jest ${info.background}).`);
+        if (!testCase.cover && info.cover) fail(`${label}: (k6) bez okładki nie powinno być obrazu okładki.`);
         await page.evaluate(() => document.querySelector('.module-end-card').scrollTo(0, 0));
         await shot(page, `${viewport.name}-koniec-${caseShotName(testCase)}`);
         step(`${label}: (k1-k6) bez przewijania strony, pieczątka/nagłówek/kafelki, przyciski ≥ 44 px osiągalne, panel/karta, zasady ≥ 15 px, okładka OK`, true);

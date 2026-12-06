@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import CoursePlayer, { type CoursePlayerInitialState } from './CoursePlayer';
 import type { CourseCompletionReward, ModuleInfo } from '@/lib/courses-types';
 import { summaryRules } from './simple-markdown';
@@ -94,7 +94,8 @@ describe('CoursePlayer: ekran końca modułu (D-165)', () => {
     );
     expect(screen.getByRole('link', { name: 'Następny moduł: Łańcuszek' })).toHaveAttribute('href', '/courses/kurs-2');
     expect(screen.queryByTestId('module-end-cover')).not.toBeInTheDocument();
-    expect(screen.getByTestId('module-end')).toHaveClass('bg-[#23232A]');
+    // Ciemny motyw (D-272): tło daje reguła [data-theme='dark'], a fioletowa poświata nie zależy od okładki.
+    expect(screen.getByTestId('module-end')).toHaveAttribute('data-theme', 'dark');
   });
 
   it('świeże ukończenie (nagroda): +XP, poziom z paskiem i nowe osiągnięcie, ogłoszenie dla czytnika', async () => {
@@ -102,8 +103,38 @@ describe('CoursePlayer: ekran końca modułu (D-165)', () => {
     expect(screen.getByTestId('module-end-punkty')).toHaveTextContent('+150');
     expect(screen.getByTestId('module-end-level')).toHaveTextContent('Poziom 3');
     expect(screen.getByRole('progressbar', { name: 'Poziom 3' })).toHaveAttribute('aria-valuenow', '68');
-    expect(screen.getByTestId('module-end-badge')).toHaveTextContent('Nowe: Sprawa bez skazy');
+    // Karta osiągnięcia z makiety (D-272): etykieta, nazwa i grafika odznaki.
+    const badge = screen.getByTestId('module-end-badge');
+    expect(badge).toHaveTextContent('Nowe osiągnięcie');
+    expect(badge).toHaveTextContent('Sprawa bez skazy');
+    expect(badge).toHaveTextContent('Rzadkie');
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Kurs ukończony. Zdobyto 150 punktów doświadczenia.'));
+  });
+
+  it('podpis pod czasem (D-272): „szacowany N min” z czasu modułu; bez czasu modułu - bez podpisu', () => {
+    const { unmount } = render(<CoursePlayer courseId="course-1" initial={completed()} contentBase={BASE} />);
+    expect(screen.getByTestId('module-end-czas-note')).toHaveTextContent('szacowany 6 min');
+    unmount();
+    render(<CoursePlayer courseId="course-1" initial={completed({ moduleInfo: info({ durationMinutes: 0 }) })} contentBase={BASE} />);
+    expect(screen.getByTestId('module-end-czas')).toHaveTextContent('7 min');
+    expect(screen.queryByTestId('module-end-czas-note')).not.toBeInTheDocument();
+  });
+
+  it('nagroda bez nowych osiągnięć (D-272): sama karta poziomu, bez karty osiągnięcia; kilka osiągnięć - liczba mnoga i wszystkie nazwy', () => {
+    const { unmount } = render(
+      <CoursePlayer courseId="course-1" initial={completed()} contentBase={BASE} previewReward={{ ...reward, unlockedBadges: [] }} />,
+    );
+    expect(screen.getByTestId('module-end-level')).toHaveTextContent('Poziom 3');
+    expect(screen.queryByTestId('module-end-badge')).not.toBeInTheDocument();
+    unmount();
+    const two = [...reward.unlockedBadges, { code: 'three-cases', title: 'Trzy sprawy', icon: 'y', xpReward: 20, rank: 'MILESTONE' as const }];
+    render(<CoursePlayer courseId="course-1" initial={completed()} contentBase={BASE} previewReward={{ ...reward, unlockedBadges: two }} />);
+    const badge = screen.getByTestId('module-end-badge');
+    expect(badge).toHaveTextContent('Nowe osiągnięcia');
+    expect(badge).toHaveTextContent('Sprawa bez skazy, Trzy sprawy');
+    // Rangę i grafikę odznaki pokazujemy tylko przy jednym osiągnięciu (przy kilku - wspólna ikona).
+    expect(badge).not.toHaveTextContent('Rzadkie');
+    expect(screen.getByTestId('module-end-level').querySelector('img')).toBeNull();
   });
 
   it('„Zagraj jeszcze raz” uruchamia kurs od nowa (POST restart, jak „Rozpocznij od nowa”)', async () => {
@@ -152,7 +183,9 @@ describe('CoursePlayer: ekran końca modułu (D-165)', () => {
     expect(live).toHaveTextContent('Kurs ukończony. Zdobyto 150 punktów doświadczenia.');
     await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Drzwi zamknięte' })).toHaveFocus());
     expect(screen.getByTestId('module-end-punkty')).toHaveTextContent('+150');
-    expect(screen.getByTestId('module-end-level')).toHaveTextContent('Nowe: Sprawa bez skazy');
+    const badge = within(screen.getByTestId('module-end-level')).getByTestId('module-end-badge');
+    expect(badge).toHaveTextContent('Nowe osiągnięcie');
+    expect(badge).toHaveTextContent('Sprawa bez skazy');
     expect(screen.queryByTestId('player-bottombar')).not.toBeInTheDocument();
   });
 

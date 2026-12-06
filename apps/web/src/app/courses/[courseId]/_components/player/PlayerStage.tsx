@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';
 import { OverlayStackProvider, useBlockingOverlayOpen, useBlockModalOpen, useCloseTopOverlay } from './overlay-stack';
+import { FOCUS_RING } from '@/components/ui/Button';
 import Hint from './Hint';
 
 // Ramka odtwarzacza kursu (feat/player-stage) - zastępuje PlayerShell.tsx. Trasa /courses/[courseId] NIE ma już
@@ -23,6 +24,9 @@ import Hint from './Hint';
 //
 // Strona NIGDY się nie przewija: <html>/<body> owija page.tsx w overflow-hidden h-dvh, ramka ma fixed grid rows
 // (auto 1fr auto) i TYLKO obszar treści (środkowy wiersz) przewija się w środku, gdy blok się nie mieści.
+
+/** „Dalej” jako przycisk główny „fiolet” (D-267): fiolet z poświatą, pigułka; wymiary jak dotąd (44 px, globals.css .pbar-*). */
+const NEXT_CLASSES = `inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-pill bg-accent-fill px-3 py-2 text-sm font-bold text-white shadow-glow hover:bg-accent-hover sm:px-5 ${FOCUS_RING}`;
 
 /** Domyślna etykieta „Wstecz” - w wąskim pasku tylko ona zwija się do samej ikony (D-097). */
 const DEFAULT_BACK_LABEL = 'Wstecz';
@@ -262,6 +266,8 @@ function PlayerStageInner({
 
   return (
     // relative isolate tylko z tłem (D-178) - bez tła ramka bez nowego kontekstu nakładania, jak dotąd.
+    // Tło wokół ramki: ciemne tło strony „fiolet” z poświatą (globals.css .player-outer, D-267) - bez data-theme, bo obszar treści bloku
+    // (potomek) musi zostać w jasnych tokenach.
     <div className={`player-outer flex h-full w-full items-center justify-center p-4${backdropUrl ? ` relative isolate${backdropSoft ? ' overflow-clip' : ''}` : ''}`}>
       {/* Tło modułu (D-178): dekoracyjne, za ramką - widać je wokół niej na komputerze. Telefon (< 768 px): ramka na cały ekran, więc
           tła nie ładujemy wcale (media w <source> bez obrazka: przeglądarka nie pobiera pliku). */}
@@ -291,26 +297,31 @@ function PlayerStageInner({
         ref={frameRef}
         aria-labelledby={titleId}
         onScroll={resetFrameScroll}
-        className={`player-frame mobile-readable relative isolate flex w-full flex-col rounded-card bg-white shadow-card${simpleMode ? ' simple-mode' : ''}`}
+        // Wygląd „fiolet” (D-267): ramka z ciemnymi paskami (data-theme="dark" WYŁĄCZNIE na paskach - bloki w środku mają jeszcze część
+        // kolorów na sztywno, więc obszar treści zostaje jasny - białe tło ma sam obszar bloku - do kroku 8c). Spód ramki = tło paska
+        // (#0B0810 wprost, bo ramka nie ma data-theme) - bez jasnych prześwitów w zaokrąglonych rogach.
+        className={`player-frame mobile-readable relative isolate flex w-full flex-col rounded-card bg-[#0b0810] text-ink${simpleMode ? ' simple-mode' : ''}`}
       >
         {/* h-full: jedyne dziecko flex kolumny ramki - samo wypełnia jej wysokość. */}
         <div className="flex h-full flex-col">
           {/* Pasek górny (~48px, ściśnięty do 40px w telefonie w poziomie - globals.css): WYŁĄCZNIE X (wyjście; zapis postępu
               jest serwerowy po każdej odpowiedzi, a zapis w toku X dociska przez onExitClick - D-142) oraz tytuł + cienki pasek postępu
               (D-162, decyzja właściciela: bez pełnego ekranu, licznika dowodów, Notatnika, języka i „Pomiń odprawę”). */}
-          <div ref={topBarRef} className="player-topbar flex min-h-[48px] shrink-0 items-center gap-3 border-b border-slate-200 px-3">
+          {/* Tło paska (#0B0810) i kolor tekstu daje reguła [data-theme='dark'] z globals.css - stoi po utilities, więc klasa bg-*
+              na tym elemencie NIE zadziała (tło zmieniaj w elemencie wewnątrz). To samo dla .player-bottombar-host. */}
+          <div ref={topBarRef} data-theme="dark" className="player-topbar flex min-h-[48px] shrink-0 items-center gap-3 border-b border-border px-3">
             <Link
               href="/courses"
               onClick={onExitClick}
               aria-label="Zakończ i wróć do listy kursów"
               aria-busy={exitPending || undefined}
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded text-slate-500 hover:bg-slate-100 hover:text-slate-900${exitPending ? ' opacity-60 motion-safe:animate-pulse' : ''}`}
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-btn border border-white/10 text-ink hover:bg-white/10 ${FOCUS_RING}${exitPending ? ' opacity-60 motion-safe:animate-pulse' : ''}`}
             >
               <X aria-hidden="true" className="h-5 w-5" />
             </Link>
             <div className="ml-auto flex min-w-0 items-center gap-3">
               <div className="min-w-0 text-right">
-                <h1 id={titleId} lang={lang} className="truncate text-xs font-medium text-slate-500">
+                <h1 id={titleId} lang={lang} className="truncate text-sm font-semibold text-ink">
                   {title}
                 </h1>
                 <div
@@ -320,7 +331,7 @@ function PlayerStageInner({
                   aria-valuemax={100}
                   aria-valuenow={percent}
                   aria-valuetext={`Ukończono ${completedBlocks} z ${totalBlocks} bloków`}
-                  className="h-1.5 w-[140px] overflow-hidden rounded-full bg-slate-200 sm:w-[220px]"
+                  className="mt-1 h-1.5 w-[140px] overflow-hidden rounded-full bg-white/10 sm:w-[220px]"
                 >
                   {/* Ruch (D-090): pełnej szerokości wypełnienie wysuwa się zza lewej krawędzi toru (translateX, overflow-hidden) - transform
                       bez przeliczania układu i bez spłaszczania zaokrąglonego końca (scaleX skalowałby też promień); 600 ms ease-out-soft. */}
@@ -371,7 +382,7 @@ function PlayerStageInner({
             data-testid="player-content-area"
             // Język treści (D-133) tylko na treści bloku i tytule - paski ramki to polski interfejs aplikacji (WCAG 3.1.2).
             lang={lang}
-            className={`relative min-h-0 flex-1 ${
+            className={`relative min-h-0 flex-1 bg-white ${
               contentLayout === 'scene' || contentLayout === 'fill'
                 ? 'overflow-clip'
                 : 'overflow-y-auto [scrollbar-width:thin] [scrollbar-gutter:stable]'
@@ -414,12 +425,12 @@ function PlayerStageInner({
               (nie viewportu) pasek przechodzi w jeden rząd ikon 44x44 + „Dalej” (globals.css). Kontener na osobnym opakowaniu,
               nie na ramce: container-type daje zawieranie układu, które zmieniłoby blok zawierający dla elementów position:fixed
               w scenie (np. przeciągany klon karty tablicy, OrderingBlock). */}
-          <div ref={bottomHostRef} className="player-bottombar-host relative shrink-0">
+          <div ref={bottomHostRef} data-theme="dark" className="player-bottombar-host relative shrink-0">
           <div className="player-bottombar-cq">
           <div
             ref={bottomBarRef}
             data-testid="player-bottombar"
-            className="player-bottombar relative flex min-h-[56px] shrink-0 items-center gap-3 border-t border-slate-200 bg-surface px-3"
+            className="player-bottombar relative flex min-h-[56px] shrink-0 items-center gap-3 border-t border-border px-3"
           >
             {narrationBar}
             <nav aria-label="Nawigacja po blokach" className="pbar-nav ml-auto flex shrink-0 items-center gap-2">
@@ -431,21 +442,21 @@ function PlayerStageInner({
                 title={backLabel}
                 // Wąski pasek: domyślne „Wstecz” to sam chevron; inna etykieta (SUMMARY: „Rozpocznij od nowa” - jedyny przycisk, bez
                 // „Dalej”) zostaje z tekstem - sam chevron sugerowałby cofnięcie, nie restart (kod review D-097).
-                className={`${backIsDefault ? 'pbar-icon' : 'pbar-text'} inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-40 sm:px-4`}
+                className={`${backIsDefault ? 'pbar-icon' : 'pbar-text'} inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-pill border border-border bg-white/5 px-3 py-2 text-sm font-semibold text-ink hover:border-border-strong hover:bg-white/10 disabled:opacity-40 sm:px-4 ${FOCUS_RING}`}
               >
                 <ChevronLeft aria-hidden="true" className="h-4 w-4" />
                 <span className={backIsDefault ? 'pbar-label' : undefined}>{backLabel}</span>
               </button>
               {!canForward && forwardHint && (
                 // Podpowiedź zawija się (najwyżej 2 wiersze, D-130) zamiast ucinać - pełny tekst także w `title` i dla czytnika (aria-describedby).
-                <span id={hintId} className="pbar-hint hidden max-w-[260px] text-right text-xs leading-tight text-slate-500 sm:block" title={forwardHint}>
+                <span id={hintId} className="pbar-hint hidden max-w-[260px] text-right text-xs leading-tight text-muted sm:block" title={forwardHint}>
                   <span className="line-clamp-2">{forwardHint}</span>
                 </span>
               )}
               {forwardHref ? (
                 <Link
                   href={forwardHref}
-                  className="pbar-next inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700 sm:px-4"
+                  className={`pbar-next ${NEXT_CLASSES}`}
                 >
                   {forwardLabel}
                   <ChevronRight aria-hidden="true" className="h-4 w-4" />
@@ -461,7 +472,7 @@ function PlayerStageInner({
                   title={!canForward ? forwardHint : `${forwardLabel} (Enter lub →)`}
                   data-pulse={pulsing ? 'true' : undefined}
                   onAnimationEnd={() => setPulsing(false)}
-                  className={`pbar-next inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-40 sm:px-4 ${pulsing ? 'pbar-pulse' : ''}`}
+                  className={`pbar-next ${NEXT_CLASSES} disabled:opacity-40 disabled:shadow-none disabled:hover:bg-accent-fill ${pulsing ? 'pbar-pulse' : ''}`}
                 >
                   {forwardLabel}
                   <ChevronRight aria-hidden="true" className="h-4 w-4" />

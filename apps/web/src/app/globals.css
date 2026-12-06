@@ -164,8 +164,10 @@
 }
 
 /* Tło całej strony pod ciemnym panelem (przewinięcie poza treść, gumka na iOS) i ciemny pasek przewijania strony - color-scheme musi
-   być na <html> (Web Interface Guidelines: „color-scheme: dark on <html>”), sam kontener nie zmienia paska okna. */
-html:has([data-theme='dark']) {
+   być na <html> (Web Interface Guidelines: „color-scheme: dark on <html>”), sam kontener nie zmienia paska okna. Wyjątek: odtwarzacz
+   kursu (D-267) - ciemne są tylko jego paski, a obszar bloku i okna bloków (portal do <body>) zostają jasne, więc dokument zostaje
+   w jasnym schemacie (pola, radio, przewijanie w blokach); paski dostają `color-scheme: dark` z własnego [data-theme='dark']. */
+html:has([data-theme='dark']):not(:has(.player-frame)) {
   color-scheme: dark;
 }
 body:has([data-theme='dark']) {
@@ -294,6 +296,14 @@ body:has([data-theme='dark']) {
    nadpisać wyłącznie przez !important, bo żadna specyficzność zewnętrznego arkusza nie bije stylu inline.
    (pointer: coarse) w obu trybach telefonowych: dotykowy wskaźnik, nie tylko wymiar okna - bez tego wąskie/niskie
    okno na DESKTOPIE (mysz/trackpad) też łapałoby te tryby (kod review PR #44). */
+/* Tło wokół ramki w wyglądzie „fiolet” (D-267): tło strony ciemnego motywu i ta sama plama poświaty co .page-glow - wartości wprost, bo
+   .player-outer NIE ma data-theme (obszar treści bloku w środku zostaje w jasnych tokenach do kroku 8c). MUSZĄ zgadzać się z
+   [data-theme='dark'] --paper (11 8 16) i --glow-top; tak samo `bg-[#0b0810]` ramki w PlayerStage.tsx. Świadomy wyjątek od „poświata tylko
+   w .page-glow” (D-257): to ta sama plama strony, tylko bez przodka z data-theme. Tło <body> daje reguła body:has([data-theme='dark'])
+   (paski ramki mają atrybut). Tło modułu (D-178) leży nad tym tłem (-z-10). */
+.player-outer {
+  background: radial-gradient(900px 500px at 18% -8%, rgb(139 92 246 / 0.22), transparent 65%) no-repeat, #0b0810;
+}
 .player-frame {
   width: min(calc(100vw - 32px), calc((100dvh - 32px) * 16 / 9), 1280px);
   aspect-ratio: 16 / 9;

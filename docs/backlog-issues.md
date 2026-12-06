@@ -1080,6 +1080,14 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   (takiej strony nie ma - dziś jest edycja w oknie); (13) Przypisania - kafelek **„Najbliższy termin”** (przegląd kursów nie podaje
   terminów); (14) Kampanie - **podgląd treści maila i poziom trudności** w karcie najbliższej kampanii (lista kampanii podaje tylko
   nadawcę i temat; treść - w szczegółach kampanii przez szablon).
+  Z makiet 08-09 (PR 6b, D-263): (15) Zgłoszenia - **lista i szczegóły obok siebie** (dziś szczegóły na osobnej stronie `/reports/[id]`;
+  każde otwarcie szczegółów zapisuje wgląd w dzienniku - panel otwierany samym kliknięciem w wiersz zmienia liczbę wglądów, decyzja
+  prywatności); (16) Zgłoszenia - **liczby przy pigułkach statusów** (API podaje tylko liczbę dla bieżącego filtra); (17) Zgłoszenia -
+  **dział i data względna** w wierszu („Finanse, dziś 10:42” - lista nie podaje działu); (18) Zgłoszenia - przyciski oceny z makiety
+  („Prawdziwy atak / Spam / Bezpieczna”, „Podziękuj zgłaszającemu”) - inne statusy niż w aplikacji i nowa wiadomość do pracownika;
+  (19) Ustawienia - **zakładki** (Organizacja / Działy / Prywatność / Powiadomienia / Integracje / Dziennik) i przycisk **„Zapisz zmiany”**
+  (dziś każda zmiana zapisuje się od razu); (20) Ustawienia - przełączniki, których nie ma: minimalna wielkość działu, powiadomienie
+  przełożonego o powtórnym kliknięciu, podsumowanie tygodnia, raport miesięczny dla zarządu, język domyślny.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
 ### B-209 Rangi odznak a kolory ramek nowego zestawu (D-261) i PNG odznak do maili/certyfikatów

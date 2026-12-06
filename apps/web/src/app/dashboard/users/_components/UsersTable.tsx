@@ -110,11 +110,11 @@ export default function UsersTable({
     <Table>
       <thead>
         <tr>
-          <Th className="w-[130px]">Status</Th>
+          {/* Układ makiety 05 (D-262): osoba z e-mailem pod nazwiskiem, dział, rola, status, akcje. */}
           <Th>Pracownik</Th>
-          <Th className="hidden md:table-cell">E-mail</Th>
           <Th className="hidden md:table-cell">Dział</Th>
           <Th className="hidden md:table-cell">Rola</Th>
+          <Th className="w-[130px]">Status</Th>
           <Th className="text-right">Akcje</Th>
         </tr>
       </thead>
@@ -131,9 +131,6 @@ export default function UsersTable({
             return (
               <Tr key={user.id}>
                 <Td>
-                  <StatusBadge status={user.status} />
-                </Td>
-                <Td>
                   <div className="flex items-center gap-2.5">
                     <InitialsAvatar initials={initialsFrom(user.firstName, user.lastName, user.email)} />
                     <div>
@@ -144,16 +141,17 @@ export default function UsersTable({
                         {/* Kierownictwo (D-241) - liczone w szkoleniach NIS2 dla zarządu na dashboardzie. */}
                         {user.isManagement && <Pill tone="acc">Kierownictwo</Pill>}
                       </div>
-                      {/* Kolumna E-mail jest ukryta poniżej md (item 2) - bez imienia/nazwiska wiersz nie miałby na
-                          telefonie NIC odróżniającego go od innych ("Nie uzupełniono" + status + akcje wszędzie
-                          takie same). Gdy imię jest, samo ono już odróżnia wiersz - dodatkowa podlinia niepotrzebna. */}
-                      {!fullName && <div className="break-all text-xs text-muted md:hidden">{user.email}</div>}
+                      {/* E-mail pod nazwiskiem (D-262, zamiast osobnej kolumny). Na telefonie tylko w wierszu bez imienia i nazwiska
+                          („Nie uzupełniono” - inaczej nic by go nie odróżniało); z imieniem łamałby się na dwie linie. */}
+                      <div className={`break-all text-[13px] text-muted ${fullName ? 'hidden sm:block' : ''}`}>{user.email}</div>
                     </div>
                   </div>
                 </Td>
-                <Td className="hidden text-muted md:table-cell">{user.email}</Td>
                 <Td className="hidden md:table-cell">{user.department ? user.department.name : <span className="text-muted">Brak działu</span>}</Td>
-                <Td className="hidden md:table-cell">{ROLE_LABELS[user.role]}</Td>
+                <Td className="hidden text-muted md:table-cell">{ROLE_LABELS[user.role]}</Td>
+                <Td>
+                  <StatusBadge status={user.status} />
+                </Td>
                 <Td className="whitespace-nowrap text-right">
                   <button type="button" onClick={() => onEdit(user)} className={`${ACTION} text-accent-ink`}>
                     Edytuj

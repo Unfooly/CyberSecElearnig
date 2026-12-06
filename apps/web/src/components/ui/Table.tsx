@@ -1,7 +1,7 @@
 import type { HTMLAttributes, TdHTMLAttributes, ThHTMLAttributes } from 'react';
 
-// Cienkie wrappery na style tabeli z BRAND.md: nagłówek 12 px uppercase,
-// wiersze 14 px padding, hover #FAFAF8, ostatni wiersz bez dolnej krawędzi.
+// Cienkie wrappery na style tabeli: nagłówek 13 px zwykłym tekstem w kolorze wyciszonym (makiety „fiolet” 05-08, D-262; wcześniej 12 px
+// wersalikami z BRAND.md), wiersze 14 px padding, podświetlenie wiersza, ostatni wiersz bez dolnej krawędzi.
 export function Table({ className = '', ...rest }: HTMLAttributes<HTMLTableElement>) {
   return (
     <div className="overflow-x-auto">
@@ -14,7 +14,7 @@ export function Th({ className = '', ...rest }: ThHTMLAttributes<HTMLTableCellEl
   return (
     <th
       scope="col"
-      className={`border-b border-border px-5 py-3.5 text-xs font-bold uppercase tracking-[0.04em] text-muted ${className}`}
+      className={`border-b border-border px-5 py-3.5 text-[13px] font-medium text-muted ${className}`}
       {...rest}
     />
   );

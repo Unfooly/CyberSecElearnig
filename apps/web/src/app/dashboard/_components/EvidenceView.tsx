@@ -36,7 +36,7 @@ function Empty({ children }: { children: ReactNode }) {
   return <p className="rounded-btn border border-dashed border-border bg-raised p-5 text-sm text-muted">{children}</p>;
 }
 
-const TH = 'whitespace-nowrap px-3 py-2 text-left text-xs font-bold uppercase tracking-[0.06em] text-muted';
+const TH = 'whitespace-nowrap px-3 py-2 text-left text-[13px] font-medium text-muted';
 const TD = 'px-3 py-2 align-top';
 
 /** `numericFrom` - od tej kolumny liczby (wyrównane do prawej). */

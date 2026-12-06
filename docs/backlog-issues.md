@@ -1091,6 +1091,10 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   Z makiety 04 (osiągnięcia, D-264): (21) **nazwy poziomów** („Poziom 3 / Młodszy detektyw”) - aplikacja ma tylko numer poziomu; lista
   nazw to treść (PL i EN) i decyzja właściciela; (22) siatka **6 kolumn** - zostaje do 5 (D-261: rewers karty potrzebuje miejsca na opis
   i przycisk przypięcia).
+  Z makiety 10 (logowanie, D-265): (23) link **„Umów demo”** pod kartą logowania (nie ma strony ani formularza demo; dziś pod kartą
+  „Nie masz konta? Załóż organizację”; logowanie kontem Microsoft z tej makiety to pkt 3); (24) **obrys pól formularzy w ciemnym
+  motywie** - `border-border` ma ok. 1,3:1 względem karty (WCAG 1.4.11 chce 3:1 dla granicy kontrolki); dotyczy całego panelu
+  (`components/ui/Fields.tsx`, `_landing/DemoForm.tsx`, `AuthFrame`), do rozważenia `border-border-strong` dla pól (uwaga code-reviewera PR 7).
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
 ### B-209 Rangi odznak a kolory ramek nowego zestawu (D-261) i PNG odznak do maili/certyfikatów

@@ -61,7 +61,8 @@ export default function NarrationBar({
             onClick={togglePlay}
             aria-label={playing ? 'Wstrzymaj nagranie' : 'Odtwórz nagranie'}
             title={playing ? 'Wstrzymaj nagranie' : 'Odtwórz nagranie'}
-            className="pbar-icon inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-white hover:bg-slate-700"
+            // Pasek w ciemnym motywie (D-267): biały okrągły przycisk z ciemną ikoną, jak na makiecie modul-5.
+            className="pbar-icon inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-paper hover:bg-ink-2"
           >
             {playing ? <Pause aria-hidden="true" className="h-5 w-5" /> : <Play aria-hidden="true" className="h-5 w-5" />}
           </button>
@@ -73,13 +74,13 @@ export default function NarrationBar({
       <div className="pbar-contents flex min-w-0 flex-1 items-center">
         <div data-testid="narration-caption" className="pbar-caption min-w-0 flex-1 px-1">
           {toggleError && (
-            <p role="alert" className="truncate text-xs text-red-700">
+            <p role="alert" className="truncate text-xs text-danger-ink">
               {toggleError}
             </p>
           )}
-          {!toggleError && autoplayBlocked && <p className="truncate text-xs text-slate-600">Przeglądarka zablokowała autoodtwarzanie.</p>}
+          {!toggleError && autoplayBlocked && <p className="truncate text-xs text-muted">Przeglądarka zablokowała autoodtwarzanie.</p>}
           {!toggleError && !autoplayBlocked && enabled && loadFailed && !fallbackText && (
-            <p className="truncate text-xs text-amber-700">Nie udało się załadować nagrania.</p>
+            <p className="truncate text-xs text-warning-ink">Nie udało się załadować nagrania.</p>
           )}
           {!hasMessage && fallbackText && (
             <p

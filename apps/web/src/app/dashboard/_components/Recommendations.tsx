@@ -68,10 +68,11 @@ export function recommendationCopy(item: DashboardRecommendation): Copy {
   }
 }
 
+// Kółko z numerem priorytetu (wygląd „fiolet”, D-259): obrys i cyfra w kolorze pilności; „Nic pilnego” - wypełnione kółko z ptaszkiem.
 const PRIORITY_STYLE: Record<1 | 2 | 3, string> = {
-  1: 'bg-danger-soft text-danger-ink',
-  2: 'bg-warning-soft text-warning-ink',
-  3: 'bg-accent-soft text-accent-ink',
+  1: 'border-2 border-danger text-danger-ink',
+  2: 'border-2 border-warning text-warning-ink',
+  3: 'border-2 border-lilac text-lilac',
 };
 
 export default function Recommendations({
@@ -98,18 +99,15 @@ export default function Recommendations({
       {items === null ? (
         <p className="text-sm text-muted">Nie udało się wczytać rekomendacji. Odśwież stronę za chwilę.</p>
       ) : (
-        <ol className="flex flex-col gap-2.5">
+        <ol className="flex flex-col divide-y divide-border">
           {items.map((item, index) => {
             const copy = recommendationCopy(item);
             const done = item.kind === 'ALL_GOOD';
             return (
-              <li
-                key={`${item.kind}-${index}`}
-                className={`flex flex-col gap-3 rounded-btn border bg-raised px-4 py-3.5 sm:flex-row sm:items-center ${index === 0 && !done ? 'border-border-strong' : 'border-border'}`}
-              >
+              <li key={`${item.kind}-${index}`} className="flex flex-col gap-3 py-3.5 first:pt-1 last:pb-0 sm:flex-row sm:items-center">
                 <span
                   aria-hidden="true"
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold ${done ? 'bg-success-soft text-success-ink' : PRIORITY_STYLE[item.priority]}`}
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${done ? 'bg-accent-fill text-white' : PRIORITY_STYLE[item.priority]}`}
                 >
                   {done ? <Check size={16} strokeWidth={2.6} /> : item.priority}
                 </span>

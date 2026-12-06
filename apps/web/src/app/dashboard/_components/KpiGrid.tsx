@@ -54,6 +54,7 @@ export default function KpiGrid({ kpis }: { kpis: DashboardSummary['kpis'] }) {
         note={clickRate.submitRate !== null ? `dane wpisało ${pct(clickRate.submitRate)}%` : undefined}
         delta={delta(clickRate.value, clickRate.previous, 'pp', 'down')}
         series={clickRate.series}
+        tone="bad"
         emptyText={NO_PHISHING}
       />
       <KpiTile
@@ -63,6 +64,7 @@ export default function KpiGrid({ kpis }: { kpis: DashboardSummary['kpis'] }) {
         note={`cel: ${reportRate.target}%`}
         delta={delta(reportRate.value, reportRate.previous, 'pp', 'up')}
         series={reportRate.series}
+        tone="good"
         emptyText={NO_PHISHING}
       />
       <KpiTile

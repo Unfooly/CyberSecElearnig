@@ -9,6 +9,7 @@ import {
   DEFAULT_TIMEZONE,
   formatDateLong,
   formatDateTime,
+  formatDateTimeCompact,
   formatDayMonth,
   formatDayTimeShort,
   formatMonthLabel,
@@ -94,8 +95,18 @@ describe('SSR i klient dają IDENTYCZNY tekst dla tej samej daty', () => {
     const client = text(render(<CampaignsList campaigns={[campaign]} />).container.innerHTML);
 
     expect(ssr).toBe(client);
-    expect(ssr).toContain('20 wrz 2026, 10:33');
-    expect(ssr).toContain('do 20 wrz 2026, 10:43');
+    // Tabela: krótki format (D-262); karta najbliższej kampanii: pełny.
+    expect(ssr).toContain('20.09.2026, 10:33');
+    expect(ssr).toContain('do 20.09.2026, 10:43');
+    expect(ssr).toContain('20 wrz 2026, 10:33 do 20 wrz 2026, 10:43');
+  });
+
+  it('formatDateTimeCompact: cyfry z godziną w strefie organizacji, niezależnie od TZ procesu', () => {
+    for (const zone of PROCESS_ZONES) {
+      process.env.TZ = zone;
+      expect(formatDateTimeCompact('2026-12-14T08:00:00.000Z')).toBe('14.12.2026, 09:00');
+      expect(formatDateTimeCompact('2026-12-31T23:30:00.000Z')).toBe('01.01.2027, 00:30');
+    }
   });
 });
 

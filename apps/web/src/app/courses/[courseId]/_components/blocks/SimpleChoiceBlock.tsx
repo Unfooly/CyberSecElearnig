@@ -127,7 +127,7 @@ export default function SimpleChoiceBlock({
             onClick={() => {
               if (decided === undefined && selected !== null) void check({ option: selected });
             }}
-            className={`min-h-[44px] rounded-[10px] bg-ink px-5 text-base font-bold text-white hover:bg-slate-800 disabled:cursor-default disabled:opacity-50 aria-disabled:cursor-default aria-disabled:opacity-50 ${FOCUS_RING}`}
+            className={`min-h-[44px] rounded-[10px] bg-ink px-5 text-base font-bold text-paper hover:bg-ink-2 disabled:cursor-default disabled:opacity-50 aria-disabled:cursor-default aria-disabled:opacity-50 ${FOCUS_RING}`}
           >
             {decided === undefined ? 'Sprawdź' : 'Sprawdzone'}
           </button>

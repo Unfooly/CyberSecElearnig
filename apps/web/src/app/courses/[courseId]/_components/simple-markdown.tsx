@@ -15,7 +15,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) return <strong key={key}>{part.slice(2, -2)}</strong>;
     if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
       return (
-        <code key={key} className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.9em]">
+        <code key={key} className="rounded bg-hover px-1 py-0.5 font-mono text-[0.9em]">
           {part.slice(1, -1)}
         </code>
       );

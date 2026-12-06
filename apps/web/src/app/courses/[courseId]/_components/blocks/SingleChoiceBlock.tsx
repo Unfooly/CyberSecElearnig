@@ -31,8 +31,8 @@ export default function SingleChoiceBlock({
 
   return (
     <div>
-      <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">{heading}</p>
-      <p id={promptId} className="mb-4 text-lg text-slate-900">
+      <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">{heading}</p>
+      <p id={promptId} className="mb-4 text-lg text-ink">
         {block.prompt}
       </p>
 
@@ -42,7 +42,7 @@ export default function SingleChoiceBlock({
         {options.map((option, index) => (
           <label
             key={index}
-            className="flex cursor-pointer items-center gap-3 rounded border border-slate-200 px-3 py-2 hover:bg-slate-50"
+            className="flex cursor-pointer items-center gap-3 rounded border border-border px-3 py-2 text-ink hover:bg-hover"
           >
             <input
               type="radio"
@@ -60,7 +60,7 @@ export default function SingleChoiceBlock({
           type="button"
           disabled={selected === null || disabled}
           onClick={() => selected !== null && onSubmit(selected)}
-          className="mt-4 rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+          className="mt-4 rounded bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-2 disabled:opacity-50"
         >
           {submitLabel}
         </button>

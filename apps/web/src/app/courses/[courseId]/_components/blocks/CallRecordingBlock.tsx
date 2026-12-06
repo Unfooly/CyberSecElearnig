@@ -373,7 +373,7 @@ export default function CallRecordingBlock({
                   <span
                     key={index}
                     aria-hidden="true"
-                    className={`flex-1 rounded-sm ${played ? 'bg-accent' : 'bg-slate-300'}`}
+                    className={`flex-1 rounded-sm ${played ? 'bg-accent' : 'bg-border-strong'}`}
                     style={{ height: `${Math.round(height * 100)}%` }}
                   />
                 );
@@ -383,7 +383,7 @@ export default function CallRecordingBlock({
                   key={`${tap.atMs}-${index}`}
                   aria-hidden="true"
                   data-testid="recording-tap-marker"
-                  className="pointer-events-none absolute inset-y-0 w-0.5 bg-red-600"
+                  className="pointer-events-none absolute inset-y-0 w-0.5 bg-danger"
                   style={{ left: `${totalMs > 0 ? (tap.atMs / totalMs) * 100 : 0}%` }}
                 />
               ))}
@@ -432,7 +432,7 @@ export default function CallRecordingBlock({
               disabled={disabled || taps.length >= MAX_RECORDING_TAPS}
               data-testid="recording-flag"
               aria-keyshortcuts="F"
-              className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-btn bg-red-600 px-4 font-bold text-white hover:bg-red-700 disabled:opacity-50 ${FOCUS_RING}`}
+              className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-btn bg-danger-fill px-4 font-bold text-white hover:bg-danger-fill-hover disabled:opacity-50 ${FOCUS_RING}`}
             >
               <Flag aria-hidden="true" className="h-5 w-5" />
               Czerwona flaga
@@ -475,7 +475,7 @@ export default function CallRecordingBlock({
               const flagged = segmentFlagged(segment.id);
               return (
                 <li key={segment.id} className="flex items-start gap-2">
-                  <p className={`min-w-0 flex-1 break-words rounded-card border px-3 py-2 text-ink shadow-card ${flagged ? 'border-red-400 bg-red-50' : 'border-border bg-surface'}`}>
+                  <p className={`min-w-0 flex-1 break-words rounded-card border px-3 py-2 text-ink shadow-card ${flagged ? 'border-danger bg-danger-soft' : 'border-border bg-surface'}`}>
                     <span className="block text-xs font-semibold uppercase tracking-wide text-muted">{segment.speaker}</span>
                     {segment.narration.text}
                   </p>
@@ -486,7 +486,7 @@ export default function CallRecordingBlock({
                     aria-pressed={flagged}
                     aria-label={`Czerwona flaga: ${segment.speaker}, ${segment.narration.text}`}
                     data-testid={`recording-segment-flag-${segment.id}`}
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-btn border ${flagged ? 'border-red-600 bg-red-600 text-white' : 'border-border bg-surface text-red-600 hover:bg-red-50'} ${FOCUS_RING}`}
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-btn border ${flagged ? 'border-danger-fill bg-danger-fill text-white' : 'border-border bg-surface text-danger hover:bg-danger-soft'} ${FOCUS_RING}`}
                   >
                     <Flag aria-hidden="true" className="h-5 w-5" />
                   </button>
@@ -583,13 +583,13 @@ function RecordingResult({ block, result, contentBase }: { block: ContentBlock; 
               data-testid={`recording-result-${segment.id}`}
               data-flag={flag ? (flag.hit ? 'hit' : 'missed') : 'none'}
               className={`rounded-card border px-3 py-2 text-ink shadow-card ${
-                flag ? (flag.hit ? 'border-green-600 bg-green-50' : 'border-amber-500 bg-amber-50') : 'border-border bg-surface'
+                flag ? (flag.hit ? 'border-success bg-success-soft' : 'border-warning bg-warning-soft') : 'border-border bg-surface'
               }`}
             >
               <span className="block text-xs font-semibold uppercase tracking-wide text-muted">{segment.speaker}</span>
               <span className="break-words">{segment.narration.text}</span>
               {flag && (
-                <span className={`mt-1 flex items-center gap-1 text-sm font-semibold ${flag.hit ? 'text-green-800' : 'text-amber-800'}`}>
+                <span className={`mt-1 flex items-center gap-1 text-sm font-semibold ${flag.hit ? 'text-success-ink' : 'text-warning-ink'}`}>
                   {flag.hit ? <Check aria-hidden="true" className="h-4 w-4" /> : <Flag aria-hidden="true" className="h-4 w-4" />}
                   {flag.hit ? 'Wyłapana manipulacja' : 'Przeoczona manipulacja'}: {FLAG_CATEGORY_LABEL[flag.category] ?? flag.category}
                 </span>

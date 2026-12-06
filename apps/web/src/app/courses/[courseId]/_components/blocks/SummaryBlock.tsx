@@ -36,8 +36,8 @@ export default function SummaryBlock({
 
   return (
     <div>
-      <p className="mb-3 text-lg font-medium text-slate-900">{block.title ?? (investigation ? 'Podsumowanie modułu' : 'Podsumowanie')}</p>
-      {block.text && <div className="mb-4 space-y-2 text-slate-800"><SimpleMarkdown text={block.text} /></div>}
+      <p className="mb-3 text-lg font-medium text-ink">{block.title ?? (investigation ? 'Podsumowanie modułu' : 'Podsumowanie')}</p>
+      {block.text && <div className="mb-4 space-y-2 text-ink-2"><SimpleMarkdown text={block.text} /></div>}
 
       <CaseEvidenceSection className="mb-4" />
 
@@ -48,7 +48,7 @@ export default function SummaryBlock({
         </section>
       )}
 
-      {!review && investigation && <p className="mt-4 text-sm text-slate-600">Wynik z zadań zobaczysz po zakończeniu modułu.</p>}
+      {!review && investigation && <p className="mt-4 text-sm text-muted">Wynik z zadań zobaczysz po zakończeniu modułu.</p>}
     </div>
   );
 }

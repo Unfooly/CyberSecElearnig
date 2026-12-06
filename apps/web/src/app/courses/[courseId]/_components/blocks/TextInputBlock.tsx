@@ -248,7 +248,7 @@ export default function TextInputBlock({
         className={
           browser
             ? 'min-h-[44px] min-w-0 flex-1 bg-transparent px-1 text-sm text-ink placeholder:text-muted focus:outline-none disabled:opacity-60'
-            : 'min-h-[44px] min-w-0 flex-1 rounded border border-slate-300 px-3 py-2 text-slate-900 disabled:opacity-60'
+            : 'min-h-[44px] min-w-0 flex-1 rounded border border-border-strong bg-surface px-3 py-2 text-ink disabled:opacity-60'
         }
       />
       {!inBar && (
@@ -257,8 +257,8 @@ export default function TextInputBlock({
           disabled={pending || disabled || value.trim().length === 0}
           className={
             browser
-              ? 'min-h-[44px] shrink-0 rounded-full bg-ink px-4 text-sm font-medium text-white disabled:opacity-50'
-              : 'min-h-[44px] rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50'
+              ? 'min-h-[44px] shrink-0 rounded-full bg-ink px-4 text-sm font-medium text-paper disabled:opacity-50'
+              : 'min-h-[44px] rounded bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-2 disabled:opacity-50'
           }
         >
           Sprawdź
@@ -268,9 +268,9 @@ export default function TextInputBlock({
   );
 
   const hintsSection = hints.length > 0 && (
-    <section aria-label="Podpowiedzi" className="mt-3 rounded bg-amber-50 p-3 ring-1 ring-amber-200">
-      <h3 className="mb-1 text-sm font-semibold text-amber-900">Podpowiedź</h3>
-      <ul className="space-y-1 text-sm text-slate-800">
+    <section aria-label="Podpowiedzi" className="mt-3 rounded bg-warning-soft p-3 ring-1 ring-warning/40">
+      <h3 className="mb-1 text-sm font-semibold text-warning-ink">Podpowiedź</h3>
+      <ul className="space-y-1 text-sm text-ink-2">
         {hints.map((hint, index) => (
           <li key={index}>{hint}</li>
         ))}
@@ -280,26 +280,26 @@ export default function TextInputBlock({
   const resultSection = done && (
     <div className="mt-4" data-testid="text-input-result">
       {correct ? (
-        <p className="text-lg font-medium text-green-700">
+        <p className="text-lg font-medium text-success-ink">
           Poprawna odpowiedź!
-          {typeof points === 'number' && points < 1 && <span className="text-sm text-slate-700"> Wynik: {Math.round(points * 100)}%.</span>}
+          {typeof points === 'number' && points < 1 && <span className="text-sm text-ink-2"> Wynik: {Math.round(points * 100)}%.</span>}
         </p>
       ) : (
-        <div className="rounded bg-slate-50 p-3 ring-1 ring-slate-200">
-          <p className="font-medium text-slate-900">Wykorzystano wszystkie próby.</p>
+        <div className="rounded bg-raised p-3 ring-1 ring-border">
+          <p className="font-medium text-ink">Wykorzystano wszystkie próby.</p>
           {solution && (
             <>
-              <p className="mt-1 text-slate-800">
+              <p className="mt-1 text-ink-2">
                 Prawidłowa odpowiedź: <span className="font-semibold">{solution.text}</span>
               </p>
-              {solution.explanation && <p className="mt-1 text-sm text-slate-700">{solution.explanation}</p>}
+              {solution.explanation && <p className="mt-1 text-sm text-ink-2">{solution.explanation}</p>}
             </>
           )}
         </div>
       )}
       {/* Także w podglądzie „Wstecz” (zwykła karta) - komentarz jest częścią wyniku. */}
       {monitor && reactionText && (
-        <p data-testid="text-input-reaction" className="mt-2 text-sm leading-relaxed text-slate-800">
+        <p data-testid="text-input-reaction" className="mt-2 text-sm leading-relaxed text-ink-2">
           {reactionText}
         </p>
       )}
@@ -320,11 +320,11 @@ export default function TextInputBlock({
     // Etykieta pola dopiero, gdy pole istnieje (krok 3) - wcześniej zwykły akapit z poleceniem.
     const promptNode =
       step === 2 ? (
-        <label htmlFor={inputId} className="block text-base text-slate-900" data-monitor-prompt>
+        <label htmlFor={inputId} className="block text-base text-ink" data-monitor-prompt>
           {block.prompt}
         </label>
       ) : (
-        <p className="block text-base text-slate-900" data-monitor-prompt>
+        <p className="block text-base text-ink" data-monitor-prompt>
           {block.prompt}
         </p>
       );
@@ -337,12 +337,12 @@ export default function TextInputBlock({
         )}
         {/* Po rozstrzygnięciu ten sam (stały) region ogłasza czytnikowi komentarz z treści (D-193; dotąd ogłaszał go dymek) - widoczna
             wersja jest niżej, w wyniku; region montowany razem z treścią nie zostałby ogłoszony. */}
-        <p role="status" className={done ? 'sr-only' : `mt-1 min-h-[1.25rem] text-sm font-medium ${message || markMessage.error ? 'text-red-700' : 'text-green-700'}`}>
+        <p role="status" className={done ? 'sr-only' : `mt-1 min-h-[1.25rem] text-sm font-medium ${message || markMessage.error ? 'text-danger-ink' : 'text-success-ink'}`}>
           {done ? (reactionText ?? '') : message || markMessage.text}
         </p>
         {step === 2 && form}
         {step === 2 && !done && (
-          <p className="mt-2 text-sm text-slate-600" aria-live="polite">
+          <p className="mt-2 text-sm text-muted" aria-live="polite">
             Próba {Math.min(attempts + 1, maxAttempts)} z {maxAttempts}
             {attempts > 0 && ` (pozostało: ${attemptsLeft})`}.
           </p>
@@ -400,8 +400,8 @@ export default function TextInputBlock({
 
   return (
     <div>
-      <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">Zadanie</p>
-      <label htmlFor={inputId} className="mb-3 block text-lg text-slate-900">
+      <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Zadanie</p>
+      <label htmlFor={inputId} className="mb-3 block text-lg text-ink">
         {block.prompt}
       </label>
       {/* Podgląd „Wstecz” zadania z monitora (D-181): adres był w pasku przeglądarki, nie w poleceniu - pokazujemy go tutaj. */}
@@ -440,13 +440,13 @@ export default function TextInputBlock({
       )}
 
       {!done && !readOnly && (
-        <p className="mt-2 text-sm text-slate-600" aria-live="polite">
+        <p className="mt-2 text-sm text-muted" aria-live="polite">
           Próba {Math.min(attempts + 1, maxAttempts)} z {maxAttempts}
           {attempts > 0 && ` (pozostało: ${attemptsLeft})`}.
         </p>
       )}
       {message && !browser && (
-        <p role="status" className="mt-2 text-sm font-medium text-red-700">
+        <p role="status" className="mt-2 text-sm font-medium text-danger-ink">
           {message}
         </p>
       )}

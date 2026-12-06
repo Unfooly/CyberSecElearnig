@@ -92,10 +92,10 @@ export default function FlipCardsBlock({ block, contentBase, onSubmit, onReady, 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col" data-testid="flip-cards-block">
       <div className="shrink-0">
-        {block.prompt && <p className="mb-3 text-lg text-slate-900">{block.prompt}</p>}
+        {block.prompt && <p className="mb-3 text-lg text-ink">{block.prompt}</p>}
         {/* Niski ekran (telefon poziomo): instrukcję mówi już dymek podpowiedzi (`tip`), a miejsce idzie na tekst odwrocia (≥ 16 px). */}
-        <p className="mb-2 text-sm text-slate-600 [@media(max-height:500px)]:hidden">Kliknij kartę, żeby ją odwrócić.</p>
-        <ExploreFooter done={doneCount} total={required.length} noun="kart" verb="Odwrócono" review={review} className="mb-2 text-xs text-slate-500" />
+        <p className="mb-2 text-sm text-muted [@media(max-height:500px)]:hidden">Kliknij kartę, żeby ją odwrócić.</p>
+        <ExploreFooter done={doneCount} total={required.length} noun="kart" verb="Odwrócono" review={review} className="mb-2 text-xs text-muted" />
       </div>
       <div className="flip-cards min-h-0 flex-1" style={{ '--n': hotspots.length } as CSSProperties}>
         <ul className="flip-cards-grid">
@@ -141,7 +141,7 @@ export default function FlipCardsBlock({ block, contentBase, onSubmit, onReady, 
                           {hotspot.label}
                         </span>
                       )}
-                      <span className="absolute bottom-2 right-2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-indigo-700 shadow">
+                      <span className="absolute bottom-2 right-2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-surface/90 text-accent-ink shadow">
                         <RotateCcw className="h-5 w-5" aria-hidden="true" />
                       </span>
                     </span>

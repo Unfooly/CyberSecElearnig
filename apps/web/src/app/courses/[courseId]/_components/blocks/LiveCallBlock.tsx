@@ -70,9 +70,9 @@ function inEditable(target: EventTarget | null): boolean {
 }
 
 const OUTCOME: Record<NonNullable<ResultDetail['outcome']>, { label: string; tone: string; Icon: typeof CircleCheck }> = {
-  good: { label: 'Dobra reakcja', tone: 'text-success', Icon: CircleCheck },
-  partial: { label: 'Częściowo dobrze', tone: 'text-amber-600', Icon: CircleDot },
-  bad: { label: 'Oszust dopiął swego', tone: 'text-danger', Icon: CircleAlert },
+  good: { label: 'Dobra reakcja', tone: 'text-success-ink', Icon: CircleCheck },
+  partial: { label: 'Częściowo dobrze', tone: 'text-warning-ink', Icon: CircleDot },
+  bad: { label: 'Oszust dopiął swego', tone: 'text-danger-ink', Icon: CircleAlert },
 };
 
 // Ramka telefonu (B-138b): proporcje grafiki 700×1260 i minimalna wysokość, przy której slot przycisków mieści przełącznik limitu czasu i
@@ -445,7 +445,7 @@ export default function LiveCallBlock({
         >
           <outcome.Icon aria-hidden="true" className="h-5 w-5" />
           {outcome.label}
-          {result.points !== undefined ? <span className="font-normal text-slate-600">· wynik {Math.round(result.points * 100)}%</span> : null}
+          {result.points !== undefined ? <span className="font-normal text-muted">· wynik {Math.round(result.points * 100)}%</span> : null}
         </p>
       )}
       <div className={`flex min-h-0 flex-1 flex-col rounded-card bg-ink text-white shadow-card ${block.background ? 'mx-auto w-full max-w-[808px]' : ''}`}>

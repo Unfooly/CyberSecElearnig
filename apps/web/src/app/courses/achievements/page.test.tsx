@@ -112,6 +112,33 @@ describe('AchievementsPage', () => {
     expect(screen.getByTestId('achievements-counter')).toHaveTextContent('1 / 3');
   });
 
+  it('karta poziomu z GET /users/me/gamification (D-264); niepoprawne dane albo błąd - strona bez karty, osiągnięcia dalej widać', async () => {
+    mockCookieValue('some-token');
+    const level = { avatarUrl: null, xp: 320, level: 3, nextLevelXp: 500, currentLevelProgressPercent: 64, badges: [] };
+    const stub = (gamification: () => unknown) =>
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation(async (url: string) =>
+          url.endsWith('/users/me/gamification') ? gamification() : { ok: true, status: 200, json: async () => [] },
+        ),
+      );
+
+    stub(() => ({ ok: true, status: 200, json: async () => level }));
+    const { unmount } = render(await AchievementsPage());
+    expect(screen.getByTestId('level-card')).toHaveTextContent('Poziom 3');
+    unmount();
+
+    stub(() => ({ ok: true, status: 200, json: async () => ({ ...level, xp: '320' }) }));
+    const second = render(await AchievementsPage());
+    expect(screen.queryByTestId('level-card')).toBeNull();
+    second.unmount();
+
+    stub(() => ({ ok: false, status: 500, json: async () => ({}) }));
+    render(await AchievementsPage());
+    expect(screen.queryByTestId('level-card')).toBeNull();
+    expect(screen.getByTestId('achievements-counter')).toBeInTheDocument();
+  });
+
   it('powrót do kursów przez górne menu (bez małego linku „Wróć do kursów” poniżej 44 px, B-190); treść we wspólnym kontenerze', async () => {
     mockCookieValue('some-token');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => [] }));

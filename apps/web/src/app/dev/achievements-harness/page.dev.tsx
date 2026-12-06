@@ -147,7 +147,11 @@ export default function AchievementsHarnessPage() {
     // Ten sam szkielet co /courses/achievements (AppShell, ciemny panel pracownika) - zrzuty pokazują to, co widzi pracownik.
     <AppShell userEmail="ola.wisniewska@firma.pl" role={Role.EMPLOYEE}>
       <PageContainer size={1280}>
-        <AchievementsProfile badges={BADGES} displayName="Ola W." />
+        <AchievementsProfile
+          badges={BADGES}
+          displayName="Ola W."
+          overview={{ xp: 320, level: 3, nextLevelXp: 500, currentLevelProgressPercent: 64 }}
+        />
         <Card className="mt-8" data-testid="harness-leaderboard">
           <div className="flex items-center justify-between border-b border-border px-5 py-[18px]">
             <h2 className="text-lg font-bold tracking-[-0.01em]">Ranking organizacji</h2>

@@ -2,9 +2,11 @@
 
 import { useEffect, useId, useState, type RefObject } from 'react';
 import Link from 'next/link';
-import { ChevronRight, Trophy, X } from 'lucide-react';
+import { Award, ChevronRight, Trophy, X } from 'lucide-react';
 import { contentAssetUrl } from '@/lib/content-assets';
 import type { CourseCompletionReward, ModuleInfo } from '@/lib/courses-types';
+import { RANK_LABELS, achievementImage } from '@/lib/gamification-types';
+import { FOCUS_RING } from '@/components/ui/Button';
 import { caseMinutes } from './CaseClosedScreen';
 import { SimpleInline } from './simple-markdown';
 import RewardDialog from './RewardDialog';
@@ -12,12 +14,13 @@ import RewardDialog from './RewardDialog';
 // Okienko nagrody po „wbiciu” pieczątki (animacja badge-pop ok. 0,6 s) i chwili na przeczytanie nagłówka.
 export const REWARD_DIALOG_DELAY_MS = 1200;
 
-// Ekran końca modułu (szablon modułu Unfooly, D-165) - zastępuje raport w teczce (CaseClosedScreen) w odpowiedziach z danymi modułu.
-// Komputer (≥ 640 px): okładka „po sprawie” (`cover.end`) na tle, jasny panel z lewej (~60%, zaokrąglona prawa krawędź): pieczątka
-// SPRAWA ZAMKNIĘTA i tytuł modułu, nagłówek (tytuł bloku SUMMARY), trzy kafelki (wynik, czas, punkty), poziom z paskiem i nowym
-// osiągnięciem (tylko przy świeżym ukończeniu - wtedy znamy nagrodę), zasady na wynos i przyciski: „Następna sprawa”, „Wróć do
-// biblioteki”, link „Zagraj jeszcze raz”. Telefon: okładka u góry (`endPortrait`, bez niej wykadrowana pozioma), karta pod nią. Brak
-// okładki - tło #23232A. Bez paska postępu i dolnego paska (makieta) - to nie jest blok kursu.
+// Ekran końca modułu (szablon modułu Unfooly, D-165; wygląd z makiety `modul-4-koniec`, D-272) - zastępuje raport w teczce
+// (CaseClosedScreen) w odpowiedziach z danymi modułu. Ciemny motyw (`data-theme="dark"`, D-257) z fioletową poświatą w lewym górnym rogu.
+// Komputer (≥ 640 px): okładka „po sprawie” (`cover.end`) w prawej części (od 45%), wtopiona gradientem w tło; treść w lewych 60%:
+// pieczątka MODUŁ UKOŃCZONY i tytuł modułu, nagłówek (tytuł bloku SUMMARY), trzy kafelki (wynik, czas, punkty), nowe osiągnięcie i poziom
+// z paskiem (tylko przy świeżym ukończeniu - wtedy znamy nagrodę), zasady na wynos i przyciski: „Następny moduł”, „Wróć do biblioteki”,
+// link „Zagraj jeszcze raz”. Telefon: okładka u góry (`endPortrait`, bez niej wykadrowana pozioma), karta pod nią. Brak okładki - samo
+// ciemne tło. Bez paska postępu i dolnego paska (makieta) - to nie jest blok kursu.
 
 export interface ModuleEndScreenProps {
   moduleTitle: string;
@@ -42,6 +45,8 @@ export interface ModuleEndScreenProps {
   /** Ukończenie w tej sesji - pieczątka „wbija się” (bez reduced-motion). */
   fresh?: boolean;
 }
+
+const PRIMARY = `inline-flex h-[50px] items-center justify-center gap-2 rounded-btn bg-accent-fill px-[22px] text-base font-bold text-white shadow-glow hover:bg-accent-hover ${FOCUS_RING}`;
 
 export default function ModuleEndScreen({
   moduleTitle,
@@ -79,16 +84,21 @@ export default function ModuleEndScreen({
     return () => window.clearTimeout(timer);
   }, [rewardWorthDialog]);
 
-  const tiles: [string, string, boolean][] = [
-    ['Wynik', scoreUnavailable || score === null ? '—' : `${score}%`, false],
-    ['Czas', minutes !== null ? `${minutes} min` : '—', false],
-    // Fiolet tylko dla zdobytych punktów (makieta) - „—” zwykłym kolorem.
-    ['Punkty', xp !== null ? `+${xp}` : '—', xp !== null],
+  // Podpis pod wartością (makieta) tylko z danych, które mamy - liczba dobrych odpowiedzi i suma XP wymagałyby zmiany API (D-272).
+  const tiles: { label: string; value: string; note?: string }[] = [
+    { label: 'Wynik', value: scoreUnavailable || score === null ? '—' : `${score}%` },
+    { label: 'Czas', value: minutes !== null ? `${minutes} min` : '—', note: info.durationMinutes > 0 ? `szacowany ${info.durationMinutes} min` : undefined },
+    { label: 'Punkty', value: xp !== null ? `+${xp}` : '—' },
   ];
 
   return (
     // Wynik dla czytnika ogłasza region persystentny w CoursePlayer (żyje przez cały kurs, D-076) - nie tutaj.
-    <div data-testid="module-end" className="relative flex h-dvh flex-col overflow-hidden bg-[#23232A] text-ink">
+    // Tło i kolor tekstu daje reguła ciemnego motywu (`--paper`), nie klasa.
+    <div data-testid="module-end" data-theme="dark" className="relative flex h-dvh flex-col overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_45%_at_0%_0%,var(--glow-top),transparent_72%)]"
+      />
       {landscape && (
         <picture>
           {portrait && <source media="(max-width: 639px)" srcSet={portrait} />}
@@ -98,21 +108,25 @@ export default function ModuleEndScreen({
             alt=""
             data-testid="module-end-cover"
             referrerPolicy="no-referrer"
-            // Szeroko: okładka w prawej części (od 45%, jawna szerokość 55% - <img> nie rozciąga się między left i right; panel końca ma 60%),
+            // Szeroko: okładka w prawej części (od 45%, jawna szerokość 55% - <img> nie rozciąga się między left i right; treść ma 60%),
             // `cover` kadrowany tak, żeby postacie i czytnik zostały w kadrze.
             className="absolute inset-x-0 top-0 h-[34%] w-full object-cover object-[75%_50%] sm:inset-y-0 sm:left-[45%] sm:h-full sm:w-[55%] sm:object-[18%_50%]"
           />
         </picture>
       )}
-
-      {/* Jasny panel z lewej (komputer): zaokrąglona prawa krawędź jak na ekranie startu, szerszy (więcej treści). */}
-      <div aria-hidden="true" className="absolute inset-y-0 left-0 hidden w-[60%] bg-paper [clip-path:ellipse(100%_120%_at_0%_50%)] sm:block" />
+      {/* Okładka wtapia się w tło (makieta): gradient od lewej krawędzi okładki; telefon - od dołu okładki w kartę. */}
+      {landscape && (
+        <>
+          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-[45%] hidden w-[24%] bg-gradient-to-r from-paper to-transparent sm:block" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[22%] h-[12%] bg-gradient-to-t from-paper to-transparent sm:hidden" />
+        </>
+      )}
 
       <header className="relative z-10 flex h-14 shrink-0 items-center px-2 sm:h-16 sm:px-4">
         <Link
           href="/courses"
           aria-label="Zakończ i wróć do listy kursów"
-          className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-ink/45 text-white hover:bg-ink/60 sm:bg-transparent sm:text-slate-600 sm:hover:bg-ink/5"
+          className={`flex h-11 w-11 items-center justify-center rounded-btn bg-console/50 text-white hover:bg-console/70 sm:border sm:border-border sm:bg-surface/60 sm:text-ink sm:hover:bg-hover ${FOCUS_RING}`}
         >
           <X aria-hidden="true" className="h-5 w-5" />
         </Link>
@@ -121,21 +135,21 @@ export default function ModuleEndScreen({
       <div className="relative flex min-h-0 flex-1 flex-col justify-end sm:w-[60%] sm:justify-center">
         <main
           aria-labelledby="module-end-title"
-          className="module-end-card flex max-h-[80%] min-h-0 flex-col gap-3 overflow-y-auto rounded-t-3xl bg-paper px-4 pb-5 pt-[22px] sm:max-h-full sm:gap-[18px] sm:rounded-none sm:bg-transparent sm:py-6 sm:pl-[clamp(24px,7.5vw,96px)] sm:pr-[clamp(24px,5vw,72px)]"
+          className="module-end-card flex max-h-[80%] min-h-0 flex-col gap-3 overflow-y-auto rounded-t-3xl bg-paper px-4 pb-5 pt-[22px] sm:max-h-full sm:gap-4 sm:rounded-none sm:[@media(max-height:820px)]:gap-3 sm:bg-transparent sm:py-6 sm:[@media(max-height:820px)]:py-3 sm:pl-[clamp(24px,7.5vw,96px)] sm:pr-[clamp(24px,5vw,72px)]"
         >
-          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             {/* Obrót na elemencie zewnętrznym, „wbicie się” (badge-pop: transform scale) na wewnętrznym - animacja transformu na tym samym
-                elemencie zjadłaby obrót. Tekst ciemniejszą czerwienią niż ramka (#D9483B na jasnym tle ma 3,9:1 - poniżej AA dla 13-15 px). */}
+                elemencie zjadłaby obrót. Mięta (`success` ciemnego motywu) na ciemnym tle - jak na makiecie. */}
             <p data-testid="module-end-stamp" className="-rotate-[4deg]">
               <span
-                className={`block rounded-lg border-[3px] border-danger px-2.5 py-1 text-[13px] font-extrabold uppercase tracking-[0.07em] text-[#B23A2E] sm:px-3 sm:py-1.5 sm:text-[15px] ${
+                className={`block rounded-lg border-2 border-success px-2.5 py-1 text-[13px] font-extrabold uppercase tracking-[0.07em] text-success sm:px-3 sm:py-1.5 sm:text-[15px] ${
                   fresh ? 'motion-safe:animate-badge-pop' : ''
                 }`}
               >
                 Moduł ukończony
               </span>
             </p>
-            <p lang={lang} className="hidden text-sm text-[#6F6F6B] sm:block">
+            <p lang={lang} className="hidden text-sm text-muted sm:block">
               {moduleTitle}
             </p>
           </div>
@@ -144,54 +158,71 @@ export default function ModuleEndScreen({
             ref={headingRef}
             tabIndex={-1}
             lang={lang}
-            className="text-[28px] font-extrabold leading-[1.1] tracking-[-0.03em] outline-none sm:text-[clamp(28px,3.2vw,40px)] sm:leading-[1.08]"
+            className="text-[28px] font-extrabold leading-[1.1] tracking-[-0.03em] text-ink outline-none sm:text-[clamp(30px,3.6vw,52px)] sm:leading-[1.05]"
           >
             {headline ?? 'Moduł ukończony'}
           </h1>
 
           <dl className="grid grid-cols-3 gap-2 sm:gap-3">
-            {tiles.map(([label, value, accent]) => (
-              <div key={label} className="min-w-0 rounded-xl border border-border bg-white px-3 py-2.5 sm:rounded-[14px] sm:px-4 sm:py-3.5">
-                <dt className="text-xs text-[#6F6F6B] sm:text-[13px]">{label}</dt>
+            {tiles.map(({ label, value, note }) => (
+              <div key={label} className="min-w-0 rounded-card border border-border bg-surface px-3 py-2.5 sm:px-5 sm:py-4 sm:[@media(max-height:820px)]:py-3">
+                <dt className="text-xs text-muted sm:text-[13px]">{label}</dt>
                 <dd
                   data-testid={`module-end-${label.toLowerCase()}`}
-                  className={`truncate text-xl font-extrabold tracking-[-0.02em] sm:text-[28px] ${accent ? 'text-accent-ink' : 'text-ink'}`}
+                  className="truncate text-xl font-extrabold tracking-[-0.02em] text-ink sm:text-[clamp(24px,2.6vw,36px)] sm:leading-tight"
                 >
                   {value}
                 </dd>
+                {note && (
+                  <dd data-testid={`module-end-${label.toLowerCase()}-note`} className="hidden text-xs text-muted sm:block sm:[@media(max-height:820px)]:hidden">
+                    {note}
+                  </dd>
+                )}
               </div>
             ))}
           </dl>
-          {scoreUnavailable && <p className="text-sm font-medium text-danger">Nie udało się pobrać wyniku. Spróbuj odświeżyć stronę.</p>}
+          {scoreUnavailable && <p className="text-sm font-medium text-danger-ink">Nie udało się pobrać wyniku. Spróbuj odświeżyć stronę.</p>}
 
-          {reward && <LevelCard reward={reward} badges={badges.map((badge) => badge.title)} animate={fresh} />}
+          {reward && <RewardCard reward={reward} badges={badges} animate={fresh} />}
 
           {rules.length > 0 && (
-            <section aria-labelledby="module-end-rules" className="flex flex-col gap-1.5 rounded-xl border border-border bg-white px-3.5 py-3 sm:gap-2 sm:rounded-[14px] sm:px-[18px] sm:py-4">
-              <h2 id="module-end-rules" className="text-xs font-bold uppercase tracking-[0.06em] text-[#6F6F6B] sm:text-[13px]">
+            <section
+              aria-labelledby="module-end-rules"
+              className="flex flex-col gap-2 rounded-card border border-border bg-surface px-4 py-3 sm:gap-2.5 sm:px-5 sm:py-4"
+            >
+              <h2 id="module-end-rules" className="text-[15px] font-bold text-ink sm:text-base">
                 {rules.length === 3 ? 'Trzy zasady na wynos' : 'Zasady na wynos'}
               </h2>
-              <ol lang={lang} className="flex list-none flex-col gap-1.5 text-[15px] leading-snug">
+              <ol lang={lang} className="flex list-none flex-col gap-2 text-[15px] leading-snug text-ink-2 sm:text-base">
                 {rules.map((rule, index) => (
-                  <li key={index}>
-                    {index + 1}. <SimpleInline text={rule} />
+                  <li key={index} className="flex items-start gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="mt-[-1px] flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border text-[13px] font-semibold text-ink sm:h-7 sm:w-7"
+                    >
+                      {index + 1}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="sr-only">{index + 1}. </span>
+                      <SimpleInline text={rule} />
+                    </span>
                   </li>
                 ))}
               </ol>
             </section>
           )}
 
-          {restartError && <p className="text-sm font-medium text-danger">Nie udało się rozpocząć kursu od nowa. Spróbuj ponownie.</p>}
+          {restartError && <p className="text-sm font-medium text-danger-ink">Nie udało się rozpocząć kursu od nowa. Spróbuj ponownie.</p>}
 
           {/* Telefon: przyciski przyklejone do dołu karty (makieta - zawsze widoczne), treść nad nimi przewija się w karcie. */}
-          <div className="sticky bottom-0 -mx-4 -mb-5 mt-auto flex flex-col gap-2 bg-paper px-4 pb-5 pt-2 shadow-[0_-8px_12px_-10px_rgba(19,19,19,0.25)] sm:shadow-none sm:static sm:mx-0 sm:mb-0 sm:mt-0 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:bg-transparent sm:p-0">
+          <div className="sticky bottom-0 -mx-4 -mb-5 mt-auto flex flex-col gap-2 bg-paper px-4 pb-5 pt-2 shadow-[0_-10px_14px_-10px_rgba(0,0,0,0.6)] sm:static sm:mx-0 sm:mb-0 sm:mt-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:bg-transparent sm:p-0 sm:shadow-none">
             {/* Następny nieukończony przypisany kurs (D-130); bez niego „Zobacz osiągnięcia” (D-225). */}
             {nextCourse ? (
               <Link
                 href={`/courses/${encodeURIComponent(nextCourse.courseId)}`}
                 data-testid="closing-next-case"
                 aria-label={`Następny moduł: ${nextCourse.title}`}
-                className="inline-flex h-[50px] items-center justify-center gap-2 rounded-xl bg-ink px-[22px] text-base font-bold text-white hover:bg-slate-800"
+                className={PRIMARY}
               >
                 Następny moduł
                 <ChevronRight aria-hidden="true" className="h-[18px] w-[18px]" />
@@ -199,18 +230,14 @@ export default function ModuleEndScreen({
             ) : (
               // Wszystko ukończone: główny przycisk prowadzi do osiągnięć zamiast zablokowanej „Następna sprawa · wkrótce” - koniec
               // ostatniej sprawy nie kończy się martwym przyciskiem (B-190).
-              <Link
-                href="/courses/achievements"
-                data-testid="closing-achievements"
-                className="inline-flex h-[50px] items-center justify-center gap-2 rounded-xl bg-ink px-[22px] text-base font-bold text-white hover:bg-slate-800"
-              >
+              <Link href="/courses/achievements" data-testid="closing-achievements" className={PRIMARY}>
                 <Trophy aria-hidden="true" className="h-[18px] w-[18px]" />
                 Zobacz osiągnięcia
               </Link>
             )}
             <Link
               href="/courses"
-              className="inline-flex h-[46px] items-center justify-center rounded-xl border border-border bg-white px-[18px] text-[15px] font-semibold text-ink hover:bg-paper sm:h-[50px]"
+              className={`inline-flex h-[46px] items-center justify-center rounded-btn border border-border bg-surface/40 px-[22px] text-[15px] font-bold text-ink hover:bg-hover sm:h-[50px] sm:text-base ${FOCUS_RING}`}
             >
               Wróć do biblioteki
             </Link>
@@ -218,7 +245,7 @@ export default function ModuleEndScreen({
               type="button"
               onClick={onRestart}
               disabled={restarting}
-              className="min-h-[44px] self-center px-1 text-[15px] font-semibold text-accent-ink underline underline-offset-2 hover:text-ink disabled:opacity-60"
+              className={`min-h-[44px] self-center px-1 text-[15px] font-semibold text-accent-ink underline underline-offset-4 hover:text-ink disabled:opacity-60 sm:ml-2 ${FOCUS_RING}`}
             >
               {restarting ? 'Uruchamianie od nowa…' : 'Zagraj jeszcze raz'}
             </button>
@@ -233,10 +260,11 @@ export default function ModuleEndScreen({
 }
 
 /**
- * Poziom z paskiem (D-090, B-153) i nowe osiągnięcie: pasek przesuwa się od stanu sprzed nagrody do stanu po (600 ms; reduced-motion - od
- * razu). Po awansie - nowy poziom od 0 do postępu w nim (`levelProgressNewPercent`); starsze API bez tego pola - w skali starego poziomu.
+ * Nagroda przy świeżym ukończeniu: karta nowego osiągnięcia (makieta: grafika odznaki, „Nowe osiągnięcie”, nazwa, ranga) i poziom z paskiem
+ * (D-090, B-153) - pasek przesuwa się od stanu sprzed nagrody do stanu po (600 ms; reduced-motion - od razu). Po awansie - nowy poziom od 0
+ * do postępu w nim (`levelProgressNewPercent`); starsze API bez tego pola - w skali starego poziomu.
  */
-function LevelCard({ reward, badges, animate }: { reward: CourseCompletionReward; badges: string[]; animate: boolean }) {
+function RewardCard({ reward, badges, animate }: { reward: CourseCompletionReward; badges: CourseCompletionReward['unlockedBadges']; animate: boolean }) {
   const [grown, setGrown] = useState(!animate);
   useEffect(() => {
     if (!animate) return undefined;
@@ -251,37 +279,64 @@ function LevelCard({ reward, badges, animate }: { reward: CourseCompletionReward
   const to = inNewLevel ? newPercent : reward.levelProgressAfterPercent;
   const percent = clamp(!animate || grown ? to : from);
   const labelId = useId();
-  const badgeText = badges.length === 0 ? null : badges.length === 1 ? `Nowe: ${badges[0]}` : `Nowe osiągnięcia: ${badges.join(', ')}`;
+  const first = badges[0];
+  // Kilka odznak naraz (np. trzeci moduł, D-202): wspólna ikona zamiast grafiki pierwszej - nazwy wszystkich w tytule.
+  const image = first && badges.length === 1 ? achievementImage(first.icon) : null;
+  const rank = badges.length === 1 && first?.rank ? RANK_LABELS[first.rank] : null;
+  // Jedna karta (miejsce na 1366×768): z osiągnięciem - wyróżniona (fiolet, makieta), poziom z paskiem pod nazwą; bez osiągnięcia - sam
+  // poziom w zwykłej karcie.
   return (
-    <div data-testid="module-end-level" className="flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-xl border border-border bg-white px-3 py-2.5 sm:flex-nowrap sm:rounded-[14px] sm:px-4 sm:py-3">
-      <div aria-hidden="true" className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-ink sm:flex">
-        <Trophy className="h-[22px] w-[22px]" />
-      </div>
-      <div className="flex min-w-0 flex-1 basis-full flex-col gap-1.5 sm:basis-auto">
-        <div className="flex justify-between gap-2 text-sm">
-          <b id={labelId}>Poziom {level}</b>
-          {reward.leveledUp && <span className="font-semibold text-accent-ink">Awans!</span>}
-        </div>
-        <div
-          role="progressbar"
-          aria-labelledby={labelId}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={clamp(to)}
-          className="h-1.5 overflow-hidden rounded-full bg-border"
-        >
-          <div
-            data-testid="level-progress-fill"
-            className="h-full w-full rounded-full bg-accent motion-safe:transition-transform motion-safe:duration-[600ms] motion-safe:ease-out-soft"
-            style={{ transform: `translateX(${percent - 100}%)` }}
-          />
-        </div>
-      </div>
-      {badgeText && (
-        <p data-testid="module-end-badge" className="rounded-full bg-success-soft px-2.5 py-1 text-xs font-bold text-[#17774F] sm:whitespace-nowrap">
-          {badgeText}
-        </p>
+    <div
+      data-testid="module-end-level"
+      className={`flex items-center gap-3.5 rounded-card border px-4 py-3 sm:gap-5 sm:px-5 ${
+        first ? 'border-accent/60 bg-accent-soft shadow-glow-card' : 'border-border bg-surface'
+      }`}
+    >
+      {first ? (
+        <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center sm:h-14 sm:w-14">
+          {image ? (
+            // eslint-disable-next-line @next/next/no-img-element -- grafika z public/achievements, bez optymalizatora (jak profil)
+            <img src={image} alt="" className="h-full w-full object-contain" />
+          ) : (
+            <Award className="h-9 w-9 text-accent-ink" />
+          )}
+        </span>
+      ) : (
+        <Trophy aria-hidden="true" className="hidden h-5 w-5 shrink-0 text-accent-ink sm:block" />
       )}
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        {first && (
+          <div data-testid="module-end-badge">
+            <p className="text-[13px] font-semibold text-accent-ink">{badges.length === 1 ? 'Nowe osiągnięcie' : 'Nowe osiągnięcia'}</p>
+            <p className="text-base font-bold leading-tight text-ink sm:text-lg">
+              {badges.map((badge) => badge.title).join(', ')}
+              {rank && <span className="ml-2 text-[13px] font-normal text-muted">{rank}</span>}
+            </p>
+          </div>
+        )}
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <div className="flex justify-between gap-2 text-sm">
+            <b id={labelId} className="text-ink">
+              Poziom {level}
+            </b>
+            {reward.leveledUp && <span className="font-semibold text-accent-ink">Awans!</span>}
+          </div>
+          <div
+            role="progressbar"
+            aria-labelledby={labelId}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={clamp(to)}
+            className="h-1.5 overflow-hidden rounded-full bg-border"
+          >
+            <div
+              data-testid="level-progress-fill"
+              className="h-full w-full rounded-full bg-accent motion-safe:transition-transform motion-safe:duration-[600ms] motion-safe:ease-out-soft"
+              style={{ transform: `translateX(${percent - 100}%)` }}
+            />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

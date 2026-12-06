@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, GripVertical } from 'lucide-react';
 import { MAX_PINNED, PIN_LIMIT_MESSAGE, achievementImage, type Badge, type PinnedAchievement } from '@/lib/gamification-types';
 import PinnedBadges from '../../_components/PinnedBadges';
 import AchievementGrid from './AchievementGrid';
+import LevelCard, { type LevelOverview } from './LevelCard';
 
 // Profil osiągnięć (D-111, D-112): nagłówek z imieniem i przypiętymi miniaturami, sekcja „Przypięte” (maks. 3, kolejność
 // przeciąganiem albo strzałkami, odpinanie) i karty z obrotem (przypinanie z rewersu zdobytej karty). Zapis przez BFF
@@ -18,7 +19,16 @@ function initialPinned(badges: Badge[]): string[] {
     .map((badge) => badge.code);
 }
 
-export default function AchievementsProfile({ badges, displayName }: { badges: Badge[]; displayName: string | null }) {
+export default function AchievementsProfile({
+  badges,
+  displayName,
+  overview = null,
+}: {
+  badges: Badge[];
+  displayName: string | null;
+  /** Poziom i XP (GET /users/me/gamification) - karta poziomu nad przypiętymi (D-264); bez danych karty nie ma. */
+  overview?: LevelOverview | null;
+}) {
   const [pinned, setPinned] = useState<string[]>(() => initialPinned(badges));
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -109,6 +119,8 @@ export default function AchievementsProfile({ badges, displayName }: { badges: B
           )}
         </div>
       </div>
+
+      {overview && <LevelCard overview={overview} />}
 
       <section aria-labelledby="pinned-heading" className="mb-6 max-w-[780px]">
         <h2 id="pinned-heading" className="mb-2 text-base font-bold text-ink">

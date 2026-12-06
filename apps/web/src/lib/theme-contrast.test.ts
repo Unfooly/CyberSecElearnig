@@ -135,7 +135,12 @@ describe('ciemny motyw - poświata i tła (D-257)', () => {
   const glowOnFrame = over(dark.frame, rgba('glow-top'));
   const band = over(glowOnFrame, rgba('band-bg'));
   const cardCorner = over(dark.surface, rgba('card-sheen'));
-  const texts = ['ink', 'ink-2', 'muted', 'accent-ink', 'success-ink', 'warning-ink', 'danger-ink'];
+  // `lilac` - tekst akcentu w ciemnym panelu (etykieta „Następny moduł”, D-260; nagłówki strony głównej, D-258).
+  const texts = ['ink', 'ink-2', 'muted', 'accent-ink', 'success-ink', 'warning-ink', 'danger-ink', 'lilac'];
+
+  it.each(['paper', 'surface', 'raised', 'hover'])('lilac na %s (ciemny motyw) >= 4.5:1', (bg) => {
+    expect(contrast(dark.lilac, dark[bg])).toBeGreaterThanOrEqual(4.5);
+  });
 
   it.each(texts)('%s w środku plamy poświaty (strona i rama), na pasie sekcji i w rogu karty >= 4.5:1', (text) => {
     for (const background of [glowOnPage, glowOnFrame, band, cardCorner]) {

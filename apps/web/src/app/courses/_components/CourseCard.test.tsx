@@ -67,6 +67,18 @@ describe('CourseCard', () => {
     expect(screen.getByText('Wynik: 75%')).toBeInTheDocument();
   });
 
+  it('przycisk karty 48 px na całą szerokość (size lg, D-260)', () => {
+    render(<CourseCard course={base} />);
+    expect(screen.getByRole('link', { name: 'Start: Rozpoznawanie phishingu' })).toHaveClass('h-12', 'w-full');
+  });
+
+  it('IN_PROGRESS bez bloków (totalBlocks=0) - bez podpisu i bez paska', () => {
+    const { container } = render(<CourseCard course={{ ...base, status: 'IN_PROGRESS', totalBlocks: 0 }} />);
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(screen.queryByText(/bloków/)).not.toBeInTheDocument();
+    expect(container.querySelector('div.px-1:empty')).toBeNull();
+  });
+
   it('pokazuje tag "Obowiązkowy" tylko dla mandatory=true', () => {
     const { rerender } = render(<CourseCard course={{ ...base, mandatory: true }} />);
     expect(screen.getByText('Obowiązkowy')).toBeInTheDocument();

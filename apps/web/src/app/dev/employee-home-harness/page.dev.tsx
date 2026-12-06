@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 import { DEFAULT_CONTENT_LOCALE, localizeContent, moduleSchema } from '@cyberszkolo/content';
 import type { CourseAssignmentSummary, CourseCatalogItem } from '@/lib/courses-types';
 import type { GamificationOverview, Leaderboard } from '@/lib/gamification-types';
+import { Role } from '@cyberszkolo/shared';
+import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import EmployeeHome from '../../courses/_components/EmployeeHome';
 import { modulesRoot } from '../harness-module';
@@ -74,7 +76,8 @@ export default function EmployeeHomeHarnessPage({ searchParams = {} }: { searchP
   } as Leaderboard;
 
   return (
-    <div className="min-h-dvh bg-paper">
+    // Ten sam szkielet co /courses (AppShell z rolą pracownika, D-257) - zrzut pokazuje ciemny panel z paskiem górnym, jak widzi go pracownik.
+    <AppShell userEmail="anna.kowalska@firma.pl" role={Role.EMPLOYEE}>
       <PageContainer size={1280}>
         <EmployeeHome
           courses={courses}
@@ -86,6 +89,6 @@ export default function EmployeeHomeHarnessPage({ searchParams = {} }: { searchP
           contentBase="/dev/module-assets"
         />
       </PageContainer>
-    </div>
+    </AppShell>
   );
 }

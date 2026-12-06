@@ -3412,6 +3412,9 @@ try {
       });
       const page = await context.newPage();
       const label = `${viewport.name} / osiągnięcia${reduced ? ' (reduced-motion)' : ''}`;
+      // Harness ma szkielet panelu (AppShell, D-257), który pyta o avatar zalogowanego (useMyAvatar) - bez sesji 401 w konsoli. Podstawiona
+      // odpowiedź „bez avatara” (inicjały), jak przy innych sekcjach bez backendu.
+      await page.route('**/api/users/me/avatar', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"avatarUrl":null}' }));
       // Błędy w konsoli (np. hydratacja przez niepoprawne zagnieżdżenie HTML) - strona ma się renderować bez nich.
       const consoleErrors = [];
       page.on('console', (message) => {
@@ -4745,9 +4748,19 @@ try {
           next: next ? { ...box(next), clipped: next.scrollWidth > next.clientWidth + 1, text: next.textContent.trim() } : null,
           labels,
           compact: barEl.closest('.player-bottombar-host').getBoundingClientRect().width < 640,
+          // D-267: ciemne są tylko paski - obszar bloku (i dokument, do którego portalują okna bloków) zostaje w jasnym schemacie
+          // kolorów, inaczej natywne pola i przewijanie w jasnych blokach rysują się ciemno (ciemny tekst na ciemnym polu).
+          schemes: {
+            html: getComputedStyle(document.documentElement).colorScheme,
+            content: getComputedStyle(document.querySelector('[data-testid="player-content-area"]')).colorScheme,
+            bar: getComputedStyle(barEl).colorScheme,
+          },
         };
       });
       if (m.overflowX > 1) fail(`${label}: (n1) strona przewija się w poziomie o ${m.overflowX}px.`);
+      if (/dark/.test(m.schemes.html) || /dark/.test(m.schemes.content) || !/dark/.test(m.schemes.bar)) {
+        fail(`${label}: (n0) schemat kolorów: dokument i obszar bloku mają być jasne, pasek ciemny - ${JSON.stringify(m.schemes)}.`);
+      }
       const items = [...m.controls, ...(m.caption ? [{ name: 'napisy', ...m.caption }] : [])];
       for (const item of items) {
         if (item.x < -0.5 || item.x + item.w > viewport.width + 0.5) fail(`${label}: (n2) „${item.name}” poza ekranem - ${JSON.stringify(item)}.`);

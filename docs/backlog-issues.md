@@ -1100,6 +1100,10 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   (27) makieta 03 - osobna **strona szczegółów kursu w panelu** (z bocznym menu) z sekcjami **„Czego się nauczysz”** (lista celów - nowe
   pole treści modułu, PL i EN) i **„Do zdobycia”** (osiągnięcia możliwe w module, z ukrytym „???”) - dziś ten moment pokazuje ekran startu
   w odtwarzaczu, a treść modułów nie ma listy celów.
+  Z makiety modul-5 (ramka odtwarzacza, PR 8b, D-267): (28) **układ ramki z makiety** - okrągłe „Wstecz”/„Dalej” po bokach sceny (z podpisem),
+  napisy lektora w osobnym pasku pod sceną, kreski postępu (segment na blok) pod napisami, plakietka typu bloku („Historia”) przy tytule;
+  licznik „Krok N z M” - NIE (decyzja właściciela 2026-12-06). Zmiana układu, nie kolorów: dotyka trybów telefonu, kontenerów zapytań
+  `pbar` i większości sekcji layout-check.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
 ### B-209 Rangi odznak a kolory ramek nowego zestawu (D-261) i PNG odznak do maili/certyfikatów

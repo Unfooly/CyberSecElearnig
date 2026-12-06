@@ -142,9 +142,14 @@ describe('CoursePlayerPage', () => {
       expect.stringMatching(/\/users\/me\/preferences$/),
     ]);
     expect(document.querySelector('video')).toHaveAttribute('src', 'https://example.test/v.mp4');
-    // Odtwarzacz zostaje jasny i bez szkieletu panelu (D-257, do czasu PR odtwarzacza): żadnego ciemnego motywu ani paska bocznego.
-    expect(document.querySelector('[data-theme="dark"]')).toBeNull();
+    // Odtwarzacz bez szkieletu panelu (bez paska bocznego). Ciemne są wyłącznie paski ramki (D-267) - obszar treści bloku zostaje
+    // w jasnych tokenach (nie leży w żadnym elemencie z data-theme="dark").
     expect(document.querySelector('[data-shell]')).toBeNull();
+    const dark = [...document.querySelectorAll('[data-theme="dark"]')];
+    expect(dark).toHaveLength(2);
+    expect(dark[0].classList.contains('player-topbar')).toBe(true);
+    expect(dark[1].classList.contains('player-bottombar-host')).toBe(true);
+    expect(screen.getByTestId('player-content-area').closest('[data-theme="dark"]')).toBeNull();
   });
 
   it('błąd ładowania kursu (poza odtwarzaczem) jest w szkielecie panelu z ciemnym motywem (D-257)', async () => {

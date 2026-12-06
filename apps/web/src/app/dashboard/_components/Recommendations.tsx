@@ -74,7 +74,14 @@ const PRIORITY_STYLE: Record<1 | 2 | 3, string> = {
   3: 'bg-accent-soft text-accent-ink',
 };
 
-export default function Recommendations({ items }: { items: DashboardRecommendation[] | null }) {
+export default function Recommendations({
+  items,
+  preview = false,
+}: {
+  items: DashboardRecommendation[] | null;
+  /** Podgląd na stronie głównej (D-258): przyciski bez linków - gość nie pobiera z wyprzedzeniem chronionych stron panelu. */
+  preview?: boolean;
+}) {
   const actionable = items?.filter((item) => item.kind !== 'ALL_GOOD') ?? [];
   return (
     <Card role="region" aria-labelledby="todo-heading" className="flex flex-col gap-4 p-5 sm:p-6">
@@ -114,7 +121,11 @@ export default function Recommendations({ items }: { items: DashboardRecommendat
                   <span className="mt-0.5 block text-xs text-muted">{copy.detail}</span>
                 </span>
                 {copy.action &&
-                  (copy.action.href.startsWith('#') ? (
+                  (preview ? (
+                    <span className={`shrink-0 self-start sm:self-center ${buttonClasses(index === 0 ? 'primary' : 'secondary', 'sm')}`}>
+                      {copy.action.label}
+                    </span>
+                  ) : copy.action.href.startsWith('#') ? (
                     <a href={copy.action.href} className={`shrink-0 self-start sm:self-center ${buttonClasses(index === 0 ? 'primary' : 'secondary', 'sm')}`}>
                       {copy.action.label}
                     </a>

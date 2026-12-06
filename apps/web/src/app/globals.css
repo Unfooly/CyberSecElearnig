@@ -180,10 +180,9 @@
 }
 
 /* Tło całej strony pod ciemnym panelem (przewinięcie poza treść, gumka na iOS) i ciemny pasek przewijania strony - color-scheme musi
-   być na <html> (Web Interface Guidelines: „color-scheme: dark on <html>”), sam kontener nie zmienia paska okna. Wyjątek: odtwarzacz
-   kursu (D-267) - ciemne są tylko jego paski, a obszar bloku i okna bloków (portal do <body>) zostają jasne, więc dokument zostaje
-   w jasnym schemacie (pola, radio, przewijanie w blokach); paski dostają `color-scheme: dark` z własnego [data-theme='dark']. */
-html:has([data-theme='dark']):not(:has(.player-frame)) {
+   być na <html> (Web Interface Guidelines: „color-scheme: dark on <html>”), sam kontener nie zmienia paska okna. Odtwarzacz kursu
+   też (D-271: cała ramka ciemna); jasne wyspy (data-theme="light", D-270) mają własny `color-scheme: light`. */
+html:has([data-theme='dark']) {
   color-scheme: dark;
 }
 body:has([data-theme='dark']) {
@@ -313,10 +312,9 @@ body:has([data-theme='dark']) {
    (pointer: coarse) w obu trybach telefonowych: dotykowy wskaźnik, nie tylko wymiar okna - bez tego wąskie/niskie
    okno na DESKTOPIE (mysz/trackpad) też łapałoby te tryby (kod review PR #44). */
 /* Tło wokół ramki w wyglądzie „fiolet” (D-267): tło strony ciemnego motywu i ta sama plama poświaty co .page-glow - wartości wprost, bo
-   .player-outer NIE ma data-theme (obszar treści bloku w środku zostaje w jasnych tokenach do kroku 8c). MUSZĄ zgadzać się z
-   [data-theme='dark'] --paper (11 8 16) i --glow-top; tak samo `bg-[#0b0810]` ramki w PlayerStage.tsx. Świadomy wyjątek od „poświata tylko
-   w .page-glow” (D-257): to ta sama plama strony, tylko bez przodka z data-theme. Tło <body> daje reguła body:has([data-theme='dark'])
-   (paski ramki mają atrybut). Tło modułu (D-178) leży nad tym tłem (-z-10). */
+   .player-outer NIE ma data-theme (motyw ma sama ramka, D-271). MUSZĄ zgadzać się z [data-theme='dark'] --paper (11 8 16) i
+   --glow-top. Świadomy wyjątek od „poświata tylko w .page-glow” (D-257): to ta sama plama strony, tylko bez przodka z data-theme.
+   Tło <body> daje reguła body:has([data-theme='dark']). Tło modułu (D-178) leży nad tym tłem (-z-10). */
 .player-outer {
   background: radial-gradient(900px 500px at 18% -8%, rgb(139 92 246 / 0.22), transparent 65%) no-repeat, #0b0810;
 }
@@ -496,7 +494,11 @@ body:has([data-theme='dark']) {
     radial-gradient(circle at 40% 80%, rgba(0, 0, 0, 0.05) 0 1.5px, transparent 2.5px) 0 0 / 13px 11px,
     var(--board-cork);
 }
+/* Kartka śladu to papier - zawsze jasna z ciemnym tekstem, także w ciemnym odtwarzaczu (D-271). Reguła stoi po utilities, więc wygrywa
+   z `text-ink` (biel w ciemnym motywie) na TYM SAMYM elemencie; potomek z własnym `text-ink`/`text-muted` dostałby kolor ciemnego motywu -
+   w środku karty bez klas koloru (dziedziczy) albo `text-console`. */
 .board-card {
+  color: #131313;
   border-radius: 4px;
   background-color: var(--board-card);
   background-image: repeating-linear-gradient(var(--board-card) 0 calc(var(--u, 1px) * 27), #dde7f7 calc(var(--u, 1px) * 27) calc(var(--u, 1px) * 28));
@@ -1628,6 +1630,54 @@ body:has([data-theme='dark']) {
     border-radius: 16px;
     padding: 12px 12px;
     box-shadow: 0 0 60px -10px rgba(108, 92, 231, 0.6);
+  }
+}
+/* Karta quizu zamiast monitora (D-271, decyzja właściciela 2026-12-06: „bez monitora, jak makieta”; MonitorStage `variant="card"`): bez
+   grafiki, karta motywu (tło, obrys, promień karty) na całą wysokość obszaru bloku, szerokość do 1120 px. Specyficzność 0,2,0 wygrywa z
+   regułami monitora wyżej (także z karty w ramce na telefonie z kontenera `monitor` - bez ramki 10 px i poświaty: poświata tylko w trzech
+   miejscach, D-257). Ten sam kontener zapytań `monitor`: układ ilustracji i zwarte odstępy na telefonie bez zmian. */
+.monitor-stage.monitor-stage-card {
+  background: transparent;
+}
+.monitor-stage-card .monitor-stage-frame {
+  inset: 0;
+  translate: none;
+  width: auto;
+  aspect-ratio: auto;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 16px 24px;
+}
+.monitor-stage-card .monitor-stage-screen {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: min(100%, 1120px);
+  height: 100%;
+  border: 1px solid rgb(var(--c-border));
+  border-radius: var(--r-card);
+  background: rgb(var(--c-surface));
+  box-shadow: none;
+  padding: 32px 40px;
+}
+@container monitor (min-width: 640px) and (min-height: 420px) {
+  .monitor-stage-card .monitor-stage-screen [data-monitor-prompt] {
+    font-size: 28px;
+    line-height: 1.2;
+  }
+}
+@container monitor (max-width: 639px) or (max-height: 419px) {
+  .monitor-stage-card .monitor-stage-frame {
+    align-items: center;
+    padding: 10px 8px;
+  }
+  .monitor-stage-card .monitor-stage-screen {
+    height: auto;
+    max-height: 100%;
+    border-width: 1px;
+    border-radius: var(--r-card);
+    padding: 14px 12px;
   }
 }
 

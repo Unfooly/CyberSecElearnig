@@ -374,8 +374,8 @@ export default function NotesBoard({
               aria-label={`Etap: ${textOf(id)}`}
               aria-pressed={selected === id}
               {...labelProps(id)}
-              className={`min-h-[44px] touch-none rounded-btn border bg-white px-4 font-semibold text-ink shadow-card outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                selected === id ? 'border-accent ring-2 ring-accent' : 'border-border hover:bg-paper'
+              className={`min-h-[44px] touch-none rounded-btn border bg-white px-4 font-semibold text-console shadow-card outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                selected === id ? 'border-accent ring-2 ring-accent' : 'border-border hover:bg-[#F4F2FB]'
               } ${drag?.id === id ? 'opacity-40' : ''}`}
             >
               {textOf(id)}
@@ -399,7 +399,7 @@ export default function NotesBoard({
           type="button"
           disabled={disabled}
           onClick={() => onSubmit?.({ order: placements as string[] })}
-          className="min-h-[44px] self-center rounded-btn bg-accent px-6 font-bold text-white hover:bg-accent-hover disabled:opacity-50"
+          className="min-h-[44px] self-center rounded-btn bg-accent-fill px-6 font-bold text-white hover:bg-accent-hover disabled:opacity-50"
         >
           Sprawdź trop
         </button>
@@ -504,7 +504,7 @@ export default function NotesBoard({
       {drag && (
         <span
           aria-hidden="true"
-          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 rounded-btn border border-accent bg-white px-4 py-2 font-semibold text-ink shadow-card"
+          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 rounded-btn border border-accent bg-white px-4 py-2 font-semibold text-console shadow-card"
           style={{ left: drag.x, top: drag.y }}
         >
           {textOf(drag.id)}

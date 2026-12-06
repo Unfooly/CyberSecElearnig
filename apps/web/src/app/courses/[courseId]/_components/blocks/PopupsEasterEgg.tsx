@@ -200,7 +200,7 @@ const PopupsEasterEgg = forwardRef<
             <button
               type="button"
               onClick={onDone}
-              className="min-h-[44px] rounded-btn bg-ink px-5 font-bold text-white hover:bg-ink/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="min-h-[44px] rounded-btn bg-console px-5 font-bold text-white hover:bg-console/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               {backLabel}
             </button>
@@ -271,6 +271,8 @@ function Popup({
       <div
         key={shakes}
         data-testid="easter-popup-card"
+        // Okienko udaje systemowe okno - jasna wyspa także w ciemnym odtwarzaczu (D-271).
+        data-theme="light"
         // Bez overflow-hidden: uciekający przycisk może wyjść poza okienko. Po jednym (telefon, bez uciekania): nagłówek z krzyżykiem
         // stały, za wysoka treść przewija się pod nim - krzyżyk zawsze w zasięgu.
         className={`${reducedMotion ? '' : 'popup-in'} ${shakes > 0 && !reducedMotion ? 'popup-shake' : ''} rounded-2xl border-[3px] border-ink bg-surface text-ink shadow-[6px_6px_0_var(--ink)] ${
@@ -316,7 +318,7 @@ function Popup({
             {item.body}
           </p>
           {item.countdown && (
-            <p data-testid="easter-countdown" className="easter-popup-countdown rounded-lg bg-ink px-3 py-1 font-typewriter text-2xl font-bold tabular-nums text-highlight">
+            <p data-testid="easter-countdown" className="easter-popup-countdown rounded-lg bg-console px-3 py-1 font-typewriter text-2xl font-bold tabular-nums text-highlight">
               {/* Tyka co sekundę - czytnik dostaje stały opis zamiast ogłaszać każdą zmianę. */}
               <span className="sr-only">Odliczanie od {item.countdown}</span>
               <span aria-hidden="true">{formatCountdown(left)}</span>

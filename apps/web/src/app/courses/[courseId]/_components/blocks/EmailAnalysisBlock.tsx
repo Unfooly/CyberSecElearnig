@@ -406,5 +406,12 @@ export default function EmailAnalysisBlock({
 
   // Wynik zaraz po zapisie zostaje w tym samym monitorze (D-184, uwaga właściciela 2026-11-20: „po zatwierdzeniu przechodzi do nowego
   // okna zamiast zostać w tym samym”) - objaśnienia przewijają się w ekranie. Podgląd „Wstecz” - zwykła karta.
-  return inMonitor && (!readOnly || live) ? <MonitorStage label="Poczta">{body}</MonitorStage> : body;
+  // Poza monitorem (podgląd „Wstecz”, inna ramka) poczta to też jasne okno programu - wyspa z własnym tłem (D-271).
+  return inMonitor && (!readOnly || live) ? (
+    <MonitorStage label="Poczta">{body}</MonitorStage>
+  ) : (
+    <div data-theme="light" className="rounded-card bg-surface p-3 sm:p-4">
+      {body}
+    </div>
+  );
 }

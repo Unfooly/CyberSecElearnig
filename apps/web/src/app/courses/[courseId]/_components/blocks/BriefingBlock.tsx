@@ -48,7 +48,7 @@ function Cta({ label, onClick, disabled }: { label: string; onClick: () => void;
       type="button"
       onClick={singleClick(onClick)}
       disabled={disabled}
-      className="inline-flex min-h-[44px] items-center justify-center rounded-btn bg-accent px-5 py-2 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-40"
+      className="inline-flex min-h-[44px] items-center justify-center rounded-btn bg-accent-fill px-5 py-2 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-40"
     >
       {label}
     </button>

@@ -5,22 +5,35 @@ import type { CheckedOption, SimpleCheck } from '@/lib/courses-types';
 // Wygląd odpowiedzi quizu w monitorze (szablon modułu, D-164) - wspólny dla pojedynczego i wielokrotnego wyboru: ≥ 44 px, litera w kółku;
 // po ocenie kolor (zielony/czerwony) i ✓/✕ zamiast litery - nie sam kolor. `relative` - schowane pole wyboru (sr-only, absolute) ma
 // pozycję względem odpowiedzi, nie dalszego przodka.
+// Karta quizu (D-271, makieta modul-2/3): odpowiedź to wiersz ciemniejszy od karty (`bg-paper`) z obrysem, litera w zaokrąglonym
+// kwadracie; po ocenie obrys i tło w kolorze wyniku. Zaznaczenie przed „Sprawdź” - akcent.
 export const OPTION =
-  'relative flex min-h-[44px] w-full items-center gap-2.5 rounded-[10px] px-3.5 py-2 text-left text-base font-semibold leading-snug';
+  'relative flex min-h-[44px] w-full items-center gap-3 rounded-btn px-4 py-2.5 text-left text-base font-semibold leading-snug';
 
 export function optionTone(state: 'good' | 'bad' | null, locked: boolean, selected = false): string {
-  if (state === 'good') return 'border-2 border-success bg-success-soft text-success-ink';
-  if (state === 'bad') return 'border-2 border-danger bg-danger-soft text-danger-ink';
-  if (selected) return 'border-2 border-accent bg-accent-soft text-ink';
-  return `border border-border bg-surface text-ink ${locked ? '' : 'hover:border-accent hover:bg-hover'}`;
+  if (state === 'good') return 'border border-success bg-success-soft text-ink';
+  if (state === 'bad') return 'border border-danger bg-danger-soft text-ink';
+  if (selected) return 'border border-accent bg-accent-soft text-ink';
+  return `border border-border bg-paper text-ink ${locked ? '' : 'hover:border-accent hover:bg-hover'}`;
 }
 
+/** Przycisk „Sprawdź” karty quizu - przycisk główny (fiolet z poświatą, pigułka), jak „Dalej” w pasku. */
+export const CHECK_BUTTON =
+  'inline-flex min-h-[44px] items-center rounded-pill bg-accent-fill px-6 text-base font-bold text-white shadow-glow hover:bg-accent-hover disabled:cursor-default disabled:opacity-40 disabled:shadow-none disabled:hover:bg-accent-fill aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:shadow-none aria-disabled:hover:bg-accent-fill';
+
 export function OptionMark({ index, state, selected = false }: { index: number; state: 'good' | 'bad' | null; selected?: boolean }) {
+  // Biel/ciemny tekst na kolorze wyniku: `text-surface` - biały w jasnym motywie, prawie czarny na mięcie i koralu w ciemnym.
   const tone =
-    state === 'good' ? 'bg-success text-white' : state === 'bad' ? 'bg-danger text-white' : selected ? 'bg-accent text-white' : 'bg-border text-ink-2';
+    state === 'good'
+      ? 'bg-success text-surface'
+      : state === 'bad'
+        ? 'bg-danger text-surface'
+        : selected
+          ? 'bg-accent-fill text-white'
+          : 'bg-raised text-accent-ink';
   return (
-    <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${tone}`}>
-      {state === 'good' ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : state === 'bad' ? <X className="h-3.5 w-3.5" strokeWidth={3} /> : String.fromCharCode(65 + index)}
+    <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-sm font-extrabold ${tone}`}>
+      {state === 'good' ? <Check className="h-4 w-4" strokeWidth={3} /> : state === 'bad' ? <X className="h-4 w-4" strokeWidth={3} /> : String.fromCharCode(65 + index)}
     </span>
   );
 }

@@ -13,6 +13,9 @@ const config: Config = {
     extend: {
       colors: {
         ink: { DEFAULT: channel('ink'), 2: channel('ink-2') },
+        // Stały grafit (#131313 = jasne `ink`) - NIE przełącza się z motywem (D-271): konsole i nakładki na scenach odtwarzacza z białym
+        // tekstem (rozmowa na żywo, przyciski na zdjęciu sceny, podpisy zbliżeń) - z `bg-ink` w ciemnym motywie byłaby biel na bieli.
+        console: 'rgb(19 19 19 / <alpha-value>)',
         paper: channel('paper'),
         // Rama treści panelu administratora (D-257, #0E0A14 w ciemnym motywie).
         frame: channel('frame'),
@@ -35,7 +38,9 @@ const config: Config = {
         },
         lilac: channel('lilac'),
         // `*-ink` - tekst w kolorze stanu (na tle `*-soft` i na powierzchni), z kontrastem AA w obu motywach.
-        success: { DEFAULT: channel('success'), soft: 'var(--success-soft-c)', ink: channel('success-ink') },
+        // `success-fill` - stała ciemna zieleń (#17774F, biel na niej ~5,5:1) pod białym tekstem na przyciskach „Odbierz”/„Bezpieczne” -
+        // nie przełącza się z motywem (w ciemnym `success` to mięta, biel na niej ~1,6:1; D-271), jak `danger-fill`.
+        success: { DEFAULT: channel('success'), soft: 'var(--success-soft-c)', ink: channel('success-ink'), fill: 'rgb(23 119 79 / <alpha-value>)' },
         warning: { DEFAULT: channel('warning'), soft: 'var(--warning-soft-c)', ink: channel('warning-ink') },
         danger: { DEFAULT: channel('danger'), soft: 'var(--danger-soft-c)', ink: channel('danger-ink'), fill: channel('danger-fill'), 'fill-hover': channel('danger-fill-hover') },
         // Zakreślacz (kolor funkcyjny, D-083): wyłącznie zakreślony wiersz-dowód w teczce sprawy - nie tło ani akcent UI.

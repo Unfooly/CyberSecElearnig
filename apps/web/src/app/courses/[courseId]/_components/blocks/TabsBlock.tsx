@@ -182,6 +182,8 @@ export default function TabsBlock({
       {folder ? (
         <div
           data-testid="folder"
+          // Teczka z przekładkami i kartką to papier - jasna wyspa także w ciemnym odtwarzaczu (D-271).
+          data-theme="light"
           className={`relative rounded-2xl bg-accent p-3 sm:p-5 ${desk ? 'flex min-h-0 flex-1 flex-col shadow-[0_18px_40px_rgba(0,0,0,0.55)]' : 'shadow-card'}`}
         >
           {block.stamp && (

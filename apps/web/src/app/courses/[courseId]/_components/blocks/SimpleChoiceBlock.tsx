@@ -4,14 +4,14 @@ import { useEffect, useId, useState } from 'react';
 import type { ClientProgressBlock, ContentBlock } from '@/lib/courses-types';
 import { useSimpleCheck } from './simple-check';
 import { SimpleError, SimpleFeedback } from './SimpleFeedback';
-import { OPTION, OptionFeedback, OptionMark, decidedMarks, optionTone, useRevealOnCheck } from './simple-option';
+import { CHECK_BUTTON, OPTION, OptionFeedback, OptionMark, decidedMarks, optionTone, useRevealOnCheck } from './simple-option';
 import MonitorStage from '../player/MonitorStage';
 
 // Wybór w trybie prostym (QUIZ, D-132; D-204 - decyzja właściciela 2026-11-22: „każda odpowiedź powinna być zaznaczona i wynik sprawdzany
 // dopiero jak klikamy Sprawdź”, po błędzie „pokazać poprawną i iść dalej”): klik zaznacza odpowiedź (można zmienić), „Sprawdź” wysyła ją
 // do serwera (/check) - JEDNA próba rozstrzyga pytanie. Po niej: zaznaczona zielona/czerwona, poprawna (gdy nie ta) zielona, każda ze
 // zdaniem z treści; „Dalej” w pasku od razu. Bez prób do skutku i podpowiedzi. Wynik bloku liczy serwer z tej próby.
-// Wygląd (szablon modułu, D-164): pytanie na ekranie wspólnego monitora (MonitorStage), „Pytanie N z M”, odpowiedzi A/B/C - natywny
+// Wygląd (D-271, makieta modul-2/3; wcześniej ekran monitora D-164): pytanie w ciemnej karcie (MonitorStage `card`), „Pytanie N z M”, odpowiedzi A/B/C - natywny
 // przycisk radiowy schowany (sr-only) za literą.
 
 const FOCUS_RING = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
@@ -64,7 +64,7 @@ export default function SimpleChoiceBlock({
   }, [checks]);
 
   return (
-    <MonitorStage label="Pytanie quizu" illustration={block.illustration} contentBase={contentBase}>
+    <MonitorStage label="Pytanie quizu" illustration={block.illustration} contentBase={contentBase} variant="card">
       <div data-testid="simple-choice" className="flex flex-col gap-3">
         {/* Napis interfejsu (polski) w obszarze z `lang` języka treści - lang="pl" (WCAG 3.1.2, jak „Blok X z Y” w PlayerStage). */}
         {questionLabel && (
@@ -127,7 +127,7 @@ export default function SimpleChoiceBlock({
             onClick={() => {
               if (decided === undefined && selected !== null) void check({ option: selected });
             }}
-            className={`min-h-[44px] rounded-[10px] bg-ink px-5 text-base font-bold text-paper hover:bg-ink-2 disabled:cursor-default disabled:opacity-50 aria-disabled:cursor-default aria-disabled:opacity-50 ${FOCUS_RING}`}
+            className={`${CHECK_BUTTON} ${FOCUS_RING}`}
           >
             {decided === undefined ? 'Sprawdź' : 'Sprawdzone'}
           </button>

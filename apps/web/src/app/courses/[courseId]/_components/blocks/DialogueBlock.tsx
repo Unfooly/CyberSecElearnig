@@ -75,7 +75,7 @@ function CharacterBubble({
 export function PlayerBubble({ avatarUrl, initials, showAvatar, children }: { avatarUrl: string | null; initials?: string; showAvatar: boolean; children: ReactNode }) {
   return (
     <div className="flex items-end gap-2">
-      <p className="ml-auto w-fit max-w-[75%] break-words rounded-card rounded-br-md bg-accent px-3 py-2 text-white">
+      <p className="ml-auto w-fit max-w-[75%] break-words rounded-card rounded-br-md bg-accent-fill px-3 py-2 text-white">
         <span className="sr-only">Ty: </span>
         {children}
       </p>

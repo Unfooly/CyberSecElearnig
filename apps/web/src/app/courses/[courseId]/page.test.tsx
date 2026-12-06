@@ -142,14 +142,15 @@ describe('CoursePlayerPage', () => {
       expect.stringMatching(/\/users\/me\/preferences$/),
     ]);
     expect(document.querySelector('video')).toHaveAttribute('src', 'https://example.test/v.mp4');
-    // Odtwarzacz bez szkieletu panelu (bez paska bocznego). Ciemne są wyłącznie paski ramki (D-267) - obszar treści bloku zostaje
-    // w jasnych tokenach (nie leży w żadnym elemencie z data-theme="dark").
+    // Odtwarzacz bez szkieletu panelu (bez paska bocznego). Ciemna jest cała ramka (D-271) - jeden atrybut na ramce, paski i obszar
+    // treści bloku w niej; zwykły blok (film) nie leży w jasnej wyspie.
     expect(document.querySelector('[data-shell]')).toBeNull();
     const dark = [...document.querySelectorAll('[data-theme="dark"]')];
-    expect(dark).toHaveLength(2);
-    expect(dark[0].classList.contains('player-topbar')).toBe(true);
-    expect(dark[1].classList.contains('player-bottombar-host')).toBe(true);
-    expect(screen.getByTestId('player-content-area').closest('[data-theme="dark"]')).toBeNull();
+    expect(dark).toHaveLength(1);
+    expect(dark[0].classList.contains('player-frame')).toBe(true);
+    const content = screen.getByTestId('player-content-area');
+    expect(content.closest('[data-theme="dark"]')).toBe(dark[0]);
+    expect(content.closest('[data-theme="light"]')).toBeNull();
   });
 
   it('błąd ładowania kursu (poza odtwarzaczem) jest w szkielecie panelu z ciemnym motywem (D-257)', async () => {

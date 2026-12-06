@@ -39,6 +39,8 @@ describe('PageQuizBlock: pytanie na fałszywej stronie na pulpicie (D-190)', () 
     const stage = screen.getByTestId('desktop-stage');
     expect(stage).toHaveAttribute('data-still', 'true');
     expect(stage).toHaveAttribute('data-screen', 'true');
+    // Okno przeglądarki to jasna wyspa w ciemnym odtwarzaczu (D-271).
+    expect(screen.getByTestId('browser-window')).toHaveAttribute('data-theme', 'light');
     const window = within(screen.getByTestId('browser-window'));
     expect(window.getByTestId('address-domain')).toHaveTextContent('przyklad-online.net');
     // Domena jest już zaznaczona - w pasku adresu nie ma nic do klikania.

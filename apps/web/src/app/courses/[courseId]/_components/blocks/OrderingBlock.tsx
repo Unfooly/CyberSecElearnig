@@ -444,7 +444,7 @@ export default function OrderingBlock({
           type="button"
           disabled={disabled}
           onClick={() => onSubmit?.({ order: placements as string[] })}
-          className="min-h-[44px] w-full rounded-btn bg-accent px-4 font-bold text-white hover:bg-accent-hover disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="min-h-[44px] w-full rounded-btn bg-accent-fill px-4 font-bold text-white hover:bg-accent-hover disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           Sprawdź trop
         </button>
@@ -532,7 +532,7 @@ export default function OrderingBlock({
                 <p
                   key={text}
                   data-testid={testId}
-                  className={`absolute z-[3] flex items-center justify-center rounded-full font-extrabold tracking-[0.08em] text-white shadow-card ${text === 'START' ? 'bg-accent' : 'bg-danger'}`}
+                  className={`absolute z-[3] flex items-center justify-center rounded-full font-extrabold tracking-[0.08em] text-white shadow-card ${text === 'START' ? 'bg-accent-fill' : 'bg-danger-fill'}`}
                   style={{ ...place(rect, layout), fontSize: fs(22) }}
                 >
                   {text}
@@ -692,7 +692,7 @@ export default function OrderingBlock({
                           type="button"
                           disabled={disabled}
                           onClick={() => onSubmit?.({ order: placements as string[] })}
-                          className="shrink-0 rounded-btn bg-accent font-bold text-white hover:bg-accent-hover disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                          className="shrink-0 rounded-btn bg-accent-fill font-bold text-white hover:bg-accent-hover disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                           style={{ fontSize: u(17), padding: `${u(12)} ${u(22)}`, minHeight: 44 }}
                         >
                           Sprawdź trop

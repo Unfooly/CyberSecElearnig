@@ -280,7 +280,8 @@ export default function DossierBlock({
   }
 
   return (
-    <div data-testid="dossier-block" className="flex min-h-0 w-full flex-1 flex-col">
+    // Teczka z dokumentami to papier - jasna wyspa także w ciemnym odtwarzaczu (D-271).
+    <div data-testid="dossier-block" data-theme="light" className="flex min-h-0 w-full flex-1 flex-col">
       <div className="relative flex min-h-0 flex-1 flex-col rounded-card border border-border bg-accent-soft p-3 sm:p-4">
         <div className="mb-2 flex shrink-0 items-center gap-2 pr-24">
           <Paperclip aria-hidden="true" className="h-5 w-5 shrink-0 -rotate-12 text-muted" />

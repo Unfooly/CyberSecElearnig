@@ -27,7 +27,7 @@ type CameraStyle = { transformOrigin: string; transform: string } | null;
 
 const FOCUS_RING = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700';
 // Przyciemnienie sceny pod zbliżeniem (D-102): ink 35% + rozmycie 3 px - pulpit i okienka easter egga leżą na tej samej nakładce.
-const ZOOM_DIM = 'bg-ink/35 backdrop-blur-[3px]';
+const ZOOM_DIM = 'bg-console/35 backdrop-blur-[3px]';
 
 /** Okienka easter egga i strona w oknie przeglądarki (D-184): bez najazdu kamery; okienka także bez przyciemnienia sceny. */
 const opensWithoutZoom = (hotspot: { media?: { kind: string } }) => hotspot.media?.kind === 'popups' || hotspot.media?.kind === 'page';
@@ -685,7 +685,7 @@ function SceneView({
                       aria-label="Wróć"
                       data-autofocus
                       onClick={close}
-                      className={`absolute left-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/70 bg-ink/80 text-white shadow-card hover:bg-ink ${LIGHT_FOCUS}`}
+                      className={`absolute left-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/70 bg-console/80 text-white shadow-card hover:bg-console ${LIGHT_FOCUS}`}
                     >
                       <ArrowLeft aria-hidden="true" className="h-5 w-5" />
                     </button>
@@ -853,7 +853,7 @@ function ZoomContent({
           aria-label="Zamknij"
           data-autofocus
           onClick={onPutDown}
-          className={`absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/70 bg-ink/80 text-white shadow-card hover:bg-ink ${LIGHT_FOCUS}`}
+          className={`absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/70 bg-console/80 text-white shadow-card hover:bg-console ${LIGHT_FOCUS}`}
         >
           <X aria-hidden="true" className="h-5 w-5" />
         </button>
@@ -876,17 +876,17 @@ function ZoomContent({
         )}
         {/* Przedmiot bez grafiki (treść sprzed D-086): opis zamiast pustego zbliżenia - ciemny panel z cieniem, bez białej karty. */}
         {visible && !hotspot.media && hotspot.content && (
-          <p className="max-w-[88%] rounded-card bg-ink/90 p-4 text-base text-white shadow-card">{hotspot.content}</p>
+          <p className="max-w-[88%] rounded-card bg-console/90 p-4 text-base text-white shadow-card">{hotspot.content}</p>
         )}
         {/* Tryb prosty (D-231): opis-lekcja pod zbliżeniem grafiki (np. dymek rozmowy) - bez niego gracz widziałby sam fragment. */}
         {visible && explain && hotspot.media?.kind === 'image' && hotspot.content && (
-          <p data-testid="scene-zoom-explanation" className="max-w-[min(94%,720px)] shrink-0 rounded-card bg-ink/90 px-4 py-3 text-base text-white shadow-card">
+          <p data-testid="scene-zoom-explanation" className="max-w-[min(94%,720px)] shrink-0 rounded-card bg-console/90 px-4 py-3 text-base text-white shadow-card">
             {hotspot.content}
           </p>
         )}
         {/* Strona w oknie (D-184): opis z treści pod oknem - makieta sama nie mówi, skąd się wzięła. */}
         {visible && hotspot.media?.kind === 'page' && hotspot.content && (
-          <p className="max-w-[min(94%,720px)] shrink-0 rounded-card bg-ink/90 px-4 py-2 text-sm text-white shadow-card">{hotspot.content}</p>
+          <p className="max-w-[min(94%,720px)] shrink-0 rounded-card bg-console/90 px-4 py-2 text-sm text-white shadow-card">{hotspot.content}</p>
         )}
       </div>
       {/* Dowód w notatniku - sama etykieta (bez przycisków). Dopisanie ogłasza podpowiedź „Mamy dowód!” (hints) - bez drugiego regionu
@@ -945,7 +945,7 @@ function ZoomGraphic({
   }
   if (media.kind === 'document') {
     return (
-      <div className="flex max-h-full w-[88%] min-h-0 flex-col rounded-card bg-ink/90 p-4 text-white shadow-card">
+      <div className="flex max-h-full w-[88%] min-h-0 flex-col rounded-card bg-console/90 p-4 text-white shadow-card">
         {media.title && <h4 className="mb-2 shrink-0 text-xs font-semibold uppercase tracking-wide text-white/70">{media.title}</h4>}
         <pre tabIndex={0} className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap font-mono text-sm leading-relaxed">
           {media.lines?.join('\n')}
@@ -964,6 +964,8 @@ function NewspaperPage({ media, flush = false }: { media: HotspotMedia | InnerHo
     <article
       tabIndex={0}
       data-testid="newspaper-page"
+      // Gazeta to papier - jasna wyspa także w ciemnym odtwarzaczu (D-271).
+      data-theme="light"
       // Kolory Unfooly (D-186, uwaga właściciela 2026-11-20): biała strona, winieta na fioletowym pasku, linie w akcencie.
       // Do samego dołu obszaru kursu (D-195): strona wypełnia wysokość zbliżenia, dół bez zaokrągleń - jak kartka wychodząca poza kadr.
       // Z dowodem (pasek „W notatniku” pod stroną) - jak dotąd: strona najwyżej na wysokość zbliżenia, zaokrąglona z każdej strony.
@@ -1031,7 +1033,7 @@ function AudioZoom({
   return (
     <>
       {transcriptOpen && transcript ? (
-        <div role="region" aria-label="Transkrypcja" tabIndex={0} className="min-h-0 max-h-full w-[88%] overflow-y-auto rounded-card bg-ink/80 p-4 text-sm text-white shadow-card">
+        <div role="region" aria-label="Transkrypcja" tabIndex={0} className="min-h-0 max-h-full w-[88%] overflow-y-auto rounded-card bg-console/80 p-4 text-sm text-white shadow-card">
           <p className="whitespace-pre-line">{transcript}</p>
         </div>
       ) : (
@@ -1053,7 +1055,7 @@ function AudioZoom({
               type="button"
               onClick={togglePlay}
               aria-label={playing ? 'Wstrzymaj nagranie' : 'Odtwórz nagranie'}
-              className={`flex h-11 w-11 items-center justify-center rounded-full bg-white text-accent-ink shadow-card hover:bg-accent-soft ${LIGHT_FOCUS}`}
+              className={`flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#3F32B5] shadow-card hover:bg-[#EEEBFC] ${LIGHT_FOCUS}`}
             >
               {playing ? <Pause aria-hidden="true" className="h-5 w-5" /> : <Play aria-hidden="true" className="h-5 w-5 translate-x-0.5" />}
             </button>
@@ -1065,7 +1067,7 @@ function AudioZoom({
             onClick={onToggleTranscript}
             aria-pressed={transcriptOpen}
             // Własne ciemne tło (D-101): biały tekst na scenie przyciemnionej tylko w 35% (D-102) miałby za mały kontrast na jasnych fragmentach.
-            className={`min-h-[44px] rounded-btn bg-ink/80 px-3 text-sm font-semibold text-white underline shadow-card ${LIGHT_FOCUS}`}
+            className={`min-h-[44px] rounded-btn bg-console/80 px-3 text-sm font-semibold text-white underline shadow-card ${LIGHT_FOCUS}`}
           >
             Transkrypcja
           </button>

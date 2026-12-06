@@ -129,7 +129,7 @@ export default function AnnotatedReplayBlock({
                     aria-current={active ? 'step' : undefined}
                     data-testid={`replay-marker-${markers[markerIndex].n}`}
                     className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold ${FOCUS_RING} ${
-                      active ? 'border-accent bg-accent text-white' : seen.has(markerIndex) ? 'border-accent bg-accent-soft text-accent-ink' : 'border-border bg-surface text-ink'
+                      active ? 'border-accent bg-accent-fill text-white' : seen.has(markerIndex) ? 'border-accent bg-accent-soft text-accent-ink' : 'border-border bg-surface text-ink'
                     }`}
                   >
                     {markers[markerIndex].n}
@@ -178,7 +178,7 @@ export default function AnnotatedReplayBlock({
               onClick={() => go(index + 1)}
               disabled={index >= last}
               data-testid="replay-next"
-              className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-btn bg-accent px-3 font-semibold text-white hover:bg-accent-hover disabled:opacity-40 ${FOCUS_RING}`}
+              className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-btn bg-accent-fill px-3 font-semibold text-white hover:bg-accent-hover disabled:opacity-40 ${FOCUS_RING}`}
             >
               Następny
               <ChevronRight aria-hidden="true" className="h-5 w-5" />
@@ -224,7 +224,7 @@ function ReplayImage({ block, contentBase, index, onPick }: { block: ContentBloc
             data-testid={`replay-marker-${marker.n}`}
             style={{ left: `${marker.anchor.x ?? 0}%`, top: `${marker.anchor.y ?? 0}%` }}
             className={`absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-sm font-bold shadow-card ${FOCUS_RING} ${
-              markerIndex === index ? 'border-white bg-accent text-white' : 'border-accent bg-surface text-accent-ink'
+              markerIndex === index ? 'border-white bg-accent-fill text-white' : 'border-accent bg-surface text-accent-ink'
             }`}
           >
             {marker.n}

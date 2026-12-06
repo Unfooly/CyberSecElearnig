@@ -19,7 +19,8 @@ export default function BrowserWindow({
   bodyClassName?: string;
 }) {
   return (
-    <div data-testid="browser-window" className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
+    // Okno przeglądarki udaje prawdziwy program - jasna wyspa także w ciemnym odtwarzaczu (D-271).
+    <div data-testid="browser-window" data-theme="light" className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
       <div className="flex items-end gap-2 bg-paper px-3 pt-2" aria-hidden="true">
         <span className="mb-2 flex gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-danger" />

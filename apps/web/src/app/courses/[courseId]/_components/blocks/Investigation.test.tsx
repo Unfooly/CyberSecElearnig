@@ -392,10 +392,10 @@ describe('SCENE_HOTSPOTS: punkty, zbliżenie i dowody', () => {
 
     expect(dialog()).toHaveAttribute('aria-label', 'Monitor');
     expect(dialog()).toHaveAttribute('aria-modal', 'true');
-    expect(dialog().className).toMatch(/bg-ink\/35/);
+    expect(dialog().className).toMatch(/bg-console\/35/);
     expect(dialog().className).toMatch(/backdrop-blur-\[3px\]/);
     // „Zamknij” (D-187, zamiast Zabierz/Odłóż): jasna ikona na ciemnym kółku - kontrast na scenie przyciemnionej tylko w 35%.
-    expect(within(dialog()).getByRole('button', { name: 'Zamknij' }).className).toMatch(/text-white.*bg-ink\/80|bg-ink\/80.*text-white/);
+    expect(within(dialog()).getByRole('button', { name: 'Zamknij' }).className).toMatch(/text-white.*bg-console\/80|bg-console\/80.*text-white/);
     expect(within(dialog()).queryByRole('button', { name: /Zabierz|Odłóż/ })).toBeNull();
     expect(dialog().querySelector('.hotspot-card, .bg-white, h3')).toBeNull();
     expect(within(dialog()).getByTestId('scene-zoom-graphic').className).toMatch(/max-h-\[88%\]/);
@@ -787,7 +787,7 @@ describe('SCENE_HOTSPOTS: ruch kamery (bez prefers-reduced-motion)', () => {
     expect(screen.getByTestId('scene-zoom')).toHaveAttribute('data-phase', 'out');
     // Przyciemnienie (D-102) znika razem z kamerą.
     expect(screen.getByTestId('scene-zoom').className).toMatch(/bg-transparent/);
-    expect(screen.getByTestId('scene-zoom').className).not.toMatch(/bg-ink\/35/);
+    expect(screen.getByTestId('scene-zoom').className).not.toMatch(/bg-console\/35/);
     expect(box.style.transition).toContain('350ms');
     expect(box.style.transform).toBe('');
     act(() => vi.advanceTimersByTime(350));
@@ -841,7 +841,7 @@ describe('SCENE_HOTSPOTS: ruch kamery (bez prefers-reduced-motion)', () => {
     // Okno nad przyciemnionym pulpitem (D-102/D-104), max 94% sceny.
     const graphic = screen.getByTestId('scene-zoom-graphic');
     const innerLayer = graphic.parentElement!;
-    expect(innerLayer.className).toMatch(/bg-ink\/35/);
+    expect(innerLayer.className).toMatch(/bg-console\/35/);
     expect(graphic.className).toMatch(/max-h-\[94%\]/);
     // Zamknięcie też bez oddalania - od razu pulpit, fokus na ikonie.
     putDown();
@@ -1015,7 +1015,7 @@ describe('SCENE_HOTSPOTS: grafika zbliżenia (image/audio/document, B-086/D-071)
     const toggle = screen.getByRole('button', { name: 'Transkrypcja' });
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     // Własne ciemne tło (kontrast białego tekstu na scenie przyciemnionej tylko w 35%, D-102).
-    expect(toggle.className).toMatch(/bg-ink\/80/);
+    expect(toggle.className).toMatch(/bg-console\/80/);
     expect(screen.queryByText('Dzień dobry, dzwonię z banku.')).not.toBeInTheDocument();
     fireEvent.click(toggle);
     // Widok się ZAMIENIŁ: transkrypcja w miejscu obrazka, obrazek zniknął, przycisk play/pauza zostaje.
@@ -1371,7 +1371,7 @@ describe('SCENE_HOTSPOTS: okienka easter egga (media.kind "popups", D-100)', () 
     openGame();
     expect(screen.getAllByTestId('easter-popup')).toHaveLength(2);
     // Okienka wprost na pulpicie (D-104): bez przyciemnienia pod nimi.
-    expect(screen.getByTestId('easter-popups').parentElement!.className).not.toMatch(/bg-ink/);
+    expect(screen.getByTestId('easter-popups').parentElement!.className).not.toMatch(/bg-console/);
     expect(screen.queryByRole('button', { name: 'Zabierz' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Odłóż' })).not.toBeInTheDocument();
     expect(screen.queryByTestId('notebook-distinctions')).not.toBeInTheDocument();

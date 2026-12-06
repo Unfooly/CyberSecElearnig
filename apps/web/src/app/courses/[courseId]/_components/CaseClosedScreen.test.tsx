@@ -133,6 +133,9 @@ describe('CaseClosedScreen: ceremonia', () => {
     advance(600);
     expect(screen.getByTestId('closing-stamp')).toBeInTheDocument();
     expect(played).toEqual(['paper.mp3', 'stamp.mp3']);
+    // Teczka to jasna wyspa (D-271), nagłówek nad nią - na tokenach ciemnej ramki.
+    expect(screen.getByTestId('case-closed-scene')).toHaveAttribute('data-theme', 'light');
+    expect(screen.getByTestId('case-closed')).not.toHaveAttribute('data-theme');
     // Wejście teczki tylko na etapie intro - drgnięcie przy pieczęci nie może go odpalić drugi raz po zdjęciu klasy.
     expect(screen.getByTestId('case-closed-scene').className).not.toMatch(/closing-folder-in/);
     advance(450);

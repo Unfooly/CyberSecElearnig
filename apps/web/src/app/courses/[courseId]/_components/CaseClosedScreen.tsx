@@ -536,6 +536,8 @@ export default function CaseClosedScreen({
           {measured && (
           <div
             data-testid="case-closed-scene"
+            // Teczka z raportem to papier - jasna wyspa (D-271); nagłówek i akcje wokół idą na tokenach ciemnej ramki.
+            data-theme="light"
             ref={sceneRef}
             // Wejście teczki tylko na etapie intro: klasa zdjęta później nie wraca (inaczej po drgnięciu przeglądarka odpaliłaby wejście
             // teczki drugi raz - obie klasy ustawiają `animation`).
@@ -701,7 +703,7 @@ export default function CaseClosedScreen({
           <Link
             href={`/courses/${encodeURIComponent(nextCourse.courseId)}`}
             data-testid="closing-next-case"
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-btn bg-accent px-4 text-sm font-bold text-white hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-btn bg-accent-fill px-4 text-sm font-bold text-white hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <FolderOpen aria-hidden="true" className="h-4 w-4" />
             Następny moduł: {nextCourse.title}

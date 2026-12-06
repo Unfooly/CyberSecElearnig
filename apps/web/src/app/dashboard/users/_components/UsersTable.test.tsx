@@ -58,10 +58,15 @@ describe('UsersTable', () => {
     expect(pills[0].closest('td')?.className.split(' ')).not.toContain('hidden');
   });
 
-  it('poniżej md ukrywa E-mail, Dział i Rolę (nagłówek ORAZ każda komórka); Status, Pracownik i Akcje zostają', () => {
+  it('kolejność kolumn jak na makiecie 05 (D-262): Pracownik, Dział, Rola, Status, Akcje - bez osobnej kolumny E-mail', () => {
+    render(<UsersTable users={users} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Pracownik', 'Dział', 'Rola', 'Status', 'Akcje']);
+  });
+
+  it('poniżej md ukrywa Dział i Rolę (nagłówek ORAZ każda komórka); Status, Pracownik i Akcje zostają', () => {
     render(<UsersTable users={users} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />);
 
-    for (const header of ['E-mail', 'Dział', 'Rola']) {
+    for (const header of ['Dział', 'Rola']) {
       const classes = screen.getByRole('columnheader', { name: header }).className.split(' ');
       expect(classes).toContain('hidden');
       expect(classes).toContain('md:table-cell');
@@ -72,24 +77,25 @@ describe('UsersTable', () => {
 
     // Nagłówek "hidden" bez odpowiadającej komórki (albo odwrotnie) przesuwałby kolumny na telefonie - stąd
     // sprawdzenie obu, nie tylko <th>.
-    const emailCell = screen.getByText('jan@test.pl', { selector: 'td' });
     const deptCell = screen.getByText('IT').closest('td') as HTMLElement;
     const roleCell = screen.getByText('Pracownik', { selector: 'td' });
-    for (const cell of [emailCell, deptCell, roleCell]) {
+    for (const cell of [deptCell, roleCell]) {
       const classes = cell.className.split(' ');
       expect(classes).toContain('hidden');
       expect(classes).toContain('md:table-cell');
     }
   });
 
-  it('poniżej md pokazuje e-mail jako podlinię pod imieniem, gdy kolumna E-mail jest ukryta (rozróżnienie wierszy bez imienia/nazwiska)', () => {
+  it('e-mail jako podlinia pod imieniem (D-262); na telefonie tylko w wierszu bez imienia i nazwiska (rozróżnia wiersze)', () => {
     const noName: UserListItem = { ...users[1], firstName: null, lastName: null };
-    render(<UsersTable users={[noName]} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    render(<UsersTable users={[users[0], noName]} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />);
 
     expect(screen.getByText('Nie uzupełniono')).toBeInTheDocument();
     const nameCell = screen.getByText('Nie uzupełniono').closest('td') as HTMLElement;
-    const subline = within(nameCell).getByText('anna@test.pl');
-    expect(subline.className.split(' ')).toContain('md:hidden');
+    expect(within(nameCell).getByText('anna@test.pl').className.split(' ')).not.toContain('hidden');
+    const named = screen.getByText('jan@test.pl');
+    expect(named.closest('td')).toBe(screen.getByText('Jan Kowalski', { exact: false }).closest('td'));
+    expect(named.className.split(' ')).toEqual(expect.arrayContaining(['hidden', 'sm:block']));
   });
 
   it('woła onEdit z klikniętym userem', () => {

@@ -110,7 +110,7 @@ export default function DepartmentsRiskTable({
         <div className="relative overflow-x-auto" tabIndex={0} role="group" aria-label="Tabela działów - przewiń w bok, aby zobaczyć wszystkie kolumny">
           <table className="w-full min-w-[880px] border-collapse text-sm">
             <thead>
-              <tr className="border-y border-border text-xs font-bold uppercase tracking-[0.04em] text-muted">
+              <tr className="border-y border-border text-[13px] font-medium text-muted">
                 <th scope="col" className="px-4 py-3 text-left sm:px-5">
                   Dział
                 </th>

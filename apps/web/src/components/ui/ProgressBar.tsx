@@ -12,10 +12,13 @@ export default function ProgressBar({
   value,
   tone = 'accent',
   label,
+  thick = false,
 }: {
   value: number;
   tone?: ProgressTone;
   label?: string;
+  /** 8 px zamiast 6 px - karty modułów pracownika (wygląd „fiolet”, D-260). */
+  thick?: boolean;
 }) {
   const clamped = Math.min(100, Math.max(0, value));
   return (
@@ -25,7 +28,7 @@ export default function ProgressBar({
       aria-valuemax={100}
       aria-valuenow={clamped}
       aria-label={label}
-      className="h-1.5 w-full overflow-hidden rounded-full border border-border bg-paper"
+      className={`${thick ? 'h-2' : 'h-1.5'} w-full overflow-hidden rounded-full border border-border bg-paper`}
     >
       <div className={`h-full rounded-full ${FILL[tone]}`} style={{ width: `${clamped}%` }} />
     </div>

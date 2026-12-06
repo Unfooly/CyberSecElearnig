@@ -1,4 +1,5 @@
 import type { Config } from 'tailwindcss';
+import plugin from 'tailwindcss/plugin';
 
 // Tokeny marki Unfooly - patrz docs/brand/BRAND.md. Kolory czytane ze zmiennych CSS (kanały RGB w globals.css): jasne wartości w :root,
 // ciemny motyw panelu administratora pod [data-theme='dark'] (D-237) - motyw przełącza jeden atrybut, a modyfikatory /alpha działają.
@@ -90,7 +91,16 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // Odtwarzacz na komputerze (D-273): wariant `stage:` (scena między okrągłymi Wstecz/Dalej, tytuł w pigułce, X w rogu). Wtyczka, nie
+    // `screens.stage: { raw }` - ekran-obiekt wyłącza w Tailwind 3 warianty `max-sm:`/`min-[..]:` w całej aplikacji (kod review 9a).
+    // Warianty z wtyczek stoją w CSS przed `sm:`, więc `:root &` podnosi specyficzność o jedną klasę - `stage:px-0` wygrywa z `sm:px-5`.
+    // Ten sam warunek wprost w globals.css (dwa `@media` z komentarzem D-273) - zmieniaj razem. Rozłączny z trybami telefonu (max-width
+    // 767 w pionie, max-height 500 w poziomie).
+    plugin(({ addVariant }) => {
+      addVariant('stage', '@media (min-width: 1024px) and (min-height: 600px) { :root & }');
+    }),
+  ],
 };
 
 export default config;

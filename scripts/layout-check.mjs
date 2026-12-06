@@ -10,7 +10,7 @@
 //  a) <html> się nie przewija (scrollHeight/Width <= innerHeight/Width) - cała strona, nie tylko ramka.
 //  b) nakładka zbliżenia ([data-testid="scene-zoom"]) w całości w obszarze bloku i w viewporcie.
 //  c) grafika zbliżenia (obraz, dokument, transkrypcja, scena zagnieżdżona, opis przedmiotu bez grafiki) ma wysokość > 0, leży w
-//     nakładce i nie przekracza 88% jej wymiarów.
+//     nakładce i nie przekracza 88% jej wymiarów (okno na ekranie komputera - 94%, D-104/D-273).
 //  d) przyciski nakładki (Zabierz/Odłóż, play/pauza, Transkrypcja, Wróć) W CAŁOŚCI w nakładce, w ramce odtwarzacza i w viewporcie,
 //     cel dotyku >= 44px wysokości.
 //  k) kamera (bez reduced-motion): środek klikniętego przedmiotu w środku nakładki (±2px), pudełko sceny z transformem.
@@ -444,8 +444,11 @@ async function checkZoomFits(page, testCase, label) {
   const graphicBox = await graphic.boundingBox();
   if (!graphicBox || graphicBox.height <= 0) fail(`${label}: (c) grafika zbliżenia niewidoczna albo zerowej wysokości - ${JSON.stringify(graphicBox)}.`);
   if (!contains(zoomBox, graphicBox)) fail(`${label}: (c) grafika wychodzi poza nakładkę - grafika=${JSON.stringify(graphicBox)} nakładka=${JSON.stringify(zoomBox)}.`);
-  if (graphicBox.height > zoomBox.height * 0.88 + 1 || graphicBox.width > zoomBox.width * 0.88 + 1) {
-    fail(`${label}: (c) grafika większa niż 88% nakładki - grafika=${graphicBox.width}x${graphicBox.height} nakładka=${zoomBox.width}x${zoomBox.height}.`);
+  // Okno na ekranie komputera (przedmiot sceny zagnieżdżonej, D-104: ZoomImage `wide`, max 94%) - przy szerszej scenie na komputerze (D-273)
+  // ogranicza je szerokość, więc limit jak w komponencie; pozostałe zbliżenia 88%.
+  const limit = testCase.nested ? 0.94 : 0.88;
+  if (graphicBox.height > zoomBox.height * limit + 1 || graphicBox.width > zoomBox.width * limit + 1) {
+    fail(`${label}: (c) grafika większa niż ${Math.round(limit * 100)}% nakładki - grafika=${graphicBox.width}x${graphicBox.height} nakładka=${zoomBox.width}x${zoomBox.height}.`);
   }
 
   const buttons = await dialog.getByRole('button').all();

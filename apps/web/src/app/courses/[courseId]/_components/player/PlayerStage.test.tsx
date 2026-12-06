@@ -124,6 +124,43 @@ describe('PlayerStage: układ komputera (D-273)', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Moduł$/);
   });
 
+  function Segments({ blockNumber, completedBlocks, totalBlocks }: { blockNumber: number; completedBlocks: number; totalBlocks: number }) {
+    const headingRef = useRef<HTMLHeadingElement>(null);
+    return (
+      <PlayerStage
+        title="Moduł"
+        blockNumber={blockNumber}
+        totalBlocks={totalBlocks}
+        completedBlocks={completedBlocks}
+        stage={<p>treść</p>}
+        narrationBar={null}
+        onBack={() => {}}
+        onForward={() => {}}
+        canBack
+        canForward
+        headingRef={headingRef}
+      />
+    );
+  }
+  const states = () => [...screen.getByTestId('progress-segments').children].map((segment) => segment.getAttribute('data-state'));
+
+  it('segmenty postępu (D-274): jeden na blok, dekoracyjne; oglądany fioletowy, ukończone białe, także przy podglądzie Wstecz', () => {
+    const { rerender } = render(<Segments blockNumber={1} completedBlocks={0} totalBlocks={4} />);
+    expect(screen.getByTestId('progress-segments')).toHaveAttribute('aria-hidden', 'true');
+    expect(states()).toEqual(['current', 'todo', 'todo', 'todo']);
+    rerender(<Segments blockNumber={2} completedBlocks={4} totalBlocks={5} />);
+    expect(states()).toEqual(['done', 'current', 'done', 'done', 'todo']);
+  });
+
+  it('pasek z rolą progressbar zostaje dla czytnika na komputerze (sr-only, nie hidden)', () => {
+    render(<Segments blockNumber={2} completedBlocks={1} totalBlocks={4} />);
+    const bar = screen.getByRole('progressbar', { name: 'Postęp szkolenia' });
+    expect(bar).toHaveAttribute('aria-valuenow', '25');
+    expect(bar).toHaveAttribute('aria-valuetext', 'Ukończono 1 z 4 bloków');
+    expect(bar).toHaveClass('stage:sr-only');
+    expect(bar.className).not.toMatch(/(^|\s)(stage:)?hidden(\s|$)/);
+  });
+
   it('bez blockLabel plakietki nie ma', () => {
     render(<Harness />);
     expect(screen.queryByTestId('player-block-label')).toBeNull();

@@ -341,6 +341,9 @@ body:has([data-theme='dark']) {
   .player-frame {
     --stage-side: clamp(96px, 11vw, 220px);
     --stage-cols: minmax(var(--stage-side), 1fr) minmax(0, 1280px) minmax(var(--stage-side), 1fr);
+    /* Pigułka tytułu zaczyna się za przyciskami w rogu (X, CC, głośnik: 28 + 3×44 + 2×12 px = 184, plus 12 odstępu - D-274), gdy lewa
+       kolumna (szerokość: większe z --stage-side i połowy nadmiaru ponad 1280 px) jest od nich węższa. */
+    --stage-pill-indent: max(0px, calc(196px - max(var(--stage-side), (100vw - 1280px) / 2)));
     width: 100%;
     height: 100%;
     max-height: none;

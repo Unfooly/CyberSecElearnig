@@ -380,3 +380,38 @@ describe('NarrationBar', () => {
       });
   });
 });
+
+describe('NarrationBar: układ komputera (D-274)', () => {
+  beforeEach(() => {
+    vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('CC i głośnik w opakowaniu rogu (na telefonie display: contents); kolejność w DOM: Odtwórz → CC → głośnik → napisy', () => {
+    const { container } = renderBar();
+    const corner = screen.getByTestId('narration-corner');
+    expect(corner).toHaveClass('contents', 'stage:absolute');
+    expect(corner).toContainElement(cc());
+    expect(corner).toContainElement(speaker());
+    const order = [screen.getByRole('button', { name: 'Odtwórz nagranie' }), cc(), speaker(), screen.getByTestId('narration-caption')];
+    const all = [...container.querySelectorAll('button, [data-testid="narration-caption"]')];
+    expect(order.map((element) => all.indexOf(element))).toEqual([...order.map((element) => all.indexOf(element))].sort((a, b) => a - b));
+  });
+
+  it('bez narracji nie ma ani rogu, ani pigułki napisów', () => {
+    renderBar({ narrationProp: 'none' });
+    expect(screen.queryByTestId('narration-corner')).toBeNull();
+    expect(screen.queryByTestId('narration-caption')).toBeNull();
+  });
+
+  it('okienko głośności w pasku zawsze nad przyciskiem (w rogu na komputerze - pod nim), bez mierzenia okna - także przy wolnym miejscu pod spodem', () => {
+    // Przycisk wysoko w wysokim oknie: `auto` otworzyłoby okienko w dół, poza ramkę 16:9 (kod review 9b).
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ top: 380, bottom: 424, left: 0, right: 44, width: 44, height: 44, x: 0, y: 380, toJSON: () => ({}) });
+    renderBar();
+    fireEvent.click(speaker());
+    const panel = screen.getByTestId('volume-panel');
+    expect(panel).toHaveClass('bottom-full', 'stage:top-full');
+    expect(panel).not.toHaveClass('top-full');
+  });
+});

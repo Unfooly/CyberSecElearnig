@@ -1112,6 +1112,15 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   decyzja: zostawić czy `accent-fill` jak w panelu; okna bloków są portalem do `<body>` (poza ramką) - motyw nadać im osobno.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
+### B-211 Ekran końca modułu: podpisy z makiety i ciemne okienko nagrody (D-272)
+- Etykiety: `P3`, `web`, `api`, `mod:grywalizacja`, `decyzja` · Źródło: PR 8d przebudowy „fiolet” (D-272) i jego code review.
+- Opis: (1) makieta `modul-4-koniec` ma podpisy pod kafelkami - „5 z 5 dobrych odpowiedzi” (wynik) i „razem 14 870 XP” (punkty); API ich
+  nie zwraca (odpowiedź /progress i dane ukończonego kursu), więc dziś jest tylko „szacowany N min” pod czasem; (2) okienko nagrody
+  (`RewardDialog`, D-199) to portal do `<body>` poza `data-theme="dark"` - na ciemnym ekranie końca wyskakuje białe okno (czytelne, ale
+  odstaje od fioletu); (3) etykiety ekranu („Wynik”, „Zasady na wynos”) zostają po polsku przy treści EN.
+- Akceptacja: decyzja właściciela per punkt; (1) wymaga zmiany API (liczba dobrych odpowiedzi, suma XP gracza), (2) - motyw okienka
+  przekazany z ekranu, który je otwiera (tło portalu przezroczyste, bo reguła ciemnego motywu ustawia `background`).
+
 ### B-210 Nazwa przypiętej odznaki po stuknięciu na karcie gracza (D-268)
 - Etykiety: `P3`, `web`, `a11y`, `mod:grywalizacja` · Źródło: code review D-268 (karta gracza na `/courses`).
 - Opis: karta pokazuje przypięte odznaki 44 px z nazwą w `title` (podpowiedź myszą) i `alt` (czytniki ekranu) - na ekranie dotykowym nie

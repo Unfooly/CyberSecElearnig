@@ -543,8 +543,8 @@ export default function InterrogationBlock({
                       {line.text}
                       {(isNoted || outcome) && (
                         <span className="mt-1 flex flex-wrap gap-1.5 text-xs font-semibold">
-                          {isNoted && <span className="rounded-full bg-highlight px-2 py-0.5 text-ink">W notatniku</span>}
-                          {outcome?.correct && <span className="rounded-full bg-danger px-2 py-0.5 text-white">Sprzeczność obalona</span>}
+                          {isNoted && <span className="rounded-full bg-highlight px-2 py-0.5 text-console">W notatniku</span>}
+                          {outcome?.correct && <span className="rounded-full bg-danger-fill px-2 py-0.5 text-white">Sprzeczność obalona</span>}
                           {outcome && !outcome.correct && <span className="rounded-full bg-border px-2 py-0.5 text-ink-2">Podważona – bez skutku</span>}
                         </span>
                       )}
@@ -652,7 +652,7 @@ export default function InterrogationBlock({
         >
           {/* Okno konsoli jak grafika z paczki 2 (B-138b, decyzja właściciela 2026-10-21: HTML zamiast SVG - pasek tytułu SVG na telefonie
               byłby za niski na tytuł 16 px i przycisk 44 px): ciemny pasek z tarczą, tytułem i trzema kropkami, jasne wnętrze. */}
-          <div data-testid="interrogation-console-titlebar" className="flex shrink-0 items-center gap-2 bg-ink px-3 py-1 text-white">
+          <div data-testid="interrogation-console-titlebar" className="flex shrink-0 items-center gap-2 bg-console px-3 py-1 text-white">
             <Shield aria-hidden="true" className="h-5 w-5 shrink-0 fill-white" />
             <h3 className="min-w-0 flex-1 truncate text-base font-bold">Konsola administratora</h3>
             <span aria-hidden="true" className="hidden shrink-0 items-center gap-1.5 sm:flex">

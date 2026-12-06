@@ -63,7 +63,7 @@ export default function RewardDialog({
   return createPortal(
     <div
       data-testid="reward-dialog-backdrop"
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-ink/60 p-4"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-console/60 p-4"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}

@@ -205,7 +205,7 @@ export default function SwipeSortBlock({
           {leaning && (
             <span
               aria-hidden="true"
-              className={`absolute right-3 top-3 rounded-btn px-3 py-1 text-base font-bold text-white ${leaning === 'suspicious' ? 'bg-danger' : 'bg-success'}`}
+              className={`absolute right-3 top-3 rounded-btn px-3 py-1 text-base font-bold text-white ${leaning === 'suspicious' ? 'bg-danger-fill' : 'bg-success-fill'}`}
             >
               {labels[leaning]}
             </span>
@@ -223,7 +223,7 @@ export default function SwipeSortBlock({
             disabled={disabled}
             aria-disabled={pending || undefined}
             onClick={() => void decide('suspicious')}
-            className={`inline-flex min-h-[56px] items-center justify-center gap-2 rounded-btn bg-danger px-4 text-base font-bold text-white disabled:opacity-50 ${pending ? 'cursor-wait opacity-70' : 'hover:bg-danger/90'} ${FOCUS_RING}`}
+            className={`inline-flex min-h-[56px] items-center justify-center gap-2 rounded-btn bg-danger-fill px-4 text-base font-bold text-white disabled:opacity-50 ${pending ? 'cursor-wait opacity-70' : 'hover:bg-danger-fill/90'} ${FOCUS_RING}`}
           >
             <ArrowLeft aria-hidden="true" className="h-5 w-5" />
             {labels.suspicious}
@@ -234,7 +234,7 @@ export default function SwipeSortBlock({
             disabled={disabled}
             aria-disabled={pending || undefined}
             onClick={() => void decide('ok')}
-            className={`inline-flex min-h-[56px] items-center justify-center gap-2 rounded-btn bg-success px-4 text-base font-bold text-white disabled:opacity-50 ${pending ? 'cursor-wait opacity-70' : 'hover:bg-success/90'} ${FOCUS_RING}`}
+            className={`inline-flex min-h-[56px] items-center justify-center gap-2 rounded-btn bg-success-fill px-4 text-base font-bold text-white disabled:opacity-50 ${pending ? 'cursor-wait opacity-70' : 'hover:bg-success-fill/90'} ${FOCUS_RING}`}
           >
             {labels.ok}
             <ArrowRight aria-hidden="true" className="h-5 w-5" />

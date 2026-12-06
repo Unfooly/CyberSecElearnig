@@ -24,6 +24,8 @@ const renderFolder = () => render(<TabsBlock block={folder} onSubmit={() => {}} 
 describe('TabsBlock - teczka na telefonie', () => {
   it('przekładki w kolumnie na telefonie, w rzędzie od sm; pieczątka absolutnie tylko od sm (na telefonie nad kolumną)', () => {
     renderFolder();
+    // Cała teczka (przekładki, kartka, pieczątka) to jasna wyspa w ciemnym odtwarzaczu (D-271).
+    expect(screen.getByTestId('folder')).toHaveAttribute('data-theme', 'light');
     const list = screen.getByRole('tablist');
     expect(list).toHaveClass('max-sm:flex-col', 'sm:flex-wrap', 'sm:pr-44');
     for (const tab of screen.getAllByRole('tab')) expect(tab).toHaveClass('max-sm:w-full');

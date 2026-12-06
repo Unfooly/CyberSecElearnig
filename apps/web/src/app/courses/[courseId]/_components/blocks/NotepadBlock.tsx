@@ -31,7 +31,8 @@ export default function NotepadBlock({
   }, [review]);
 
   return (
-    <div>
+    // Notatnik to kartka - jasna wyspa z własnym tłem w ciemnym odtwarzaczu (D-271).
+    <div data-theme="light" className="rounded-card bg-surface p-4">
       <p className="mb-3 text-lg text-slate-900">{block.prompt ?? 'Twoje notatki z dotychczasowego szkolenia'}</p>
       {notes.length === 0 ? (
         <p className="text-sm text-slate-600">Nie zebrano jeszcze notatek.</p>

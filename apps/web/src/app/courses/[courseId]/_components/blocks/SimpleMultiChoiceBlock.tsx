@@ -4,13 +4,13 @@ import { useEffect, useId, useState } from 'react';
 import type { ClientProgressBlock, ContentBlock, SimpleCheck } from '@/lib/courses-types';
 import { useSimpleCheck } from './simple-check';
 import { SimpleError, SimpleFeedback } from './SimpleFeedback';
-import { OPTION, OptionFeedback, OptionMark, decidedMarks, optionTone, useRevealOnCheck } from './simple-option';
+import { CHECK_BUTTON, OPTION, OptionFeedback, OptionMark, decidedMarks, optionTone, useRevealOnCheck } from './simple-option';
 import MonitorStage from '../player/MonitorStage';
 
 // Wielokrotny wybór w trybie prostym (QUIZ `multiple`, D-158; D-204): pola wyboru i „Sprawdź” - serwer (/check) ocenia cały zbiór, JEDNA
 // próba rozstrzyga pytanie (dobrze = dokładnie wszystkie poprawne). Po niej każda zaznaczona odpowiedź dostaje ocenę i zdanie z treści,
 // a poprawne niezaznaczone są pokazane na zielono („Poprawna odpowiedź”); „Dalej” w pasku od razu. Bez prób do skutku i podpowiedzi.
-// Wygląd (szablon modułu, D-164): na ekranie monitora (MonitorStage), odpowiedzi A/B/C jak w pojedynczym wyborze - pole wyboru jest
+// Wygląd (D-271, makieta modul-2/3; wcześniej ekran monitora D-164): w ciemnej karcie (MonitorStage `card`), odpowiedzi A/B/C jak w pojedynczym wyborze - pole wyboru jest
 // natywne, ale schowane (sr-only) za literą; zaznaczona odpowiedź fioletowa, po ocenie zielona/czerwona z ✓/✕ i zdaniem z treści.
 
 const FOCUS_RING = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
@@ -69,7 +69,7 @@ export default function SimpleMultiChoiceBlock({
   };
 
   return (
-    <MonitorStage label="Pytanie quizu" illustration={block.illustration} contentBase={contentBase}>
+    <MonitorStage label="Pytanie quizu" illustration={block.illustration} contentBase={contentBase} variant="card">
       <div data-testid="simple-multi-choice" className="flex flex-col gap-3">
         {/* Napisy interfejsu (polskie) w obszarze z `lang` języka treści - lang="pl" (WCAG 3.1.2). */}
         {questionLabel && (
@@ -130,7 +130,7 @@ export default function SimpleMultiChoiceBlock({
             onClick={() => {
               if (decided === undefined) void check({ options: selected });
             }}
-            className={`min-h-[44px] rounded-[10px] bg-ink px-5 text-base font-bold text-paper hover:bg-ink-2 disabled:cursor-default disabled:opacity-50 aria-disabled:cursor-default aria-disabled:opacity-50 ${FOCUS_RING}`}
+            className={`${CHECK_BUTTON} ${FOCUS_RING}`}
           >
             {decided === undefined ? 'Sprawdź' : 'Sprawdzone'}
           </button>

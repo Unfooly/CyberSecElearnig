@@ -16,16 +16,23 @@ export function SimpleFeedback({
   result: 'good' | 'bad' | null;
   text?: string;
   about?: string;
-  /** 'plain' - quiz w monitorze (D-164, makieta): samo zdanie w kolorze wyniku, bez ramki i bez rezerwy wysokości (ekran jest mały). */
+  /**
+   * 'plain' - karta quizu (D-271, makieta modul-3): werdykt w kolorze wyniku i zdanie w ramce o kolorze wyniku pod odpowiedziami; bez
+   * rezerwy wysokości (karta na telefonie jest mała).
+   */
   variant?: 'card' | 'plain';
 }) {
   if (variant === 'plain') {
     return (
       <div role="status" aria-live="polite" data-testid="simple-feedback" data-result={result ?? undefined}>
         {result && (
-          <p className={`text-base leading-snug ${result === 'good' ? 'text-success-ink' : 'text-danger-ink'}`}>
+          <p
+            className={`rounded-btn border px-4 py-3 text-base leading-snug text-ink ${
+              result === 'good' ? 'border-success/40 bg-success-soft' : 'border-danger/40 bg-danger-soft'
+            }`}
+          >
             {/* Werdykt to napis interfejsu (polski), zdanie po nim - z treści (język treści). */}
-            <span lang="pl" className="font-bold">
+            <span lang="pl" className={`font-bold ${result === 'good' ? 'text-success-ink' : 'text-danger-ink'}`}>
               {result === 'good' ? 'Dobrze. ' : 'Nie tym razem. '}
             </span>
             {text}

@@ -43,7 +43,8 @@ export default function EmbeddedHtmlBlock({
   };
 
   return (
-    <div>
+    // Osadzona strona to jasne okno - wyspa z własnym tłem w ciemnym odtwarzaczu (D-271).
+    <div data-theme="light" className="rounded-card bg-surface p-4">
       <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">
         Interaktywna gra
       </p>

@@ -404,7 +404,7 @@ export default function CallRecordingBlock({
                 onClick={togglePlay}
                 aria-label={playing ? 'Wstrzymaj nagranie' : 'Odtwórz nagranie'}
                 data-testid="recording-play"
-                className={`flex h-12 w-12 items-center justify-center rounded-full bg-accent text-white shadow-card hover:bg-accent-hover ${FOCUS_RING}`}
+                className={`flex h-12 w-12 items-center justify-center rounded-full bg-accent-fill text-white shadow-card hover:bg-accent-hover ${FOCUS_RING}`}
               >
                 {playing ? <Pause aria-hidden="true" className="h-6 w-6" /> : <Play aria-hidden="true" className="h-6 w-6 translate-x-0.5" />}
               </button>
@@ -503,7 +503,7 @@ export default function CallRecordingBlock({
           disabled={!canSubmit}
           onClick={() => onSubmit?.({ taps })}
           data-testid="recording-submit"
-          className={`min-h-[44px] w-full rounded-btn bg-accent px-4 font-bold text-white hover:bg-accent-hover disabled:opacity-50 ${FOCUS_RING}`}
+          className={`min-h-[44px] w-full rounded-btn bg-accent-fill px-4 font-bold text-white hover:bg-accent-hover disabled:opacity-50 ${FOCUS_RING}`}
         >
           Sprawdź flagi
         </button>

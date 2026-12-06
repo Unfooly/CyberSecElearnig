@@ -4748,19 +4748,26 @@ try {
           next: next ? { ...box(next), clipped: next.scrollWidth > next.clientWidth + 1, text: next.textContent.trim() } : null,
           labels,
           compact: barEl.closest('.player-bottombar-host').getBoundingClientRect().width < 640,
-          // D-267: ciemne są tylko paski - obszar bloku (i dokument, do którego portalują okna bloków) zostaje w jasnym schemacie
-          // kolorów, inaczej natywne pola i przewijanie w jasnych blokach rysują się ciemno (ciemny tekst na ciemnym polu).
+          // D-271: cała ramka ciemna - dokument, obszar bloku i pasek w ciemnym schemacie kolorów (natywne pola i przewijanie ciemne);
+          // jasne wyspy w blokach (D-270) mają własny jasny schemat.
           schemes: {
             html: getComputedStyle(document.documentElement).colorScheme,
             content: getComputedStyle(document.querySelector('[data-testid="player-content-area"]')).colorScheme,
             bar: getComputedStyle(barEl).colorScheme,
           },
+          // Każda jasna wyspa obecna w bloku (ekran monitora, telefonu, okno przeglądarki...) ma jasny schemat - wyspa, która przestała
+          // działać, inaczej przeszłaby niezauważona (review D-271).
+          islands: [...document.querySelectorAll('[data-testid="player-content-area"] [data-theme="light"]')]
+            .filter((el) => el.getBoundingClientRect().width > 1)
+            .map((el) => ({ id: el.getAttribute('data-testid') || el.tagName.toLowerCase(), scheme: getComputedStyle(el).colorScheme })),
         };
       });
       if (m.overflowX > 1) fail(`${label}: (n1) strona przewija się w poziomie o ${m.overflowX}px.`);
-      if (/dark/.test(m.schemes.html) || /dark/.test(m.schemes.content) || !/dark/.test(m.schemes.bar)) {
-        fail(`${label}: (n0) schemat kolorów: dokument i obszar bloku mają być jasne, pasek ciemny - ${JSON.stringify(m.schemes)}.`);
+      if (!/dark/.test(m.schemes.html) || !/dark/.test(m.schemes.content) || !/dark/.test(m.schemes.bar)) {
+        fail(`${label}: (n0) schemat kolorów: dokument, obszar bloku i pasek mają być ciemne (D-271) - ${JSON.stringify(m.schemes)}.`);
       }
+      const darkIslands = m.islands.filter((island) => !/light/.test(island.scheme));
+      if (darkIslands.length) fail(`${label}: (n0) jasna wyspa nie jest jasna (D-271) - ${JSON.stringify(darkIslands)}.`);
       const items = [...m.controls, ...(m.caption ? [{ name: 'napisy', ...m.caption }] : [])];
       for (const item of items) {
         if (item.x < -0.5 || item.x + item.w > viewport.width + 0.5) fail(`${label}: (n2) „${item.name}” poza ekranem - ${JSON.stringify(item)}.`);

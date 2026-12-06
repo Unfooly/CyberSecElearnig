@@ -62,7 +62,7 @@ describe('CoursePlayer: tryb prosty', () => {
     expect(JSON.parse(fetchMock.mock.calls[1][1]?.body as string)).toEqual({ blockIndex: 0, blockId: 'wybor', answer: 1 });
   });
 
-  it('quiz w monitorze (D-164): „Pytanie N z M” liczone wśród bloków QUIZ (inne bloki pomiędzy), podgląd „Wstecz” bez monitora', () => {
+  it('quiz w karcie (D-164, D-271): „Pytanie N z M” liczone wśród bloków QUIZ (inne bloki pomiędzy), podgląd „Wstecz” bez karty', () => {
     const second = { id: 'drugi', type: 'QUIZ', prompt: 'Drugie pytanie?', options: [{ text: 'Tak.' }, { text: 'Nie.' }] } as ContentBlock;
     const initial: CoursePlayerInitialState = {
       ...course(true),
@@ -71,8 +71,12 @@ describe('CoursePlayer: tryb prosty', () => {
       progress: { v: 2, notes: [], blocks: { wybor: { type: 'QUIZ', done: true, answer: 1 }, dalej: { type: 'NARRATIVE', done: true } } },
     };
     render(<CoursePlayer courseId="course-1" initial={initial} contentBase="/content" narrationEnabled={false} />);
-    // Trzeci blok modułu, ale drugie pytanie quizu.
-    expect(screen.getByTestId('monitor-stage')).toBeInTheDocument();
+    // Trzeci blok modułu, ale drugie pytanie quizu. Ciemna karta bez grafiki monitora i bez jasnej wyspy (D-271, decyzja właściciela).
+    const stage = screen.getByTestId('monitor-stage');
+    expect(stage).toHaveAttribute('data-variant', 'card');
+    expect(stage.querySelector('img')).toBeNull();
+    expect(stage.querySelector('[data-theme="light"]')).toBeNull();
+    expect(stage.closest('[data-theme="dark"]')).not.toBeNull();
     expect(screen.getByRole('region', { name: 'Pytanie quizu' })).toHaveTextContent('Pytanie 2 z 2');
     // „Wstecz” dwa razy - podgląd ukończonego pierwszego pytania: zwykły podgląd, bez monitora (żywy blok ukryty).
     fireEvent.click(screen.getByRole('button', { name: 'Wstecz' }));

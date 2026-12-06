@@ -266,8 +266,7 @@ function PlayerStageInner({
 
   return (
     // relative isolate tylko z tłem (D-178) - bez tła ramka bez nowego kontekstu nakładania, jak dotąd.
-    // Tło wokół ramki: ciemne tło strony „fiolet” z poświatą (globals.css .player-outer, D-267) - bez data-theme, bo obszar treści bloku
-    // (potomek) musi zostać w jasnych tokenach.
+    // Tło wokół ramki: ciemne tło strony „fiolet” z poświatą (globals.css .player-outer, D-267) - bez data-theme (motyw ma sama ramka).
     <div className={`player-outer flex h-full w-full items-center justify-center p-4${backdropUrl ? ` relative isolate${backdropSoft ? ' overflow-clip' : ''}` : ''}`}>
       {/* Tło modułu (D-178): dekoracyjne, za ramką - widać je wokół niej na komputerze. Telefon (< 768 px): ramka na cały ekran, więc
           tła nie ładujemy wcale (media w <source> bez obrazka: przeglądarka nie pobiera pliku). */}
@@ -297,19 +296,18 @@ function PlayerStageInner({
         ref={frameRef}
         aria-labelledby={titleId}
         onScroll={resetFrameScroll}
-        // Wygląd „fiolet” (D-267): ramka z ciemnymi paskami (data-theme="dark" WYŁĄCZNIE na paskach - bloki w środku mają jeszcze część
-        // kolorów na sztywno, więc obszar treści zostaje jasny - białe tło ma sam obszar bloku - do kroku 8c). Spód ramki = tło paska
-        // (#0B0810 wprost, bo ramka nie ma data-theme) - bez jasnych prześwitów w zaokrąglonych rogach.
-        className={`player-frame mobile-readable relative isolate flex w-full flex-col rounded-card bg-[#0b0810] text-ink${simpleMode ? ' simple-mode' : ''}`}
+        // Wygląd „fiolet” (D-267, D-271): cała ramka w ciemnym motywie - paski i obszar bloku. Tło (#0B0810) i kolor tekstu daje reguła
+        // [data-theme='dark'] z globals.css - stoi po utilities, więc klasa bg-* na tym elemencie NIE zadziała. Przedmioty udające
+        // prawdziwe programy i dokumenty oraz konsole zaprojektowane na jasnych tokenach są jasnymi wyspami (data-theme="light", D-270).
+        data-theme="dark"
+        className={`player-frame mobile-readable relative isolate flex w-full flex-col rounded-card${simpleMode ? ' simple-mode' : ''}`}
       >
         {/* h-full: jedyne dziecko flex kolumny ramki - samo wypełnia jej wysokość. */}
         <div className="flex h-full flex-col">
           {/* Pasek górny (~48px, ściśnięty do 40px w telefonie w poziomie - globals.css): WYŁĄCZNIE X (wyjście; zapis postępu
               jest serwerowy po każdej odpowiedzi, a zapis w toku X dociska przez onExitClick - D-142) oraz tytuł + cienki pasek postępu
               (D-162, decyzja właściciela: bez pełnego ekranu, licznika dowodów, Notatnika, języka i „Pomiń odprawę”). */}
-          {/* Tło paska (#0B0810) i kolor tekstu daje reguła [data-theme='dark'] z globals.css - stoi po utilities, więc klasa bg-*
-              na tym elemencie NIE zadziała (tło zmieniaj w elemencie wewnątrz). To samo dla .player-bottombar-host. */}
-          <div ref={topBarRef} data-theme="dark" className="player-topbar flex min-h-[48px] shrink-0 items-center gap-3 border-b border-border px-3">
+          <div ref={topBarRef} className="player-topbar flex min-h-[48px] shrink-0 items-center gap-3 border-b border-border px-3">
             <Link
               href="/courses"
               onClick={onExitClick}
@@ -382,7 +380,7 @@ function PlayerStageInner({
             data-testid="player-content-area"
             // Język treści (D-133) tylko na treści bloku i tytule - paski ramki to polski interfejs aplikacji (WCAG 3.1.2).
             lang={lang}
-            className={`relative min-h-0 flex-1 bg-white ${
+            className={`relative min-h-0 flex-1 bg-surface ${
               contentLayout === 'scene' || contentLayout === 'fill'
                 ? 'overflow-clip'
                 : 'overflow-y-auto [scrollbar-width:thin] [scrollbar-gutter:stable]'
@@ -425,7 +423,7 @@ function PlayerStageInner({
               (nie viewportu) pasek przechodzi w jeden rząd ikon 44x44 + „Dalej” (globals.css). Kontener na osobnym opakowaniu,
               nie na ramce: container-type daje zawieranie układu, które zmieniłoby blok zawierający dla elementów position:fixed
               w scenie (np. przeciągany klon karty tablicy, OrderingBlock). */}
-          <div ref={bottomHostRef} data-theme="dark" className="player-bottombar-host relative shrink-0">
+          <div ref={bottomHostRef} className="player-bottombar-host relative shrink-0">
           <div className="player-bottombar-cq">
           <div
             ref={bottomBarRef}

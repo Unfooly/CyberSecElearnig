@@ -262,6 +262,8 @@ describe('EmailAnalysisBlock: wynik (tryb tylko do odczytu)', () => {
     setup({ result });
     expect(screen.queryByRole('button', { name: 'Dalej' })).not.toBeInTheDocument();
     expect(screen.getByTestId('reaction').textContent).toBe('');
+    // Poza monitorem poczta i tak jest jasnym oknem programu (D-271).
+    expect(screen.getByTestId('email-layout').closest('[data-theme="light"]')).not.toBeNull();
   });
 
   it('poprawna odpowiedź nie wywołuje ostrzeżenia', () => {

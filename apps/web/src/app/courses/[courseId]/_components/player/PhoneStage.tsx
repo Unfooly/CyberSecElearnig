@@ -76,7 +76,8 @@ export default function PhoneStage({
             // Grafika się nie wczytała: ekran i tak się pokazuje (proporcje zastępcze), rozmowy da się przejść.
             onError={() => setRatio({ path, value: usePortraitVariant ? 9 / 16 : 16 / 9 })}
           />
-          <section aria-label={label} data-testid="phone-screen" className="phone-stage-screen">
+          {/* Ekran telefonu to jasna wyspa (D-270/D-271): komunikator na telefonie jest jasny także w ciemnym odtwarzaczu. */}
+          <section aria-label={label} data-testid="phone-screen" data-theme="light" className="phone-stage-screen">
             {children}
           </section>
         </div>

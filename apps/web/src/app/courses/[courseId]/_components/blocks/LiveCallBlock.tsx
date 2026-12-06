@@ -341,7 +341,7 @@ export default function LiveCallBlock({
           data-testid="live-call-answer"
           disabled={disabled}
           onClick={() => setStage('call')}
-          className={`inline-flex w-full items-center justify-center gap-2 rounded-btn bg-success px-4 text-base font-semibold text-white hover:bg-success/90 ${compact ? 'min-h-[44px]' : 'min-h-[48px]'} ${FOCUS_RING}`}
+          className={`inline-flex w-full items-center justify-center gap-2 rounded-btn bg-success-fill px-4 text-base font-semibold text-white hover:bg-success-fill/90 ${compact ? 'min-h-[44px]' : 'min-h-[48px]'} ${FOCUS_RING}`}
         >
           <Phone aria-hidden="true" className="h-5 w-5" />
           Odbierz
@@ -352,7 +352,7 @@ export default function LiveCallBlock({
             data-testid="live-call-reject"
             disabled={disabled}
             onClick={reject}
-            className={`inline-flex w-full items-center justify-center gap-2 rounded-btn bg-danger px-4 text-base font-semibold text-white hover:bg-danger/90 ${compact ? 'min-h-[44px]' : 'min-h-[48px]'} ${FOCUS_RING}`}
+            className={`inline-flex w-full items-center justify-center gap-2 rounded-btn bg-danger-fill px-4 text-base font-semibold text-white hover:bg-danger-fill/90 ${compact ? 'min-h-[44px]' : 'min-h-[48px]'} ${FOCUS_RING}`}
           >
             <PhoneOff aria-hidden="true" className="h-5 w-5" />
             Odrzuć
@@ -374,7 +374,7 @@ export default function LiveCallBlock({
           {ringFrame === undefined ? null : frame ? (
             <div data-testid="live-call-ring-frame" className="relative shrink-0 text-center text-white" style={{ width: frame.width, height: frame.height }}>
               {/* Ciemne podłoże w miejscu obudowy telefonu (5,7/2,4/88,6/93,7% sceny 700×1260) - biały tekst czytelny, zanim grafika się wczyta. */}
-              <div aria-hidden="true" className="absolute left-[5.7%] top-[2.4%] h-[93.7%] w-[88.6%] rounded-[2rem] bg-ink" />
+              <div aria-hidden="true" className="absolute left-[5.7%] top-[2.4%] h-[93.7%] w-[88.6%] rounded-[2rem] bg-console" />
               {/* eslint-disable-next-line @next/next/no-img-element -- zasób z CONTENT_BASE_URL; dekoracja (status i nazwa są w HTML) */}
               <img
                 src={ringImage!}
@@ -403,12 +403,12 @@ export default function LiveCallBlock({
             </div>
           ) : (
           <div
-            className="flex w-full max-w-sm flex-col items-center gap-4 rounded-card bg-ink p-6 text-center text-white shadow-card [@media(max-height:500px)]:max-w-2xl [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:p-4"
+            className="flex w-full max-w-sm flex-col items-center gap-4 rounded-card bg-console p-6 text-center text-white shadow-card [@media(max-height:500px)]:max-w-2xl [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:p-4"
           >
             <div className="flex flex-col items-center gap-3 [@media(max-height:500px)]:flex-1">
               <span
                 aria-hidden="true"
-                className={`flex h-16 w-16 items-center justify-center rounded-full bg-success [@media(max-height:500px)]:h-12 [@media(max-height:500px)]:w-12 ${reducedMotion ? '' : 'motion-safe:animate-pulse'}`}
+                className={`flex h-16 w-16 items-center justify-center rounded-full bg-success-fill [@media(max-height:500px)]:h-12 [@media(max-height:500px)]:w-12 ${reducedMotion ? '' : 'motion-safe:animate-pulse'}`}
               >
                 <Phone className="h-8 w-8 [@media(max-height:500px)]:h-6 [@media(max-height:500px)]:w-6" />
               </span>
@@ -448,7 +448,7 @@ export default function LiveCallBlock({
           {result.points !== undefined ? <span className="font-normal text-muted">· wynik {Math.round(result.points * 100)}%</span> : null}
         </p>
       )}
-      <div className={`flex min-h-0 flex-1 flex-col rounded-card bg-ink text-white shadow-card ${block.background ? 'mx-auto w-full max-w-[808px]' : ''}`}>
+      <div className={`flex min-h-0 flex-1 flex-col rounded-card bg-console text-white shadow-card ${block.background ? 'mx-auto w-full max-w-[808px]' : ''}`}>
         <div className="flex shrink-0 items-center gap-3 border-b border-white/10 px-4 py-2">
           <Phone aria-hidden="true" className="h-5 w-5 text-success" />
           <p className="min-w-0 flex-1 truncate font-semibold">{call.caller.display}</p>
@@ -471,7 +471,7 @@ export default function LiveCallBlock({
               data-testid="live-call-hangup"
               disabled={disabled}
               onClick={() => choose(HANG_UP)}
-              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-btn bg-danger px-3 text-sm font-semibold text-white hover:bg-danger/90 ${FOCUS_RING}`}
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-btn bg-danger-fill px-3 text-sm font-semibold text-white hover:bg-danger-fill/90 ${FOCUS_RING}`}
             >
               <PhoneOff aria-hidden="true" className="h-4 w-4" />
               Rozłącz
@@ -497,7 +497,7 @@ export default function LiveCallBlock({
                     : line.who === 'silence'
                       ? 'ml-auto w-fit max-w-[85%] px-3 py-1 text-right italic text-white/60'
                       : `ml-auto w-fit max-w-[85%] rounded-card px-3 py-2 text-right ${
-                          line.choiceId && gaveInfo.has(line.choiceId) ? 'bg-danger/80' : 'bg-accent/80'
+                          line.choiceId && gaveInfo.has(line.choiceId) ? 'bg-danger-fill/80' : 'bg-accent/80'
                         }`
                 }
               >
@@ -532,7 +532,7 @@ export default function LiveCallBlock({
                 data-testid="live-call-redial"
                 disabled={disabled}
                 onClick={redial}
-                className={`inline-flex min-h-[48px] items-center gap-2 rounded-btn bg-success px-4 text-base font-semibold text-white hover:bg-success/90 ${FOCUS_RING}`}
+                className={`inline-flex min-h-[48px] items-center gap-2 rounded-btn bg-success-fill px-4 text-base font-semibold text-white hover:bg-success-fill/90 ${FOCUS_RING}`}
               >
                 <Phone aria-hidden="true" className="h-5 w-5" />
                 Zadzwoń ponownie
@@ -569,9 +569,9 @@ export default function LiveCallBlock({
                     disabled={disabled}
                     aria-describedby={index === 0 ? lineId : undefined}
                     onClick={() => choose(choice.id)}
-                    className={`flex min-h-[48px] items-center gap-2 rounded-btn bg-white px-3 py-2 text-left text-base font-semibold text-ink hover:bg-white/90 ${FOCUS_RING}`}
+                    className={`flex min-h-[48px] items-center gap-2 rounded-btn bg-white px-3 py-2 text-left text-base font-semibold text-console hover:bg-white/90 ${FOCUS_RING}`}
                   >
-                    <span aria-hidden="true" className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-sm text-white">
+                    <span aria-hidden="true" className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-console text-sm text-white">
                       {index + 1}
                     </span>
                     {choice.text}

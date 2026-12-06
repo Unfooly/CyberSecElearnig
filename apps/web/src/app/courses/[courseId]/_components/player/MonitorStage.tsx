@@ -8,13 +8,19 @@ import Illustrated from '../blocks/Illustrated';
 // #1B1424. Wąsko albo nisko (telefon, telefon w poziomie): przygaszony monitor na tło (cover, 55%) i biała karta w ciemnej ramce 10 px,
 // r16, z fioletową poświatą - globals.css (.monitor-stage*).
 
+// Wariant `card` (D-271, decyzja właściciela 2026-12-06: quiz „bez monitora, jak makieta”): bez grafiki monitora - ekran to ciemna karta
+// motywu na całą wysokość obszaru bloku (.monitor-stage-card w globals.css). Ten sam kontener zapytań `monitor`, przewijanie w karcie,
+// układ ilustracji i zwarte odstępy na telefonie - bez zmian. Monitor (`monitor`) zostaje dla bloków „na komputerze” (poczta,
+// przeglądarka): jego ekran to jasna wyspa (data-theme="light", D-270) - prawdziwy program pocztowy jest jasny.
 export default function MonitorStage({
   label,
   illustration,
   contentBase = '',
+  variant = 'monitor',
   children,
 }: {
   label: string;
+  variant?: 'monitor' | 'card';
   /** Ilustracja obok pytania (D-200) - na ekranie monitora, obok treści (komputer) albo nad nią (telefon). */
   illustration?: { image: string; alt: string };
   contentBase?: string;
@@ -36,12 +42,17 @@ export default function MonitorStage({
     '--screen-cy': `${screen.top + screen.height / 2}%`,
   } as CSSProperties;
   return (
-    <div data-testid="monitor-stage" className="monitor-stage" style={style}>
+    <div data-testid="monitor-stage" data-variant={variant} className={`monitor-stage${variant === 'card' ? ' monitor-stage-card' : ''}`} style={style}>
       <div className="monitor-stage-frame">
         {/* Grafika dekoracyjna - treść ekranu jest w sekcji obok. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/player/monitor.webp" alt="" aria-hidden="true" className="monitor-stage-img" />
-        <section aria-label={label} data-testid="monitor-screen" className="monitor-stage-screen">
+        {variant === 'monitor' && <img src="/player/monitor.webp" alt="" aria-hidden="true" className="monitor-stage-img" />}
+        <section
+          aria-label={label}
+          data-testid="monitor-screen"
+          data-theme={variant === 'monitor' ? 'light' : undefined}
+          className="monitor-stage-screen"
+        >
           <Illustrated illustration={illustration} contentBase={contentBase} screen>
             {children}
           </Illustrated>

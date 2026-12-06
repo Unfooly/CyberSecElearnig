@@ -71,7 +71,7 @@ export default function DepartmentInbox() {
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-border text-xs uppercase tracking-wide text-muted">
+            <tr className="border-b border-border text-[13px] font-medium text-muted">
               <th className="px-5 py-3">Zgłoszono</th>
               <th className="px-5 py-3">Domena nadawcy</th>
               <th className="hidden px-5 py-3 md:table-cell">Symulacja</th>

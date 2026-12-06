@@ -12,7 +12,7 @@ const NOTE_MAX = 1000;
 
 const Field = ({ label, value }: { label: string; value: string | null }) => (
   <div>
-    <h3 className="mb-1 text-xs font-bold uppercase tracking-wide text-muted">{label}</h3>
+    <h3 className="mb-1 text-[13px] font-medium text-muted">{label}</h3>
     {/* Treść zgłoszenia to czysty tekst: pre-wrap + escapowanie Reacta, nigdy HTML. */}
     <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-btn bg-paper px-3 py-2 font-sans text-sm">{value ?? '-'}</pre>
   </div>
@@ -168,7 +168,7 @@ export default function ReportDetail({ id }: { id: string }) {
         <CardHeader title="Wglądy w to zgłoszenie" />
         <div className="space-y-2 px-5 py-4 text-sm">
           <p className="text-xs text-muted">Każde otwarcie szczegółów zgłoszenia (treść i dane zgłaszającego) jest zapisywane: kto i kiedy.</p>
-          <h3 className="pt-1 text-xs font-bold uppercase tracking-wide text-muted">Kto oglądał</h3>
+          <h3 className="pt-1 text-[13px] font-medium text-muted">Kto oglądał</h3>
           <ul className="divide-y divide-border">
             {report.viewers.map((viewer) => (
               <li key={viewer.actorEmail} className="py-2">
@@ -176,7 +176,7 @@ export default function ReportDetail({ id }: { id: string }) {
               </li>
             ))}
           </ul>
-          <h3 className="pt-1 text-xs font-bold uppercase tracking-wide text-muted">Ostatnie wglądy</h3>
+          <h3 className="pt-1 text-[13px] font-medium text-muted">Ostatnie wglądy</h3>
           <ul className="divide-y divide-border">
             {report.views.length === 0 && <li className="py-2 text-muted">Brak wpisów.</li>}
             {report.views.map((view) => (

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import Button from '@/components/ui/Button';
+import Button, { FOCUS_RING } from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Pill from '@/components/ui/Pill';
 import { formatDateTime } from '@/lib/datetime';
@@ -49,26 +49,31 @@ export default function AdminInbox() {
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
   return (
-    <Card>
+    <Card className="overflow-hidden p-0">
+      {/* Filtr statusu jako pigułki (makieta 08, D-263) zamiast listy rozwijanej - ten sam wygląd co pigułki listy modułów (D-260).
+          Liczba tylko przy aktywnym filtrze („Razem”) - API nie podaje liczb dla każdego statusu (B-207). */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-        <label className="flex items-center gap-2 text-sm font-bold">
-          Status
-          <select
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value as ReportStatus | '');
-              setPage(1);
-            }}
-            className="rounded-btn border border-border bg-surface px-3 py-1.5 font-medium"
-          >
-            <option value="">Wszystkie</option>
-            {REPORT_STATUSES.map((value) => (
-              <option key={value} value={value}>
-                {STATUS_LABELS[value]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filtr statusu">
+          {(['', ...REPORT_STATUSES] as const).map((value) => {
+            const active = status === value;
+            return (
+              <button
+                key={value || 'ALL'}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setStatus(value);
+                  setPage(1);
+                }}
+                className={`min-h-11 shrink-0 rounded-pill border px-4 py-2 text-sm font-semibold transition-colors ${FOCUS_RING} ${
+                  active ? 'border-accent-fill bg-accent-fill text-white' : 'border-border text-muted hover:border-border-strong hover:text-ink'
+                }`}
+              >
+                {value ? STATUS_LABELS[value] : 'Wszystkie'}
+              </button>
+            );
+          })}
+        </div>
         {data && <span className="text-sm text-muted">Razem: {data.total}</span>}
       </div>
 
@@ -83,51 +88,42 @@ export default function AdminInbox() {
       )}
 
       {!error && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-border text-xs uppercase tracking-wide text-muted">
-                <th className="px-5 py-3">Zgłoszono</th>
-                <th className="px-5 py-3">Temat i nadawca</th>
-                <th className="px-5 py-3">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data?.items.map((item) => (
-                <tr key={item.id} className="border-b border-border last:border-0">
-                  <td className="whitespace-nowrap px-5 py-3 text-muted">{formatDateTime(item.createdAt)}</td>
-                  <td className="px-5 py-3">
-                    {/* Temat i nadawca pochodzą z cudzych maili - mogą być bardzo długie albo bez spacji (adresy); przycięte (B-190). */}
-                    <Link href={`/reports/${item.id}`} className="line-clamp-2 break-words font-semibold text-accent-ink hover:underline">
-                      {item.subject ?? '(treść usunięta po 90 dniach)'}
-                    </Link>
-                    <div className="max-w-[48ch] truncate text-xs text-muted">{item.senderText ?? (item.senderDomain ? `domena: ${item.senderDomain}` : '-')}</div>
-                  </td>
-                  <td className="px-5 py-3">
-                    <Pill tone={STATUS_TONES[item.status]}>{STATUS_LABELS[item.status]}</Pill>
-                  </td>
-                </tr>
-              ))}
-              {data && data.items.length === 0 && (
-                <tr>
-                  <td colSpan={3} className="px-5 py-6 text-muted">
-                    {/* Bez filtra pusta skrzynka to stan „nikt jeszcze nic nie zgłosił” - mówimy, skąd biorą się zgłoszenia (B-190). */}
-                    {status
-                      ? 'Brak zgłoszeń o wybranym statusie.'
-                      : 'Nikt jeszcze niczego nie zgłosił. Pracownicy zgłaszają maile przyciskiem „Zgłoś podejrzany mail” w górnym menu.'}
-                  </td>
-                </tr>
-              )}
-              {loading && !data && (
-                <tr>
-                  <td colSpan={3} className="px-5 py-6 text-muted">
-                    Ładowanie…
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        // Lista wierszy jak w makiecie 08 (D-263): temat (link na cały wiersz), pod nim nadawca i data, status po prawej.
+        <ul className="divide-y divide-border" aria-label="Zgłoszenia">
+          {data?.items.map((item) => (
+            <li key={item.id} className="relative flex items-start justify-between gap-3 px-5 py-4 hover:bg-raised" data-testid="report-row">
+              <div className="min-w-0">
+                {/* Temat i nadawca pochodzą z cudzych maili - mogą być bardzo długie albo bez spacji (adresy); przycięte (B-190).
+                    Link rozciągnięty na cały wiersz (after:inset-0), fokus z klawiatury na samym linku. */}
+                <Link
+                  href={`/reports/${item.id}`}
+                  className={`line-clamp-2 break-words font-bold text-ink after:absolute after:inset-0 after:content-[''] hover:text-accent-ink ${FOCUS_RING}`}
+                >
+                  {item.subject ?? '(treść usunięta po 90 dniach)'}
+                </Link>
+                {/* Nadawca przycięty, data nigdy - gdy brak miejsca (telefon), przechodzi do nowej linii zamiast zniknąć. */}
+                <div className="mt-0.5 flex flex-wrap gap-x-1.5 text-[13px] text-muted">
+                  <span className="min-w-0 max-w-full truncate">{item.senderText ?? (item.senderDomain ? `domena: ${item.senderDomain}` : '-')}</span>
+                  <span className="whitespace-nowrap" data-testid="report-date">
+                    {formatDateTime(item.createdAt)}
+                  </span>
+                </div>
+              </div>
+              <div className="shrink-0">
+                <Pill tone={STATUS_TONES[item.status]}>{STATUS_LABELS[item.status]}</Pill>
+              </div>
+            </li>
+          ))}
+          {data && data.items.length === 0 && (
+            <li className="px-5 py-6 text-sm text-muted">
+              {/* Bez filtra pusta skrzynka to stan „nikt jeszcze nic nie zgłosił” - mówimy, skąd biorą się zgłoszenia (B-190). */}
+              {status
+                ? 'Brak zgłoszeń o wybranym statusie.'
+                : 'Nikt jeszcze niczego nie zgłosił. Pracownicy zgłaszają maile przyciskiem „Zgłoś podejrzany mail” w górnym menu.'}
+            </li>
+          )}
+          {loading && !data && <li className="px-5 py-6 text-sm text-muted">Ładowanie…</li>}
+        </ul>
       )}
 
       {data && pages > 1 && (

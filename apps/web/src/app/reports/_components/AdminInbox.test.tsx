@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import AdminInbox from './AdminInbox';
 import type { AdminInboxItem, Page } from '@/lib/threat-report-types';
 
@@ -24,18 +24,40 @@ function stubFetch(body: Page<AdminInboxItem>) {
   return fetchMock;
 }
 
-describe('AdminInbox', () => {
+describe('AdminInbox (makieta 08, D-263)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('tabela przewija się poziomo wewnątrz karty; żadna kolumna nie jest ukryta (tylko 3, data jest jedynym porządkującym elementem - temat nie ma daty w sobie)', async () => {
+  it('wiersz: temat jako link na cały wiersz, pod nim nadawca i data, status obok; długi temat przycięty, nadawca w jednej linii', async () => {
     stubFetch(page([item()]));
     render(<AdminInbox />);
 
-    const table = await screen.findByRole('table');
-    expect(table.closest('.overflow-x-auto')).not.toBeNull();
-    for (const header of ['Zgłoszono', 'Temat i nadawca', 'Status']) {
-      expect(screen.getByRole('columnheader', { name: header }).className.split(' ')).not.toContain('hidden');
-    }
+    const row = await screen.findByTestId('report-row');
+    const link = within(row).getByRole('link', { name: 'Podejrzana faktura' });
+    expect(link).toHaveAttribute('href', '/reports/r1');
+    expect(link.className.split(' ')).toEqual(expect.arrayContaining(['line-clamp-2', 'after:absolute', 'after:inset-0']));
+    expect(row.className.split(' ')).toContain('relative');
+    expect(row).toHaveTextContent('ksiegowosc@obcadomena.example');
+    // Data nie jest obcinana razem z nadawcą (nowrap, zawija się do nowej linii) - na telefonie nie znika.
+    const date = within(row).getByTestId('report-date');
+    expect(date).toHaveTextContent('1 sty 2027, 11:00');
+    expect(date.className.split(' ')).toContain('whitespace-nowrap');
+    expect(date.className.split(' ')).not.toContain('truncate');
+    expect(within(row).getByText('Nowe')).toBeInTheDocument();
+  });
+
+  it('filtr statusu jako przełączniki (aria-pressed): „Wszystkie” na start, wybór statusu pobiera od pierwszej strony', async () => {
+    const fetchMock = stubFetch(page([item()], { total: 60 }));
+    render(<AdminInbox />);
+    const group = await screen.findByRole('group', { name: 'Filtr statusu' });
+    expect(within(group).getByRole('button', { name: 'Wszystkie' })).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Następna' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenLastCalledWith('/api/threat-reports/inbox?page=2&pageSize=25'));
+    fireEvent.click(within(group).getByRole('button', { name: 'Zagrożenie' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenLastCalledWith('/api/threat-reports/inbox?page=1&pageSize=25&status=THREAT'));
+    expect(within(group).getByRole('button', { name: 'Zagrożenie' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(group).getByRole('button', { name: 'Wszystkie' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('pasek stronicowania zawija się (mobile: numer strony + przyciski nie wychodzą poza ekran)', async () => {

@@ -15,16 +15,27 @@ const VARIANTS: Record<ButtonVariant, string> = {
 // Widoczny fokus z klawiatury (przegląd UI 2026-11-29): domyślny obrys przeglądarki bywał niewidoczny na fiolecie.
 export const FOCUS_RING = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
-export function buttonClasses(variant: ButtonVariant = 'primary', size: 'md' | 'sm' = 'md'): string {
-  // `sm` na ekranie dotykowym ma 44 px wysokości (cel dotyku WCAG 2.5.5), z myszą zostaje zwarty (32 px). `md` = h-btn: 40 px w jasnym
-  // motywie, pigułka 44 px w ciemnym panelu (D-257).
-  const sizing = size === 'sm' ? 'h-8 px-3 text-[13px] [@media(pointer:coarse)]:h-11' : 'h-btn px-4 text-sm';
+export type ButtonSize = 'sm' | 'md' | 'lg' | 'xl';
+
+// `sm` na ekranie dotykowym ma 44 px wysokości (cel dotyku WCAG 2.5.5), z myszą zostaje zwarty (32 px). `md` = h-btn: 40 px w jasnym
+// motywie, pigułka 44 px w ciemnym panelu (D-257). `lg` 48 px i `xl` 56 px - duże przyciski kart pracownika (D-260). Rozmiar zmieniaj
+// TYLKO tym parametrem: dopisanie `h-12`/`text-base` w className nie działa (projekt nie ma tailwind-merge, a `.h-btn` i `.text-sm`
+// stoją w CSS po `.h-12`/`.text-base`, więc wygrywają).
+const SIZES: Record<ButtonSize, string> = {
+  sm: 'h-8 px-3 text-[13px] [@media(pointer:coarse)]:h-11',
+  md: 'h-btn px-4 text-sm',
+  lg: 'h-12 px-6 text-base',
+  xl: 'h-14 px-8 text-base',
+};
+
+export function buttonClasses(variant: ButtonVariant = 'primary', size: ButtonSize = 'md'): string {
+  const sizing = SIZES[size];
   return `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-pill border font-bold transition-colors disabled:cursor-default disabled:opacity-50 ${FOCUS_RING} ${sizing} ${VARIANTS[variant]}`;
 }
 
 interface CommonProps {
   variant?: ButtonVariant;
-  size?: 'md' | 'sm';
+  size?: ButtonSize;
   icon?: ReactNode;
 }
 

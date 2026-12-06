@@ -31,6 +31,15 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: 'Anuluj' })).toHaveClass('bg-surface', 'h-8', '[@media(pointer:coarse)]:h-11');
   });
 
+  it('rozmiary lg (48 px) i xl (56 px) bez h-btn/text-sm - bez tailwind-merge klasa z className nie nadpisze rozmiaru (D-260)', () => {
+    const { rerender } = render(<Button size="lg">Kontynuuj</Button>);
+    expect(screen.getByRole('button', { name: 'Kontynuuj' })).toHaveClass('h-12', 'text-base');
+    expect(screen.getByRole('button', { name: 'Kontynuuj' })).not.toHaveClass('h-btn', 'text-sm');
+    rerender(<Button size="xl">Kontynuuj</Button>);
+    expect(screen.getByRole('button', { name: 'Kontynuuj' })).toHaveClass('h-14', 'px-8');
+    expect(screen.getByRole('button', { name: 'Kontynuuj' })).not.toHaveClass('h-btn');
+  });
+
   it('każdy wariant ma widoczny fokus z klawiatury; danger to ciemna czerwień z białym tekstem', () => {
     render(<Button variant="danger">Anuluj kampanię</Button>);
     const button = screen.getByRole('button', { name: 'Anuluj kampanię' });
@@ -89,6 +98,14 @@ describe('ProgressBar', () => {
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
     rerender(<ProgressBar value={-5} />);
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+  });
+
+  it('domyślnie 6 px, `thick` 8 px (D-260)', () => {
+    const { rerender } = render(<ProgressBar value={50} />);
+    expect(screen.getByRole('progressbar')).toHaveClass('h-1.5');
+    rerender(<ProgressBar value={50} thick />);
+    expect(screen.getByRole('progressbar')).toHaveClass('h-2');
+    expect(screen.getByRole('progressbar')).not.toHaveClass('h-1.5');
   });
 });
 

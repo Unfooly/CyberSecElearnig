@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Award, X } from 'lucide-react';
-import { RANK_LABELS, RANK_RING, achievementImage, type AchievementRank } from '@/lib/gamification-types';
+import { RANK_LABELS, achievementImage, type AchievementRank } from '@/lib/gamification-types';
 import { useHasOverlayStack, useOverlayLayer } from './player/overlay-stack';
 
 /** Odznaka do pokazania (nagroda za ukończenie albo osiągnięcie za easter egg z /explore) - nazwa i grafika w języku gracza z API. */
@@ -115,7 +115,7 @@ export default function RewardDialog({
                   <span className="flex h-24 w-24 items-center justify-center">
                     {image ? (
                       // eslint-disable-next-line @next/next/no-img-element -- grafika z public/achievements, bez optymalizatora (jak profil)
-                      <img src={image} alt="" className={`h-full w-full rounded-full object-cover ring-4 ring-offset-2 ring-offset-surface ${badge.rank ? RANK_RING[badge.rank] : 'ring-border'}`} />
+                      <img src={image} alt="" className="h-full w-full object-contain" />
                     ) : (
                       <Award aria-hidden="true" className="h-16 w-16 text-accent" />
                     )}

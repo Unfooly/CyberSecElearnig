@@ -87,10 +87,14 @@ export default function UserGamificationCard({
           {recent.slice(0, SHOWN_BADGES).map((badge) => {
             const image = achievementImage(badge.icon);
             return (
-              <li key={badge.code} title={badge.title} className="flex h-11 w-11 items-center justify-center rounded-full bg-warning-soft text-warning">
+              <li
+                key={badge.code}
+                title={badge.title}
+                className={`flex h-11 w-11 items-center justify-center ${image ? '' : 'rounded-full bg-warning-soft text-warning'}`}
+              >
                 {image ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- statyczna grafika z public/achievements
-                  <img src={image} alt={badge.title} className="h-11 w-11 rounded-full object-cover" />
+                  // eslint-disable-next-line @next/next/no-img-element -- statyczna grafika z public/achievements; heksagon bez tła (D-261)
+                  <img src={image} alt={badge.title} className="h-11 w-11 object-contain" />
                 ) : (
                   <Award size={20} strokeWidth={2} aria-label={badge.title} />
                 )}

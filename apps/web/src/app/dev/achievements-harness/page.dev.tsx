@@ -1,5 +1,8 @@
 import { notFound } from 'next/navigation';
+import { Role } from '@cyberszkolo/shared';
+import AppShell from '@/components/shell/AppShell';
 import Card from '@/components/ui/Card';
+import PageContainer from '@/components/ui/PageContainer';
 import type { Badge, Leaderboard, LeaderboardEntry } from '@/lib/gamification-types';
 import AchievementsProfile from '../../courses/achievements/_components/AchievementsProfile';
 import LeaderboardTable from '../../courses/_components/LeaderboardTable';
@@ -107,7 +110,7 @@ const BADGES: Badge[] = [
     title: 'Poza protokołem',
     description: 'Wysłuchałeś webinaru do końca i usłyszałeś to, czego nie powinno tam być.',
     conditionText: 'Wysłuchaj do końca webinaru na stronie firmy w module „Vishing”.',
-    icon: 'pl/osiagniecie-off-the-record-6abb6a44',
+    icon: 'pl/osiagniecie-off-the-record-a7e5f8de',
     lockedIcon: 'pl/osiagniecie-tajne-zablokowane',
     rank: 'SECRET',
     hidden: true,
@@ -121,7 +124,7 @@ const BADGES: Badge[] = [
 
 const PINNED = [
   { code: 'flawless-case', title: 'Moduł bez skazy', icon: 'pl/osiagniecie-perfekcyjne-sledztwo', rank: 'LEGENDARY' as const },
-  { code: 'curious-detective', title: 'Ciekawski detektyw', icon: 'pl/osiagniecie-ciekawski-detektyw-95296dd5', rank: 'SECRET' as const },
+  { code: 'curious-detective', title: 'Ciekawski detektyw', icon: 'pl/osiagniecie-ciekawski-detektyw-4409e316', rank: 'SECRET' as const },
   { code: 'first-case-closed', title: 'Pierwszy moduł ukończony', icon: 'pl/osiagniecie-pierwsza-sprawa', rank: 'MILESTONE' as const },
 ];
 const NAMES = ['Katarzyna', 'Bartłomiej', 'Anna', 'Jan', 'Małgorzata', 'Piotr', 'Zofia', 'Krzysztof', 'Ewa', 'Tomasz'];
@@ -141,8 +144,9 @@ const LEADERBOARD: Leaderboard = { enabled: true, top: TOP, me: ME };
 export default function AchievementsHarnessPage() {
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   return (
-    <div className="min-h-dvh bg-slate-50">
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:p-8">
+    // Ten sam szkielet co /courses/achievements (AppShell, ciemny panel pracownika) - zrzuty pokazują to, co widzi pracownik.
+    <AppShell userEmail="ola.wisniewska@firma.pl" role={Role.EMPLOYEE}>
+      <PageContainer size={1280}>
         <AchievementsProfile badges={BADGES} displayName="Ola W." />
         <Card className="mt-8" data-testid="harness-leaderboard">
           <div className="flex items-center justify-between border-b border-border px-5 py-[18px]">
@@ -150,7 +154,7 @@ export default function AchievementsHarnessPage() {
           </div>
           <LeaderboardTable leaderboard={LEADERBOARD} currentUserId="dev-me" />
         </Card>
-      </main>
-    </div>
+      </PageContainer>
+    </AppShell>
   );
 }

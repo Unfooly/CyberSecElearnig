@@ -174,9 +174,10 @@ część przecinająca środek klocka (`stackedHalves`) to czytelny błąd.
 `odprawa.test.ts` pilnuje, że build KAŻDEJ sceny z `examples/<cel>/*.json` daje identyczny plik i identyczne `*.hotspots.json`
 (B-128: jeden katalog na cel - `examples/<slug>/` dla modułu, wynik w `packages/content/modules/<slug>/assets/scenes` albo `assets/`
 dla miniatury; `examples/og/` dla og:image), i że każda grafika w tych katalogach ma źródło. **Trofea osiągnięć od D-174 nie są wynikiem
-kompozytora:** to grafiki WebP z generatora, bez tekstu (`apps/web/public/achievements/<język>/`, ten sam plik w obu językach; tajne pod
-nazwą z hashem sha256 pliku - `SECRET_ICON_FILES` w API, test `achievement-texts.spec.ts`). Klocki `trophyBadge`/`trophyHelpdesk` i
-`trophy-files.ts` zostają w kodzie bez źródeł (B-167). Nowy moduł = nowy katalog `examples/<slug>/`, test obejmuje go sam. Po zmianie klocka albo kompozytora przebuduj sceny
+kompozytora:** od D-261 to heksagonalne odznaki SVG od właściciela, bez tekstu (`apps/web/public/achievements/<język>/`, ten sam plik
+w obu językach; tajne pod nazwą z hashem sha256 treści - `SECRET_ICON_FILES` w API, test `achievement-texts.spec.ts`). Klocki
+`trophyBadge`/`trophyHelpdesk` i `trophy-files.ts` zostają w kodzie bez źródeł (B-167) - **nie** uruchamiaj `cli.ts build --out
+apps/web/public/achievements/...`, nadpisałoby to odznaki właściciela. Nowy moduł = nowy katalog `examples/<slug>/`, test obejmuje go sam. Po zmianie klocka albo kompozytora przebuduj sceny
 (`cli.ts build examples/<slug>/<scena>.json --out <assets>/scenes`) i opublikuj (`--assets`).
 
 ### Grafika og:image serwisu (D-126)

@@ -18,7 +18,7 @@ describe('RewardDialog', () => {
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(within(dialog).getByTestId('reward-dialog-badge')).toHaveTextContent('Sprawa bez skazy');
     expect(dialog).toHaveTextContent('Rzadkie');
-    expect(dialog.querySelector('img')).toHaveAttribute('src', '/achievements/pl/osiagniecie-sprawa-bez-skazy.webp');
+    expect(dialog.querySelector('img')).toHaveAttribute('src', '/achievements/pl/osiagniecie-sprawa-bez-skazy.svg');
     expect(within(dialog).getByRole('button', { name: 'Super!' })).toHaveFocus();
     expect(screen.queryByTestId('reward-dialog-level')).not.toBeInTheDocument();
   });

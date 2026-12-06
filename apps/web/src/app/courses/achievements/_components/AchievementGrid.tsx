@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { formatDateShort } from '@/lib/datetime';
 import { Lock } from 'lucide-react';
-import { RANK_LABELS, RANK_RING, achievementImage, type AchievementRank, type Badge } from '@/lib/gamification-types';
+import { RANK_LABELS, achievementImage, type AchievementRank, type Badge } from '@/lib/gamification-types';
 
 // Karty osiągnięć (D-111, dopisek A): klik / Enter / Spacja obraca kartę o 180° wokół osi Y (perspektywa 900 px, 500 ms,
 // ease-in-out-soft), ponowny klik wraca; naraz odwrócona jest jedna karta. Przy prefers-reduced-motion zamiast obrotu
@@ -84,20 +84,19 @@ function AchievementCard({
           {/* Awers */}
           <span
             data-testid="achievement-front"
-            className={`absolute inset-0 flex flex-col items-center justify-between rounded-card border border-border p-3 shadow-card [backface-visibility:hidden] motion-reduce:transition-[opacity,visibility] motion-reduce:duration-150 ${
+            className={`absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-card border border-border p-3 shadow-card [backface-visibility:hidden] motion-reduce:transition-[opacity,visibility] motion-reduce:duration-150 ${
               flipped ? 'motion-reduce:invisible motion-reduce:opacity-0' : ''
             } ${badge.isUnlocked ? 'bg-surface' : 'bg-paper'}`}
           >
-            <span className="relative mt-1 block aspect-square w-[78%] max-w-[160px]">
+            <span className="relative block aspect-square w-[72%] max-w-[150px]">
               {image ? (
+                // D-261: heksagon z ramką w kolorze rangi i własną poświatą - bez dawnej okrągłej obwódki rangi.
                 // eslint-disable-next-line @next/next/no-img-element -- statyczna grafika z public/achievements
                 <img
                   src={image}
                   alt=""
                   data-testid="achievement-image"
-                  className={`h-full w-full rounded-full object-cover ring-4 ring-offset-2 ${badge.isUnlocked ? 'ring-offset-surface' : 'ring-offset-paper'} ${badge.rank ? RANK_RING[badge.rank] : 'ring-border'} ${
-                    badge.isUnlocked ? '' : 'opacity-70'
-                  } ${badge.isUnlocked || secretLocked ? '' : 'grayscale'}`}
+                  className={`h-full w-full object-contain ${badge.isUnlocked ? '' : 'opacity-70'} ${badge.isUnlocked || secretLocked ? '' : 'grayscale'}`}
                 />
               ) : (
                 <span className="block h-full w-full rounded-full bg-paper" />
@@ -112,9 +111,10 @@ function AchievementCard({
                 </span>
               )}
             </span>
-            <span className="flex w-full flex-col items-center gap-0.5 text-center">
-              <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted">{rank}</span>
+            {/* D-261 (zestaw odznak): nazwa, pod nią ranga zwykłym tekstem. */}
+            <span className="flex w-full flex-col items-center gap-1 text-center">
               <span className={`text-sm font-bold leading-tight sm:text-base ${badge.isUnlocked ? 'text-ink' : 'text-muted'}`}>{name}</span>
+              <span className="text-[13px] text-muted">{rank}</span>
             </span>
           </span>
           {/* Rewers */}
@@ -171,7 +171,9 @@ export default function AchievementGrid({
 
   return (
     <>
-      <ul className="grid max-w-[780px] grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4" aria-label="Osiągnięcia">
+      {/* D-261: szersza siatka jak na podglądzie zestawu odznak (do 5 kolumn) zamiast wąskiej kolumny 780 px. Kolumny dokładane
+          dopiero od xl/2xl - w powłoce admina (pasek boczny 240 px) karta przy lg ma mieć miejsce na tekst rewersu i przycisk przypięcia. */}
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4 2xl:grid-cols-5" aria-label="Osiągnięcia">
         {badges.map((badge) => (
           <AchievementCard
             key={badge.code}

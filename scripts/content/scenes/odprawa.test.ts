@@ -14,8 +14,8 @@ import type { SceneLocale, SceneSpec } from './types.js';
 // Grafiki modułów to WYNIK kompozytora ze źródeł scenes/examples/<cel>/*.json (B-128: jeden katalog na cel, dowolny moduł) -
 // build ze źródła musi dać identyczny plik (inaczej ktoś poprawił SVG ręcznie albo zmienił klocek bez przebudowania scen) i identyczne
 // *.hotspots.json. Cel = slug modułu (packages/content/modules/<slug>: scenes/ albo assets/, np. miniatura) albo `og` (og:image serwisu).
-// Nowy moduł: katalog examples/<slug>/ - test obejmuje go sam. Trofea osiągnięć od D-174 to grafiki WebP z generatora
-// (apps/web/public/achievements, bez tekstu), nie wynik kompozytora - klocki trofeów zostają w PROPS (testy niżej), bez źródeł.
+// Nowy moduł: katalog examples/<slug>/ - test obejmuje go sam. Trofea osiągnięć (od D-261 odznaki SVG właściciela,
+// apps/web/public/achievements, bez tekstu) nie są wynikiem kompozytora - klocki trofeów zostają w PROPS (testy niżej), bez źródeł.
 // Współrzędne hotspotów/slotów odprawy w module.json modułu 1 (przepisane ręcznie) muszą być równe *.hotspots.json - osobne testy niżej.
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..', '..');

@@ -962,7 +962,7 @@ describe('GamificationService', () => {
 
       run(boardTx({ top, owned }));
       const forFan = await service.getLeaderboard('org-1', 'fan', 'organization', 'pl-PL');
-      expect(forFan.top[0].pinned).toEqual([{ code: 'curious-detective', title: 'Ciekawski detektyw', icon: 'pl/osiagniecie-ciekawski-detektyw-95296dd5', rank: 'SECRET' }]);
+      expect(forFan.top[0].pinned).toEqual([{ code: 'curious-detective', title: 'Ciekawski detektyw', icon: 'pl/osiagniecie-ciekawski-detektyw-4409e316', rank: 'SECRET' }]);
 
       // Przeglądarka po angielsku (bez ustawienia konta) - nazwy i grafiki EN (poprawki m3, pkt c).
       run(boardTx({ top, owned }));

@@ -1,13 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Button from '@/components/ui/Button';
-import Card from '@/components/ui/Card';
 import PageHeader from '@/components/ui/PageHeader';
 import type { DepartmentOption } from '@/lib/users-types';
 import type { AssignCourseResult, CourseAssignmentOverview } from '@/lib/assignment-types';
 import AssignCourseModal, { assignSummary } from './AssignCourseModal';
 import CourseAssignmentsPanel from './CourseAssignmentsPanel';
+import CourseAssignmentsTable, { AssignmentsSummaryTiles } from './CourseAssignmentsTable';
 import LearningPathsSection from './LearningPathsSection';
 
 /** Przypisania kursów (D-232): lista kursów z licznikami dla organizacji, przypisanie, osoby przy kursie. */
@@ -85,44 +84,22 @@ export default function AssignmentsPageClient() {
         />
       )}
 
-      {courses && <h2 className="mb-3 text-lg font-bold">Kursy</h2>}
-      <div className="space-y-3">
-        {courses?.map((course) => {
-          const open = expanded === course.courseId;
-          const panelId = `osoby-${course.courseId}`;
-          return (
-            <Card key={course.courseId} className="overflow-hidden p-0">
-              <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                <div className="min-w-0">
-                  <h3 className="font-bold">{course.title}</h3>
-                  <p className="mt-0.5 text-sm text-muted">
-                    {course.durationMinutes} min · przypisania: {course.assigned} · ukończone: {course.completed}
-                    {course.overdue > 0 && <span className="font-semibold text-warning-ink"> · po terminie: {course.overdue}</span>}
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="secondary" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => setExpanded(open ? null : course.courseId)}>
-                    {open ? 'Ukryj osoby' : 'Osoby'}
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      setNotice(null);
-                      setAssigning(course);
-                    }}
-                  >
-                    Przypisz
-                  </Button>
-                </div>
-              </div>
-              {open && (
-                <div id={panelId} className="border-t border-border">
-                  <CourseAssignmentsPanel key={panelVersion} courseId={course.courseId} onChanged={() => void loadCourses()} />
-                </div>
-              )}
-            </Card>
-          );
-        })}
-      </div>
+      {courses && (
+        <>
+          <h2 className="mb-3 text-lg font-bold">Kursy</h2>
+          <AssignmentsSummaryTiles courses={courses} />
+          <CourseAssignmentsTable
+            courses={courses}
+            expanded={expanded}
+            onToggle={(courseId) => setExpanded(expanded === courseId ? null : courseId)}
+            onAssign={(course) => {
+              setNotice(null);
+              setAssigning(course);
+            }}
+            renderPanel={(course) => <CourseAssignmentsPanel key={panelVersion} courseId={course.courseId} onChanged={() => void loadCourses()} />}
+          />
+        </>
+      )}
 
       {assigning && (
         <AssignCourseModal course={assigning} departments={departments} onClose={() => setAssigning(null)} onAssigned={handleAssigned} />

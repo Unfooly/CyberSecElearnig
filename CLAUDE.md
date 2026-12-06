@@ -42,7 +42,8 @@ To jest najważniejsza reguła w całym projekcie. Złamanie jej = wyciek danych
 ### Wyjątki od Zasady nr 1 (omijanie RLS): pełna lista
 
 Wyjątki 1-7 i 9 idą przez `TenantPrismaService` (sentinel `app.bypass_tenant_rls` albo własny sentinel wyjątku, w politykach RLS
-wyłącznie w `USING` odczytu, nigdy w `WITH CHECK`); wyjątek 8 to rola bazodanowa poza aplikacją. Nowy wyjątek wymaga decyzji, opisu w kodzie i wpisu tutaj.
+wyłącznie w `USING` odczytu, nigdy w `WITH CHECK`); wyjątek 8 to rola bazodanowa poza aplikacją; wyjątek 10 to skrypty seed poza aplikacją
+(ten sam sentinel, tylko odczyt). Nowy wyjątek wymaga decyzji, opisu w kodzie i wpisu tutaj.
 Zapisy zawsze przez `runInOrgContext(organizationId)` po odczycie.
 
 1. `runAuthLookup` - użytkownik po globalnym e-mailu/id (login, refresh, reset, rejestracja - tylko sprawdzenie istnienia;
@@ -74,6 +75,12 @@ Zapisy zawsze przez `runInOrgContext(organizationId)` po odczycie.
    ścieżka z listą kursów i czasami, łączny czas, data z jej strefą, organizacja, numer) i data utraty ważności, bez e-maila i identyfikatorów. Dlaczego bezpieczne: kod ma 128 bitów (nie do zgadnięcia),
    endpoint ma limit żądań na adres, odpowiedź dla nieznanego i błędnego kodu jest ta sama (404), a ujawniane dane to dokładnie treść
    dokumentu, który posiadacz sam pokazuje (decyzja właściciela 2026-11-30, w checkliście prywatności i DPIA).
+10. Skrypty seed środowiska TESTOWEGO (D-269): `apps/api/prisma/seed-org-admin.js` i `seed-demo-org.js` - poza aplikacją (usługa `migrate`,
+   połączenie właściciela schematu), uruchamiane ręcznie przez operatora. Sentinel `app.bypass_tenant_rls` (lokalnie w transakcji,
+   `set_config(..., true)`) WYŁĄCZNIE do odczytu konta po globalnie unikalnym e-mailu (organizacja administratora, czy adres jest wolny) -
+   zwracają tylko `organizationId`/`role`/`status`/`id` albo liczbę. Dlaczego bezpieczne: wejściem jest zmienna środowiskowa operatora, nie
+   żądanie klienta; nic z odczytu nie trafia do API ani do klienta; zapisy wyłącznie w transakcji z `app.current_org_id` jednej organizacji;
+   na `NODE_ENV=production` skrypty odmawiają bez jawnego potwierdzenia środowiska testowego. Nowy skrypt z bypassem wymaga wpisu tutaj.
 
 Nie jest wyjątkiem, ale wymaga tu wzmianki: `TenantPrismaService.runInOrgContextsSequence` (jedna transakcja, w której kolejne
 kroki idą pod RLS RÓŻNYCH organizacji; bez sentinela bypass, polityki bez zmian) służy **wyłącznie do przejęcia adresu**

@@ -28,8 +28,10 @@ export default function NarrationControls({
   /** Zmiana (np. narracja nowego bloku) zamyka okienko - inaczej niewidoczna warstwa blokowałaby skróty i pierwszy Escape. */
   resetKey?: unknown;
   /** Okienko nad przyciskiem (dolny pasek) albo `auto` - pod nim, gdy pod spodem jest miejsce (ekran startu: nad przyciskiem jest tekst),
-      inaczej nad nim (niski ekran, karta na telefonie). */
-  placement?: 'up' | 'auto';
+      inaczej nad nim (niski ekran, karta na telefonie), albo `up-stage-down` (odtwarzacz, D-274) - nad przyciskiem w dolnym pasku, pod
+      nim na komputerze (wariant `stage:` - przyciski w lewym górnym rogu). Bez mierzenia okna: poza `stage` ramka bywa kartą z wolnym
+      miejscem pod spodem, a okienko pod nią byłoby ucięte (`overflow: clip`). */
+  placement?: 'up' | 'auto' | 'up-stage-down';
 }) {
   const { captionsOn, toggleCaptions, volume, setVolume } = state;
   const [volumeOpen, setVolumeOpen] = useState(false);
@@ -113,7 +115,11 @@ export default function NarrationControls({
             data-testid="volume-panel"
             // Zaczepione o lewy brzeg głośnika (makieta: okienko nad nim, w prawo) - na wąskim pasku o lewy brzeg paska (globals.css).
             className={`pbar-volume-panel absolute left-0 z-30 flex w-56 flex-col gap-3 rounded-xl border border-border bg-surface p-3 shadow-lg ${
-              openDown ? 'top-full mt-2' : 'bottom-full mb-2'
+              placement === 'up-stage-down'
+                ? 'bottom-full mb-2 stage:bottom-auto stage:top-full stage:mb-0 stage:mt-2'
+                : openDown
+                  ? 'top-full mt-2'
+                  : 'bottom-full mb-2'
             }`}
           >
             {volumeAdjustable ? (

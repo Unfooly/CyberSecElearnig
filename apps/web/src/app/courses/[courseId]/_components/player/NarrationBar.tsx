@@ -1,6 +1,7 @@
 'use client';
 
-import { Pause, Play } from 'lucide-react';
+import { AudioLines, Pause, Play } from 'lucide-react';
+import { FOCUS_RING } from '@/components/ui/Button';
 import type { Narration } from '@cyberszkolo/content';
 import type { NarrationBarState } from './useNarrationBar';
 import NarrationControls from './NarrationControls';
@@ -43,7 +44,9 @@ export default function NarrationBar({
   const hasMessage = Boolean(toggleError) || autoplayBlocked || (enabled && loadFailed && !fallbackText);
 
   return (
-    <div className="pbar-contents pbar-narration flex min-w-0 flex-1 items-center gap-2">
+    // Komputer (D-274, makieta modul-5-przebieg): [Odtwórz] jako duże białe kółko, napisy w pigułce obok; CC i głośnik w lewym górnym rogu
+    // obok X (warstwa absolute względem ramki - pasek i jego host nie są tam blokiem zawierającym, D-273).
+    <div className="pbar-contents pbar-narration flex min-w-0 flex-1 items-center gap-2 stage:gap-3">
       {hasAudio && (
         <>
           <audio
@@ -62,16 +65,26 @@ export default function NarrationBar({
             aria-label={playing ? 'Wstrzymaj nagranie' : 'Odtwórz nagranie'}
             title={playing ? 'Wstrzymaj nagranie' : 'Odtwórz nagranie'}
             // Pasek w ciemnym motywie (D-267): biały okrągły przycisk z ciemną ikoną, jak na makiecie modul-5.
-            className="pbar-icon inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-paper hover:bg-ink-2"
+            className={`pbar-icon inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-paper hover:bg-ink-2 stage:h-14 stage:w-14 ${FOCUS_RING}`}
           >
             {playing ? <Pause aria-hidden="true" className="h-5 w-5" /> : <Play aria-hidden="true" className="h-5 w-5" />}
           </button>
         </>
       )}
 
-      <NarrationControls state={state} enabled={enabled} onToggleEnabled={onToggleEnabled} togglePending={togglePending} resetKey={narration} />
+      {/* Na telefonie i w wąskim oknie bez pudełka (display: contents) - CC i głośnik są elementami paska jak dotąd. Komputer: róg obok X
+          (X: 28 px od lewej, 44 px szerokości, odstęp 12 px; góra jak X w wierszu pigułki - wymiary X w PlayerStage.tsx `stage:ml-7`/`stage:h-11`,
+          `stage:py-5`, pigułka `min-h-[56px]`; wcięcie pigułki `--stage-pill-indent` w globals.css - zmieniaj razem). Okienko głośności
+          `up-stage-down`: w dolnym pasku w górę, w rogu w dół. */}
+      <div
+        data-testid="narration-corner"
+        className="pbar-contents contents stage:absolute stage:left-[84px] stage:top-[26px] stage:z-10 stage:flex stage:gap-3"
+      >
+        <NarrationControls state={state} enabled={enabled} onToggleEnabled={onToggleEnabled} togglePending={togglePending} resetKey={narration} placement="up-stage-down" />
+      </div>
 
-      <div className="pbar-contents flex min-w-0 flex-1 items-center">
+      <div className="pbar-contents flex min-w-0 flex-1 items-center stage:min-h-[56px] stage:gap-3 stage:rounded-card stage:border stage:border-border stage:bg-surface/80 stage:px-5">
+        <AudioLines aria-hidden="true" className="hidden h-5 w-5 shrink-0 text-accent-ink stage:block" />
         <div data-testid="narration-caption" className="pbar-caption min-w-0 flex-1 px-1">
           {toggleError && (
             <p role="alert" className="truncate text-xs text-danger-ink">

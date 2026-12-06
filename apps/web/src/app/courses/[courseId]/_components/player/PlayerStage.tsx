@@ -318,7 +318,7 @@ function PlayerStageInner({
             Komputer (D-273, wariant `stage:` = min. 1024×600, makieta modul-5-przebieg): siatka trzech kolumn (--stage-cols, globals.css) -
             po bokach okrągłe Wstecz/Dalej, w środku kolejno pigułka tytułu, scena (zaokrąglona karta) i pasek narracji; X w lewym górnym rogu.
             Ten sam DOM co na telefonie (bez drugiej kopii przycisków) - zmienia się wyłącznie układ, więc kolejność Tab i role zostają. */}
-        <div className="player-stage flex h-full flex-col stage:grid stage:grid-cols-[var(--stage-cols)] stage:grid-rows-[auto_minmax(0,1fr)_auto] stage:gap-y-3 stage:py-5">
+        <div className="player-stage flex h-full flex-col stage:grid stage:grid-cols-[var(--stage-cols)] stage:grid-rows-[auto_minmax(0,1fr)_auto_auto] stage:gap-y-3 stage:py-5">
           {/* Pasek górny (~48px, ściśnięty do 40px w telefonie w poziomie - globals.css): WYŁĄCZNIE X (wyjście; zapis postępu
               jest serwerowy po każdej odpowiedzi, a zapis w toku X dociska przez onExitClick - D-142) oraz tytuł + cienki pasek postępu
               (D-162, decyzja właściciela: bez pełnego ekranu, licznika dowodów, Notatnika, języka i „Pomiń odprawę”).
@@ -336,7 +336,7 @@ function PlayerStageInner({
             >
               <X aria-hidden="true" className="h-5 w-5" />
             </Link>
-            <div className="ml-auto flex min-w-0 items-center gap-3 stage:col-start-2 stage:ml-0 stage:min-h-[56px] stage:rounded-card stage:border stage:border-border stage:bg-surface/80 stage:px-6">
+            <div className="ml-auto flex min-w-0 items-center gap-3 stage:col-start-2 stage:ml-[var(--stage-pill-indent)] stage:min-h-[56px] stage:rounded-card stage:border stage:border-border stage:bg-surface/80 stage:px-6">
               <div className="min-w-0 text-right stage:flex stage:flex-1 stage:items-center stage:justify-between stage:gap-6 stage:text-left">
                 <div className="flex min-w-0 items-center justify-end gap-3 stage:justify-start">
                   <h1 id={titleId} lang={lang} className="truncate text-sm font-semibold text-ink stage:text-base stage:font-bold">
@@ -358,7 +358,8 @@ function PlayerStageInner({
                   aria-valuemax={100}
                   aria-valuenow={percent}
                   aria-valuetext={`Ukończono ${completedBlocks} z ${totalBlocks} bloków`}
-                  className="mt-1 h-1.5 w-[140px] overflow-hidden rounded-full bg-white/10 sm:w-[220px] stage:mt-0 stage:shrink-0"
+                  // Komputer (D-274): pasek postępu widać jako segmenty pod sceną - tu zostaje tylko dla czytnika (rola i wartości).
+                  className="mt-1 h-1.5 w-[140px] overflow-hidden rounded-full bg-white/10 sm:w-[220px] stage:sr-only"
                 >
                   {/* Ruch (D-090): pełnej szerokości wypełnienie wysuwa się zza lewej krawędzi toru (translateX, overflow-hidden) - transform
                       bez przeliczania układu i bez spłaszczania zaokrąglonego końca (scaleX skalowałby też promień); 600 ms ease-out-soft. */}
@@ -531,6 +532,19 @@ function PlayerStageInner({
             </nav>
           </div>
           </div>
+          </div>
+          {/* Komputer (D-274, makieta): postęp jako segmenty pod napisami - jeden na blok; ukończone białe, oglądany fioletowy (także przy
+              podglądzie „Wstecz”). Dekoracja - wartość dla czytnika ma pasek z rolą progressbar w pigułce. */}
+          <div aria-hidden="true" data-testid="progress-segments" className="hidden stage:col-start-2 stage:row-start-4 stage:flex stage:gap-1.5">
+            {Array.from({ length: totalBlocks }, (_, index) => (
+              <span
+                key={index}
+                data-state={index === blockNumber - 1 ? 'current' : index < completedBlocks ? 'done' : 'todo'}
+                className={`h-1 min-w-0 flex-1 rounded-full motion-safe:transition-colors motion-safe:duration-300 ${
+                  index === blockNumber - 1 ? 'bg-accent' : index < completedBlocks ? 'bg-ink' : 'bg-white/10'
+                }`}
+              />
+            ))}
           </div>
         </div>
       </main>

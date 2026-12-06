@@ -1067,6 +1067,13 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 - Opis: makiety pokazują elementy, których aplikacja nie ma: (1) **wyszukiwarka** w nagłówku panelu administratora; (2) **dzwonek
   powiadomień**; (3) **logowanie kontem Microsoft** na ekranie logowania (SSO Entra ID - backlog v2 w CLAUDE.md); (4) lista **„Co widać w
   wiadomości”** (zgłoszenia/kampanie). Każda wymaga osobnej decyzji (zakres, dane, prywatność), nie tylko wyglądu.
+  Z makiety 01 (dashboard, PR 3, D-259): (5) karta **„Reakcje na symulacje”** - wykres pierścieniowy z liczbami zgłosili / bez reakcji /
+  kliknęli / wpisali hasło (API podaje dziś odsetki, nie liczby wiadomości; liczby od progu 3 jak reszta); (6) karta **„Ukończenie w
+  działach”** - paski procentu ukończenia per dział (dane są w tabeli działów; osobna karta to powtórzenie, decyzja czy zastąpić tabelę);
+  (7) karta **„Ostatnie kampanie”** - pasek z kreską na każdego odbiorcę (zgłosił / bez reakcji / kliknął) - **prywatność**: wynik
+  pojedynczej osoby w kolejności wysyłki, wymaga progu i decyzji jak wyniki osobowe (D-230); (8) **„odhaczone” rekomendacje** (wykonane
+  działania z ptaszkiem, np. „Zarząd ukończył ścieżkę NIS2”) - API zwraca tylko bieżące rekomendacje, bez historii; (9) **awatar z
+  inicjałami** w wierszu tytułu dashboardu (dziś w pasku górnym).
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
 ### B-208 Eksport PNG/ICO logo w nowym kolorze kropki (#8B5CF6, D-257)

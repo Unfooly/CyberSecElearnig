@@ -1,6 +1,7 @@
 import RiskCard from '../dashboard/_components/RiskCard';
 import Recommendations from '../dashboard/_components/Recommendations';
 import KpiGrid from '../dashboard/_components/KpiGrid';
+import { RISK_ROW_GRID } from '../dashboard/_components/dashboard-grid';
 import { NAV_ITEMS } from '@/components/shell/nav';
 import { DEMO_RISK, DEMO_SUMMARY, DEMO_TODAY } from '@/lib/dashboard-demo-data';
 
@@ -31,7 +32,7 @@ export default function DashboardPreviewBody() {
       </div>
       <div className="min-w-0 flex-1 space-y-4 py-2 pr-1 text-left sm:space-y-5">
         <p className="text-[28px] font-extrabold tracking-[-0.02em] text-ink sm:text-[32px]">Dashboard</p>
-        <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <div className={RISK_ROW_GRID}>
           <RiskCard risk={DEMO_RISK} days={90} today={DEMO_TODAY} />
           <Recommendations items={DEMO_SUMMARY.recommendations} preview />
         </div>

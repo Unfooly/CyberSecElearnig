@@ -6,7 +6,7 @@ import type { RiskLevel, RiskOverview } from '@/lib/dashboard-types';
 import type { SummaryPeriodDays } from '@/lib/dashboard-summary-types';
 import { delta, periodLabel } from '@/lib/dashboard-format';
 import { DeltaBadge } from './KpiTile';
-import RiskGauge from './RiskGauge';
+import CategoryBar from '@/components/charts/CategoryBar';
 import RiskTrendChart from './RiskTrendChart';
 import RiskPeople from './RiskPeople';
 import { LEVEL_LABEL, LEVEL_TONE } from './risk-labels';
@@ -72,26 +72,32 @@ export default function RiskCard({ risk, days, today }: { risk: RiskOverview; da
           Za mało danych. Wskaźnik pojawi się po przypisaniu szkoleń obowiązkowych albo po pierwszej kampanii phishingowej.
         </p>
       ) : (
-        <div className="grid gap-5 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:items-center">
-          <div className="relative mx-auto w-full max-w-[220px]">
-            <RiskGauge score={organization.score} />
-            <div className="absolute inset-x-0 bottom-0 flex flex-col items-center">
-              <p className="text-[44px] font-extrabold leading-none tracking-[-0.03em] [font-variant-numeric:tabular-nums]">
-                {organization.score}
-                <span className="text-base font-semibold text-muted">/100</span>
-              </p>
-            </div>
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+            <p className="text-[44px] font-extrabold leading-none tracking-[-0.03em] [font-variant-numeric:tabular-nums]">
+              {organization.score}
+              <span className="text-base font-semibold tracking-normal text-muted">/100</span>
+            </p>
+            <p className="flex flex-wrap items-center gap-1.5 pb-1 text-xs text-muted">
+              {change ? (
+                <>
+                  <DeltaBadge delta={change} pill /> <span>od początku okresu ({periodLabel(days)})</span>
+                </>
+              ) : (
+                <span>Zmianę pokażemy, gdy zbierzemy wyniki z całego okresu.</span>
+              )}
+            </p>
           </div>
           <RiskTrendChart points={monthlyRisk(history, today)} />
-          <p className="-mt-3 flex items-center justify-center gap-1.5 text-xs text-muted md:col-start-1">
-            {change ? (
-              <>
-                <DeltaBadge delta={change} /> <span>od początku okresu ({periodLabel(days)})</span>
-              </>
-            ) : (
-              <span>Zmianę pokażemy, gdy zbierzemy wyniki z całego okresu.</span>
-            )}
-          </p>
+          {/* Skala poziomów jak w API (D-228): poniżej 34 niskie, 34-66 średnie, od 67 wysokie; znacznik na bieżącym wyniku. */}
+          <CategoryBar
+            segments={[
+              { from: 0, className: 'bg-success', label: '0 niskie' },
+              { from: 34, className: 'bg-warning', label: '34 średnie' },
+              { from: 67, className: 'bg-danger', label: '67 wysokie' },
+            ]}
+            marker={organization.score}
+          />
         </div>
       )}
 

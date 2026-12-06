@@ -21,6 +21,7 @@ import ReportActions from './ReportActions';
 import RiskCard from './RiskCard';
 import DepartmentsRiskTable from './DepartmentsRiskTable';
 import DashboardBand from './DashboardBand';
+import { RISK_ROW_GRID } from './dashboard-grid';
 import { PhishingTrendChart, TrainingProgressChart } from './TrendCharts';
 import UsersComplianceTable from './UsersComplianceTable';
 
@@ -78,7 +79,7 @@ export default function DashboardView({
       {/* Grupy kart w pasach sekcji (D-243): co druga grupa ma jaśniejszy ton na całą szerokość okna. */}
       <div>
         <DashboardBand>
-          <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+          <div className={RISK_ROW_GRID}>
             {risk ? (
               <RiskCard risk={risk} days={days} today={today} />
             ) : (

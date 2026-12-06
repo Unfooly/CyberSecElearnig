@@ -9,15 +9,14 @@ import { comingSoonEnabled } from '@/lib/coming-soon';
 import { landingLocale } from '@/lib/landing-locale';
 import ComingSoon, { COMING_SOON_TEXT } from './_coming-soon/ComingSoon';
 import {
-  AutomationSection,
   ComplianceSection,
-  FinalCta,
-  GamificationSection,
+  DemoBand,
   Hero,
   LandingFooter,
   LandingNav,
   PricingSection,
-  ReportsSection,
+  StartSection,
+  ThreeThingsSection,
 } from './_landing/sections';
 import FilmSection from './_landing/FilmSection';
 
@@ -54,18 +53,18 @@ export default function HomePage() {
   if (comingSoonEnabled()) return <ComingSoon locale={landingLocale()} />;
 
   return (
-    // Ciemny styl (D-226): tło strony granatowe; sekcje same ustawiają biały tekst, formularz demo zostaje jasną kartą.
-    <div className="min-h-screen bg-[#111520]">
+    // Paleta „fiolet” (D-257, makieta 00): ciemny motyw aplikacji na całej stronie - tokeny (bg-paper, bg-surface, text-muted, text-lilac)
+    // dają kolory palety, przyciski i formularz demo wyglądają jak w panelu.
+    <div data-theme="dark" className="min-h-screen bg-paper text-ink">
       <LandingNav />
       <main>
         <Hero />
+        <ThreeThingsSection />
         <FilmSection />
-        <GamificationSection />
-        <ReportsSection />
+        <StartSection />
         <ComplianceSection />
-        <AutomationSection />
         <PricingSection />
-        <FinalCta />
+        <DemoBand />
       </main>
       <LandingFooter />
     </div>

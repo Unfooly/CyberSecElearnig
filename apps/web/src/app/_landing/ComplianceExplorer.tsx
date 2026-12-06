@@ -67,10 +67,10 @@ export default function ComplianceExplorer() {
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
       {/* Na telefonie karty nad opisem - wybór i jego skutek widać na jednym ekranie. */}
-      <div className={`order-2 rounded-[20px] border ${DARK.border} ${DARK.surface} p-6 lg:order-1`} aria-live="polite">
+      <div className={`order-2 rounded-card border ${DARK.border} ${DARK.surface} p-6 lg:order-1`} aria-live="polite">
         <div className="mb-5 flex justify-center" aria-hidden="true">
-          <span className="flex h-24 w-24 items-center justify-center rounded-full border border-accent/40 bg-accent/10 shadow-[0_0_60px_-10px_rgba(108,92,231,.6)]">
-            <ShieldCheck size={40} strokeWidth={1.6} className="text-[#B8AEFF]" />
+          <span className="flex h-24 w-24 items-center justify-center rounded-full border border-accent/40 bg-accent/10">
+            <ShieldCheck size={40} strokeWidth={1.6} className="text-lilac" />
           </span>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -103,11 +103,11 @@ export default function ComplianceExplorer() {
               type="button"
               aria-pressed={selected}
               onClick={() => setActiveId(framework.id)}
-              className={`flex min-h-[120px] flex-col justify-between rounded-2xl border p-4 text-left transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8AEFF] ${
+              className={`flex min-h-[120px] flex-col justify-between rounded-2xl border p-4 text-left transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lilac ${
                 selected ? 'border-accent bg-accent/15' : `${DARK.border} ${DARK.surface} hover:border-white/30`
               }`}
             >
-              <span className={`self-start rounded-md px-2 py-0.5 text-[11px] font-bold ${selected ? 'bg-accent text-white' : 'bg-white/10 text-[#A8AFC2]'}`}>
+              <span className={`self-start rounded-md px-2 py-0.5 text-[11px] font-bold ${selected ? 'bg-accent text-white' : 'bg-white/10 text-muted'}`}>
                 {framework.scope}
               </span>
               <span>

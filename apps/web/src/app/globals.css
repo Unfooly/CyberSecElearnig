@@ -1616,7 +1616,7 @@ body:has([data-theme='dark']) {
   }
 }
 
-/* Ekran startu modułu (D-163) na niskim ekranie z panelem (telefon w poziomie, 844x390): bez logo i dopisku o zapisie, mniejszy tytuł
+/* Ekran startu modułu (D-163) na niskim ekranie z panelem (telefon w poziomie, 844x390): bez dopisku o zapisie, mniejszy tytuł
    i odstępy - Start i CC/głośnik muszą zmieścić się w wysokości bez przewijania panelu. Selektory z elementem/klasą rodzica - wygrywają
    z klasami Tailwinda tej samej karty (ModuleStartScreen.tsx). */
 @media (min-width: 640px) and (max-height: 520px) {
@@ -1625,7 +1625,21 @@ body:has([data-theme='dark']) {
     padding-top: 0;
     padding-bottom: 0.75rem;
   }
-  .module-start-card .module-start-logo,
+  /* Przycisk Start „fiolet” (56 px, D-266) na niskim ekranie 44 px, bez dodatkowego odstępu nad rzędem - inaczej z uwagą startu
+     wychodzi poza ekran (layout-check `start` s2, 844x390). */
+  .module-start-card .module-start-actions {
+    margin-top: 0;
+  }
+  /* Plakietki „Moduł N / ok. X min” niższe i bliżej tytułu (dawniej jeden wiersz tekstu). */
+  .module-start-card .module-start-head {
+    gap: 0.5rem;
+  }
+  .module-start-card .module-start-head li {
+    height: 1.5rem;
+  }
+  .module-start-card .module-start-go {
+    height: 2.75rem;
+  }
   .module-start-card .module-start-note {
     display: none;
   }

@@ -3,29 +3,28 @@
 import Link from 'next/link';
 import { Award } from 'lucide-react';
 import Card from '@/components/ui/Card';
-import { achievementImage, type GamificationOverview } from '@/lib/gamification-types';
+import { achievementImage, type GamificationOverview, type PinnedAchievement } from '@/lib/gamification-types';
 import AvatarDisplay from './AvatarDisplay';
 
 const RING_RADIUS = 40;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
-const SHOWN_BADGES = 5;
 
-// Karta gracza (B-190 pkt b, D-222): poziom na pierścieniu, ile XP brakuje do następnego poziomu (cel zamiast surowego „x / y”),
-// zamknięte sprawy i ostatnie odznaki. Bez drugiego paska z tym samym procentem i bez nieaktywnego „Wystaw certyfikat” (funkcji jeszcze
-// nie ma - martwy przycisk na stronie głównej tylko rozczarowywał).
+// Karta gracza na stronie kursów (B-190 pkt b, D-222, uproszczona D-268): poziom na pierścieniu (sam pierścień pokazuje postęp - bez
+// liczby XP i „ile brakuje”, decyzja właściciela 2026-12-06), ukończone moduły i WYŁĄCZNIE odznaki przypięte przez pracownika (bez
+// licznika odznak i bez „ostatnich”). Szczegóły - XP, wszystkie odznaki, przypinanie - na stronie osiągnięć.
 export default function UserGamificationCard({
   overview,
+  pinned = [],
   completedCourses,
   totalCourses,
 }: {
   overview: GamificationOverview;
+  /** Przypięte osiągnięcia (GET /gamification/badges, D-112), w kolejności przypięcia; puste - sekcji nie ma. */
+  pinned?: PinnedAchievement[];
   completedCourses?: number;
   totalCourses?: number;
 }) {
   const percent = Math.min(100, Math.max(0, overview.currentLevelProgressPercent));
-  const missingXp = Math.max(0, overview.nextLevelXp - overview.xp);
-  // Najnowsze odznaki pierwsze - to one są „świeżą nagrodą” do pokazania.
-  const recent = [...overview.badges].sort((a, b) => b.unlockedAt.localeCompare(a.unlockedAt));
 
   return (
     <Card className="flex flex-col gap-4 p-[22px]">
@@ -58,33 +57,21 @@ export default function UserGamificationCard({
             <AvatarDisplay avatarUrl={overview.avatarUrl} size="sm" />
           </div>
         </div>
-        <div className="min-w-0">
-          <p className="text-[26px] font-extrabold leading-none tracking-[-0.02em]">Poziom {overview.level}</p>
-          <p className="mt-1.5 text-sm font-semibold text-muted [font-variant-numeric:tabular-nums]">{overview.xp} XP</p>
-          <p className="mt-0.5 text-sm font-semibold text-accent-ink [text-wrap:balance]">
-            {missingXp > 0 ? `Jeszcze ${missingXp} XP do poziomu ${overview.level + 1}` : `Poziom ${overview.level + 1} tuż-tuż`}
-          </p>
-        </div>
+        <p className="min-w-0 text-[26px] font-extrabold leading-none tracking-[-0.02em]">Poziom {overview.level}</p>
       </div>
 
-      <dl className="grid grid-cols-2 gap-2 text-center">
-        {totalCourses !== undefined && completedCourses !== undefined && (
-          <div className="rounded-xl bg-paper px-3 py-2.5">
-            <dt className="text-xs font-semibold text-muted">Ukończone moduły</dt>
-            <dd className="text-lg font-extrabold [font-variant-numeric:tabular-nums]">
-              {completedCourses} z {totalCourses}
-            </dd>
-          </div>
-        )}
-        <div className={`rounded-xl bg-paper px-3 py-2.5 ${totalCourses === undefined ? 'col-span-2' : ''}`}>
-          <dt className="text-xs font-semibold text-muted">Odznaki</dt>
-          <dd className="text-lg font-extrabold [font-variant-numeric:tabular-nums]">{overview.badges.length}</dd>
-        </div>
-      </dl>
+      {totalCourses !== undefined && completedCourses !== undefined && (
+        <dl className="rounded-xl bg-paper px-3 py-2.5 text-center">
+          <dt className="text-xs font-semibold text-muted">Ukończone moduły</dt>
+          <dd className="text-lg font-extrabold [font-variant-numeric:tabular-nums]">
+            {completedCourses} z {totalCourses}
+          </dd>
+        </dl>
+      )}
 
-      {recent.length > 0 && (
-        <ul className="flex flex-wrap gap-2" aria-label="Ostatnie odznaki">
-          {recent.slice(0, SHOWN_BADGES).map((badge) => {
+      {pinned.length > 0 && (
+        <ul className="flex flex-wrap gap-2" aria-label="Przypięte odznaki">
+          {pinned.map((badge) => {
             const image = achievementImage(badge.icon);
             return (
               <li
@@ -101,16 +88,11 @@ export default function UserGamificationCard({
               </li>
             );
           })}
-          {recent.length > SHOWN_BADGES && (
-            <li className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-paper text-xs font-bold text-muted">
-              +{recent.length - SHOWN_BADGES}
-            </li>
-          )}
         </ul>
       )}
 
       <Link href="/courses/achievements" className="flex min-h-11 items-center font-semibold text-accent-ink hover:underline">
-        {recent.length > 0 ? `Wszystkie osiągnięcia (${recent.length})` : 'Zobacz, co możesz zdobyć'}
+        {overview.badges.length > 0 ? 'Wszystkie osiągnięcia' : 'Zobacz, co możesz zdobyć'}
       </Link>
     </Card>
   );

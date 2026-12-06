@@ -60,6 +60,15 @@ export interface PinnedAchievement {
   rank: AchievementRank | null;
 }
 
+/** Przypięte osiągnięcia z profilu (GET /gamification/badges) w kolejności przypięcia - tylko zdobyte z nazwą (D-112). */
+export function pinnedFromBadges(badges: Badge[]): PinnedAchievement[] {
+  return badges
+    .filter((badge) => badge.isUnlocked && badge.title && badge.pinned !== null)
+    .sort((a, b) => (a.pinned ?? 0) - (b.pinned ?? 0))
+    .map((badge) => ({ code: badge.code, title: badge.title ?? '', icon: badge.icon, rank: badge.rank }))
+    .slice(0, MAX_PINNED);
+}
+
 export const MAX_PINNED = 3;
 export const PIN_LIMIT_MESSAGE = 'Możesz przypiąć maksymalnie 3 odznaki.';
 

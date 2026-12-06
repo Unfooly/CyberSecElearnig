@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import UserGamificationCard from './UserGamificationCard';
-import type { GamificationOverview } from '@/lib/gamification-types';
+import type { GamificationOverview, PinnedAchievement } from '@/lib/gamification-types';
 
 const badge = (code: string, unlockedAt: string) => ({ code, title: code, description: 'x', icon: 'osiagniecie-pierwsza-sprawa', xpReward: 50, unlockedAt });
 
@@ -11,21 +11,20 @@ const overview: GamificationOverview = {
   level: 2,
   nextLevelXp: 400,
   currentLevelProgressPercent: 25,
-  badges: [badge('first-case-closed', '2026-09-28T00:00:00.000Z')],
+  badges: [badge('first-case-closed', '2026-09-28T00:00:00.000Z'), badge('second', '2026-09-29T00:00:00.000Z')],
 };
 
-describe('UserGamificationCard', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+const pin = (code: string): PinnedAchievement => ({ code, title: `Odznaka ${code}`, icon: 'pl/osiagniecie-pierwsza-sprawa', rank: null });
 
-  it('pokazuje poziom, XP, ile brakuje do następnego poziomu i link do osiągnięć (D-222)', () => {
+describe('UserGamificationCard', () => {
+  it('pokazuje poziom i link do osiągnięć - bez XP, „ile brakuje” i licznika odznak (D-268)', () => {
     render(<UserGamificationCard overview={overview} />);
 
     expect(screen.getByText('Poziom 2')).toBeInTheDocument();
-    expect(screen.getByText('150 XP')).toBeInTheDocument();
-    expect(screen.getByText('Jeszcze 250 XP do poziomu 3')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Wszystkie osiągnięcia (1)' })).toHaveAttribute('href', '/courses/achievements');
+    expect(screen.queryByText(/XP/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Jeszcze/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Odznaki')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Wszystkie osiągnięcia' })).toHaveAttribute('href', '/courses/achievements');
   });
 
   it('pierścień poziomu jest paskiem postępu z nazwą i wartością (jeden, bez drugiego paska z tym samym procentem)', () => {
@@ -37,7 +36,7 @@ describe('UserGamificationCard', () => {
     expect(bars[0]).toHaveAttribute('aria-valuenow', '25');
   });
 
-  it('pokazuje zamknięte sprawy, gdy strona poda liczby; bez nieaktywnego „Wystaw certyfikat”', () => {
+  it('pokazuje ukończone moduły, gdy strona poda liczby; bez nieaktywnego „Wystaw certyfikat”', () => {
     render(<UserGamificationCard overview={overview} completedCourses={2} totalCourses={5} />);
 
     expect(screen.getByText('Ukończone moduły')).toBeInTheDocument();
@@ -45,20 +44,21 @@ describe('UserGamificationCard', () => {
     expect(screen.queryByRole('button', { name: /certyfikat/i })).not.toBeInTheDocument();
   });
 
-  it('ostatnie odznaki od najnowszej, najwyżej 5 i licznik reszty', () => {
-    const many = { ...overview, badges: ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((code, index) => badge(code, `2026-10-0${index + 1}T00:00:00.000Z`)) };
-    render(<UserGamificationCard overview={many} />);
+  it('pokazuje wyłącznie przypięte odznaki, w kolejności przypięcia (D-268)', () => {
+    render(<UserGamificationCard overview={overview} pinned={[pin('b'), pin('a')]} />);
 
-    const list = screen.getByRole('list', { name: 'Ostatnie odznaki' });
-    const images = list.querySelectorAll('img');
-    expect(Array.from(images).map((img) => img.getAttribute('alt'))).toEqual(['g', 'f', 'e', 'd', 'c']);
-    expect(screen.getByText('+2')).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: 'Przypięte odznaki' });
+    expect(Array.from(list.querySelectorAll('img')).map((img) => img.getAttribute('alt'))).toEqual(['Odznaka b', 'Odznaka a']);
+    // Zdobyte, ale nieprzypięte odznaki z `overview.badges` się nie pokazują.
+    expect(screen.queryByAltText('first-case-closed')).not.toBeInTheDocument();
   });
 
-  it('bez odznak zachęca do zdobywania, bez pustej listy', () => {
-    render(<UserGamificationCard overview={{ ...overview, badges: [] }} />);
+  it('bez przypiętych odznak - bez listy; bez żadnej odznaki zachęca do zdobywania', () => {
+    const { unmount } = render(<UserGamificationCard overview={overview} />);
+    expect(screen.queryByRole('list', { name: 'Przypięte odznaki' })).not.toBeInTheDocument();
+    unmount();
 
-    expect(screen.queryByRole('list', { name: 'Ostatnie odznaki' })).not.toBeInTheDocument();
+    render(<UserGamificationCard overview={{ ...overview, badges: [] }} />);
     expect(screen.getByRole('link', { name: 'Zobacz, co możesz zdobyć' })).toBeInTheDocument();
   });
 

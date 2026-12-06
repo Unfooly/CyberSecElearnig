@@ -177,10 +177,78 @@ describe('CoursesPage', () => {
     render(jsx);
 
     expect(screen.getByText('Poziom 2')).toBeInTheDocument();
-    expect(screen.getByText('Jeszcze 250 XP do poziomu 3')).toBeInTheDocument();
+    // Karta gracza bez XP i „ile brakuje” (D-268) - sam pierścień postępu.
+    expect(screen.queryByText(/Jeszcze .* XP/)).not.toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Postęp do poziomu 3' })).toBeInTheDocument();
     expect(screen.getByText('Ranking organizacji')).toBeInTheDocument();
     // user-1 z leaderboardu to ten sam `sub` co w VALID_TOKEN - podświetlone jako "Ty".
     expect(screen.getByText('Ty')).toBeInTheDocument();
+  });
+
+  it('D-268: karta gracza pokazuje tylko odznaki przypięte w profilu (GET /gamification/badges), w kolejności przypięcia', async () => {
+    mockCookieValue(VALID_TOKEN);
+    const achievement = (code: string, pinned: number | null, isUnlocked = true) => ({
+      code,
+      title: `Tytuł ${code}`,
+      description: null,
+      conditionText: null,
+      icon: `pl/osiagniecie-${code}`,
+      lockedIcon: null,
+      rank: null,
+      hidden: false,
+      scope: null,
+      xpReward: 50,
+      isUnlocked,
+      unlockedAt: isUnlocked ? '2026-11-20T10:00:00.000Z' : null,
+      pinned,
+    });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => [] })
+      .mockResolvedValueOnce({ ok: true, json: async () => [] })
+      .mockResolvedValueOnce({ ok: true, json: async () => gamificationResponse })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ enabled: false, top: [], me: null }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({}) })
+      .mockResolvedValueOnce({ ok: true, json: async () => [] })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => [
+          achievement('drugi', 2),
+          achievement('nieprzypiety', null),
+          achievement('pierwszy', 1),
+          // Niezdobyta z pozycją przypięcia i tajna bez nazwy - pomijane.
+          achievement('niezdobyty', 3, false),
+          { ...achievement('tajny', 3), title: null },
+        ],
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(await CoursesPage());
+
+    expect(String(fetchMock.mock.calls[6][0])).toMatch(/\/gamification\/badges$/);
+    const list = screen.getByRole('list', { name: 'Przypięte odznaki' });
+    expect(Array.from(list.querySelectorAll('img')).map((img) => img.getAttribute('alt'))).toEqual(['Tytuł pierwszy', 'Tytuł drugi']);
+  });
+
+  it('D-268: błąd GET /gamification/badges - karta gracza bez sekcji przypiętych odznak', async () => {
+    mockCookieValue(VALID_TOKEN);
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({ ok: true, json: async () => [] })
+        .mockResolvedValueOnce({ ok: true, json: async () => [] })
+        .mockResolvedValueOnce({ ok: true, json: async () => gamificationResponse })
+        .mockResolvedValueOnce({ ok: true, json: async () => ({ enabled: false, top: [], me: null }) })
+        .mockResolvedValueOnce({ ok: true, json: async () => ({}) })
+        .mockResolvedValueOnce({ ok: true, json: async () => [] })
+        .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) }),
+    );
+
+    render(await CoursesPage());
+
+    expect(screen.getByText('Poziom 2')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Przypięte odznaki' })).not.toBeInTheDocument();
   });
 
   it('D-112: ranking wyłączony przez admina organizacji - bez sekcji rankingu', async () => {

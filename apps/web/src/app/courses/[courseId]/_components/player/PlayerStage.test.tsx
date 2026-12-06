@@ -99,6 +99,46 @@ describe('PlayerStage: pasek górny (D-162)', () => {
   });
 });
 
+describe('PlayerStage: układ komputera (D-273)', () => {
+  it('plakietka rodzaju bloku obok tytułu (widoczna tylko na komputerze: hidden + stage:inline-flex), poza nagłówkiem h1', () => {
+    const headingRef = { current: null };
+    render(
+      <PlayerStage
+        title="Moduł"
+        blockLabel="Historia"
+        blockNumber={1}
+        totalBlocks={3}
+        completedBlocks={0}
+        stage={<p>treść</p>}
+        narrationBar={null}
+        onBack={() => {}}
+        onForward={() => {}}
+        canBack
+        canForward
+        headingRef={headingRef}
+      />,
+    );
+    const badge = screen.getByTestId('player-block-label');
+    expect(badge).toHaveTextContent('Historia');
+    expect(badge).toHaveClass('hidden', 'stage:inline-flex');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Moduł$/);
+  });
+
+  it('bez blockLabel plakietki nie ma', () => {
+    render(<Harness />);
+    expect(screen.queryByTestId('player-block-label')).toBeNull();
+  });
+
+  it('Wstecz i Dalej: ikona w kółku (na telefonie display: contents), etykieta w przycisku; jeden przycisk dalej', () => {
+    render(<Harness />);
+    const back = screen.getByRole('button', { name: 'Wstecz' });
+    const next = screen.getByRole('button', { name: 'Dalej' });
+    expect(back.querySelector('.pbar-circle.contents svg')).not.toBeNull();
+    expect(next.querySelector('.pbar-circle.contents svg')).not.toBeNull();
+    expect(document.querySelectorAll('.pbar-next')).toHaveLength(1);
+  });
+});
+
 describe('PlayerStage: tekst min. 15 px na telefonie w całym module (D-103)', () => {
   it('cała ramka odtwarzacza (treść, notatnik, paski) ma klasę .mobile-readable (globals.css) - w każdym układzie', () => {
     for (const contentLayout of ['scene', 'slide', 'fill'] as const) {
@@ -296,7 +336,7 @@ describe('PlayerStage: jeden „Dalej” - puls przy aktywacji i skróty Enter/�
     const { rerender } = render(<ForwardHarness canForward={false} onForward={() => {}} />);
     expect(screen.getByTestId('forward-ready')).toHaveTextContent('');
     rerender(<ForwardHarness canForward onForward={() => {}} />);
-    expect(screen.getByTestId('forward-ready')).toHaveTextContent('Możesz przejść dalej: przycisk „Dalej” na dole.');
+    expect(screen.getByTestId('forward-ready')).toHaveTextContent('Możesz przejść dalej: przycisk „Dalej”.');
     expect(next()).toHaveAttribute('aria-keyshortcuts', 'Enter ArrowRight');
   });
 

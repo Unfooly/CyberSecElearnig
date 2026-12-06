@@ -330,6 +330,33 @@ body:has([data-theme='dark']) {
   overflow: clip;
 }
 
+/* Odtwarzacz na komputerze (D-273, makieta modul-5-przebieg; warunek = wariant `stage` z tailwind.config.ts - zmieniaj razem; min.
+   1024×600, rozłączny z trybami telefonu niżej): zamiast karty 16:9 ramka zajmuje całe okno, bez tła (widać poświatę i tło modułu z
+   .player-outer). Układ (siatka trzech kolumn: boczne na okrągłe Wstecz/Dalej, środkowa na pigułkę tytułu, scenę i narrację) robią klasy
+   `stage:` w PlayerStage.tsx; tu wymiary ramki i kolumny. Środek do 1280 px (jak dawna ramka), kolumna boczna co najmniej --stage-side. */
+@media (min-width: 1024px) and (min-height: 600px) {
+  .player-outer {
+    padding: 0;
+  }
+  .player-frame {
+    --stage-side: clamp(96px, 11vw, 220px);
+    --stage-cols: minmax(var(--stage-side), 1fr) minmax(0, 1280px) minmax(var(--stage-side), 1fr);
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+    border-radius: 0;
+    /* Reguła [data-theme='dark'] (wyżej, ta sama specyficzność) daje ramce tło strony - tu przezroczyste. */
+    background: transparent;
+  }
+  /* Pasek pod sceną nie jest kontenerem zapytań (w części przeglądarek zawieranie układu robiłoby z niego blok zawierający nawigacji);
+     zapytania `pbar` dotyczą wyłącznie wąskiej sceny (< 640 px), której na komputerze nie ma. Specyficzność 0,2,0 - reguła
+     `.player-bottombar-cq { container: … }` stoi niżej w pliku. */
+  .player-frame .player-bottombar-cq {
+    container-type: normal;
+  }
+}
+
 /* Skala kursu na komputerze: 100% (D-189, uwaga właściciela 2026-11-21: „wróćmy jednak do skali 100%”) - skala 125% z D-185 (czcionka
    bazowa 125% i ramka do 1600 px przy myszy i oknie ≥ 1200×600) jest wycofana; ramka wszędzie do 1280 px, czcionka bazowa przeglądarki. */
 
@@ -680,6 +707,16 @@ body:has([data-theme='dark']) {
   /* Jeden „Dalej” (D-106): krótki puls przycisku w dolnym pasku, gdy się aktywuje (PlayerStage.tsx). */
   .pbar-pulse {
     animation: pbar-pulse 700ms ease-out 2;
+  }
+  /* Komputer (D-273): pulsuje kółko „Dalej”, nie przezroczysta kolumna przycisku (animationend z kółka bąbelkuje do przycisku). */
+  /* Warunek jak wariant `stage` (tailwind.config.ts). */
+  @media (min-width: 1024px) and (min-height: 600px) {
+    .pbar-pulse {
+      animation: none;
+    }
+    .pbar-pulse .pbar-circle {
+      animation: pbar-pulse 700ms ease-out 2;
+    }
   }
   /* Easter egg (PopupsEasterEgg.tsx, D-100): okienko wyskakuje z przesadnym odbiciem, drga po kliknięciu przycisku, ekran mruga
      przy otwarciu. */

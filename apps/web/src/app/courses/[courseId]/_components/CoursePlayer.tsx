@@ -38,6 +38,7 @@ import ModuleStartScreen from './ModuleStartScreen';
 import ModuleEndScreen from './ModuleEndScreen';
 import { summaryRules } from './simple-markdown';
 import PlayerStage from './player/PlayerStage';
+import { BLOCK_LABEL } from './player/block-labels';
 import NarrationBar from './player/NarrationBar';
 import { NarrationPauseProvider } from './player/narration-pause';
 import { useNarrationBar } from './player/useNarrationBar';
@@ -872,6 +873,8 @@ export default function CoursePlayer({
 
   const reviewing = viewIndex !== null;
   const currentBlock = blocks[displayedIndex];
+  // Plakietka rodzaju bloku w pigułce tytułu (D-273) - oglądanego bloku (także w podglądzie „Wstecz”).
+  const blockLabel = isSummaryMode ? BLOCK_LABEL.SUMMARY : currentBlock ? BLOCK_LABEL[currentBlock.type] : undefined;
   const showingFeedback = feedback !== null;
 
   // Bez ekranu podsumowania przed wynikiem (decyzja właściciela 2026-11-17, D-169): z danymi modułu (ekran końca, D-165) blok SUMMARY nie
@@ -1244,6 +1247,7 @@ export default function CoursePlayer({
           <ApplyServerNotes notes={serverNotes} />
           <StageWithContext
             title={initial.title}
+            blockLabel={blockLabel}
             blockNumber={isSummaryMode ? blocks.length : Math.min(displayedIndex + 1, blocks.length)}
             totalBlocks={blocks.length}
             completedBlocks={isSummaryMode ? blocks.length : state.currentBlockIndex}

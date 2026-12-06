@@ -26,7 +26,15 @@ import Hint from './Hint';
 // (auto 1fr auto) i TYLKO obszar treści (środkowy wiersz) przewija się w środku, gdy blok się nie mieści.
 
 /** „Dalej” jako przycisk główny „fiolet” (D-267): fiolet z poświatą, pigułka; wymiary jak dotąd (44 px, globals.css .pbar-*). */
-const NEXT_CLASSES = `inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-pill bg-accent-fill px-3 py-2 text-sm font-bold text-white shadow-glow hover:bg-accent-hover sm:px-5 ${FOCUS_RING}`;
+/** Komputer (D-273, makieta modul-5-przebieg): Wstecz/Dalej to kolumna - kółko 64 px, pod nim etykieta (zawija się w wąskiej kolumnie
+    bocznej). Tło, obrys i poświata przechodzą z przycisku na kółko; cały przycisk (kółko + etykieta) jest celem kliknięcia. */
+const SIDE_BUTTON =
+  'stage:pointer-events-auto stage:min-h-0 stage:max-w-[calc(var(--stage-side)-16px)] stage:flex-col stage:justify-self-center stage:gap-2 stage:rounded-btn stage:border-0 stage:bg-transparent stage:px-0 stage:py-0 stage:text-center stage:leading-tight stage:shadow-none stage:hover:bg-transparent';
+const NEXT_CLASSES = `inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-pill bg-accent-fill px-3 py-2 text-sm font-bold text-white shadow-glow hover:bg-accent-hover sm:px-5 ${SIDE_BUTTON} ${FOCUS_RING}`;
+/** Kółko z ikoną - na telefonie bez pudełka (display: contents), ikona zostaje elementem przycisku jak dotąd. */
+const CIRCLE = 'pbar-circle contents stage:order-first stage:flex stage:h-16 stage:w-16 stage:shrink-0 stage:items-center stage:justify-center stage:rounded-full';
+/** Nieaktywny „Dalej”: kółko bez poświaty i bez zmiany koloru pod myszą (przycisk przygasza `disabled:opacity-40`). */
+const NEXT_CIRCLE = 'stage:bg-accent-fill stage:shadow-glow stage:group-hover:bg-accent-hover stage:group-disabled:bg-accent-fill stage:group-disabled:shadow-none';
 
 /** Domyślna etykieta „Wstecz” - w wąskim pasku tylko ona zwija się do samej ikony (D-097). */
 const DEFAULT_BACK_LABEL = 'Wstecz';
@@ -61,6 +69,8 @@ export default function PlayerStage(props: PlayerStageProps) {
 
 export interface PlayerStageProps {
   title: string;
+  /** Plakietka rodzaju bieżącego bloku obok tytułu (D-273, `BLOCK_LABEL`) - tylko na komputerze (wariant `stage:`). */
+  blockLabel?: string;
   blockNumber: number;
   totalBlocks: number;
   completedBlocks: number;
@@ -122,6 +132,7 @@ export interface PlayerStageProps {
 
 function PlayerStageInner({
   title,
+  blockLabel,
   blockNumber,
   totalBlocks,
   completedBlocks,
@@ -212,7 +223,8 @@ function PlayerStageInner({
     const active = shortcutActive && announceForward;
     if (active && !wasActive.current) {
       if (!reducedMotion) setPulsing(true);
-      setReadyAnnouncement(`Możesz przejść dalej: przycisk „${forwardLabel}” na dole.`);
+      // Bez „na dole”: na komputerze „Dalej” stoi z prawej strony sceny (D-273).
+      setReadyAnnouncement(`Możesz przejść dalej: przycisk „${forwardLabel}”.`);
     }
     if (!active) {
       setPulsing(false);
@@ -302,26 +314,43 @@ function PlayerStageInner({
         data-theme="dark"
         className={`player-frame mobile-readable relative isolate flex w-full flex-col rounded-card${simpleMode ? ' simple-mode' : ''}`}
       >
-        {/* h-full: jedyne dziecko flex kolumny ramki - samo wypełnia jej wysokość. */}
-        <div className="flex h-full flex-col">
+        {/* h-full: jedyne dziecko flex kolumny ramki - samo wypełnia jej wysokość.
+            Komputer (D-273, wariant `stage:` = min. 1024×600, makieta modul-5-przebieg): siatka trzech kolumn (--stage-cols, globals.css) -
+            po bokach okrągłe Wstecz/Dalej, w środku kolejno pigułka tytułu, scena (zaokrąglona karta) i pasek narracji; X w lewym górnym rogu.
+            Ten sam DOM co na telefonie (bez drugiej kopii przycisków) - zmienia się wyłącznie układ, więc kolejność Tab i role zostają. */}
+        <div className="player-stage flex h-full flex-col stage:grid stage:grid-cols-[var(--stage-cols)] stage:grid-rows-[auto_minmax(0,1fr)_auto] stage:gap-y-3 stage:py-5">
           {/* Pasek górny (~48px, ściśnięty do 40px w telefonie w poziomie - globals.css): WYŁĄCZNIE X (wyjście; zapis postępu
               jest serwerowy po każdej odpowiedzi, a zapis w toku X dociska przez onExitClick - D-142) oraz tytuł + cienki pasek postępu
-              (D-162, decyzja właściciela: bez pełnego ekranu, licznika dowodów, Notatnika, języka i „Pomiń odprawę”). */}
-          <div ref={topBarRef} className="player-topbar flex min-h-[48px] shrink-0 items-center gap-3 border-b border-border px-3">
+              (D-162, decyzja właściciela: bez pełnego ekranu, licznika dowodów, Notatnika, języka i „Pomiń odprawę”).
+              Komputer: podsiatka na całą szerokość - X w lewej kolumnie (róg), tytuł z plakietką i postępem jako pigułka nad sceną. */}
+          <div
+            ref={topBarRef}
+            className="player-topbar flex min-h-[48px] shrink-0 items-center gap-3 border-b border-border px-3 stage:col-span-full stage:row-start-1 stage:grid stage:min-h-0 stage:grid-cols-subgrid stage:gap-0 stage:border-b-0 stage:px-0"
+          >
             <Link
               href="/courses"
               onClick={onExitClick}
               aria-label="Zakończ i wróć do listy kursów"
               aria-busy={exitPending || undefined}
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-btn border border-white/10 text-ink hover:bg-white/10 ${FOCUS_RING}${exitPending ? ' opacity-60 motion-safe:animate-pulse' : ''}`}
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-btn border border-white/10 text-ink hover:bg-white/10 stage:col-start-1 stage:ml-7 stage:h-11 stage:w-11 stage:justify-self-start stage:bg-surface/60 ${FOCUS_RING}${exitPending ? ' opacity-60 motion-safe:animate-pulse' : ''}`}
             >
               <X aria-hidden="true" className="h-5 w-5" />
             </Link>
-            <div className="ml-auto flex min-w-0 items-center gap-3">
-              <div className="min-w-0 text-right">
-                <h1 id={titleId} lang={lang} className="truncate text-sm font-semibold text-ink">
-                  {title}
-                </h1>
+            <div className="ml-auto flex min-w-0 items-center gap-3 stage:col-start-2 stage:ml-0 stage:min-h-[56px] stage:rounded-card stage:border stage:border-border stage:bg-surface/80 stage:px-6">
+              <div className="min-w-0 text-right stage:flex stage:flex-1 stage:items-center stage:justify-between stage:gap-6 stage:text-left">
+                <div className="flex min-w-0 items-center justify-end gap-3 stage:justify-start">
+                  <h1 id={titleId} lang={lang} className="truncate text-sm font-semibold text-ink stage:text-base stage:font-bold">
+                    {title}
+                  </h1>
+                  {blockLabel && (
+                    <span
+                      data-testid="player-block-label"
+                      className="hidden shrink-0 rounded-pill border border-accent/60 bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent-ink stage:inline-flex"
+                    >
+                      {blockLabel}
+                    </span>
+                  )}
+                </div>
                 <div
                   role="progressbar"
                   aria-label="Postęp szkolenia"
@@ -329,7 +358,7 @@ function PlayerStageInner({
                   aria-valuemax={100}
                   aria-valuenow={percent}
                   aria-valuetext={`Ukończono ${completedBlocks} z ${totalBlocks} bloków`}
-                  className="mt-1 h-1.5 w-[140px] overflow-hidden rounded-full bg-white/10 sm:w-[220px]"
+                  className="mt-1 h-1.5 w-[140px] overflow-hidden rounded-full bg-white/10 sm:w-[220px] stage:mt-0 stage:shrink-0"
                 >
                   {/* Ruch (D-090): pełnej szerokości wypełnienie wysuwa się zza lewej krawędzi toru (translateX, overflow-hidden) - transform
                       bez przeliczania układu i bez spłaszczania zaokrąglonego końca (scaleX skalowałby też promień); 600 ms ease-out-soft. */}
@@ -380,7 +409,8 @@ function PlayerStageInner({
             data-testid="player-content-area"
             // Język treści (D-133) tylko na treści bloku i tytule - paski ramki to polski interfejs aplikacji (WCAG 3.1.2).
             lang={lang}
-            className={`relative min-h-0 flex-1 bg-surface ${
+            // Komputer (D-273): scena jako zaokrąglona karta w środkowej kolumnie.
+            className={`relative min-h-0 flex-1 bg-surface stage:col-start-2 stage:row-start-2 stage:rounded-card stage:border stage:border-border ${
               contentLayout === 'scene' || contentLayout === 'fill'
                 ? 'overflow-clip'
                 : 'overflow-y-auto [scrollbar-width:thin] [scrollbar-gutter:stable]'
@@ -423,15 +453,21 @@ function PlayerStageInner({
               (nie viewportu) pasek przechodzi w jeden rząd ikon 44x44 + „Dalej” (globals.css). Kontener na osobnym opakowaniu,
               nie na ramce: container-type daje zawieranie układu, które zmieniłoby blok zawierający dla elementów position:fixed
               w scenie (np. przeciągany klon karty tablicy, OrderingBlock). */}
-          <div ref={bottomHostRef} className="player-bottombar-host relative shrink-0">
+          {/* Komputer (D-273): pasek pod sceną w środkowej kolumnie (sama narracja - bez krawędzi, zwija się do zera bez narracji); host,
+              kontener zapytań (globals.css) i pasek przestają być blokiem zawierającym, żeby nawigacja (absolute) rozciągnęła się na całą
+              ramkę i postawiła Wstecz/Dalej w bocznych kolumnach. */}
+          <div ref={bottomHostRef} className="player-bottombar-host relative shrink-0 stage:static stage:col-start-2 stage:row-start-3">
           <div className="player-bottombar-cq">
           <div
             ref={bottomBarRef}
             data-testid="player-bottombar"
-            className="player-bottombar relative flex min-h-[56px] shrink-0 items-center gap-3 border-t border-border px-3"
+            className="player-bottombar relative flex min-h-[56px] shrink-0 items-center gap-3 border-t border-border px-3 stage:static stage:min-h-0 stage:border-t-0 stage:px-0"
           >
             {narrationBar}
-            <nav aria-label="Nawigacja po blokach" className="pbar-nav ml-auto flex shrink-0 items-center gap-2">
+            <nav
+              aria-label="Nawigacja po blokach"
+              className="pbar-nav ml-auto flex shrink-0 items-center gap-2 stage:pointer-events-none stage:absolute stage:inset-0 stage:ml-0 stage:grid stage:grid-cols-[var(--stage-cols)] stage:items-center stage:gap-0"
+            >
               <button
                 type="button"
                 onClick={onBack}
@@ -440,42 +476,58 @@ function PlayerStageInner({
                 title={backLabel}
                 // Wąski pasek: domyślne „Wstecz” to sam chevron; inna etykieta (SUMMARY: „Rozpocznij od nowa” - jedyny przycisk, bez
                 // „Dalej”) zostaje z tekstem - sam chevron sugerowałby cofnięcie, nie restart (kod review D-097).
-                className={`${backIsDefault ? 'pbar-icon' : 'pbar-text'} inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-pill border border-border bg-white/5 px-3 py-2 text-sm font-semibold text-ink hover:border-border-strong hover:bg-white/10 disabled:opacity-40 sm:px-4 ${FOCUS_RING}`}
+                // Komputer (D-273): okrągły przycisk w lewej kolumnie, etykieta pod kółkiem.
+                className={`${backIsDefault ? 'pbar-icon' : 'pbar-text'} group inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-pill border border-border bg-white/5 px-3 py-2 text-sm font-semibold text-ink hover:border-border-strong hover:bg-white/10 disabled:opacity-40 sm:px-4 ${SIDE_BUTTON} stage:col-start-1 stage:font-medium stage:text-muted stage:hover:text-ink stage:disabled:hover:text-muted ${FOCUS_RING}`}
               >
-                <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+                {/* Nieaktywny „Wstecz” (przygaszony) nie podświetla się pod kursorem - jak „Dalej” (NEXT_CIRCLE). */}
+                <span
+                  className={`${CIRCLE} stage:border stage:border-border stage:bg-surface/60 stage:group-hover:border-border-strong stage:group-hover:bg-hover stage:group-disabled:border-border stage:group-disabled:bg-surface/60`}
+                >
+                  <ChevronLeft aria-hidden="true" className="h-4 w-4 stage:h-6 stage:w-6" />
+                </span>
                 <span className={backIsDefault ? 'pbar-label' : undefined}>{backLabel}</span>
               </button>
-              {!canForward && forwardHint && (
-                // Podpowiedź zawija się (najwyżej 2 wiersze, D-130) zamiast ucinać - pełny tekst także w `title` i dla czytnika (aria-describedby).
-                <span id={hintId} className="pbar-hint hidden max-w-[260px] text-right text-xs leading-tight text-muted sm:block" title={forwardHint}>
-                  <span className="line-clamp-2">{forwardHint}</span>
-                </span>
-              )}
-              {forwardHref ? (
-                <Link
-                  href={forwardHref}
-                  className={`pbar-next ${NEXT_CLASSES}`}
-                >
-                  {forwardLabel}
-                  <ChevronRight aria-hidden="true" className="h-4 w-4" />
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onForward}
-                  disabled={!canForward}
-                  aria-describedby={!canForward && forwardHint ? hintId : undefined}
-                  // Skrót Enter/→ (D-106) - opisany dla czytników i w podpowiedzi przeglądarki.
-                  aria-keyshortcuts="Enter ArrowRight"
-                  title={!canForward ? forwardHint : `${forwardLabel} (Enter lub →)`}
-                  data-pulse={pulsing ? 'true' : undefined}
-                  onAnimationEnd={() => setPulsing(false)}
-                  className={`pbar-next ${NEXT_CLASSES} disabled:opacity-40 disabled:shadow-none disabled:hover:bg-accent-fill ${pulsing ? 'pbar-pulse' : ''}`}
-                >
-                  {forwardLabel}
-                  <ChevronRight aria-hidden="true" className="h-4 w-4" />
-                </button>
-              )}
+              {/* Na telefonie bez pudełka (display: contents) - podpowiedź i „Dalej” są elementami paska jak dotąd; na komputerze kolumna:
+                  kółko „Dalej”, jego etykieta, pod nią podpowiedź. */}
+              <div className="pbar-forward contents stage:pointer-events-auto stage:col-start-3 stage:flex stage:flex-col stage:items-center stage:gap-2 stage:justify-self-center">
+                {!canForward && forwardHint && (
+                  // Podpowiedź zawija się (najwyżej 2 wiersze, D-130; na komputerze w wąskiej kolumnie do 4) zamiast ucinać - pełny tekst także
+                  // w `title` i dla czytnika (aria-describedby).
+                  <span
+                    id={hintId}
+                    className="pbar-hint hidden max-w-[260px] text-right text-xs leading-tight text-muted sm:block stage:order-last stage:max-w-[calc(var(--stage-side)-16px)] stage:text-center"
+                    title={forwardHint}
+                  >
+                    <span className="line-clamp-2 stage:line-clamp-4">{forwardHint}</span>
+                  </span>
+                )}
+                {forwardHref ? (
+                  <Link href={forwardHref} className={`pbar-next group ${NEXT_CLASSES}`}>
+                    {forwardLabel}
+                    <span className={`${CIRCLE} ${NEXT_CIRCLE}`}>
+                      <ChevronRight aria-hidden="true" className="h-4 w-4 stage:h-6 stage:w-6" />
+                    </span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onForward}
+                    disabled={!canForward}
+                    aria-describedby={!canForward && forwardHint ? hintId : undefined}
+                    // Skrót Enter/→ (D-106) - opisany dla czytników i w podpowiedzi przeglądarki.
+                    aria-keyshortcuts="Enter ArrowRight"
+                    title={!canForward ? forwardHint : `${forwardLabel} (Enter lub →)`}
+                    data-pulse={pulsing ? 'true' : undefined}
+                    onAnimationEnd={() => setPulsing(false)}
+                    className={`pbar-next group ${NEXT_CLASSES} disabled:opacity-40 disabled:shadow-none disabled:hover:bg-accent-fill stage:disabled:hover:bg-transparent ${pulsing ? 'pbar-pulse' : ''}`}
+                  >
+                    {forwardLabel}
+                    <span className={`${CIRCLE} ${NEXT_CIRCLE}`}>
+                      <ChevronRight aria-hidden="true" className="h-4 w-4 stage:h-6 stage:w-6" />
+                    </span>
+                  </button>
+                )}
+              </div>
             </nav>
           </div>
           </div>

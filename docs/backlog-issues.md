@@ -1106,6 +1106,12 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   `pbar` i większości sekcji layout-check.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
+### B-210 Nazwa przypiętej odznaki po stuknięciu na karcie gracza (D-268)
+- Etykiety: `P3`, `web`, `a11y`, `mod:grywalizacja` · Źródło: code review D-268 (karta gracza na `/courses`).
+- Opis: karta pokazuje przypięte odznaki 44 px z nazwą w `title` (podpowiedź myszą) i `alt` (czytniki ekranu) - na ekranie dotykowym nie
+  da się sprawdzić nazwy. Ranking i nagłówek profilu mają na to przycisk z dymkiem po stuknięciu (`PinnedBadges`, 24 px).
+- Akceptacja: stuknięcie odznaki na karcie pokazuje jej nazwę (wspólny mechanizm z `PinnedBadges`), Escape/stuknięcie obok chowa.
+
 ### B-209 Rangi odznak a kolory ramek nowego zestawu (D-261) i PNG odznak do maili/certyfikatów
 - Etykiety: `P3`, `web`, `mod:grywalizacja`, `decyzja` · Źródło: PR 5 przebudowy „fiolet” (D-261), zestaw `_incoming/odznaki/`.
 - Opis: (1) kolor ramki odznaki w zestawie oznacza rangę, ale dla części odznak różni się od rangi w katalogu (migracja

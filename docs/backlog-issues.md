@@ -1104,7 +1104,8 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   napisy lektora w osobnym pasku pod sceną, kreski postępu (segment na blok) pod napisami, plakietka typu bloku („Historia”) przy tytule;
   licznik „Krok N z M” - NIE (decyzja właściciela 2026-12-06). Zmiana układu, nie kolorów: dotyka trybów telefonu, kontenerów zapytań
   `pbar` i większości sekcji layout-check.
-  Z review 8c-1 (D-270), do zrobienia w 8c-2 (ciemny środek odtwarzacza): (29) konsole i nakładki `bg-ink text-white` (przesłuchanie,
+  Z review 8c-1 (D-270), ZROBIONE w 8c-2 (D-271; zostały bez zmian: portale i przyciski `bg-ink text-paper` - opis w D-271; notatki amber mają stałe kolory
+  `amber-*`, więc wyspy nie potrzebują): (29) konsole i nakładki `bg-ink text-white` (przesłuchanie,
   rozmowa na żywo, OSINT, zbliżenia na scenie `bg-ink/80`, easter egg, koniec modułu) - przypiąć do stałego ciemnego koloru, inaczej po
   przełączeniu biel na bieli; LiveCall `bg-white … text-ink` (przycisk na konsoli) - to samo; notatki amber (`player/notes.tsx`, „Najważniejsze
   wnioski” w SummaryBlock) i `BrowserWindow` - `data-theme="light"`; przyciski `bg-ink text-paper` w blokach staną się białymi pigułkami -

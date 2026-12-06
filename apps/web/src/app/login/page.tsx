@@ -3,7 +3,8 @@
 import { Suspense, useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import Logo from '@/components/Logo';
+import AuthFrame, { AUTH_INPUT, AUTH_LABEL } from '@/components/auth/AuthFrame';
+import Button from '@/components/ui/Button';
 import { EMAIL_REGEX } from '@/lib/email';
 import { resolveHomePath } from '@/lib/home-path';
 
@@ -105,10 +106,7 @@ function LoginForm() {
   }
 
   return (
-    <div className="w-full max-w-sm rounded-card border border-border bg-surface p-8 shadow-card">
-      <div className="mb-6">
-        <Logo variant="dark" height={28} />
-      </div>
+    <>
       <h1 className="mb-6 text-[28px] font-extrabold leading-tight tracking-[-0.02em]">Zaloguj się</h1>
 
       {showResetSuccess && (
@@ -119,7 +117,7 @@ function LoginForm() {
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div>
-          <label htmlFor="email" className="mb-1 block text-sm font-semibold text-ink">
+          <label htmlFor="email" className={AUTH_LABEL}>
             E-mail
           </label>
           <input
@@ -129,7 +127,7 @@ function LoginForm() {
             autoComplete="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+            className={AUTH_INPUT}
             aria-invalid={Boolean(fieldErrors.email)}
             aria-describedby={fieldErrors.email ? 'email-error' : undefined}
           />
@@ -141,7 +139,7 @@ function LoginForm() {
         </div>
 
         <div>
-          <label htmlFor="password" className="mb-1 block text-sm font-semibold text-ink">
+          <label htmlFor="password" className={AUTH_LABEL}>
             Hasło
           </label>
           <input
@@ -151,7 +149,7 @@ function LoginForm() {
             autoComplete="current-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+            className={AUTH_INPUT}
             aria-invalid={Boolean(fieldErrors.password)}
             aria-describedby={fieldErrors.password ? 'password-error' : undefined}
           />
@@ -160,6 +158,12 @@ function LoginForm() {
               {fieldErrors.password}
             </p>
           )}
+          {/* Pod polem hasła, nie przy etykiecie jak w makiecie 10 (D-265): w DOM po polu, więc Tab z e-maila trafia w hasło. */}
+          <p className="mt-2 text-right">
+            <Link href="/forgot-password" className="text-[13px] font-semibold text-accent-ink hover:underline">
+              Nie pamiętasz hasła?
+            </Link>
+          </p>
         </div>
 
         {formError && (
@@ -181,7 +185,7 @@ function LoginForm() {
             {resendMessage && (
               <p
                 role={resendMessage.ok ? 'status' : 'alert'}
-                className={`mt-2 rounded-btn px-3 py-2 font-semibold ${resendMessage.ok ? 'bg-success-soft text-[#17774F]' : 'bg-danger-soft text-danger'}`}
+                className={`mt-2 rounded-btn px-3 py-2 font-semibold ${resendMessage.ok ? 'bg-success-soft text-success-ink' : 'bg-danger-soft text-danger'}`}
               >
                 {resendMessage.text}
               </p>
@@ -189,39 +193,29 @@ function LoginForm() {
           </div>
         )}
 
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="h-10 w-full rounded-btn bg-accent px-4 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-50"
-        >
+        <Button type="submit" size="lg" disabled={isSubmitting} className="w-full">
           {isSubmitting ? 'Logowanie…' : 'Zaloguj się'}
-        </button>
+        </Button>
       </form>
-
-      <p className="mt-4 text-center text-sm">
-        <Link href="/forgot-password" className="font-semibold text-accent-ink hover:underline">
-          Nie pamiętasz hasła?
-        </Link>
-      </p>
-      <p className="mt-2 text-center text-muted">
-        Nie masz konta?{' '}
-        <Link href="/register" className="font-semibold text-accent-ink hover:underline">
-          Załóż organizację
-        </Link>
-      </p>
-    </div>
+    </>
   );
 }
 
 export default function LoginPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-paper p-4">
-      <Suspense fallback={<div className="w-full max-w-sm rounded-card border border-border bg-surface p-8 shadow-card">
-      <div className="mb-6">
-        <Logo variant="dark" height={28} />
-      </div>Ładowanie…</div>}>
+    <AuthFrame
+      footer={
+        <>
+          Nie masz konta?{' '}
+          <Link href="/register" className="font-semibold text-ink underline underline-offset-2">
+            Załóż organizację
+          </Link>
+        </>
+      }
+    >
+      <Suspense fallback={<p className="text-muted">Ładowanie…</p>}>
         <LoginForm />
       </Suspense>
-    </main>
+    </AuthFrame>
   );
 }

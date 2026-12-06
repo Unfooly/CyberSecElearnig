@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import Logo from '@/components/Logo';
+import AuthFrame from '@/components/auth/AuthFrame';
 
 type State =
   | { kind: 'loading' }
@@ -42,24 +42,18 @@ function VerifyEmail() {
 
   if (!token) {
     return (
-      <div className="w-full max-w-sm rounded-card border border-border bg-surface p-8 shadow-card">
-      <div className="mb-6">
-        <Logo variant="dark" height={28} />
-      </div>
+      <>
         <h1 className="mb-2 text-[28px] font-extrabold leading-tight tracking-[-0.02em]">Nieprawidłowy link</h1>
         <p className="mb-6 text-muted">Ten link weryfikacyjny jest niekompletny.</p>
         <Link href="/login" className="font-semibold text-accent-ink hover:underline">
           Przejdź do logowania
         </Link>
-      </div>
+      </>
     );
   }
 
   return (
-    <div className="w-full max-w-sm rounded-card border border-border bg-surface p-8 shadow-card">
-      <div className="mb-6">
-        <Logo variant="dark" height={28} />
-      </div>
+    <>
       <h1 className="mb-2 text-[28px] font-extrabold leading-tight tracking-[-0.02em]">Potwierdzenie adresu e-mail</h1>
       {state.kind === 'loading' && <p className="text-muted">Potwierdzanie…</p>}
       {state.kind === 'success' && (
@@ -77,19 +71,16 @@ function VerifyEmail() {
           {state.kind === 'success' ? 'Zaloguj się' : 'Przejdź do logowania (tam wyślesz link ponownie)'}
         </Link>
       )}
-    </div>
+    </>
   );
 }
 
 export default function VerifyEmailPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-paper p-4">
-      <Suspense fallback={<div className="w-full max-w-sm rounded-card border border-border bg-surface p-8 shadow-card">
-      <div className="mb-6">
-        <Logo variant="dark" height={28} />
-      </div>Ładowanie…</div>}>
+    <AuthFrame>
+      <Suspense fallback={<p className="text-muted">Ładowanie…</p>}>
         <VerifyEmail />
       </Suspense>
-    </main>
+    </AuthFrame>
   );
 }

@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { isValidNip, PL_POSTAL_CODE_REGEX } from '@cyberszkolo/shared';
-import Logo from '@/components/Logo';
+import AuthFrame, { AUTH_INPUT, AUTH_LABEL } from '@/components/auth/AuthFrame';
+import Button from '@/components/ui/Button';
 import { EMAIL_REGEX } from '@/lib/email';
 import { NAME_PATTERN, NAME_PATTERN_MESSAGE } from '@/lib/name-pattern';
 
@@ -34,8 +35,6 @@ const INITIAL: Values = {
   city: '',
 };
 
-const INPUT =
-  'h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40';
 
 // Walidacja tylko dla UX - te same reguły egzekwuje apps/api (RegisterDto).
 function validate(values: Values, acceptTerms: boolean, acceptPrivacy: boolean): Errors {
@@ -97,7 +96,7 @@ function Field({
   const error = errors[name];
   return (
     <div>
-      <label htmlFor={name} className="mb-1 block text-sm font-semibold text-ink">
+      <label htmlFor={name} className={AUTH_LABEL}>
         {label}
       </label>
       <input
@@ -107,7 +106,7 @@ function Field({
         autoComplete={autoComplete}
         value={values[name]}
         onChange={(event) => onChange(name, event.target.value)}
-        className={INPUT}
+        className={AUTH_INPUT}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${name}-error` : hint ? `${name}-hint` : undefined}
       />
@@ -183,11 +182,7 @@ export default function RegisterPage() {
 
   if (doneMessage) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-paper p-4">
-        <div className="w-full max-w-md rounded-card border border-border bg-surface p-8 shadow-card">
-          <div className="mb-6">
-            <Logo variant="dark" height={28} />
-          </div>
+      <AuthFrame>
           <h1 className="mb-2 text-[28px] font-extrabold leading-tight tracking-[-0.02em]">Sprawdź skrzynkę e-mail</h1>
           <p role="status" className="mb-4 text-muted">
             {doneMessage}
@@ -198,26 +193,31 @@ export default function RegisterPage() {
           <Link href="/login" className="font-semibold text-accent-ink hover:underline">
             Przejdź do logowania
           </Link>
-        </div>
-      </main>
+      </AuthFrame>
     );
   }
 
   const fieldProps = { values, errors, onChange: handleChange };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-paper p-4">
-      <div className="w-full max-w-xl rounded-card border border-border bg-surface p-8 shadow-card">
-        <div className="mb-6">
-          <Logo variant="dark" height={28} />
-        </div>
+    <AuthFrame
+      wide
+      footer={
+        <>
+          Masz już konto?{' '}
+          <Link href="/login" className="font-semibold text-ink underline underline-offset-2">
+            Zaloguj się
+          </Link>
+        </>
+      }
+    >
         <h1 className="mb-2 text-[28px] font-extrabold leading-tight tracking-[-0.02em]">Załóż konto firmy</h1>
         <p className="mb-6 text-muted">
           Hasło ustawisz po potwierdzeniu adresu e-mail - wyślemy na niego link.
         </p>
         <form onSubmit={handleSubmit} noValidate className="space-y-6">
           <fieldset className="space-y-4">
-            <legend className="mb-1 text-sm font-extrabold uppercase tracking-wide text-muted">Administrator</legend>
+            <legend className="mb-1 text-base font-bold text-ink">Administrator</legend>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field name="firstName" label="Imię" autoComplete="given-name" {...fieldProps} />
               <Field name="lastName" label="Nazwisko" autoComplete="family-name" {...fieldProps} />
@@ -233,7 +233,7 @@ export default function RegisterPage() {
           </fieldset>
 
           <fieldset className="space-y-4">
-            <legend className="mb-1 text-sm font-extrabold uppercase tracking-wide text-muted">Firma</legend>
+            <legend className="mb-1 text-base font-bold text-ink">Firma</legend>
             <Field name="organizationLegalName" label="Pełna nazwa firmy" autoComplete="organization" {...fieldProps} />
             <Field
               name="organizationName"
@@ -248,10 +248,11 @@ export default function RegisterPage() {
               <Field name="city" label="Miejscowość" autoComplete="address-level2" {...fieldProps} />
             </div>
             <div>
-              <label htmlFor="country" className="mb-1 block text-sm font-semibold text-ink">
+              <label htmlFor="country" className={AUTH_LABEL}>
                 Kraj
               </label>
-              <input id="country" value="Polska" readOnly aria-readonly="true" className={`${INPUT} bg-paper text-muted`} />
+              {/* Bez dopisywania klas koloru do AUTH_INPUT (brak tailwind-merge - wygrałaby kolejność w CSS): pole tylko do odczytu ma przerywany obrys. */}
+              <input id="country" value="Polska" readOnly aria-readonly="true" className={`${AUTH_INPUT} cursor-default border-dashed`} />
             </div>
           </fieldset>
 
@@ -305,22 +306,10 @@ export default function RegisterPage() {
             </p>
           )}
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="h-10 w-full rounded-btn bg-accent px-4 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-50"
-          >
+          <Button type="submit" size="lg" disabled={isSubmitting} className="w-full">
             {isSubmitting ? 'Zakładanie konta…' : 'Załóż konto firmy'}
-          </button>
+          </Button>
         </form>
-
-        <p className="mt-6 text-center text-muted">
-          Masz już konto?{' '}
-          <Link href="/login" className="font-semibold text-accent-ink hover:underline">
-            Zaloguj się
-          </Link>
-        </p>
-      </div>
-    </main>
+    </AuthFrame>
   );
 }

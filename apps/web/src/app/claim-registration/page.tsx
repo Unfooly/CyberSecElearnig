@@ -3,15 +3,14 @@
 import { Suspense, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import Logo from '@/components/Logo';
+import AuthFrame from '@/components/auth/AuthFrame';
+import Button from '@/components/ui/Button';
 
 type State =
   | { kind: 'ready' }
   | { kind: 'loading' }
   | { kind: 'success'; message: string }
   | { kind: 'error'; message: string };
-
-const CARD = 'w-full max-w-sm rounded-card border border-border bg-surface p-8 shadow-card';
 
 // Potwierdzenie rejestracji firmy na adres, który wcześniej ktoś zaprosił do innej organizacji: kliknięcie przejmuje adres (KASUJE
 // cudze zaproszenie) i tworzy administratora, a hasło ustawia się linkiem z kolejnego maila.
@@ -49,33 +48,27 @@ function ClaimRegistration() {
 
   if (!token) {
     return (
-      <div className={CARD}>
-        <div className="mb-6">
-          <Logo variant="dark" height={28} />
-        </div>
+      <>
         <h1 className="mb-2 text-[28px] font-extrabold leading-tight tracking-[-0.02em]">Nieprawidłowy link</h1>
         <p className="mb-6 text-muted">Ten link jest niekompletny.</p>
         <Link href="/login" className="font-semibold text-accent-ink hover:underline">
           Przejdź do logowania
         </Link>
-      </div>
+      </>
     );
   }
 
   return (
-    <div className={CARD}>
-      <div className="mb-6">
-        <Logo variant="dark" height={28} />
-      </div>
+    <>
       <h1 className="mb-2 text-[28px] font-extrabold leading-tight tracking-[-0.02em]">Potwierdzenie rejestracji</h1>
       {state.kind === 'ready' && (
         <>
           <p className="mb-4 text-muted">
             Potwierdź, że to Ty rejestrujesz organizację na ten adres e-mail. <strong>Kliknięcie unieważni zaproszenie do innej firmy, jeśli takie masz.</strong> Jeśli to nie Ty, po prostu zamknij tę stronę.
           </p>
-          <button type="button" onClick={confirm} className="mb-2 h-10 w-full rounded-btn bg-accent px-4 text-sm font-bold text-white hover:bg-accent-hover">
+          <Button type="button" size="lg" onClick={confirm} className="mb-2 w-full">
             Potwierdzam
-          </button>
+          </Button>
         </>
       )}
       {state.kind === 'loading' && <p className="text-muted">Potwierdzanie…</p>}
@@ -96,16 +89,16 @@ function ClaimRegistration() {
           Zarejestruj firmę ponownie
         </Link>
       )}
-    </div>
+    </>
   );
 }
 
 export default function ClaimRegistrationPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-paper p-4">
-      <Suspense fallback={<div className={CARD}>Ładowanie…</div>}>
+    <AuthFrame>
+      <Suspense fallback={<p className="text-muted">Ładowanie…</p>}>
         <ClaimRegistration />
       </Suspense>
-    </main>
+    </AuthFrame>
   );
 }

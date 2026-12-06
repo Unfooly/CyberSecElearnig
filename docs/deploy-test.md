@@ -332,6 +332,46 @@ docker compose --env-file .env.prod -f docker-compose.prod.yml run --rm --no-dep
   Usługa `migrate` ma połączenie właściciela schematu (`DATABASE_URL`). Lokalnie (dev): `cd apps/api && SEED_ADMIN_EMAIL=... npx dotenv -e ../../.env -- node prisma/seed-org-admin.js`.
   Przed wykonaniem na VPS sprawdź, że w bazie nie ma konta ani zweryfikowanej domeny `aries-it.pl`. Test skryptu: `apps/api/test/seed-org-admin.e2e-spec.ts`.
 
+## Seed przykładowych pracowników (tylko środowisko TESTOWE / demo)
+
+Wypełnia istniejącą organizację danymi przykładowymi (D-269): 40 fikcyjnych osób w 6 działach (menedżer w każdym), przypisane kursy
+(ukończone, w trakcie, po terminie), 2 ścieżki szkoleń z zapisami, 2 zakończone kampanie phishingowe z wynikami, 5 zgłoszeń w skrzynce
+zgłoszeń, odznaki i XP. Organizację wskazuje konto jej administratora (`SEED_ORG_ADMIN_EMAIL`, ORG_ADMIN, organizacja ACTIVE). Adresy
+kont: `imię.nazwisko.<4 znaki>@<zweryfikowana domena organizacji>` - fikcyjne skrzynki w PRAWDZIWEJ domenie (decyzja właściciela
+2026-12-06). Działy z listy (Zarząd, IT, Sprzedaż, Księgowość, HR, Obsługa klienta) nie mogą mieć prawdziwych kont - inaczej seed odmawia
+(menedżer przykładowy widziałby wyniki prawdziwych ludzi).
+
+**Maile.** Sam seed nic nie wysyła (przypomnienia o terminach oznaczone jako wysłane, zgłoszenia jako zgłoszone administratorowi, kampanie
+zakończone). Na adresy przykładowe pójdą jednak maile przy zwykłej pracy w panelu - jeśli domena ma skrzynkę zbierającą wszystko
+(catch-all), trafią do prawdziwej osoby, a jeśli nie - odbiją się (szkodzi to reputacji nadawcy w MailerSend):
+- kampania phishingowa z odbiorcami „wszyscy” albo działem przykładowym;
+- nowe przypisanie kursu z terminem, zmiana terminu, dodanie kursu do ścieżki przykładowej (przypomnienia o terminach);
+- reakcja „zaległości” w panelu ryzyka (cotygodniowy mail), jeśli ją włączysz;
+- „Zapomniałem hasła” wpisane na adres przykładowy.
+
+- Bez `--confirm` skrypt tylko wypisuje plan. Wspólne hasło do wszystkich kont przykładowych: z `SEED_DEMO_PASSWORD` (min. 12 znaków)
+  albo losowe, wypisane **raz** w terminalu (nigdzie niezapisane - zanotuj je w menedżerze haseł). W repo nie ma żadnego hasła. Własne
+  hasło podawaj bez wartości w poleceniu (`read -s SEED_DEMO_PASSWORD && export SEED_DEMO_PASSWORD`, potem `-e SEED_DEMO_PASSWORD`),
+  żeby nie zostało w historii powłoki. Losowe trafia na wyjście kontenera - przy sterowniku logów innym niż `json-file`
+  (`docker info --format '{{.LoggingDriver}}'`) zostaje w logach systemowych.
+- Ponowne uruchomienie odmawia, jeśli dane już są. `--reset-password --confirm` - nowe hasło (unieważnia też sesje kont przykładowych);
+  `--remove --confirm` - usunięcie kont przykładowych (z przypisaniami, wynikami, odznakami), kampanii i ścieżek z seeda. Zostają działy,
+  zgłoszenia (bez autora) i migawki ryzyka.
+- **Zanim dodasz prawdziwych ludzi do działów przykładowych** (import CSV dopasowuje dział po nazwie, edycja w zakładce Zespół), usuń dane
+  przykładowe (`--remove --confirm`): kontrola działów działa tylko przy tworzeniu, a menedżer przykładowy ze wspólnym hasłem widziałby
+  wyniki prawdziwych osób.
+- Wymaga obrazu API zawierającego `apps/api/prisma/seed-demo-org.js` (po `pull`):
+
+```bash
+docker compose --env-file .env.prod -f docker-compose.prod.yml run --rm --no-deps \
+  -e SEED_ORG_ADMIN_EMAIL=<adres administratora organizacji> \
+  -e SEED_CONFIRM_TEST_ENVIRONMENT=yes-this-is-not-real-customer-data \
+  migrate node apps/api/prisma/seed-demo-org.js --confirm
+```
+
+  Lokalnie (dev): `cd apps/api && SEED_ORG_ADMIN_EMAIL=... npx dotenv -e ../../.env -- node prisma/seed-demo-org.js --confirm`. Test skryptu:
+  `apps/api/test/seed-demo-org.e2e-spec.ts`.
+
 ## 10. Wdrożenie modułu symulacji phishingowych (kroki)
 
 Moduł jest w API i web od commitów `3743fa6`...`9fd7262`; poniżej to, co trzeba zrobić na środowisku. Wysyłka jest **domyślnie

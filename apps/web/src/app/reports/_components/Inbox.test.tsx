@@ -49,10 +49,9 @@ describe('skrzynka zgłoszeń (web)', () => {
       render(<AdminInbox />);
 
       expect(await screen.findByRole('link', { name: 'Pilna faktura' })).toHaveAttribute('href', '/reports/r1');
-      expect(screen.queryByRole('columnheader', { name: 'Zgłaszający' })).not.toBeInTheDocument();
+      expect(screen.queryByText('Zgłaszający')).not.toBeInTheDocument(); // lista bez tabeli (D-263) - ani kolumny, ani etykiety
       expect(screen.getByText('Obcy <obcy@zlosliwa.example>')).toBeInTheDocument();
-      expect(screen.getByText('Zagrożenie', { selector: 'span' })).toBeInTheDocument(); // plakietka statusu (nie opcja filtra)
-      expect(screen.getByRole('link', { name: '(treść usunięta po 90 dniach)' })).toBeInTheDocument();
+      expect(screen.getByText('Zagrożenie', { selector: 'span' })).toBeInTheDocument(); // plakietka statusu (nie przycisk filtra)      expect(screen.getByRole('link', { name: '(treść usunięta po 90 dniach)' })).toBeInTheDocument();
       expect(fetchMock.mock.calls[0][0]).toBe('/api/threat-reports/inbox?page=1&pageSize=25');
     });
 
@@ -62,7 +61,7 @@ describe('skrzynka zgłoszeń (web)', () => {
       // Pusta skrzynka bez filtra mówi, skąd biorą się zgłoszenia; z filtrem - zwykły brak wyników (B-190).
       await screen.findByText(/Nikt jeszcze niczego nie zgłosił/);
 
-      fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'SAFE' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Bezpieczne' }));
 
       await waitFor(() => expect(fetchMock).toHaveBeenLastCalledWith('/api/threat-reports/inbox?page=1&pageSize=25&status=SAFE'));
       expect(await screen.findByText('Brak zgłoszeń o wybranym statusie.')).toBeInTheDocument();

@@ -1,6 +1,6 @@
 import Card from '@/components/ui/Card';
 import type { CourseAssignmentSummary, CourseCatalogItem } from '@/lib/courses-types';
-import type { GamificationOverview, Leaderboard } from '@/lib/gamification-types';
+import type { GamificationOverview, Leaderboard, PinnedAchievement } from '@/lib/gamification-types';
 import CourseCatalog from './CourseCatalog';
 import CourseLibrary from './CourseLibrary';
 import DidYouKnowWidget from './DidYouKnowWidget';
@@ -17,6 +17,7 @@ export default function EmployeeHome({
   courses,
   catalog,
   gamification,
+  pinned = null,
   leaderboard,
   currentUserId,
   firstName,
@@ -28,6 +29,8 @@ export default function EmployeeHome({
   paths?: MyLearningPath[] | null;
   catalog: CourseCatalogItem[] | null;
   gamification: GamificationOverview | null;
+  /** Odznaki przypięte przez pracownika (D-112) - jedyne pokazywane na karcie gracza (D-268); null/puste - bez sekcji. */
+  pinned?: PinnedAchievement[] | null;
   leaderboard: Leaderboard | null;
   currentUserId: string | null;
   firstName: string | null;
@@ -49,6 +52,7 @@ export default function EmployeeHome({
         {gamification && (
           <UserGamificationCard
             overview={gamification}
+            pinned={pinned ?? []}
             completedCourses={courses ? courses.filter((course) => course.status === 'COMPLETED').length : undefined}
             totalCourses={courses ? courses.length : undefined}
           />

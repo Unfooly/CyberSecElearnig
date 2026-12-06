@@ -83,6 +83,10 @@ export default function EmployeeHomeHarnessPage({ searchParams = {} }: { searchP
           courses={courses}
           catalog={catalog}
           gamification={gamification}
+          pinned={[
+            { code: 'najpierw-pytam-it', title: 'Najpierw pytam IT', icon: 'pl/osiagniecie-najpierw-pytam-it', rank: null },
+            { code: 'pierwsza-sprawa', title: 'Pierwszy moduł ukończony', icon: 'pl/osiagniecie-pierwsza-sprawa', rank: null },
+          ]}
           leaderboard={leaderboard}
           currentUserId="dev-user"
           firstName="Anna"

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, GripVertical } from 'lucide-react';
-import { MAX_PINNED, PIN_LIMIT_MESSAGE, achievementImage, type Badge, type PinnedAchievement } from '@/lib/gamification-types';
+import { MAX_PINNED, PIN_LIMIT_MESSAGE, achievementImage, pinnedFromBadges, type Badge, type PinnedAchievement } from '@/lib/gamification-types';
 import PinnedBadges from '../../_components/PinnedBadges';
 import AchievementGrid from './AchievementGrid';
 import LevelCard, { type LevelOverview } from './LevelCard';
@@ -13,10 +13,7 @@ import LevelCard, { type LevelOverview } from './LevelCard';
 // wraca poprzedni stan i komunikat.
 
 function initialPinned(badges: Badge[]): string[] {
-  return badges
-    .filter((badge) => badge.isUnlocked && badge.title && badge.pinned !== null)
-    .sort((a, b) => (a.pinned ?? 0) - (b.pinned ?? 0))
-    .map((badge) => badge.code);
+  return pinnedFromBadges(badges).map((badge) => badge.code);
 }
 
 export default function AchievementsProfile({

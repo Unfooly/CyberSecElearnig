@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import Logo from '@/components/Logo';
+import AuthFrame, { AUTH_INPUT, AUTH_LABEL } from '@/components/auth/AuthFrame';
+import Button from '@/components/ui/Button';
 import { EMAIL_REGEX } from '@/lib/email';
 
 
@@ -62,11 +63,13 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-paper p-4">
-      <div className="w-full max-w-sm rounded-card border border-border bg-surface p-8 shadow-card">
-      <div className="mb-6">
-        <Logo variant="dark" height={28} />
-      </div>
+    <AuthFrame
+      footer={
+        <Link href="/login" className="font-semibold text-ink hover:underline">
+          Wróć do logowania
+        </Link>
+      }
+    >
         <h1 className="mb-2 text-[28px] font-extrabold leading-tight tracking-[-0.02em]">Nie pamiętasz hasła?</h1>
         <p className="mb-6 text-muted">
           Podaj adres e-mail, na który wyślemy link do zresetowania hasła.
@@ -79,7 +82,7 @@ export default function ForgotPasswordPage() {
         ) : (
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div>
-              <label htmlFor="email" className="mb-1 block text-sm font-semibold text-ink">
+              <label htmlFor="email" className={AUTH_LABEL}>
                 E-mail
               </label>
               <input
@@ -89,7 +92,7 @@ export default function ForgotPasswordPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+                className={AUTH_INPUT}
                 aria-invalid={Boolean(emailError)}
                 aria-describedby={emailError ? 'email-error' : undefined}
               />
@@ -106,22 +109,11 @@ export default function ForgotPasswordPage() {
               </p>
             )}
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="h-10 w-full rounded-btn bg-accent px-4 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-50"
-            >
+            <Button type="submit" size="lg" disabled={isSubmitting} className="w-full">
               {isSubmitting ? 'Wysyłanie…' : 'Wyślij link do resetu'}
-            </button>
+            </Button>
           </form>
         )}
-
-        <p className="mt-6 text-center text-muted">
-          <Link href="/login" className="font-semibold text-accent-ink hover:underline">
-            Wróć do logowania
-          </Link>
-        </p>
-      </div>
-    </main>
+    </AuthFrame>
   );
 }

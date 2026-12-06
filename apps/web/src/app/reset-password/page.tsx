@@ -3,7 +3,8 @@
 import { Suspense, useRef, useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import Logo from '@/components/Logo';
+import AuthFrame, { AUTH_INPUT, AUTH_LABEL } from '@/components/auth/AuthFrame';
+import Button from '@/components/ui/Button';
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -82,10 +83,7 @@ function ResetPasswordForm() {
 
   if (!token) {
     return (
-      <div className="w-full max-w-sm rounded-card border border-border bg-surface p-8 shadow-card">
-      <div className="mb-6">
-        <Logo variant="dark" height={28} />
-      </div>
+      <>
         <h1 className="mb-2 text-[28px] font-extrabold leading-tight tracking-[-0.02em]">Nieprawidłowy link</h1>
         <p className="mb-6 text-muted">
           Ten link do ustawienia hasła jest niekompletny. Poproś o nowy.
@@ -93,21 +91,18 @@ function ResetPasswordForm() {
         <Link href="/forgot-password" className="font-semibold text-accent-ink hover:underline">
           Poproś o nowy link
         </Link>
-      </div>
+      </>
     );
   }
 
   return (
-    <div className="w-full max-w-sm rounded-card border border-border bg-surface p-8 shadow-card">
-      <div className="mb-6">
-        <Logo variant="dark" height={28} />
-      </div>
+    <>
       {/* Ten sam ekran aktywuje konto (link z maila rejestracji i zaproszenia) i resetuje hasło (B-190): teksty pasują do obu. */}
       <h1 className="mb-2 text-[28px] font-extrabold leading-tight tracking-[-0.02em]">Ustaw hasło</h1>
       <p className="mb-6 text-muted">Wpisz hasło do swojego konta Unfooly.</p>
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div>
-          <label htmlFor="newPassword" className="mb-1 block text-sm font-semibold text-ink">
+          <label htmlFor="newPassword" className={AUTH_LABEL}>
             Nowe hasło
           </label>
           <input
@@ -118,7 +113,7 @@ function ResetPasswordForm() {
             autoComplete="new-password"
             value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)}
-            className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+            className={AUTH_INPUT}
             aria-invalid={Boolean(fieldErrors.newPassword)}
             aria-describedby={fieldErrors.newPassword ? 'new-password-hint new-password-error' : 'new-password-hint'}
           />
@@ -133,7 +128,7 @@ function ResetPasswordForm() {
         </div>
 
         <div>
-          <label htmlFor="confirmPassword" className="mb-1 block text-sm font-semibold text-ink">
+          <label htmlFor="confirmPassword" className={AUTH_LABEL}>
             Powtórz nowe hasło
           </label>
           <input
@@ -144,7 +139,7 @@ function ResetPasswordForm() {
             autoComplete="new-password"
             value={confirmPassword}
             onChange={(event) => setConfirmPassword(event.target.value)}
-            className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+            className={AUTH_INPUT}
             aria-invalid={Boolean(fieldErrors.confirmPassword)}
             aria-describedby={fieldErrors.confirmPassword ? 'confirm-password-error' : undefined}
           />
@@ -167,27 +162,20 @@ function ResetPasswordForm() {
           </div>
         )}
 
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="h-10 w-full rounded-btn bg-accent px-4 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-50"
-        >
+        <Button type="submit" size="lg" disabled={isSubmitting} className="w-full">
           {isSubmitting ? 'Zapisywanie…' : 'Zapisz hasło'}
-        </button>
+        </Button>
       </form>
-    </div>
+    </>
   );
 }
 
 export default function ResetPasswordPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-paper p-4">
-      <Suspense fallback={<div className="w-full max-w-sm rounded-card border border-border bg-surface p-8 shadow-card">
-      <div className="mb-6">
-        <Logo variant="dark" height={28} />
-      </div>Ładowanie…</div>}>
+    <AuthFrame>
+      <Suspense fallback={<p className="text-muted">Ładowanie…</p>}>
         <ResetPasswordForm />
       </Suspense>
-    </main>
+    </AuthFrame>
   );
 }

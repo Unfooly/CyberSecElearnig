@@ -29,6 +29,24 @@ const BASE: OrganizationOverview = {
   },
 };
 
+describe('SettingsClient: układ dwóch kolumn (makieta 09, D-263)', () => {
+  it('z lewej dane organizacji i sesje, z prawej przełączniki i karty podane przez stronę; przełącznik za opisem w tej samej etykiecie', () => {
+    render(
+      <SettingsClient organization={BASE}>
+        <section data-testid="dodatkowa-karta">Przypomnienia</section>
+      </SettingsClient>,
+    );
+    const [left, right] = Array.from(screen.getByText('Dane firmy').closest('.grid')!.children) as HTMLElement[];
+    for (const title of ['Dane firmy', 'Domena', 'Strefa czasowa', 'Sesje']) expect(left).toHaveTextContent(title);
+    for (const title of ['Dołączanie pracowników', 'Ranking pracowników']) expect(right).toHaveTextContent(title);
+    expect(right).toContainElement(screen.getByTestId('dodatkowa-karta'));
+
+    const toggle = screen.getByRole('switch', { name: /Pokazuj ranking organizacji/ });
+    const label = toggle.closest('label') as HTMLElement;
+    expect(label.lastElementChild).toContainElement(toggle);
+  });
+});
+
 describe('SettingsClient: strefa czasowa', () => {
   it('domyślnie Europe/Warsaw; zmiana wysyła PATCH z samym polem timezone i pokazuje wartość z API', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ...BASE, timezone: 'Europe/London' }) });

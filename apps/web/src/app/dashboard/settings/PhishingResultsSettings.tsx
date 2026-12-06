@@ -50,7 +50,7 @@ export default function PhishingResultsSettings({ initial, initialAudit }: { ini
   }
 
   return (
-    <Card className="mt-6" id="wyniki-osobowe">
+    <Card id="wyniki-osobowe">
       <CardHeader title="Wyniki osobowe symulacji phishingowych" />
       <div className="space-y-4 px-5 py-4 text-sm">
         <p className="text-muted">
@@ -69,7 +69,7 @@ export default function PhishingResultsSettings({ initial, initialAudit }: { ini
         </p>
         {settings.personalResultsEnabled && settings.justification && (
           <p className="rounded-btn bg-paper px-3 py-2">
-            <span className="text-xs font-bold uppercase tracking-wide text-muted">Uzasadnienie</span>
+            <span className="text-[13px] font-medium text-muted">Uzasadnienie</span>
             <br />
             {settings.justification}
           </p>
@@ -104,7 +104,7 @@ export default function PhishingResultsSettings({ initial, initialAudit }: { ini
         )}
 
         <div>
-          <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">Dziennik dostępu</h3>
+          <h3 className="mb-2 text-[13px] font-medium text-muted">Dziennik dostępu</h3>
           {audit.length === 0 ? (
             <p className="text-muted">Brak wpisów.</p>
           ) : (

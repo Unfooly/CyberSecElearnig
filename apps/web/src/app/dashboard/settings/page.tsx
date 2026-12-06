@@ -47,15 +47,17 @@ export default async function SettingsPage() {
 
   const content = (
     // Wspólny kontener (B-190): margines i szerokość jak w reszcie panelu.
-    <PageContainer size={760}>
+    // Dwie kolumny od lg (makieta 09, D-263) - szerszy kontener niż dawna jedna kolumna 760 px.
+    <PageContainer size={1280}>
       <PageHeader title="Ustawienia organizacji" />
       {result.ok ? (
         <>
-          <SettingsClient organization={result.data} />
-          {reminderSettings?.ok && <TrainingReminderSettings initialEnabled={reminderSettings.data.remindersEnabled} />}
-          {resultsSettings?.ok && (
-            <PhishingResultsSettings initial={resultsSettings.data} initialAudit={resultsAudit?.ok ? resultsAudit.data : []} />
-          )}
+          <SettingsClient organization={result.data}>
+            {reminderSettings?.ok && <TrainingReminderSettings initialEnabled={reminderSettings.data.remindersEnabled} />}
+            {resultsSettings?.ok && (
+              <PhishingResultsSettings initial={resultsSettings.data} initialAudit={resultsAudit?.ok ? resultsAudit.data : []} />
+            )}
+          </SettingsClient>
           {settingsHistory?.ok && isSettingsHistoryPage(settingsHistory.data) && (
             // key = najnowszy wpis: po zapisie ustawienia (router.refresh) nowa pierwsza strona zastępuje stan karty (także dociągnięte starsze).
             <SettingsHistory key={settingsHistory.data.items[0]?.id ?? 'pusto'} initial={settingsHistory.data} timezone={result.data.timezone} />

@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Button from '@/components/ui/Button';
 import Card, { CardHeader } from '@/components/ui/Card';
+import Switch from '@/components/ui/Switch';
 import { DEFAULT_TIMEZONE } from '@/lib/datetime';
 import type { OrganizationOverview } from '@/lib/organization';
 
@@ -31,7 +32,8 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function SettingsClient({ organization }: { organization: OrganizationOverview }) {
+/** `children` - dodatkowe karty przełączników (przypomnienia, wyniki osobowe) dołączane przez stronę do prawej kolumny. */
+export default function SettingsClient({ organization, children }: { organization: OrganizationOverview; children?: ReactNode }) {
   const [selfJoin, setSelfJoin] = useState(organization.selfJoinEnabled);
   // Ranking organizacji (D-112): domyślnie włączony; starsze odpowiedzi API bez pola = włączony.
   const [leaderboard, setLeaderboard] = useState(organization.leaderboardEnabled !== false);
@@ -138,38 +140,24 @@ export default function SettingsClient({ organization }: { organization: Organiz
     }
   }
 
+  const sessionsCard = (
+    <SessionsCard
+      confirmLogoutAll={confirmLogoutAll}
+      setConfirmLogoutAll={setConfirmLogoutAll}
+      isLoggingOutAll={isLoggingOutAll}
+      sessionsError={sessionsError}
+      handleLogoutAll={() => void handleLogoutAll()}
+    />
+  );
+
   // Najczęstsze strefy; aktualna wartość z API jest zawsze na liście (także spoza niej).
   const timezoneOptions = TIMEZONE_CHOICES.includes(timezone) ? TIMEZONE_CHOICES : [timezone, ...TIMEZONE_CHOICES];
 
+  // Dwie kolumny od lg (makieta 09, D-263): z lewej dane organizacji, z prawej przełączniki (tu i w kartach podanych przez stronę -
+  // przypomnienia, wyniki osobowe). Na telefonie jedna kolumna w tej samej kolejności.
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader title="Strefa czasowa" />
-        <div className="space-y-2 p-5 text-sm">
-          <label className="block font-semibold">
-            Strefa czasowa organizacji
-            <select
-              value={timezone}
-              disabled={isSaving}
-              onChange={(event) => handleTimezone(event.target.value)}
-              className="mt-1 block h-10 w-72 rounded-btn border border-border bg-surface px-3 font-medium"
-            >
-              {timezoneOptions.map((zone) => (
-                <option key={zone} value={zone}>
-                  {zone}
-                </option>
-              ))}
-            </select>
-          </label>
-          {/* Tekst dla klienta zamiast notatki programisty (B-190); stan faktyczny bez zmian - ekrany używają jeszcze stałej strefy. */}
-          <p className="text-xs text-muted">
-            Na razie daty i godziny w aplikacji są pokazywane w strefie {DEFAULT_TIMEZONE}. Wybrana strefa zacznie obowiązywać na wszystkich
-            ekranach wkrótce.
-          </p>
-          {timezoneMessage && <StatusMessage message={timezoneMessage} />}
-        </div>
-      </Card>
-
+    <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="space-y-6">
       <Card>
         <CardHeader title="Dane firmy" />
         <div className="p-5">
@@ -212,17 +200,41 @@ export default function SettingsClient({ organization }: { organization: Organiz
       </Card>
 
       <Card>
+        <CardHeader title="Strefa czasowa" />
+        <div className="space-y-2 p-5 text-sm">
+          <label className="block font-semibold">
+            Strefa czasowa organizacji
+            <select
+              value={timezone}
+              disabled={isSaving}
+              onChange={(event) => handleTimezone(event.target.value)}
+              className="mt-1 block h-11 w-full max-w-sm rounded-btn border border-border bg-surface px-3 font-medium"
+            >
+              {timezoneOptions.map((zone) => (
+                <option key={zone} value={zone}>
+                  {zone}
+                </option>
+              ))}
+            </select>
+          </label>
+          {/* Tekst dla klienta zamiast notatki programisty (B-190); stan faktyczny bez zmian - ekrany używają jeszcze stałej strefy. */}
+          <p className="text-xs text-muted">
+            Na razie daty i godziny w aplikacji są pokazywane w strefie {DEFAULT_TIMEZONE}. Wybrana strefa zacznie obowiązywać na wszystkich
+            ekranach wkrótce.
+          </p>
+          {timezoneMessage && <StatusMessage message={timezoneMessage} />}
+        </div>
+      </Card>
+
+      {sessionsCard}
+      </div>
+
+      <div className="space-y-6">
+      <Card>
         <CardHeader title="Dołączanie pracowników" />
         <div className="p-5">
-          <label className="flex items-start gap-3 text-sm">
-            <input
-              type="checkbox"
-              role="switch"
-              checked={selfJoin}
-              disabled={!domainVerified || isSaving}
-              onChange={(event) => handleToggle(event.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-accent"
-            />
+          {/* Wiersz przełącznika jak w makiecie 09: opis z lewej, przełącznik z prawej; cały wiersz jest etykietą. */}
+          <label className="flex items-start justify-between gap-4 text-sm">
             <span>
               <span className="font-semibold">Pozwól pracownikom dołączać samodzielnie</span>
               {/* Nic jeszcze nie czyta `selfJoinEnabled` (CLAUDE.md, „Planowane”) - opis nie obiecuje działania, którego nie ma (B-190). */}
@@ -231,6 +243,7 @@ export default function SettingsClient({ organization }: { organization: Organiz
                 Twój wybór zapamiętamy.
               </span>
             </span>
+            <Switch checked={selfJoin} disabled={!domainVerified || isSaving} onChange={(event) => handleToggle(event.target.checked)} className="mt-0.5" />
           </label>
           {!domainVerified && (
             <p className="mt-3 text-xs text-muted">Ta opcja będzie dostępna po zweryfikowaniu domeny.</p>
@@ -251,15 +264,7 @@ export default function SettingsClient({ organization }: { organization: Organiz
       <Card>
         <CardHeader title="Ranking pracowników" />
         <div className="p-5">
-          <label className="flex items-start gap-3 text-sm">
-            <input
-              type="checkbox"
-              role="switch"
-              checked={leaderboard}
-              disabled={isSaving}
-              onChange={(event) => handleLeaderboard(event.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-accent"
-            />
+          <label className="flex items-start justify-between gap-4 text-sm">
             <span>
               <span className="font-semibold">Pokazuj ranking organizacji</span>
               <span className="mt-0.5 block text-muted">
@@ -267,6 +272,7 @@ export default function SettingsClient({ organization }: { organization: Organiz
                 tylko w obrębie Twojej organizacji.
               </span>
             </span>
+            <Switch checked={leaderboard} disabled={isSaving} onChange={(event) => handleLeaderboard(event.target.checked)} className="mt-0.5" />
           </label>
           {leaderboardMessage && (
             <p
@@ -281,6 +287,26 @@ export default function SettingsClient({ organization }: { organization: Organiz
         </div>
       </Card>
 
+      {children}
+      </div>
+    </div>
+  );
+}
+
+function SessionsCard({
+  confirmLogoutAll,
+  setConfirmLogoutAll,
+  isLoggingOutAll,
+  sessionsError,
+  handleLogoutAll,
+}: {
+  confirmLogoutAll: boolean;
+  setConfirmLogoutAll: (value: boolean) => void;
+  isLoggingOutAll: boolean;
+  sessionsError: string | null;
+  handleLogoutAll: () => void;
+}) {
+  return (
       <Card>
         <CardHeader title="Sesje" />
         <div className="p-5 text-sm">
@@ -311,6 +337,5 @@ export default function SettingsClient({ organization }: { organization: Organiz
           )}
         </div>
       </Card>
-    </div>
   );
 }

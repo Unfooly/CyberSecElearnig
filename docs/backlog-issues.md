@@ -1095,6 +1095,11 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   „Nie masz konta? Załóż organizację”; logowanie kontem Microsoft z tej makiety to pkt 3); (24) **obrys pól formularzy w ciemnym
   motywie** - `border-border` ma ok. 1,3:1 względem karty (WCAG 1.4.11 chce 3:1 dla granicy kontrolki); dotyczy całego panelu
   (`components/ui/Fields.tsx`, `_landing/DemoForm.tsx`, `AuthFrame`), do rozważenia `border-border-strong` dla pól (uwaga code-reviewera PR 7).
+  Z makiet 03 i modul-1 (ekran startu modułu, PR 8a, D-266): (25) plakietka **„Moduł 4 z 5”** - ekran startu zna numer modułu, ale nie
+  liczbę modułów ścieżki/biblioteki; (26) plakietka **„Obowiązkowy do 12 grudnia”** - termin przypisania nie trafia dziś do odtwarzacza;
+  (27) makieta 03 - osobna **strona szczegółów kursu w panelu** (z bocznym menu) z sekcjami **„Czego się nauczysz”** (lista celów - nowe
+  pole treści modułu, PL i EN) i **„Do zdobycia”** (osiągnięcia możliwe w module, z ukrytym „???”) - dziś ten moment pokazuje ekran startu
+  w odtwarzaczu, a treść modułów nie ma listy celów.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
 ### B-209 Rangi odznak a kolory ramek nowego zestawu (D-261) i PNG odznak do maili/certyfikatów

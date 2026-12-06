@@ -1100,7 +1100,7 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   (27) makieta 03 - osobna **strona szczegółów kursu w panelu** (z bocznym menu) z sekcjami **„Czego się nauczysz”** (lista celów - nowe
   pole treści modułu, PL i EN) i **„Do zdobycia”** (osiągnięcia możliwe w module, z ukrytym „???”) - dziś ten moment pokazuje ekran startu
   w odtwarzaczu, a treść modułów nie ma listy celów.
-  Z makiety modul-5 (ramka odtwarzacza, PR 8b, D-267): (28) **układ ramki z makiety** - okrągłe „Wstecz”/„Dalej” po bokach sceny (z podpisem),
+  Z makiety modul-5 (ramka odtwarzacza, PR 8b, D-267), ZROBIONE w 9a/9b (D-273, D-274; tylko komputer od 1024×600): (28) **układ ramki z makiety** - okrągłe „Wstecz”/„Dalej” po bokach sceny (z podpisem),
   napisy lektora w osobnym pasku pod sceną, kreski postępu (segment na blok) pod napisami, plakietka typu bloku („Historia”) przy tytule;
   licznik „Krok N z M” - NIE (decyzja właściciela 2026-12-06). Zmiana układu, nie kolorów: dotyka trybów telefonu, kontenerów zapytań
   `pbar` i większości sekcji layout-check.
@@ -1111,6 +1111,12 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   wnioski” w SummaryBlock) i `BrowserWindow` - `data-theme="light"`; przyciski `bg-ink text-paper` w blokach staną się białymi pigułkami -
   decyzja: zostawić czy `accent-fill` jak w panelu; okna bloków są portalem do `<body>` (poza ramką) - motyw nadać im osobno.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
+
+### B-212 Obrys fokusu na CC i głośniku odtwarzacza (D-274)
+- Etykiety: `P3`, `web`, `a11y` · Źródło: code review PR 9b (D-274).
+- Opis: przyciski CC i głośnika (`NarrationControls`, także na ekranie startu modułu) mają domyślny obrys fokusu przeglądarki, a sąsiedni
+  X i [Odtwórz] - `FOCUS_RING`. Na komputerze stoją razem w lewym górnym rogu na ciemnym tle, więc różnica jest widoczna.
+- Akceptacja: CC i głośnik z `FOCUS_RING` (oba miejsca użycia), test klas; layout-check bez zmian.
 
 ### B-211 Ekran końca modułu: podpisy z makiety i ciemne okienko nagrody (D-272)
 - Etykiety: `P3`, `web`, `api`, `mod:grywalizacja`, `decyzja` · Źródło: PR 8d przebudowy „fiolet” (D-272) i jego code review.

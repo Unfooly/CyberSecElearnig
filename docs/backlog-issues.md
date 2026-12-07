@@ -1112,7 +1112,7 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   decyzja: zostawić czy `accent-fill` jak w panelu; okna bloków są portalem do `<body>` (poza ramką) - motyw nadać im osobno.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
-### B-216 Dashboard, część 4 - odłożone z review (D-281)
+### B-216 Dashboard, część 4 - odłożone z review (D-281) - NIEAKTUALNE (układ cofnięty, D-283)
 - Etykiety: `P3`, `mod:dashboard` · Źródło: code i security review PR „Pozostałe zakładki dashboardu” (D-281), 2026-12-07.
 - Opis:
   - Zakładka Symulacje pobiera `GET /phishing/campaigns` (do 100 kampanii ze statystykami), a karta „Ostatnie kampanie” pokazuje 3 - parametr
@@ -1123,7 +1123,7 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   - Skracane teksty Przeglądu (`title`) nie są dostępne z klawiatury ani na dotyku - pełny tekst jest w zakładkach i na telefonie; do audytu WCAG.
 - Akceptacja: punkty zamknięte albo świadomie odrzucone w `docs/decisions.md`.
 
-### B-215 Dashboard w zakładkach - odłożone z review PR 3 (D-280)
+### B-215 Dashboard w zakładkach - odłożone z review PR 3 (D-280) - NIEAKTUALNE (układ cofnięty, D-283; indeks `threat_reports` dalej do pomiaru, bo API zostało)
 - Etykiety: `P3`, `mod:dashboard`, `ux` · Źródło: code review PR „Dashboard w zakładkach, Przegląd” (D-280), 2026-12-07.
 - Opis:
   - Podgląd dashboardu na stronie głównej (`apps/web/src/app/_landing/DashboardPreviewBody.tsx`) dalej pokazuje stary układ (`RiskCard`,

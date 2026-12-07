@@ -1112,6 +1112,19 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   decyzja: zostawić czy `accent-fill` jak w panelu; okna bloków są portalem do `<body>` (poza ramką) - motyw nadać im osobno.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
+### B-214 Postęp szkoleń poszczególnych osób poza dashboardem a wyniki osobowe (D-279)
+- Etykiety: `P2`, `prywatność`, `do decyzji właściciela` · Źródło: PR „Status pracowników” (D-279), 2026-12-07.
+- Opis: D-279 objął Status pracowników i CSV dashboardu bramką wyników osobowych (jak „Pokaż osoby”). Te same dane osób (e-mail,
+  imię i nazwisko, postęp szkoleń) wychodzą jednak dalej bez bramki i bez dziennika:
+  - `GET /dashboard/evidence` - „Pobierz pakiet dowodów” (do 5000 ukończeń z e-mailem, imieniem, nazwiskiem, działem, kursem i datą,
+    plus ścieżka zarządu z numerami certyfikatów; `standing.service.ts`) - jedno kliknięcie z karty „Zgodność i audyt”;
+  - `GET /certificates/paths/:pathId/people` - postęp ścieżki szkoleń per osoba;
+  - panel przypisań kursu (`/dashboard/assignments`, `CourseAssignmentsPanel` - kto ukończył, kto po terminie) i lista pracowników
+    (`/dashboard/users`) - narzędzia pracy (przypisywanie, przypomnienia).
+  Decyzja właściciela 2026-12-07 (security review D-279): na później - w D-279 tylko Status pracowników i CSV.
+- Akceptacja: właściciel decyduje, czy postęp szkoleń konkretnej osoby to „wynik osobowy” wszędzie (bramka + dziennik także w
+  przypisaniach), czy tylko w zestawieniach na dashboardzie; decyzja w `docs/decisions.md`.
+
 ### B-213 Layout-check: flake w sekcji `koniec` ucina kolejne sekcje pełnego przebiegu
 - Etykiety: `P2`, `web`, `testy` · Źródło: PR quizu z makiety (D-277), 2026-12-07.
 - Opis: timeout w ostatnim przypadku sekcji `koniec` (360x740, moduł 5 en; znany od #283) przerywa cały skrypt. Sekcje stojące w pliku po

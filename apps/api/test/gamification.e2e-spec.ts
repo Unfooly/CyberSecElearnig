@@ -189,6 +189,8 @@ describe('Grywalizacja: XP, odznaki, leaderboard, avatar (e2e)', () => {
         levelProgressAfterPercent: 100,
         // B-153: postęp w NOWYM poziomie (2, próg 100..400): 150 XP = 50/300 = 17%.
         levelProgressNewPercent: 17,
+        // B-211: XP gracza po tym ukończeniu (konto od 0) - to samo, co GET /users/me/gamification niżej.
+        totalXp: 150,
       });
 
       const summary = await request(app.getHttpServer())

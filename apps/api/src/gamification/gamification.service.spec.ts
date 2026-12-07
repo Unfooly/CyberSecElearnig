@@ -284,6 +284,8 @@ describe('GamificationService', () => {
       expect(result.levelProgressAfterPercent).toBe(100);
       // B-153: w skali NOWEGO poziomu (2, próg 100..400): 100 (bazowe) + 50 (First Case Closed) = 150 XP = 50/300 = 17%.
       expect(result.levelProgressNewPercent).toBe(17);
+      // B-211: XP gracza PO przyznaniu (0 + 150) - podpis „razem N XP” na ekranie końca.
+      expect(result.totalXp).toBe(150);
     });
 
     it('NIE zapisuje poziomu drugi raz, jeśli XP nie przekroczyło progu następnego levelu, i leveledUp=false', async () => {
@@ -299,6 +301,8 @@ describe('GamificationService', () => {
       expect(result.levelProgressAfterPercent).toBe(40);
       // Bez awansu nowy poziom = stary - ta sama wartość co `After`.
       expect(result.levelProgressNewPercent).toBe(40);
+      // B-211: suma XP konta PO przyznaniu (500 + 100), nie samo `xpGained`.
+      expect(result.totalXp).toBe(600);
     });
 
     it('przeskakuje WIĘCEJ niż jeden poziom w jednym ukończeniu (previousLevel != newLevel-1), gdy suma XP+bonusy+osiągnięcia przebija próg kolejnego poziomu', async () => {

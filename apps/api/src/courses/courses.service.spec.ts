@@ -654,6 +654,7 @@ describe('CoursesService.submitBlockProgress / attemptBlock — hak grywalizacji
       levelProgressBeforePercent: 90,
       levelProgressAfterPercent: 100,
       levelProgressNewPercent: 17,
+      totalXp: 150,
     });
 
     const result = await service.submitBlockProgress('org-1', 'user-1', 'course-1', { blockIndex: 0 }, 'pl-PL');
@@ -668,6 +669,8 @@ describe('CoursesService.submitBlockProgress / attemptBlock — hak grywalizacji
       levelProgressBeforePercent: 90,
       levelProgressAfterPercent: 100,
       levelProgressNewPercent: 17,
+      // XP gracza po przyznaniu (B-211) - „razem N XP” na ekranie końca.
+      totalXp: 150,
     });
 
     findFirst.mockResolvedValue(assignmentFixture());

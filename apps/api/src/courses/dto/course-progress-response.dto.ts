@@ -50,5 +50,7 @@ export class CourseProgressResponseDto {
     levelProgressAfterPercent: number;
     // Postęp 0..100 w skali NOWEGO poziomu (B-153) - po awansie pasek „Poziom {newLevel}”; bez awansu = `levelProgressAfterPercent`.
     levelProgressNewPercent: number;
+    // XP gracza po tym przyznaniu (B-211) - „razem N XP” na ekranie końca modułu.
+    totalXp: number;
   } | null;
 }

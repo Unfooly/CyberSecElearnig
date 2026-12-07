@@ -68,6 +68,10 @@ export default function RewardDialog({
         if (event.target === event.currentTarget) onClose();
       }}
     >
+      {/* Ciemny motyw (B-211): portal leży poza ramką odtwarzacza i ekranem końca (oba ciemne, D-271/D-272), więc motyw dostaje sam.
+          `contents` - reguła [data-theme='dark'] ustawia `background: var(--paper)`, a element bez pudełka go nie maluje (tło okna to
+          `bg-surface`, tło przyciemnienia - `bg-console/60`). */}
+      <div data-theme="dark" data-testid="reward-dialog-theme" className="contents">
       <div
         role="dialog"
         aria-modal="true"
@@ -131,10 +135,11 @@ export default function RewardDialog({
           ref={closeRef}
           type="button"
           onClick={onClose}
-          className="mt-5 min-h-[44px] w-full rounded-btn bg-accent px-5 font-bold text-white hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="mt-5 min-h-[44px] w-full rounded-btn bg-accent-fill px-5 font-bold text-white hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           Super!
         </button>
+      </div>
       </div>
     </div>,
     document.body,

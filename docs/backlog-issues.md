@@ -1112,6 +1112,17 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   decyzja: zostawić czy `accent-fill` jak w panelu; okna bloków są portalem do `<body>` (poza ramką) - motyw nadać im osobno.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
+### B-218 Limit rozmiaru ciała żądania przed `formData()` w trasach uploadu BFF
+- Etykiety: `P3`, `security`, `tech-debt` · Źródło: security review PR 2 generatora szablonu ze zrzutu (D-284), 2026-12-07.
+- Opis: trasy BFF z plikiem (`/api/phishing/templates/generate`, `lib/avatar-image-routes.ts`, `lib/import-routes.ts`) wołają
+  `request.formData()`, które wczytuje całe ciało do pamięci, a dopiero potem sprawdzają rozmiar pliku. Kontrola origin i obecności cookie
+  przed nim nie chroni przed `curl` z podrobionym `Origin` i dowolnym cookie; ani Next 14, ani `Caddyfile` nie ograniczają rozmiaru ciała,
+  więc bardzo duże żądanie może wyczerpać pamięć kontenera web.
+- Akceptacja: odrzut po nagłówku `Content-Length` (limit pliku + zapas na multipart, przed `formData()`, wspólny helper dla trzech tras,
+  z testem) albo globalny `request_body { max_size … }` w Caddy (zmiana `Caddyfile` - do właściciela).
+- Też z tego review (do rozważenia): ostrzeżenie przy wgrywaniu mówi „nie jest u nas zapisywany” - po ustaleniu okresu retencji danych
+  wejściowych w DPA z Anthropic dopisać go (checklista prywatności, pozycja dostawcy AI).
+
 ### B-217 Generator szablonu ze zrzutu - sprzątanie dziennika i przetwarzanie w UE (D-284)
 - Etykiety: `P3`, `mod:phishing`, `rodo` · Źródło: plan i decyzje właściciela przy D-284, 2026-12-07.
 - Opis:
@@ -1129,6 +1140,10 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   - Z code review PR 1, runda 2: błąd sieci po naszej stronie (DNS, `ECONNREFUSED`) zużywa limit jak przekroczony czas (świadomie, W1) -
     rozróżnić, jeśli będzie się zdarzać; redakcja gołych domen łapie nazwy plików (`faktura.pdf`) i skróty bez spacji (`Dr.Kowalski`) -
     rozważyć wyjątek dla rozszerzeń, które nie są domenami najwyższego poziomu (`pdf`, `docx`, `xlsx`).
+  - Z code review PR 2 (panel): szkic (zużyte miejsce w limicie) żyje tylko w pamięci strony - przejście w aplikacji przez menu AppShell
+    go gubi bez ostrzeżenia (`beforeunload` łapie tylko przeładowanie i zamknięcie karty; ograniczenie znane z edytora, B-190). Rozważyć
+    zapis szkicu w `sessionStorage` albo strażnika nawigacji wspólnego z edytorem. Licznik po zerwanym połączeniu odświeża się dopiero po
+    przeładowaniu strony (komunikat to mówi).
 - Akceptacja: job z testem e2e (zamrożony zegar, izolacja A/B) albo świadoma decyzja w `docs/decisions.md`.
 
 ### B-216 Dashboard, część 4 - odłożone z review (D-281) - NIEAKTUALNE (układ cofnięty, D-283)

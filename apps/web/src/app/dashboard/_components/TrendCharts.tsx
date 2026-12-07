@@ -4,14 +4,12 @@ import { LineChart as LineIcon, Mail } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import Card from '@/components/ui/Card';
 import { CHART, CHART_TICK, CHART_TOOLTIP } from '@/lib/chart-theme';
-import { formatMonthLabel, formatMonthName, formatMonthShort } from '@/lib/datetime';
+import { formatMonthLabel, formatMonthShort } from '@/lib/datetime';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
-import InfoTip from './InfoTip';
-import { countWithData, fromFirstData, lastWithData, MIN_CHART_POINTS } from './chart-range';
 
-// Dwa wykresy w czasie dashboardu (D-238, wytyczne dataviz): jedna oś Y w %, cienkie linie 2 px, siatka przygaszona, etykieta tylko przy
+// Dwa wykresy 12-miesięczne dashboardu (D-238, wytyczne dataviz): jedna oś Y w %, cienkie linie 2 px, siatka przygaszona, etykieta tylko przy
 // ostatnim punkcie każdej serii, legenda przy dwóch seriach, kursor z podpowiedzią i tabela dla czytnika ekranu. Brak danych - opis, kiedy
-// wykres się pojawi, zamiast pustej siatki. Oś od pierwszego miesiąca z danymi (do 12), przy jednym miesiącu liczba i zdanie (D-281).
+// wykres się pojawi, zamiast pustej siatki.
 
 export const COMPLETION_TARGET = 90;
 const percent = (value: unknown) => (value === null || value === undefined ? 'brak danych' : `${String(value).replace('.', ',')}%`);
@@ -32,40 +30,16 @@ function lastValueDot(label: string | undefined, value: number | null | undefine
   );
 }
 
-function ChartCard({
-  id,
-  icon: Icon,
-  title,
-  subtitle,
-  info,
-  legend,
-  children,
-}: {
-  id: string;
-  icon: typeof Mail;
-  title: string;
-  subtitle: string;
-  /** Wyjaśnienie metodyczne pod ikoną „i” przy tytule (D-281). */
-  info?: string;
-  legend?: React.ReactNode;
-  children: React.ReactNode;
-}) {
+function ChartCard({ id, icon: Icon, title, subtitle, legend, children }: { id: string; icon: typeof Mail; title: string; subtitle: string; legend?: React.ReactNode; children: React.ReactNode }) {
   return (
     <Card role="region" aria-labelledby={id} className="flex min-w-0 flex-col gap-4 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-2.5">
           <Icon size={20} className="mt-0.5 text-accent" aria-hidden="true" />
           <div>
-            <div className="flex items-center gap-1.5">
-              <h2 id={id} className="text-lg font-bold tracking-[-0.01em]">
-                {title}
-              </h2>
-              {info && (
-                <InfoTip label={`Jak liczymy: ${title}`} icon>
-                  {info}
-                </InfoTip>
-              )}
-            </div>
+            <h2 id={id} className="text-lg font-bold tracking-[-0.01em]">
+              {title}
+            </h2>
             <p className="text-xs text-muted">{subtitle}</p>
           </div>
         </div>
@@ -80,41 +54,13 @@ function Empty({ text }: { text: string }) {
   return <p className="flex min-h-[180px] items-center justify-center rounded-btn border border-dashed border-border bg-raised p-6 text-center text-sm text-muted">{text}</p>;
 }
 
-/** Mniej niż 2 miesiące z danymi: liczba i zdanie zamiast wykresu z jednym punktem (D-281). */
-function SinglePoint({ values, sentence }: { values: { label: string; value: string }[]; sentence: string }) {
-  return (
-    <div className="flex flex-col gap-2 rounded-btn border border-border bg-raised p-5" data-single-point>
-      <dl className="flex flex-wrap gap-x-8 gap-y-2">
-        {values.map((item) => (
-          <div key={item.label}>
-            <dt className="text-xs text-muted">{item.label}</dt>
-            <dd className="text-3xl font-extrabold leading-tight [font-variant-numeric:tabular-nums]">{item.value}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="text-sm text-muted">{sentence}</p>
-    </div>
-  );
-}
-
-/** „listopad 2026” - podpis liczby, która zastępuje wykres. */
-const monthWithYear = (month: string) => `${formatMonthName(month)} ${month.slice(0, 4)}`;
-
-const SECOND_MONTH = 'Wykres pojawi się, gdy dane będą z co najmniej dwóch miesięcy.';
-
-export function TrainingProgressChart({ points: allPoints }: { points: DashboardSummary['trainingTrend'] }) {
-  const hasValue = (point: DashboardSummary['trainingTrend'][number]) => point.completionRate !== null;
-  // Oś od pierwszego miesiąca z danymi (D-281), nie sztywne 12 miesięcy.
-  const points = fromFirstData(allPoints, hasValue);
+export function TrainingProgressChart({ points }: { points: DashboardSummary['trainingTrend'] }) {
   const data = points.map((point) => ({ ...point, label: formatMonthShort(point.month) }));
   const lastIndex = data.map((point) => point.completionRate !== null).lastIndexOf(true);
-  const last = lastWithData(points, hasValue);
   return (
     <ChartCard id="training-trend" icon={LineIcon} title="Postęp szkoleń obowiązkowych" subtitle="% ukończonych na koniec miesiąca">
       {lastIndex === -1 ? (
         <Empty text="Wykres pojawi się po pierwszym przypisaniu szkolenia obowiązkowego." />
-      ) : countWithData(points, hasValue) < MIN_CHART_POINTS && last ? (
-        <SinglePoint values={[{ label: `Ukończone, ${monthWithYear(last.month)}`, value: percent(last.completionRate) }]} sentence={`Cel to ${COMPLETION_TARGET}%. ${SECOND_MONTH}`} />
       ) : (
         <>
           <div className="h-56 w-full" aria-hidden="true">
@@ -174,11 +120,7 @@ export function phishingAxis(highest: number): { top: number; ticks: number[] } 
   return { top, ticks: Array.from({ length: Math.floor(top / step) + 1 }, (_, index) => index * step) };
 }
 
-export function PhishingTrendChart({ points: allPoints }: { points: DashboardSummary['phishingTrend'] }) {
-  const hasValue = (point: DashboardSummary['phishingTrend'][number]) => point.clickRate !== null || point.reportRate !== null;
-  const points = fromFirstData(allPoints, hasValue);
-  const last = lastWithData(points, hasValue);
-  const single = countWithData(points, hasValue) < MIN_CHART_POINTS;
+export function PhishingTrendChart({ points }: { points: DashboardSummary['phishingTrend'] }) {
   const data = points.map((point) => ({ ...point, label: formatMonthShort(point.month) }));
   const lastClick = data.map((point) => point.clickRate !== null).lastIndexOf(true);
   const lastReport = data.map((point) => point.reportRate !== null).lastIndexOf(true);
@@ -186,7 +128,7 @@ export function PhishingTrendChart({ points: allPoints }: { points: DashboardSum
   // Oś Y: od 0 do co najmniej 50%, równe kroki (10 albo 20 pp) - bez „15/30”, które daje automatyczny podział recharts.
   const highest = Math.max(0, ...points.flatMap((point) => [point.clickRate ?? 0, point.reportRate ?? 0]));
   const { top: phishingTop, ticks: phishingTicks } = phishingAxis(highest);
-  const legend = !empty && !single && (
+  const legend = !empty && (
     <ul className="flex items-center gap-4 text-xs text-muted" aria-label="Legenda">
       <li className="flex items-center gap-1.5">
         <span aria-hidden="true" className="inline-block h-0.5 w-4 rounded-full bg-[rgb(var(--c-series-bad))]" /> Kliknięcia
@@ -197,24 +139,9 @@ export function PhishingTrendChart({ points: allPoints }: { points: DashboardSum
     </ul>
   );
   return (
-    <ChartCard
-      id="phishing-trend"
-      icon={Mail}
-      title="Phishing w czasie"
-      subtitle="kliknięcia i zgłoszenia, % dostarczonych symulacji"
-      info="Miesiąc pokazujemy od 3 dostarczonych symulacji, żeby nie dało się wskazać konkretnej osoby. Procent liczymy od dostarczonych wiadomości, nie od wysłanych."
-      legend={legend}
-    >
+    <ChartCard id="phishing-trend" icon={Mail} title="Phishing w czasie" subtitle="kliknięcia i zgłoszenia, % dostarczonych symulacji" legend={legend}>
       {empty ? (
         <Empty text="Wykres pojawi się po kampanii, która dotrze do co najmniej 3 osób w danym miesiącu." />
-      ) : single && last ? (
-        <SinglePoint
-          values={[
-            { label: `Klika, ${monthWithYear(last.month)}`, value: percent(last.clickRate) },
-            { label: `Zgłasza, ${monthWithYear(last.month)}`, value: percent(last.reportRate) },
-          ]}
-          sentence={SECOND_MONTH}
-        />
       ) : (
         <>
           <div className="h-56 w-full" aria-hidden="true">

@@ -29,8 +29,7 @@ export function personReasons(person: RiskPerson): string[] {
 // PERSONAL_RESULTS_DISABLED - pokazujemy, gdzie je włączyć.
 type State = { kind: 'idle' } | { kind: 'loading' } | { kind: 'disabled' } | { kind: 'error' } | { kind: 'ready'; data: RiskPeopleData };
 
-// `standalone` - osobna karta w zakładce „Działy i ludzie” (przebudowa 2026-12-07), bez separatora od karty ryzyka.
-export default function RiskPeople({ standalone = false }: { standalone?: boolean }) {
+export default function RiskPeople() {
   const [state, setState] = useState<State>({ kind: 'idle' });
 
   async function load() {
@@ -49,18 +48,12 @@ export default function RiskPeople({ standalone = false }: { standalone?: boolea
   }
 
   return (
-    <section aria-labelledby="risk-people-heading" className={standalone ? '' : 'mt-6 border-t border-border pt-5'}>
+    <section aria-labelledby="risk-people-heading" className="mt-6 border-t border-border pt-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          {standalone ? (
-            <h2 id="risk-people-heading" className="flex items-center gap-2 text-base font-extrabold">
-              <Users size={16} aria-hidden="true" /> Osoby najbardziej narażone
-            </h2>
-          ) : (
-            <h3 id="risk-people-heading" className="flex items-center gap-2 text-sm font-bold text-ink-2">
-              <Users size={16} aria-hidden="true" /> Osoby najbardziej narażone
-            </h3>
-          )}
+          <h3 id="risk-people-heading" className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.06em] text-muted">
+            <Users size={16} aria-hidden="true" /> Osoby najbardziej narażone
+          </h3>
           <p className="mt-1 text-xs text-muted">Wymaga włączonych wyników osobowych. Każdy wgląd zapisuje się w dzienniku.</p>
         </div>
         {state.kind !== 'ready' && (
@@ -105,12 +98,12 @@ function PeopleList({ data }: { data: RiskPeopleData }) {
               <span className="truncate text-xs text-muted">{person.departmentName ?? 'Bez działu'}</span>
             </span>
             <span className="order-3 col-span-2 min-w-0 text-sm text-muted sm:order-none sm:col-span-1">
-              {person.drivers.length > 0 ? personReasons(person).slice(0, 2).join(', ') : 'Bez wyraźnych słabych punktów'}
+              {person.drivers.length > 0 ? personReasons(person).slice(0, 2).join(' · ') : 'Bez wyraźnych słabych punktów'}
             </span>
             {person.level !== null && (
               <span className="justify-self-end">
                 <Pill tone={LEVEL_TONE[person.level]}>
-                  {LEVEL_SHORT[person.level]} {person.score}
+                  {person.score} · {LEVEL_SHORT[person.level]}
                 </Pill>
               </span>
             )}

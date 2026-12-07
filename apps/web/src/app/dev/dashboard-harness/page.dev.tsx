@@ -2,13 +2,11 @@ import { notFound } from 'next/navigation';
 import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import { parsePeriod } from '@/lib/dashboard-format';
-import { parseTab } from '@/lib/dashboard-tabs';
 import type { RiskOverview } from '@/lib/dashboard-types';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
-import { DEMO_DIFFICULTY, DEMO_LEAGUE, DEMO_MONTHS, DEMO_REPORTS, DEMO_RISK, DEMO_SUMMARY, DEMO_TODAY, demoSeries } from '@/lib/dashboard-demo-data';
+import { DEMO_DIFFICULTY, DEMO_MONTHS, DEMO_RISK, DEMO_SUMMARY, DEMO_TODAY, demoSeries } from '@/lib/dashboard-demo-data';
 import type { DashboardInsights } from '@/lib/dashboard-insights-types';
 import type { DashboardStanding } from '@/lib/dashboard-standing-types';
-import type { Campaign } from '@/lib/phishing-types';
 import type { DepartmentWithDifficulty } from '@/lib/simulation-difficulty';
 import type { ReactionHistoryEntry, RiskGroupReactions } from '@/lib/risk-group-reactions';
 import DashboardView from '../../dashboard/_components/DashboardView';
@@ -29,7 +27,7 @@ const SMALL: DashboardSummary = {
   kpis: {
     mandatoryCompletion: series([null, null, null, null, null, null, null, null, null, null, 0, 25, 50], null),
     activeUsers: { ...series([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2], 0), total: 4 },
-    overdue: { ...series([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0), oldestDays: null, mandatory: { count: 0, people: 0, oldestDays: null } },
+    overdue: { ...series([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0), oldestDays: null },
     clickRate: { ...series(Array(13).fill(null), null), submitRate: null },
     reportRate: { ...series(Array(13).fill(null), null), target: 50 },
     medianReportMinutes: series(Array(13).fill(null), null),
@@ -109,8 +107,18 @@ const DEMO_INSIGHTS: DashboardInsights = {
       people: 19,
     },
   },
-  // Wspólne z podglądem na stronie głównej (lib/dashboard-demo-data).
-  reports: DEMO_REPORTS,
+  reports: {
+    total: 64,
+    realThreats: 3,
+    awaitingReview: 2,
+    // Tylko prawdziwe zgłoszenia (symulacje są w liczbie „Wszystkie”); zgłoszenie po retencji (starsze niż 90 dni) nie mieści się w okresie 90 dni.
+    recent: [
+      { id: 'r1', subject: 'Zmiana numeru konta - pilne', contentPurged: false, createdAt: '2026-12-01T08:42:00.000Z', status: 'TO_REVIEW' },
+      { id: 'r2', subject: 'Faktura VAT 11/2026 - korekta', contentPurged: false, createdAt: '2026-11-28T13:05:00.000Z', status: 'THREAT' },
+      { id: 'r3', subject: 'Newsletter: zimowa promocja', contentPurged: false, createdAt: '2026-11-27T10:00:00.000Z', status: 'SAFE' },
+      { id: 'r4', subject: null, contentPurged: false, createdAt: '2026-11-20T07:30:00.000Z', status: 'TO_REVIEW' },
+    ],
+  },
 };
 
 const SMALL_INSIGHTS: DashboardInsights = {
@@ -131,15 +139,28 @@ const SMALL_INSIGHTS: DashboardInsights = {
   },
   riskGroupReactions: [],
   calendar: { month: '2026-12', today: TODAY, minCount: 3, days: decemberDays({}), nextCampaign: null },
-  reports: { total: 0, realThreats: 0, awaitingReview: 0, recent: [], toReviewNow: { count: 0, oldest: [] } },
+  reports: { total: 0, realThreats: 0, awaitingReview: 0, recent: [] },
 };
 
 // Karty B2 (D-240): Q4 2026; liga po punktach na osobę (mniejszy dział może prowadzić), Zarząd i HR mają 5+ osób, Marketing (3) poza ligą.
-const QUARTER = DEMO_LEAGUE.quarter;
+const QUARTER = { label: 'Q4', year: 2026, from: '2026-09-30T22:00:00.000Z', to: '2026-12-31T23:00:00.000Z' };
 const DEMO_STANDING: DashboardStanding = {
   timezone: 'Europe/Warsaw',
-  // Wspólna z podglądem na stronie głównej (lib/dashboard-demo-data).
-  league: DEMO_LEAGUE,
+  league: {
+    quarter: QUARTER,
+    enabled: true,
+    minDepartmentSize: 5,
+    minDepartments: 2,
+    departments: [
+      { departmentId: 'i', name: 'IT', people: 8, pointsPerPerson: 142 },
+      { departmentId: 'h', name: 'HR', people: 6, pointsPerPerson: 128 },
+      { departmentId: 'z', name: 'Zarząd', people: 5, pointsPerPerson: 117 },
+      { departmentId: 'l', name: 'Logistyka', people: 8, pointsPerPerson: 96 },
+      { departmentId: 's', name: 'Sprzedaż', people: 12, pointsPerPerson: 71 },
+      { departmentId: 'f', name: 'Finanse', people: 9, pointsPerPerson: 64 },
+    ],
+    totals: { achievements: 186, easterEggs: 23, streaks: null },
+  },
   compliance: {
     scopePeople: 48,
     covered: 37,
@@ -202,104 +223,32 @@ const REACTIONS_PREVIEW: { data: RiskGroupReactions; history: ReactionHistoryEnt
   ],
 };
 
-// `?data=max` (B-215): najgorszy przypadek mieszczenia Przeglądu na jednym ekranie - wszystkie rodzaje rekomendacji, dwa zgłoszenia z długimi
-// tematami i brak ścieżki zarządu w „Czeka na Ciebie”, długie nazwy działów i modułów, duże liczby w kafelkach.
-const LONG = 'Pilne: zaktualizuj dane do przelewu dla kontrahenta przed końcem kwartału, inaczej płatność zostanie wstrzymana';
-const MAX_SUMMARY: DashboardSummary = {
-  ...DEMO,
-  people: 4812,
-  departmentsCount: 37,
-  kpis: {
-    ...DEMO.kpis,
-    overdue: { ...DEMO.kpis.overdue, oldestDays: 412, mandatory: { count: 1287, people: 964, oldestDays: 412 } },
-    medianReportMinutes: { ...DEMO.kpis.medianReportMinutes, value: 1438, previous: 95 },
-  },
-  modules: DEMO.modules.map((module, index) => ({ ...module, title: `${module.title}: wersja rozszerzona dla działów operacyjnych ${index + 1}` })),
-  // API zwraca najwyżej 4 rekomendacje (MAX_RECOMMENDATIONS) - tu 4 z najdłuższymi opisami.
-  recommendations: [
-    { kind: 'REPEAT_CLICKERS', priority: 1, value: 38, detailValue: null },
-    { kind: 'OVERDUE', priority: 2, value: 964, detailValue: 1287 },
-    { kind: 'LOW_REPORTING', priority: 3, value: 12, detailValue: null },
-    { kind: 'NO_MANDATORY_TRAINING', priority: 3, value: null, detailValue: null },
-  ],
-};
-const MAX_RISK: RiskOverview = {
-  ...DEMO_RISK,
-  departments: DEMO_RISK.departments.map((row) => (row.kind === 'DEPARTMENT' ? { ...row, name: `${row.name}, obsługa klienta i rozliczenia regionu zachodniego` } : row)),
-};
-const MAX_INSIGHTS: DashboardInsights = {
-  ...DEMO_INSIGHTS,
-  reports: {
-    ...DEMO_INSIGHTS.reports,
-    toReviewNow: {
-      count: 128,
-      oldest: [
-        { id: 'r9', subject: LONG, contentPurged: false, createdAt: '2026-09-02T07:30:00.000Z', status: 'TO_REVIEW' },
-        { id: 'r8', subject: `${LONG} (przypomnienie)`, contentPurged: false, createdAt: '2026-09-03T07:30:00.000Z', status: 'TO_REVIEW' },
-      ],
-    },
-  },
-};
-
-// Ostatnie kampanie (zakładka Symulacje, D-281): demo - trzy, mała organizacja - żadnej.
-const demoCampaign = (id: string, name: string, status: Campaign['status'], windowStart: string, sent: number, total: number): Campaign => ({
-  id,
-  name,
-  status,
-  audienceType: 'ALL',
-  templateName: 'Faktura do zapłaty',
-  subject: 'Faktura',
-  senderName: 'Księgowość',
-  senderAddress: null,
-  windowStart,
-  windowEnd: windowStart,
-  createdAt: windowStart,
-  cancelledAt: null,
-  completedAt: status === 'COMPLETED' ? windowStart : null,
-  createdByEmail: 'anna.kowalska@firma.pl',
-  counts: { total, pending: total - sent, sent, failed: 0, uncertain: 0 },
-  failures: [],
-});
-const DEMO_CAMPAIGNS: Campaign[] = [
-  demoCampaign('c3', 'Grudzień: paczka do odbioru', 'SCHEDULED', '2026-12-04T08:00:00.000Z', 0, 19),
-  demoCampaign('c2', 'Grudzień: faktura od dostawcy', 'RUNNING', '2026-12-01T08:00:00.000Z', 31, 48),
-  demoCampaign('c1', 'Listopad: reset hasła Microsoft 365', 'COMPLETED', '2026-11-12T09:00:00.000Z', 48, 48),
-];
-
 // `?difficulty=open` - okno „Ustaw trudność symulacji” otwarte na starcie (D-242; zapis w podglądzie nie działa - brak backendu).
 // `?reactions=open` - okno „Reakcje automatyczne” otwarte na starcie (D-244; zapis w podglądzie nie działa).
 export default function DashboardHarnessPage({
   searchParams = {},
 }: {
-  searchParams?: { data?: string; days?: string; widok?: string; league?: string; difficulty?: string; reactions?: string };
+  searchParams?: { data?: string; days?: string; league?: string; difficulty?: string; reactions?: string };
 }) {
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   const small = searchParams.data === 'small';
-  const max = searchParams.data === 'max';
   const days = parsePeriod(searchParams.days);
-  const tab = parseTab(searchParams.widok);
   return (
     <AppShell userEmail="anna.kowalska@firma.pl">
-      <PageContainer size="full" tightBottom>
+      <PageContainer size="full">
         <DashboardView
-          summary={{ ...(small ? SMALL : max ? MAX_SUMMARY : DEMO), periodDays: days }}
-          risk={small ? SMALL_RISK : max ? MAX_RISK : DEMO_RISK}
-          insights={{ ...(small ? SMALL_INSIGHTS : max ? MAX_INSIGHTS : DEMO_INSIGHTS), periodDays: days }}
-          // `?league=off` - ranking wyłączony w Ustawieniach (leaderboardEnabled = false). `max` - bez ścieżki zarządu (dodatkowa pozycja „Czeka”).
+          summary={{ ...(small ? SMALL : DEMO), periodDays: days }}
+          risk={small ? SMALL_RISK : DEMO_RISK}
+          insights={{ ...(small ? SMALL_INSIGHTS : DEMO_INSIGHTS), periodDays: days }}
+          // `?league=off` - ranking wyłączony w Ustawieniach (leaderboardEnabled = false).
           standing={
             searchParams.league === 'off'
               ? { ...DEMO_STANDING, league: { ...DEMO_STANDING.league, enabled: false, departments: [] } }
               : small
                 ? SMALL_STANDING
-                : max
-                  ? { ...DEMO_STANDING, compliance: { ...DEMO_STANDING.compliance, management: { boardPath: null, people: 0, completed: 0 } } }
-                  : DEMO_STANDING
+                : DEMO_STANDING
           }
-          campaigns={small ? [] : DEMO_CAMPAIGNS}
           days={days}
-          tab={tab}
-          // Zakładki i okres w podglądzie gubią `?data=small` - do zrzutów wchodzi się wprost adresem.
-          basePath="/dev/dashboard-harness"
           today={TODAY}
           todayLabel="1 grudnia 2026"
           departmentOptions={[]}

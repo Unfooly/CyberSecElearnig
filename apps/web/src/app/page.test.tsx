@@ -90,16 +90,10 @@ describe('HomePage (landing)', () => {
     // Opis z tych samych danych demo co obraz (nie wpisany na sztywno).
     expect(preview.closest('figure')).toHaveAccessibleName(previewDescription());
     expect(previewDescription()).toContain(`ryzyko ludzkie ${DEMO_RISK.organization.score} na 100`);
-    expect(previewDescription()).toContain(`osoby z zaległym szkoleniem obowiązkowym ${DEMO_SUMMARY.kpis.overdue.mandatory?.people} z ${DEMO_SUMMARY.people}`);
-    expect(previewDescription()).toContain('„Czeka na Ciebie” (2 zgłoszenia do oceny)');
-    // Układ Przeglądu (D-282): zakładki, karty pierwszego wiersza i kafelki.
-    expect(preview).toHaveTextContent('Dowody dla audytora');
-    expect(preview).toHaveTextContent('Czeka na Ciebie');
-    expect(preview).toHaveTextContent('Osoby z zaległym szkoleniem');
-    // Przyciski w podglądzie bez linków - gość nie pobiera stron panelu z wyprzedzeniem.
-    expect(preview.querySelector('a')).toBeNull();
+    expect(previewDescription()).toContain(`${DEMO_SUMMARY.kpis.activeUsers.value} z ${DEMO_SUMMARY.kpis.activeUsers.total}`);
+    // Przyciski rekomendacji w podglądzie bez linków - gość nie pobiera stron panelu z wyprzedzeniem.
+    expect(preview.querySelector('a[href^="/dashboard"]')).toBeNull();
     expect(preview).toHaveTextContent('Przypisz kurs');
-    expect(preview).toHaveTextContent('Oceń');
     for (const link of screen.getAllByRole('link', { name: 'Załóż konto firmy' })) expect(link).toHaveAttribute('href', '/register');
     // D-249: bez „wkrótce” także w opisach dla czytnika; przycisku w programie pocztowym nie obiecujemy (jest formularz /report).
     expect(container.innerHTML).not.toMatch(/wkrótce/i);

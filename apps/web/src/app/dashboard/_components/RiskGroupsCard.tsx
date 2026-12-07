@@ -8,7 +8,6 @@ import Pill from '@/components/ui/Pill';
 import type { RiskGroupRow, RiskGroups } from '@/lib/dashboard-insights-types';
 import type { ReactionGroup, ReactionHistoryEntry, RiskGroupReactions } from '@/lib/risk-group-reactions';
 import RiskGroupPeople from './RiskGroupPeople';
-import InfoTip from './InfoTip';
 import RiskGroupReactionsButton from './RiskGroupReactionsButton';
 import { GROUP_COPY, MANAGEMENT_SETUP } from './risk-groups-copy';
 
@@ -106,20 +105,14 @@ export default function RiskGroupsCard({
         <div className="flex items-start gap-2.5">
           <BarChart3 size={20} className="mt-0.5 text-accent" aria-hidden="true" />
           <div>
-            <div className="flex items-center gap-1.5">
-              <h2 id="risk-groups-heading" className="text-lg font-bold tracking-[-0.01em]">
-                Grupy ryzyka
-              </h2>
-              {riskGroups && (
-                <InfoTip label="Jak liczymy grupy ryzyka" icon>
-                  Pasek to odsetek wszystkich osób w organizacji ({riskGroups.people}). Liczbę pokazujemy od {riskGroups.minCount}{' '}
-                  {plural(riskGroups.minCount, 'osoby', 'osób', 'osób')}, żeby nie wskazywać konkretnych ludzi. Grupy kliknięć wypełnią się po
-                  kampaniach phishingowych, zaległości - po terminach szkoleń obowiązkowych.{delay ? ` ${delay}.` : ''} Reakcje automatyczne (kurs,
-                  ścieżka, przypomnienie) są domyślnie wyłączone - „auto” przy grupie oznacza włączoną.
-                </InfoTip>
-              )}
-            </div>
-            <p className="text-xs text-muted">Osoby z podobną potrzebą szkoleniową</p>
+            <h2 id="risk-groups-heading" className="text-lg font-bold tracking-[-0.01em]">
+              Grupy ryzyka
+            </h2>
+            <p className="text-xs text-muted">
+              {riskGroups
+                ? `Osoby z podobną potrzebą szkoleniową · pasek = odsetek wszystkich osób (${riskGroups.people})`
+                : 'Osoby z podobną potrzebą szkoleniową'}
+            </p>
           </div>
         </div>
         {riskGroups !== null && (
@@ -142,6 +135,11 @@ export default function RiskGroupsCard({
               <GroupRow key={group.kind} group={group} total={riskGroups.people} minCount={riskGroups.minCount} auto={auto.has(group.kind)} />
             ))}
           </ul>
+          <p className="text-xs text-muted">
+            Liczbę pokazujemy od {riskGroups.minCount} {plural(riskGroups.minCount, 'osoby', 'osób', 'osób')}, żeby nie wskazywać konkretnych ludzi. Grupy kliknięć
+            wypełnią się po kampaniach phishingowych, zaległości - po terminach szkoleń obowiązkowych.{delay ? ` ${delay}.` : ''} Reakcje
+            automatyczne (kurs, ścieżka, przypomnienie) są domyślnie wyłączone - „auto” przy grupie oznacza włączoną.
+          </p>
           <RiskGroupPeople />
         </>
       )}

@@ -44,17 +44,8 @@ const num = (n: number) => String(n).replace('.', ',');
 const UNIT_TEXT: Record<DeltaUnit, (n: number) => string> = {
   pp: (n) => `${num(n)} pp`,
   count: (n) => num(n),
-  min: minutesText,
+  min: (n) => `${num(n)} min`,
 };
-
-/** Zmiana w minutach: do 90 min „45 min”, powyżej „3 godz. 23 min” - ten sam format co wartość kafelka (B-215). */
-function minutesText(n: number): string {
-  const total = Math.round(n);
-  if (total <= 90) return `${num(n)} min`;
-  const hours = Math.floor(total / 60);
-  const rest = total % 60;
-  return rest === 0 ? `${hours} godz.` : `${hours} godz. ${rest} min`;
-}
 
 /**
  * Zmiana względem poprzedniego okresu. `betterWhen` - kierunek, który jest poprawą (zaległości: mniej = lepiej).

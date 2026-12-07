@@ -283,7 +283,7 @@ export default function RiskGroupReactionsDialog({
                         <option value="">Wybierz kurs…</option>
                         {data.courses.map((course) => (
                           <option key={course.id} value={course.id}>
-                            {course.title} ({course.durationMinutes} min)
+                            {course.title} · {course.durationMinutes} min
                           </option>
                         ))}
                       </SelectField>
@@ -374,7 +374,7 @@ export default function RiskGroupReactionsDialog({
             {history.slice(0, HISTORY_SHOWN).map((entry) => (
               <li key={entry.id} className="text-xs">
                 <span className="text-muted">
-                  <time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt, timezone)}</time>, {entry.actorEmail}
+                  <time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt, timezone)}</time> · {entry.actorEmail}
                 </span>
                 <span className="block break-words">{describeChange(entry, data)}</span>
               </li>

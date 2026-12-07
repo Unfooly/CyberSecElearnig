@@ -14,8 +14,7 @@ interface Copy {
   action: { label: string; href: string } | null;
 }
 
-// `overdueHref` - dokąd prowadzi „Zobacz zaległe” (dashboard z zakładkami: status pracowników jest w „Działy i ludzie”).
-export function recommendationCopy(item: DashboardRecommendation, overdueHref = '#status-pracownikow'): Copy {
+export function recommendationCopy(item: DashboardRecommendation): Copy {
   const value = item.value ?? 0;
   switch (item.kind) {
     case 'REPEAT_CLICKERS':
@@ -35,7 +34,7 @@ export function recommendationCopy(item: DashboardRecommendation, overdueHref = 
           item.detailValue !== null
             ? `Najstarsza zaległość: ${item.detailValue} ${plural(item.detailValue, 'dzień', 'dni', 'dni')} po terminie. Sprawdź, kogo dotyczy.`
             : 'Sprawdź, kogo dotyczy.',
-        action: { label: 'Zobacz zaległe', href: overdueHref },
+        action: { label: 'Zobacz zaległe', href: '#status-pracownikow' },
       };
     case 'NO_RECENT_SIMULATION':
       return {
@@ -79,27 +78,21 @@ const PRIORITY_STYLE: Record<1 | 2 | 3, string> = {
 export default function Recommendations({
   items,
   preview = false,
-  compact = false,
-  overdueHref,
 }: {
   items: DashboardRecommendation[] | null;
   /** Podgląd na stronie głównej (D-258): przyciski bez linków - gość nie pobiera z wyprzedzeniem chronionych stron panelu. */
   preview?: boolean;
-  /** Przegląd dashboardu (przebudowa 2026-12-07): tytuł bez ikony, licznik „N sprawy”, ciaśniej. */
-  compact?: boolean;
-  overdueHref?: string;
 }) {
   const actionable = items?.filter((item) => item.kind !== 'ALL_GOOD') ?? [];
   return (
-    <Card role="region" aria-labelledby="todo-heading" className={`flex flex-col ${compact ? 'gap-3 p-5' : 'gap-4 p-5 sm:p-6'}`}>
-      <div className={`flex items-baseline gap-3 ${compact ? '' : 'justify-between'}`}>
-        <h2 id="todo-heading" className={compact ? 'text-base font-extrabold' : 'flex items-center gap-2 text-lg font-bold tracking-[-0.01em]'}>
-          {!compact && <Zap size={20} className="text-accent" aria-hidden="true" />} Co zrobić najpierw
+    <Card role="region" aria-labelledby="todo-heading" className="flex flex-col gap-4 p-5 sm:p-6">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="todo-heading" className="flex items-center gap-2 text-lg font-bold tracking-[-0.01em]">
+          <Zap size={20} className="text-accent" aria-hidden="true" /> Co zrobić najpierw
         </h2>
         {actionable.length > 0 && (
-          <span className={compact ? 'text-[13px] text-muted' : 'text-xs text-muted'}>
-            {actionable.length}{' '}
-            {compact ? plural(actionable.length, 'sprawa', 'sprawy', 'spraw') : plural(actionable.length, 'rekomendacja', 'rekomendacje', 'rekomendacji')}
+          <span className="text-xs text-muted">
+            {actionable.length} {plural(actionable.length, 'rekomendacja', 'rekomendacje', 'rekomendacji')}
           </span>
         )}
       </div>
@@ -108,13 +101,10 @@ export default function Recommendations({
       ) : (
         <ol className="flex flex-col divide-y divide-border">
           {items.map((item, index) => {
-            const copy = recommendationCopy(item, overdueHref);
+            const copy = recommendationCopy(item);
             const done = item.kind === 'ALL_GOOD';
             return (
-              <li
-                key={`${item.kind}-${index}`}
-                className={`flex flex-col gap-3 sm:flex-row sm:items-center ${compact ? 'py-2.5 first:pt-0 last:pb-0 xl:py-2' : 'py-3.5 first:pt-1 last:pb-0'}`}
-              >
+              <li key={`${item.kind}-${index}`} className="flex flex-col gap-3 py-3.5 first:pt-1 last:pb-0 sm:flex-row sm:items-center">
                 <span
                   aria-hidden="true"
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${done ? 'bg-accent-fill text-white' : PRIORITY_STYLE[item.priority]}`}
@@ -126,11 +116,7 @@ export default function Recommendations({
                     {!done && <span className="sr-only">Priorytet {item.priority}: </span>}
                     {copy.title}
                   </span>
-                  {/* Przegląd (compact) na komputerze: opis w jednej linii, żeby 4 pozycje (maksimum API) mieściły się na ekranie; pełny w
-                      podpowiedzi. Na telefonie (strona i tak się przewija) - cały. */}
-                  <span className={`mt-0.5 block text-xs text-muted ${compact ? 'xl:truncate' : ''}`} title={compact ? copy.detail : undefined}>
-                    {copy.detail}
-                  </span>
+                  <span className="mt-0.5 block text-xs text-muted">{copy.detail}</span>
                 </span>
                 {copy.action &&
                   (preview ? (

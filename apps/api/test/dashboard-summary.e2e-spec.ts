@@ -94,6 +94,7 @@ describe('Podsumowanie dashboardu /dashboard/summary (e2e)', () => {
     orgA = await newOrg('a');
     for (const label of ['a-e1', 'a-e2', 'a-e3', 'a-e4', 'a-e5']) await addUser(orgA, label);
     const started = new Date(Date.now() - 2 * DAY);
+    // 30 min to dokładnie limit przerwy (ACTIVE_GAP_LIMIT_MINUTES, odstęp ≤ limit liczy się) - mediana 20 zależy od tej granicy.
     const minutesAfterStart = (minutes: number) => new Date(started.getTime() + minutes * 60_000);
     await assign(orgA, 'a-e1', { status: 'COMPLETED', startedAt: started, completedAt: minutesAfterStart(10), score: 80, correct: true });
     await assign(orgA, 'a-e2', { status: 'COMPLETED', startedAt: started, completedAt: minutesAfterStart(20), score: 90, correct: false });
@@ -180,7 +181,8 @@ describe('Podsumowanie dashboardu /dashboard/summary (e2e)', () => {
           dueDate: state.dueDate ?? null,
           progress: {
             v: 2,
-            blocks: { q1: { type: 'QUIZ', done: true, answeredAt: new Date().toISOString(), weight: 1, points: state.correct ? 1 : 0, correct: state.correct, answer: state.correct ? 0 : 1 } },
+            // Blok ukończony w chwili ukończenia modułu - typowy czas = aktywny czas od startu (poprawka „1440 min”).
+            blocks: { q1: { type: 'QUIZ', done: true, answeredAt: (state.completedAt ?? new Date()).toISOString(), weight: 1, points: state.correct ? 1 : 0, correct: state.correct, answer: state.correct ? 0 : 1 } },
             notes: [],
           },
         },

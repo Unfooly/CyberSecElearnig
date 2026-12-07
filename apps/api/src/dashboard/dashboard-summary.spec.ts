@@ -1,4 +1,8 @@
 import {
+  ACTIVE_GAP_LIMIT_MINUTES,
+  activeLearningMinutes,
+  learningMinutesByCourse,
+  LearningTimeRow,
   activeUsersAt,
   buildSummary,
   DAY_MS,
@@ -232,12 +236,11 @@ describe('KPI phishingu', () => {
 });
 
 describe('moduły', () => {
-  it('tylko aktywne przypisania; ukończenie i mediana minut, bez wyników quizów; malejąco wg liczby przypisań', () => {
-    const started = daysAgo(3);
+  it('tylko aktywne przypisania; ukończenie i mediana zmierzonych minut, bez wyników quizów; malejąco wg liczby przypisań', () => {
     const rows = moduleRows(
       [
-        assignment({ courseId: 'c1', status: 'COMPLETED', startedAt: started, completedAt: new Date(started.getTime() + 10 * 60_000) }),
-        assignment({ courseId: 'c1', status: 'COMPLETED', startedAt: started, completedAt: new Date(started.getTime() + 20 * 60_000) }),
+        assignment({ courseId: 'c1', status: 'COMPLETED', completedAt: daysAgo(1) }),
+        assignment({ courseId: 'c1', status: 'COMPLETED', completedAt: daysAgo(1) }),
         assignment({ courseId: 'c1', status: 'COMPLETED', completedAt: daysAgo(1) }),
         assignment({ courseId: 'c1', status: 'COMPLETED', archivedAt: daysAgo(4) }),
         assignment({ courseId: 'c1' }),
@@ -249,6 +252,7 @@ describe('moduły', () => {
         { id: 'c1', title: 'Pierwszy', category: 'EMAIL_SECURITY' },
         { id: 'c3', title: 'Tylko zarchiwizowany', category: 'MALWARE' },
       ],
+      new Map([['c1', [10, 20, 15]]]),
     );
     expect(rows).toEqual([
       { courseId: 'c1', title: 'Pierwszy', category: 'EMAIL_SECURITY', assigned: 4, completed: 3, completionRate: 75, medianMinutes: 15 },
@@ -257,11 +261,78 @@ describe('moduły', () => {
     expect(Object.keys(rows[0])).not.toContain('averageScore');
   });
 
-  it('czas dopiero od 3 ukończeń (D-238) - przy 2 to byłyby czasy konkretnych osób', () => {
-    const started = daysAgo(3);
-    const done = () => assignment({ courseId: 'c1', status: 'COMPLETED', startedAt: started, completedAt: new Date(started.getTime() + 600_000) });
-    const [row] = moduleRows([done(), done()], [{ id: 'c1', title: 'Pierwszy', category: 'EMAIL_SECURITY' }]);
-    expect(row).toMatchObject({ completed: 2, completionRate: 100, medianMinutes: null });
+  it('typowy czas zaokrąglony do 5 min, najmniej 5 (prywatność - różnica median nie zdradza czasu osoby)', () => {
+    const done = () => assignment({ courseId: 'c1', status: 'COMPLETED', completedAt: daysAgo(1) });
+    const course = [{ id: 'c1', title: 'Pierwszy', category: 'EMAIL_SECURITY' }];
+    expect(moduleRows([done(), done(), done()], course, new Map([['c1', [11, 13, 40]]]))[0].medianMinutes).toBe(15);
+    expect(moduleRows([done(), done(), done()], course, new Map([['c1', [1, 2, 3]]]))[0].medianMinutes).toBe(5);
+  });
+
+  it('czas dopiero od 3 zmierzonych ukończeń (D-238) - przy 2 to byłyby czasy konkretnych osób', () => {
+    const done = () => assignment({ courseId: 'c1', status: 'COMPLETED', completedAt: daysAgo(1) });
+    const [row] = moduleRows([done(), done(), done()], [{ id: 'c1', title: 'Pierwszy', category: 'EMAIL_SECURITY' }], new Map([['c1', [10, 12]]]));
+    expect(row).toMatchObject({ completed: 3, completionRate: 100, medianMinutes: null });
+  });
+});
+
+describe('aktywny czas nauki (poprawka „1440 min”)', () => {
+  const start = daysAgo(3);
+  const at = (minutes: number) => new Date(start.getTime() + minutes * 60_000);
+  const row = (completedMinutes: number, blockMinutes: number[], overrides: Partial<LearningTimeRow> = {}): LearningTimeRow => ({
+    courseId: 'c1',
+    status: 'COMPLETED',
+    startedAt: start,
+    completedAt: at(completedMinutes),
+    progress: {
+      v: 2,
+      blocks: Object.fromEntries(blockMinutes.map((minutes, index) => [`b${index}`, { type: 'TEXT', done: true, answeredAt: at(minutes).toISOString(), weight: 0 }])),
+      notes: [],
+    },
+    ...overrides,
+  });
+
+  it('suma odstępów między startem, kolejnymi blokami i ukończeniem', () => {
+    expect(activeLearningMinutes(row(12, [3, 7, 12]))).toBe(12);
+  });
+
+  it('regresja: start i ukończenie dzień od siebie - kilkanaście minut, nie 1440', () => {
+    // Zaczął wieczorem (2 bloki w 5 min), wrócił następnego dnia (blok po powrocie 4 min) i skończył w kolejne 6 min. Chwili powrotu
+    // nie znamy, więc pierwszy blok po przerwie się nie liczy: 2 + 3 + 6 = 11 (niedoszacowanie o jeden blok na przerwę - świadome).
+    expect(activeLearningMinutes(row(24 * 60 + 10, [2, 5, 24 * 60 + 4, 24 * 60 + 10]))).toBe(11);
+  });
+
+  it(`przerwa dłuższa niż ${ACTIVE_GAP_LIMIT_MINUTES} min nie liczy się; równa limitowi - tak`, () => {
+    expect(activeLearningMinutes(row(31, [31]))).toBeNull();
+    expect(activeLearningMinutes(row(30, [30]))).toBe(30);
+  });
+
+  it('brak pomiaru: nieukończone, bez startu, bez znaczników, postęp zapisany hurtem dzień po starcie (stare dane demo)', () => {
+    expect(activeLearningMinutes(row(12, [3, 12], { status: 'IN_PROGRESS' }))).toBeNull();
+    expect(activeLearningMinutes(row(12, [3, 12], { startedAt: null }))).toBeNull();
+    expect(activeLearningMinutes(row(12, []))).toBeNull();
+    expect(activeLearningMinutes(row(24 * 60, [24 * 60, 24 * 60, 24 * 60]))).toBeNull();
+  });
+
+  it('ignoruje znaczniki spoza [start, ukończenie], nieukończone bloki i błędne daty', () => {
+    const base = row(10, [4, 10]);
+    const progress = base.progress as { blocks: Record<string, unknown> };
+    progress.blocks.early = { type: 'TEXT', done: true, answeredAt: at(-600).toISOString(), weight: 0 };
+    progress.blocks.open = { type: 'TEXT', done: false, answeredAt: at(5).toISOString(), weight: 0 };
+    progress.blocks.bad = { type: 'TEXT', done: true, answeredAt: 'nie-data', weight: 0 };
+    expect(activeLearningMinutes(base)).toBe(10);
+  });
+
+  it('postęp w formacie sprzed silnika: wpis bez answeredAt (epoka 0) odpada, ze znacznikiem - liczy się', () => {
+    expect(activeLearningMinutes({ ...row(10, []), progress: { 0: { type: 'QUIZ', correct: true } } })).toBeNull();
+    expect(activeLearningMinutes({ ...row(10, []), progress: { 0: { type: 'QUIZ', answeredAt: at(6).toISOString() } } })).toBe(10);
+  });
+
+  it('learningMinutesByCourse: tylko przypisania z pomiarem, per kurs', () => {
+    const minutes = learningMinutesByCourse([row(12, [6, 12]), row(8, [8], { courseId: 'c2' }), row(12, [], { courseId: 'c2' })]);
+    expect([...minutes.entries()]).toEqual([
+      ['c1', [12]],
+      ['c2', [8]],
+    ]);
   });
 });
 

@@ -16,7 +16,15 @@ import {
 } from './dto/users-status-query.dto';
 import { buildMonthlyTrend, sortRows, summarizeUser } from './dashboard-metrics';
 import { DashboardSummaryDto, DEFAULT_SUMMARY_PERIOD, SummaryPeriodDays } from './dto/dashboard-summary.dto';
-import { buildSummary, DAY_MS, HARDEST_CANDIDATES, hardestCandidates, pickHardestQuestion, summaryDataSince } from './dashboard-summary';
+import {
+  buildSummary,
+  DAY_MS,
+  HARDEST_CANDIDATES,
+  hardestCandidates,
+  learningMinutesByCourse,
+  pickHardestQuestion,
+  summaryDataSince,
+} from './dashboard-summary';
 
 const NO_DEPARTMENT_LABEL = 'Brak działu';
 /** Górny limit odbiorców symulacji w podsumowaniu (jak MAX_RECIPIENT_ROWS w wynikach symulacji). */
@@ -221,6 +229,7 @@ export class DashboardService {
         // `progress` to JSON - czytamy tylko przypisania zmienione w ostatnich 12 miesiącach i najwyżej SUMMARY_MAX_ANSWER_ROWS
         // najnowszych (security review D-238: bez limitu duża organizacja wczytywała cały postęp przy każdym wejściu na dashboard).
         // Tylko aktywne przypisania: jedna osoba z kilkoma restartami kursu nie może dać kilku „odpowiedzi” (próg 5 odpowiedzi).
+        // Te same wiersze dają typowy czas modułu (aktywny czas nauki z chwil ukończenia bloków - learningMinutesByCourse).
         tx.courseAssignment.findMany({
           where: {
             organizationId,
@@ -228,7 +237,7 @@ export class DashboardService {
             courseVersionId: { not: null },
             updatedAt: { gte: new Date(now.getTime() - 365 * DAY_MS) },
           },
-          select: { courseVersionId: true, progress: true },
+          select: { courseVersionId: true, progress: true, courseId: true, status: true, startedAt: true, completedAt: true },
           orderBy: { updatedAt: 'desc' },
           take: SUMMARY_MAX_ANSWER_ROWS,
         }),
@@ -272,6 +281,7 @@ export class DashboardService {
         recipients,
         lastSentAt: lastSent._max.sentAt,
         courses,
+        learningMinutes: learningMinutesByCourse(answerRows),
         hardestQuestion: pickHardestQuestion(candidates, versionsById),
       };
     }, SUMMARY_TX_OPTIONS);

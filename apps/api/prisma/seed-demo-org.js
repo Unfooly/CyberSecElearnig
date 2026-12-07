@@ -353,13 +353,28 @@ async function seedDemoOrg(prisma, options, env = process.env) {
       const data = { organizationId, userId: user.id, courseId: course.id, courseVersionId: version.id, mandatory, source, dueDate, createdAt, status };
       if (status === 'COMPLETED') {
         const finishedDaysAgo = Math.max(1, createdDaysAgo - 1 - Math.floor(random() * Math.min(createdDaysAgo - 1, dueInDays)));
-        const answeredAt = daysAgo(finishedDaysAgo).toISOString();
+        // Nauka 8-25 min, bloki ukończone po kolei w równych odstępach - „typowy czas” modułu na dashboardzie liczy aktywny czas z tych
+        // chwil (poprawka „1440 min”: wcześniej start był dzień przed ukończeniem, a wszystkie bloki miały tę samą chwilę). Czas z liczb,
+        // które już są (bez dodatkowego random()), żeby reszta danych demo została taka sama.
+        const completedAt = daysAgo(finishedDaysAgo);
+        const learnMs = (8 + ((finishedDaysAgo * 7 + blockIds.length * 3 + user.joinedDaysAgo) % 18)) * 60 * 1000;
+        const startedAt = new Date(completedAt.getTime() - learnMs);
+        const stepMs = blockIds.length > 0 ? learnMs / blockIds.length : 0;
         Object.assign(data, {
-          startedAt: daysAgo(finishedDaysAgo + 1),
-          completedAt: daysAgo(finishedDaysAgo),
+          startedAt,
+          completedAt,
           score: 60 + Math.floor(random() * 41),
           currentBlockIndex: Math.max(0, blockIds.length - 1),
-          progress: { v: 2, blocks: Object.fromEntries(blockIds.map((id, i) => [id, { type: blockType(version, i), done: true, answeredAt, weight: 0 }])), notes: [] },
+          progress: {
+            v: 2,
+            blocks: Object.fromEntries(
+              blockIds.map((id, i) => [
+                id,
+                { type: blockType(version, i), done: true, answeredAt: new Date(startedAt.getTime() + (i + 1) * stepMs).toISOString(), weight: 0 },
+              ]),
+            ),
+            notes: [],
+          },
         });
         user.completed += 1;
         counts.completed += 1;

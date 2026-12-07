@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { cookies, headers } from 'next/headers';
 import { API_URL } from '@/lib/config';
-import { GET as list } from './route';
+import { GET as list, POST as createTemplate } from './route';
 import { GET as getEdits } from './edits/route';
 import { POST as postPreview } from './preview/route';
 import { DELETE as deleteTemplate, GET as getTemplate, PATCH as patchTemplate } from './[id]/route';
@@ -109,6 +109,23 @@ describe('BFF /api/phishing/templates/*', () => {
     expect((await getEdits(new NextRequest('http://localhost:3000/x?templateId=../users'))).status).toBe(400);
     await getEdits(new NextRequest('http://localhost:3000/x'));
     expect(fetchMock.mock.calls[1][0]).toBe(`${API_URL}/phishing/templates/edits`);
+  });
+
+  it('POST (zapis szkicu, D-284): STAŁA ścieżka, TYLKO edytowalne pola; bez żadnego pola 400 bez wołania API', async () => {
+    await createTemplate(
+      jsonRequest('POST', {
+        name: 'N', subject: 'T', senderName: 'S', senderLocalPart: 'hr', bodyHtml: '<a href="{{trackingLink}}">x</a>', lessonHtml: '<p>x</p>',
+        organizationId: 'inna', key: 'kurier', scope: 'GLOBAL', sourceTemplateId: 'x', isEmail: true,
+      }),
+    );
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${API_URL}/phishing/templates`);
+    expect(init.method).toBe('POST');
+    expect(Object.keys(JSON.parse(init.body)).sort()).toEqual(['bodyHtml', 'lessonHtml', 'name', 'senderLocalPart', 'senderName', 'subject']);
+
+    expect((await createTemplate(jsonRequest('POST', { organizationId: 'inna' }))).status).toBe(400);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('błędy API (403 GLOBAL_TEMPLATE_READONLY) przechodzą 1:1 do UI', async () => {

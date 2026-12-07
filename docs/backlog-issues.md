@@ -1117,6 +1117,8 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 - Opis: przyciski CC i głośnika (`NarrationControls`, także na ekranie startu modułu) mają domyślny obrys fokusu przeglądarki, a sąsiedni
   X i [Odtwórz] - `FOCUS_RING`. Na komputerze stoją razem w lewym górnym rogu na ciemnym tle, więc różnica jest widoczna.
 - Akceptacja: CC i głośnik z `FOCUS_RING` (oba miejsca użycia), test klas; layout-check bez zmian.
+- **Stan 2026-12-07: ZROBIONE.** `FOCUS_RING` na CC, głośniku, suwaku głośności i „Wycisz lektora” w `NarrationControls` (jeden
+  komponent - odtwarzacz i ekran startu modułu); test w `NarrationBar.test.tsx`. Layout-check: nie dotyczy (`outline` nie zmienia układu).
 
 ### B-211 Ekran końca modułu: podpisy z makiety i ciemne okienko nagrody (D-272)
 - Etykiety: `P3`, `web`, `api`, `mod:grywalizacja`, `decyzja` · Źródło: PR 8d przebudowy „fiolet” (D-272) i jego code review.

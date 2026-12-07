@@ -54,6 +54,8 @@ export interface CourseCompletionResult {
   // Postęp 0..100 w skali NOWEGO poziomu po tym przyznaniu XP (B-153): po awansie ekran zamknięcia pokazuje „Poziom {newLevel}” i pasek
   // od 0 do tej wartości; bez awansu równy `levelProgressAfterPercent`. Ten sam wzór (level.util.ts) - web go nie liczy.
   levelProgressNewPercent: number;
+  // XP gracza PO tym przyznaniu (B-211) - podpis „razem N XP” pod kafelkiem punktów na ekranie końca modułu. Własne konto gracza.
+  totalXp: number;
 }
 
 @Injectable()
@@ -140,6 +142,7 @@ export class GamificationService {
       levelProgressBeforePercent,
       levelProgressAfterPercent,
       levelProgressNewPercent,
+      totalXp: updatedUser.xp,
     };
   }
 

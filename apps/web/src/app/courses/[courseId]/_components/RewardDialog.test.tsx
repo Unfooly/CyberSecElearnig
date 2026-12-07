@@ -21,6 +21,12 @@ describe('RewardDialog', () => {
     expect(dialog.querySelector('img')).toHaveAttribute('src', '/achievements/pl/osiagniecie-sprawa-bez-skazy.svg');
     expect(within(dialog).getByRole('button', { name: 'Super!' })).toHaveFocus();
     expect(screen.queryByTestId('reward-dialog-level')).not.toBeInTheDocument();
+    // Ciemny motyw (B-211): portal do <body> poza ramką - motyw na opakowaniu bez pudełka (reguła motywu maluje tło), okno w nim.
+    const theme = screen.getByTestId('reward-dialog-theme');
+    expect(theme).toHaveAttribute('data-theme', 'dark');
+    expect(theme).toHaveClass('contents');
+    expect(theme).toContainElement(dialog);
+    expect(screen.getByTestId('reward-dialog-backdrop')).not.toHaveAttribute('data-theme');
   });
 
   it('sam awans: nagłówek „Awans!” i nowy poziom, bez listy odznak; dwie odznaki - „Nowe osiągnięcia!”', () => {

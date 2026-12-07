@@ -540,6 +540,7 @@ export class CoursesService implements OnModuleInit {
               levelProgressBeforePercent: gamification.levelProgressBeforePercent,
               levelProgressAfterPercent: gamification.levelProgressAfterPercent,
               levelProgressNewPercent: gamification.levelProgressNewPercent,
+              totalXp: gamification.totalXp,
             }
           : null,
       };

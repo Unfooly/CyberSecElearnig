@@ -120,6 +120,24 @@ describe('CoursePlayer: ekran końca modułu (D-165)', () => {
     expect(screen.queryByTestId('module-end-czas-note')).not.toBeInTheDocument();
   });
 
+  it('podpisy pod wynikiem i punktami (B-211): dobre odpowiedzi w quizie z /start i suma XP z nagrody (tysiące z twardą spacją)', () => {
+    const quiz = { blockIds: ['q'], passPercent: 80, result: { correct: 4, total: 5, passPercent: 80, passed: true, attempts: 1 } };
+    const { unmount } = render(
+      <CoursePlayer courseId="course-1" initial={completed({ quiz })} contentBase={BASE} previewReward={{ ...reward, totalXp: 14870 }} />,
+    );
+    expect(screen.getByTestId('module-end-wynik-note')).toHaveTextContent('quiz: 4 z 5 dobrze');
+    expect(screen.getByTestId('module-end-punkty-note').textContent).toBe('razem 14 870 XP');
+    unmount();
+    // Moduł bez quizu, starsze API bez `totalXp`, ponowne ukończenie bez XP (+0 → „—”) - bez podpisów.
+    const second = render(<CoursePlayer courseId="course-1" initial={completed()} contentBase={BASE} previewReward={reward} />);
+    expect(screen.queryByTestId('module-end-wynik-note')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('module-end-punkty-note')).not.toBeInTheDocument();
+    second.unmount();
+    render(<CoursePlayer courseId="course-1" initial={completed({ quiz })} contentBase={BASE} previewReward={{ ...reward, xpGained: 0, totalXp: 900 }} />);
+    expect(screen.getByTestId('module-end-punkty')).toHaveTextContent('—');
+    expect(screen.queryByTestId('module-end-punkty-note')).not.toBeInTheDocument();
+  });
+
   it('nagroda bez nowych osiągnięć (D-272): sama karta poziomu, bez karty osiągnięcia; kilka osiągnięć - liczba mnoga i wszystkie nazwy', () => {
     const { unmount } = render(
       <CoursePlayer courseId="course-1" initial={completed()} contentBase={BASE} previewReward={{ ...reward, unlockedBadges: [] }} />,
@@ -238,7 +256,10 @@ describe('CoursePlayer: ekran końca modułu (D-165)', () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ blockId: 'q', result: 'good', feedback: 'Tak.', done: true }) })
-      .mockResolvedValueOnce(progressReply({ status: 'IN_PROGRESS', currentBlockIndex: 1, lastResult: quizDone }))
+      // Zapis ostatniego pytania quizu niesie wynik quizu (D-207) - podpis pod wynikiem na ekranie końca (B-211).
+      .mockResolvedValueOnce(
+        progressReply({ status: 'IN_PROGRESS', currentBlockIndex: 1, lastResult: quizDone, quiz: { correct: 1, total: 1, passPercent: 80, passed: true, attempts: 1 } }),
+      )
       .mockResolvedValueOnce(completedReply);
     vi.stubGlobal('fetch', fetchMock);
     render(
@@ -257,6 +278,7 @@ describe('CoursePlayer: ekran końca modułu (D-165)', () => {
     await screen.findByTestId('module-end');
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(screen.queryByText('Wstęp.')).not.toBeInTheDocument();
+    expect(screen.getByTestId('module-end-wynik-note')).toHaveTextContent('quiz: 1 z 1 dobrze');
   });
 
   it('po nieudanym zapisie „Zakończ szkolenie” kończy kurs - łącznie 2 zapisy, bez podwójnego (D-169)', async () => {

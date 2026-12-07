@@ -763,6 +763,8 @@ export interface CourseCompletionReward {
   // Postęp 0..100 w skali NOWEGO poziomu (B-153): po awansie pasek „Poziom {newLevel}” od 0 do tej wartości. Opcjonalne - starsze API
   // (kolejność wdrożenia) go nie zwraca, wtedy pasek jak dotąd.
   levelProgressNewPercent?: number;
+  // XP gracza po tym przyznaniu (B-211) - „razem N XP” pod kafelkiem punktów na ekranie końca. Opcjonalne - starsze API go nie zwraca.
+  totalXp?: number;
 }
 
 /** Wynik podejścia do quizu modułu (D-207): dobrze/wszystkie, próg w %, zaliczony, numer podejścia. */

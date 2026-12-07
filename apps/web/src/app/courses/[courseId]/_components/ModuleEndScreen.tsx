@@ -4,7 +4,7 @@ import { useEffect, useId, useState, type RefObject } from 'react';
 import Link from 'next/link';
 import { Award, ChevronRight, Trophy, X } from 'lucide-react';
 import { contentAssetUrl } from '@/lib/content-assets';
-import type { CourseCompletionReward, ModuleInfo } from '@/lib/courses-types';
+import type { CourseCompletionReward, ModuleInfo, QuizResultView } from '@/lib/courses-types';
 import { RANK_LABELS, achievementImage } from '@/lib/gamification-types';
 import { FOCUS_RING } from '@/components/ui/Button';
 import { caseMinutes } from './CaseClosedScreen';
@@ -32,6 +32,8 @@ export interface ModuleEndScreenProps {
   lang: string;
   score: number | null;
   scoreUnavailable?: boolean;
+  /** Wynik ostatniego podejścia do quizu modułu (D-207) - podpis pod wynikiem (B-211); moduł bez quizu - bez podpisu. */
+  quiz?: QuizResultView | null;
   /** Obecne WYŁĄCZNIE przy świeżym ukończeniu w tej sesji (odpowiedź /progress); bez niego - bez karty poziomu i „—” w punktach. */
   reward?: CourseCompletionReward | null;
   startedAt?: string | null;
@@ -46,6 +48,11 @@ export interface ModuleEndScreenProps {
   fresh?: boolean;
 }
 
+/** 14870 → „14 870” (twarda spacja, makieta) - bez Intl: ten sam tekst w SSR i po hydracji. */
+export function groupThousands(value: number): string {
+  return String(Math.trunc(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+
 const PRIMARY = `inline-flex h-[50px] items-center justify-center gap-2 rounded-btn bg-accent-fill px-[22px] text-base font-bold text-white shadow-glow hover:bg-accent-hover ${FOCUS_RING}`;
 
 export default function ModuleEndScreen({
@@ -56,6 +63,7 @@ export default function ModuleEndScreen({
   lang,
   score,
   scoreUnavailable = false,
+  quiz = null,
   reward = null,
   startedAt,
   completedAt,
@@ -84,11 +92,21 @@ export default function ModuleEndScreen({
     return () => window.clearTimeout(timer);
   }, [rewardWorthDialog]);
 
-  // Podpis pod wartością (makieta) tylko z danych, które mamy - liczba dobrych odpowiedzi i suma XP wymagałyby zmiany API (D-272).
+  // Podpisy pod wartościami (makieta, B-211). Wynik modułu liczy WSZYSTKIE oceniane bloki (decyzje, ćwiczenia), a dobre odpowiedzi to
+  // sam quiz - stąd „quiz:” (krótko: kafelek przy 1024 px ma ok. 110 px na tekst); moduł bez quizu - bez podpisu. Suma XP tylko przy
+  // świeżym ukończeniu (z odpowiedzi /progress) i razem z „+N” (ponowne ukończenie bez XP - „—” i bez sumy).
   const tiles: { label: string; value: string; note?: string }[] = [
-    { label: 'Wynik', value: scoreUnavailable || score === null ? '—' : `${score}%` },
+    {
+      label: 'Wynik',
+      value: scoreUnavailable || score === null ? '—' : `${score}%`,
+      note: !scoreUnavailable && quiz && quiz.total > 0 ? `quiz: ${quiz.correct} z ${quiz.total} dobrze` : undefined,
+    },
     { label: 'Czas', value: minutes !== null ? `${minutes} min` : '—', note: info.durationMinutes > 0 ? `szacowany ${info.durationMinutes} min` : undefined },
-    { label: 'Punkty', value: xp !== null ? `+${xp}` : '—' },
+    {
+      label: 'Punkty',
+      value: xp !== null ? `+${xp}` : '—',
+      note: xp !== null && typeof reward?.totalXp === 'number' ? `razem ${groupThousands(reward.totalXp)} XP` : undefined,
+    },
   ];
 
   return (

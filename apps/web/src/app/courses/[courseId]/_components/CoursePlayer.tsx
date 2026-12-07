@@ -473,6 +473,9 @@ export default function CoursePlayer({
   const [quizFailed, setQuizFailed] = useState<QuizResultView | null>(() =>
     initial.quiz?.result && !initial.quiz.result.passed ? initial.quiz.result : null,
   );
+  // Wynik ostatniego podejścia do quizu (B-211): z /start (powrót do ukończonego modułu) albo z zapisu ostatniego pytania - podpis
+  // „quiz: N z M dobrze” na ekranie końca modułu (D-275).
+  const [quizResult, setQuizResult] = useState<QuizResultView | null>(() => initial.quiz?.result ?? null);
   const [retryingQuiz, setRetryingQuiz] = useState(false);
   const [retryQuizError, setRetryQuizError] = useState(false);
   const [restartError, setRestartError] = useState(false);
@@ -761,7 +764,10 @@ export default function CoursePlayer({
       if (progress.evidence) setEvidence(progress.evidence);
       setReward(progress.gamification);
       // Ostatnie pytanie quizu (D-207): poniżej progu - ekran „Quiz niezaliczony” (pozycja z serwera bez zmian).
-      if (progress.quiz) setQuizFailed(progress.quiz.passed ? null : progress.quiz);
+      if (progress.quiz) {
+        setQuizFailed(progress.quiz.passed ? null : progress.quiz);
+        setQuizResult(progress.quiz);
+      }
       setState({
         status: progress.status,
         currentBlockIndex: progress.currentBlockIndex,
@@ -1200,6 +1206,7 @@ export default function CoursePlayer({
         lang={contentLocale}
         score={state.score}
         scoreUnavailable={scoreUnavailable}
+        quiz={quizResult}
         reward={reward}
         startedAt={initial.startedAt}
         completedAt={completedAt}

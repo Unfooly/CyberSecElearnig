@@ -1,4 +1,20 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import { Role } from '@cyberszkolo/shared';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
@@ -6,20 +22,31 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { SafeIdPipe } from '../common/pipes/safe-id.pipe';
-import { CloneTemplateDto, PreviewTemplateDto, UpdateTemplateDto } from './dto/template.dto';
+import { CloneTemplateDto, CreateTemplateDto, PreviewTemplateDto, UpdateTemplateDto } from './dto/template.dto';
+import { MAX_DRAFT_UPLOAD_BYTES } from './generator/draft-image';
+import { PhishingTemplateGeneratorService } from './generator/phishing-template-generator.service';
 import { PhishingTemplatesService } from './phishing-templates.service';
 
 // Moduł symulacji phishingowych: wyłącznie ORG_ADMIN (EMPLOYEE i DEPARTMENT_MANAGER dostają 403).
-// organizationId zawsze z JWT - nigdy z żądania.
+// organizationId zawsze z JWT - nigdy z żądania. Organizacja PENDING dostaje 403 z globalnego guarda (bez wyjątku).
 @Controller('phishing/templates')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.ORG_ADMIN)
 export class PhishingTemplatesController {
-  constructor(private readonly templates: PhishingTemplatesService) {}
+  constructor(
+    private readonly templates: PhishingTemplatesService,
+    private readonly generator: PhishingTemplateGeneratorService,
+  ) {}
 
   @Get()
   list(@CurrentUser() user: AuthenticatedUser) {
     return this.templates.list(user.organizationId);
+  }
+
+  // Nowy szablon organizacji (D-284: zapis szkicu z generatora po poprawkach). Ta sama walidacja i sanityzacja co edycja.
+  @Post()
+  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateTemplateDto) {
+    return this.templates.create(user.organizationId, user, dto);
   }
 
   // Podgląd sanityzacji treści (co zostanie po zapisie); nic nie zapisuje.
@@ -27,6 +54,23 @@ export class PhishingTemplatesController {
   @HttpCode(HttpStatus.OK)
   preview(@Body() dto: PreviewTemplateDto) {
     return this.templates.preview(dto);
+  }
+
+  // Generator szkicu ze zrzutu maila (D-284): czy włączony i ile generowań zostało w dziennym limicie organizacji.
+  @Get('generate/status')
+  generatorStatus(@CurrentUser() user: AuthenticatedUser) {
+    return this.generator.status(user.organizationId);
+  }
+
+  // Szkic szablonu ze zrzutu maila (D-284); nic nie zapisuje poza wierszem dziennego limitu. Limit rozmiaru egzekwuje
+  // Multer PRZED wczytaniem treści; bez pól tekstowych (`fields: 0`), najwyżej 2 części multipart. Throttle, bo każde
+  // żądanie to dekodowanie obrazu i płatne wywołanie dostawcy AI (dzienny limit organizacji liczy osobno serwis).
+  @Post('generate')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_DRAFT_UPLOAD_BYTES, files: 1, fields: 0, parts: 2 } }))
+  generate(@CurrentUser() user: AuthenticatedUser, @UploadedFile() file?: Express.Multer.File) {
+    return this.generator.generate(user.organizationId, user, file);
   }
 
   // Historia zmian szablonów organizacji (kto, kiedy, jakie pola).

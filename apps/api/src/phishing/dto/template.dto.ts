@@ -68,6 +68,49 @@ export class UpdateTemplateDto {
   lessonHtml?: string;
 }
 
+// Nowy szablon organizacji (D-284: zapis szkicu z generatora po poprawkach admina) - te same reguły co edycja,
+// wszystkie pola wymagane.
+export class CreateTemplateDto {
+  @Trim()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(TEMPLATE_LIMITS.name)
+  @Matches(NO_CONTROL_CHARS, { message: NO_CONTROL_MESSAGE })
+  name!: string;
+
+  @Trim()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(TEMPLATE_LIMITS.subject)
+  @Matches(NO_CONTROL_CHARS, { message: NO_CONTROL_MESSAGE })
+  subject!: string;
+
+  @Trim()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(TEMPLATE_LIMITS.senderName)
+  @Matches(SENDER_NAME, { message: 'Nazwa nadawcy zawiera niedozwolone znaki.' })
+  senderName!: string;
+
+  @Trim()
+  @IsString()
+  @MaxLength(TEMPLATE_LIMITS.localPart)
+  @Matches(LOCAL_PART_REGEX, {
+    message: 'Część lokalna adresu: małe litery, cyfry oraz . _ - (bez podwójnych kropek, zaczyna i kończy się literą lub cyfrą).',
+  })
+  senderLocalPart!: string;
+
+  @IsString()
+  @MinLength(10)
+  @MaxLength(TEMPLATE_LIMITS.body)
+  bodyHtml!: string;
+
+  @IsString()
+  @MinLength(10)
+  @MaxLength(TEMPLATE_LIMITS.lesson)
+  lessonHtml!: string;
+}
+
 // Podgląd "co zostanie po sanityzacji" - nic nie zapisuje.
 export class PreviewTemplateDto {
   @IsOptional()

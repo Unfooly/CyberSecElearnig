@@ -18,6 +18,7 @@
     "content:import": "dotenv -e ../../.env -- ts-node src/scripts/content-import.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
     "@cyberszkolo/content": "*",
     "@cyberszkolo/shared": "*",
     "@nestjs/common": "^10.4.4",

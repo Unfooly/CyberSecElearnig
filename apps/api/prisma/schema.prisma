@@ -142,6 +142,7 @@ model Organization {
   riskGroupReactionSettings  RiskGroupReactionSetting[]
   riskGroupReactionRuns      RiskGroupReactionRun[]
   settingsAudit              OrganizationSettingsAudit[]
+  templateGenerations        PhishingTemplateGeneration[]
 
   // Job sprzątania szuka organizacji PENDING starszych niż N dni.
   @@index([status, createdAt])
@@ -225,6 +226,7 @@ enum PhishingTemplateAction {
   CLONED
   UPDATED
   DELETED
+  CREATED
 }
 
 // Szablon maila symulacji phishingowej. organizationId = NULL => szablon GLOBALNY (startowy zestaw,
@@ -278,6 +280,20 @@ model PhishingTemplateEdit {
 
   @@index([organizationId, templateId])
   @@map("phishing_template_edits")
+}
+
+// Wywołania generatora szkicu szablonu ze zrzutu maila (D-284) - wyłącznie do dziennego limitu organizacji
+// (wiersze z ostatnich 24 h). Bez obrazu i treści. RLS (FORCE), bez UPDATE.
+model PhishingTemplateGeneration {
+  id             String   @id @default(cuid())
+  organizationId String
+  actorUserId    String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@map("phishing_template_generations")
 }
 
 enum PhishingCampaignStatus {

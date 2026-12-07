@@ -977,6 +977,13 @@ export default function CoursePlayer({
               !showingFeedback && currentBlock?.type === 'NARRATIVE' && !!currentBlock.illustration
               ? 'feature'
               : 'slide';
+  // Ilustracja na cały obszar i film na całą kartę sceny na komputerze (D-276, makieta `kursy layout`: „wideo nie w osobnej ramce”).
+  const stageBleed =
+    contentLayout === 'fill' &&
+    !isSummaryMode &&
+    // Podgląd „Wstecz” filmu to zwykła karta podglądu (ReviewBlock) - z marginesem; ilustracja `cover` ma w podglądzie ten sam układ (D-215).
+    ((!reviewing && currentBlock?.type === 'VIDEO') ||
+      (!showingFeedback && currentBlock?.type === 'NARRATIVE' && !!currentBlock.illustration && currentBlock.illustrationLayout === 'cover'));
   const onProgress = (blockId: string, patch: Partial<ClientProgressBlock>) =>
     setResults((current) => ({ ...current, [blockId]: { ...(current[blockId] ?? { type: patch.type ?? '', done: false }), ...patch } as ClientProgressBlock }));
 
@@ -1271,6 +1278,7 @@ export default function CoursePlayer({
                 : undefined
             }
             contentLayout={contentLayout}
+            bleed={stageBleed}
             simpleMode={simpleMode}
             stage={
               <>
@@ -1353,7 +1361,10 @@ export default function CoursePlayer({
                 ? undefined
                 : currentBlock?.type === 'SCENE_HOTSPOTS' && currentBlock.hotspots?.some((hotspot) => hotspot.action === 'next')
                   ? 'Zbadaj scenę i podejdź do drzwi, aby przejść dalej.'
-                  : 'Ukończ ten blok, aby przejść dalej.'
+                  : // Film na całą kartę (D-276): napis pod filmem ukryty na komputerze - ta sama treść pod przyciskiem Dalej.
+                    currentBlock?.type === 'VIDEO'
+                    ? 'Obejrzyj film do końca, aby przejść dalej.'
+                    : 'Ukończ ten blok, aby przejść dalej.'
             }
           />
         </HintProvider>

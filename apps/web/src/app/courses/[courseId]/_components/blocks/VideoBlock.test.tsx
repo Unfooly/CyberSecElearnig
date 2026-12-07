@@ -20,6 +20,10 @@ describe('VideoBlock', () => {
 
     expect(onReady).not.toHaveBeenCalled();
     expect(screen.getByText(/Obejrzyj film do końca/)).toBeVisible();
+    // Komputer (D-276): film na całą kartę - bez marginesu i zaokrąglenia, napis schowany (tę samą treść daje podpowiedź pod Dalej).
+    expect(screen.getByTestId('video-block')).toHaveClass('stage:p-0', 'stage:bg-black');
+    expect(screen.getByTestId('video-player')).toHaveClass('stage:rounded-none');
+    expect(screen.getByText(/Obejrzyj film do końca/)).toHaveClass('stage:hidden');
   });
 
   it('po zdarzeniu "ended" zgłasza gotowość', () => {

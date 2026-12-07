@@ -5,6 +5,7 @@ import { FOCUS_RING } from '@/components/ui/Button';
 import type { Narration } from '@cyberszkolo/content';
 import type { NarrationBarState } from './useNarrationBar';
 import NarrationControls from './NarrationControls';
+import { spokenLength } from '@/lib/narration-captions';
 
 // Pasek narracji, jeden komponent dla WSZYSTKICH breakpointów (D-078: bez osobnego pliku na telefon w pionie) - jeden rząd w kolejności
 // z makiety szablonu (D-162): [Odtwórz] [CC] [głośnik] [napisy]. CC włącza i wyłącza linijkę napisów; głośnik otwiera okienko z suwakiem
@@ -35,6 +36,9 @@ export default function NarrationBar({
   const { audioRef, audioUrl, playing, hasAudio, loadFailed, autoplayBlocked, showCaption, active, captionsOn, togglePlay, onPlay, onPause, onEnded, onTimeUpdate, onError } = state;
 
   if (!narration) return null;
+
+  // Napisy „karaoke” (D-276, makieta `kursy layout`): przeczytana część aktywnego napisu jasna, reszta przygaszona.
+  const spoken = active ? spokenLength(state.captions, state.activeIndex, state.positionMs, state.durationMs) : 0;
 
   // Bez nagrania (lektor wyciszony, błąd ładowania, blok bez pliku) przy włączonych napisach - cały tekst narracji w miejscu napisów
   // (D-162, decyzja właściciela: tekstowa alternatywa nagrania, WCAG 1.2.1). Zawija się do 2 linijek (więcej zabierałoby wysokość scenie
@@ -105,8 +109,12 @@ export default function NarrationBar({
             </p>
           )}
           {!hasMessage && showCaption && (
-            <p className="pbar-caption-text truncate text-[15px] text-ink" title={active?.text}>
-              {active?.text}
+            // Przygaszenie nieprzeczytanej części tylko na komputerze (D-276) - telefon bez zmian (cały napis jasny).
+            <p className="pbar-caption-text truncate text-[15px] text-ink stage:text-muted" title={active?.text}>
+              <span data-testid="narration-spoken" className="text-ink">
+                {active?.text.slice(0, spoken)}
+              </span>
+              {active?.text.slice(spoken)}
             </p>
           )}
         </div>

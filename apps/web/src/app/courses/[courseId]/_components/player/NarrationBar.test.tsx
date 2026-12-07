@@ -260,7 +260,17 @@ describe('NarrationBar', () => {
 
       Object.defineProperty(audioEl(container), 'currentTime', { value: 2.5, configurable: true });
       fireEvent.timeUpdate(audioEl(container));
-      expect(screen.getByText('Drugie zdanie.')).toBeInTheDocument();
+      // Napisy „karaoke” (D-276): 2,5 s z 2-4 s drugiego napisu - przeczytane pierwsze słowo (jasne), reszta przygaszona.
+      const line = screen.getByTitle('Drugie zdanie.');
+      expect(line).toHaveTextContent('Drugie zdanie.');
+      // Przygaszenie tylko na komputerze (`stage:`); telefon - cały napis jasny.
+      expect(line).toHaveClass('text-ink', 'stage:text-muted');
+      expect(line).not.toHaveClass('text-muted');
+      expect(screen.getByTestId('narration-spoken')).toHaveTextContent(/^Drugie$/);
+      expect(screen.getByTestId('narration-spoken')).toHaveClass('text-ink');
+      Object.defineProperty(audioEl(container), 'currentTime', { value: 3.99, configurable: true });
+      fireEvent.timeUpdate(audioEl(container));
+      expect(screen.getByTestId('narration-spoken')).toHaveTextContent(/^Drugie zdanie\.$/);
     });
 
     it('napis jest w jednym elemencie z title (pełny tekst, dla ucięcia CSS-em)', () => {

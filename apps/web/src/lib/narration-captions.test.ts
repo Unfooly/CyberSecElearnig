@@ -1,5 +1,27 @@
 import { describe, it, expect } from 'vitest';
-import { activeCaptionIndex, buildCaptions, splitSentences } from './narration-captions';
+import { activeCaptionIndex, buildCaptions, splitSentences, spokenLength } from './narration-captions';
+
+describe('spokenLength (napisy „karaoke”, D-276)', () => {
+  const captions = [
+    { text: 'Ala ma kota.', startMs: 0 },
+    { text: 'Kot ma Alę.', startMs: 1000 },
+  ];
+  it('proporcjonalnie do czasu napisu, dociągnięte do końca słowa; początek - nic, koniec - całość', () => {
+    expect(spokenLength(captions, 0, 0, 2000)).toBe(0);
+    // 25% z 12 znaków = 3 → koniec słowa „Ala”.
+    expect(spokenLength(captions, 0, 250, 2000)).toBe(3);
+    // 50% = 6 → koniec słowa „ma”; 40% = 4,8 → 5, środek „ma” - dociągnięte do końca słowa (6).
+    expect(spokenLength(captions, 0, 500, 2000)).toBe(6);
+    expect(spokenLength(captions, 0, 400, 2000)).toBe(6);
+    expect(spokenLength(captions, 0, 1000, 2000)).toBe(12);
+  });
+  it('ostatni napis kończy się z nagraniem; bez czasu, bez długości nagrania albo bez napisu - całość/0', () => {
+    expect(spokenLength(captions, 1, 1500, 2000)).toBe('Kot ma'.length);
+    expect(spokenLength(captions, 1, 1500, 0)).toBe('Kot ma Alę.'.length);
+    expect(spokenLength([{ text: 'Bez czasu.', startMs: null }], 0, 0, 0)).toBe('Bez czasu.'.length);
+    expect(spokenLength(captions, 5, 0, 2000)).toBe(0);
+  });
+});
 
 describe('splitSentences', () => {
   it('dzieli po . ! ? … przed wielką literą', () => {

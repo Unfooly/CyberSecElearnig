@@ -1112,6 +1112,25 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   decyzja: zostawić czy `accent-fill` jak w panelu; okna bloków są portalem do `<body>` (poza ramką) - motyw nadać im osobno.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
+### B-215 Dashboard w zakładkach - odłożone z review PR 3 (D-280)
+- Etykiety: `P3`, `mod:dashboard`, `ux` · Źródło: code review PR „Dashboard w zakładkach, Przegląd” (D-280), 2026-12-07.
+- Opis:
+  - Podgląd dashboardu na stronie głównej (`apps/web/src/app/_landing/DashboardPreviewBody.tsx`) dalej pokazuje stary układ (`RiskCard`,
+    `KpiGrid`), wbrew D-258 pkt 6 - decyzja właściciela 2026-12-07: osobny PR po części 4 (żeby nie przebudowywać go dwa razy); wtedy też
+    nieaktualny komentarz w `dashboard-grid.ts`.
+  - Zakładki na telefonie: przy wejściu na dalszą zakładkę (np. `?widok=dowody`) aktywna pigułka nie przewija się do widoku; `scroll={false}`
+    zostawia pozycję przewinięcia z poprzedniej zakładki.
+  - Zmiana czasu do pierwszego zgłoszenia na kafelku w minutach („150 min”), choć wartość obok jest w godzinach i minutach.
+  - Mieszczenie Przeglądu na jednym ekranie sprawdzamy na danych demo i organizacji testowej - brak zestawu „max” (4 długie rekomendacje,
+    2 długie tematy zgłoszeń, link „Jeszcze…”) w `scripts/screenshot-dashboard.mjs`.
+  - Martwa reguła `.dash-band-alt` w `globals.css` po usunięciu `DashboardBand` (pilnuje jej `theme-contrast.test.ts`).
+  - Odmiana „działy od {N} osób” przy progu działu 2-4 (dziś 5 - poprawnie).
+  - `reports.toReviewNow.count` bez dolnej granicy daty liczy wszystkie zgłoszenia organizacji - przy wzroście sprawdzić indeks
+    `(organizationId, kind, status, createdAt)` na `threat_reports`.
+  - Kolejność Tab na komputerze w pierwszym wierszu Przeglądu: środek, prawa, lewa kolumna (DOM jak na telefonie) - do audytu WCAG 2.4.3.
+  - `OverviewKpis`: id nagłówka kafelka z etykiety (NFD + regex) zamiast `useId()`.
+- Akceptacja: punkty zamknięte w części 4 (`feat/dashboard-zakladki-reszta`) albo osobnym PR podglądu strony głównej.
+
 ### B-214 Postęp szkoleń poszczególnych osób poza dashboardem a wyniki osobowe (D-279)
 - Etykiety: `P2`, `prywatność`, `do decyzji właściciela` · Źródło: PR „Status pracowników” (D-279), 2026-12-07.
 - Opis: D-279 objął Status pracowników i CSV dashboardu bramką wyników osobowych (jak „Pokaż osoby”). Te same dane osób (e-mail,

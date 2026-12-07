@@ -1112,6 +1112,25 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   decyzja: zostawić czy `accent-fill` jak w panelu; okna bloków są portalem do `<body>` (poza ramką) - motyw nadać im osobno.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
+### B-217 Generator szablonu ze zrzutu - sprzątanie dziennika i przetwarzanie w UE (D-284)
+- Etykiety: `P3`, `mod:phishing`, `rodo` · Źródło: plan i decyzje właściciela przy D-284, 2026-12-07.
+- Opis:
+  - `phishing_template_generations` rośnie bez końca (wpisy starsze niż 24 h nic nie liczą) - job sprzątający wpisy starsze niż np. 30 dni
+    (wzorzec: `PendingOrganizationCleanupService`, `runInOrgContext` per organizacja).
+  - Przetwarzanie zrzutu w UE (Amazon Bedrock, Frankfurt) zamiast Claude API w USA - port `PhishingDraftGenerator` pozwala podmienić
+    dostawcę bez zmiany reszty; wrócić, gdy klient zażąda przetwarzania wyłącznie w UE.
+  - Ewaluacja jakości szkiców na zestawie zanonimizowanych zrzutów (czy model zastępuje dane osobowe i marki, czy lekcja jest konkretna).
+  - Z security review PR 1 (odłożone): (W3) zapis i edycja szablonu (`POST`/`PATCH /phishing/templates`) nie wycinają gołych adresów
+    stron i numerów z tekstu - ostrzeżenie albo odrzucenie wspólne dla obu tras (decyzja właściciela); (D2) przy sprzątaniu zerować
+    `actorUserId` starszych wpisów; (D3) `UserThrottlerGuard` (limit per użytkownik, nie tylko per IP) na `POST generate`;
+    (D4) semafor na dekodowanie obrazów (pamięć przy równoległych żądaniach; limit pikseli obniżony do 25 Mpx już w PR 1).
+  - Z code review PR 1: limit 100 własnych szablonów (`count` + `create`) w `create` i istniejącym `clone` nie jest race-safe - wspólny
+    helper z `pg_advisory_xact_lock` i test limitu dla `POST /phishing/templates`.
+  - Z code review PR 1, runda 2: błąd sieci po naszej stronie (DNS, `ECONNREFUSED`) zużywa limit jak przekroczony czas (świadomie, W1) -
+    rozróżnić, jeśli będzie się zdarzać; redakcja gołych domen łapie nazwy plików (`faktura.pdf`) i skróty bez spacji (`Dr.Kowalski`) -
+    rozważyć wyjątek dla rozszerzeń, które nie są domenami najwyższego poziomu (`pdf`, `docx`, `xlsx`).
+- Akceptacja: job z testem e2e (zamrożony zegar, izolacja A/B) albo świadoma decyzja w `docs/decisions.md`.
+
 ### B-216 Dashboard, część 4 - odłożone z review (D-281) - NIEAKTUALNE (układ cofnięty, D-283)
 - Etykiety: `P3`, `mod:dashboard` · Źródło: code i security review PR „Pozostałe zakładki dashboardu” (D-281), 2026-12-07.
 - Opis:

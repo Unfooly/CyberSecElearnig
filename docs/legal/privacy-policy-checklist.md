@@ -49,6 +49,7 @@ i `/bezpieczenstwo` nie mogą mieć placeholderów `[DO UZUPEŁNIENIA]` ani `noi
 | Hasła - tylko hashe bcrypt | `users.passwordHash` | brak haseł w logach |
 | Dane techniczne: adres IP, logi żądań, ciasteczka sesyjne (`access_token`, `refresh_token`, httpOnly) | API, BFF (`apps/web`) | ciasteczka niezbędne - informacja, bez banera zgody; ocenić, czy dodajemy analitykę |
 | Treść wiadomości wysyłanych przez MailerSend | `apps/api/src/email` | odbiorca danych (patrz pkt 4) |
+| **Generator szablonu phishingu ze zrzutu maila (D-284)**: zrzut ekranu prawdziwego maila wgrany przez ORG_ADMIN - może zawierać dane osób trzecich (nadawca, adresat, podpis, numery); przed wysłaniem obraz jest przekodowany (bez metadanych EXIF); szkic szablonu zwracany adminowi; dziennik wywołań do limitu (organizacja, id wywołującego, czas) | obraz i szkic tylko w pamięci żądania (nie zapisywane, nie logowane); `phishing_template_generations` (RLS, bez treści); zapisany szablon - `phishing_templates` jak dotąd | **obraz trafia do Anthropic (Claude API, przetwarzanie w USA) - odbiorca danych i transfer poza EOG (pkt 4); uwzględnić w DPIA i umowie powierzenia z klientem (klient jest administratorem danych ze zrzutu)**. Ograniczenie: ostrzeżenie w UI „zamaż dane osobowe przed wgraniem”, instrukcja dla modelu zastąpienia prawdziwych danych fikcyjnymi, wycięcie adresów stron, e-maili i numerów kont ze szkicu po stronie serwera; dziennik wywołań nie zawiera treści - wpisy starsze niż 24 h nic nie liczą, usuwane razem z organizacją (**sprzątanie starszych wpisów do ustalenia**, B-217) |
 
 ## 3. Cele i podstawy prawne (art. 6 RODO)
 
@@ -66,6 +67,11 @@ i `/bezpieczenstwo` nie mogą mieć placeholderów `[DO UZUPEŁNIENIA]` ani `noi
 - [ ] **MailerSend** (wysyłka e-maili transakcyjnych i kampanii) - podmiot przetwarzający; sprawdzić lokalizację
   przetwarzania i transfer poza EOG (SCC).
 - [ ] **Cloudflare** (Tunnel, TLS, ruch przechodzi przez ich sieć) - podmiot przetwarzający, transfer poza EOG.
+- [ ] **Anthropic** (Claude API - generator szablonu phishingu ze zrzutu maila, D-284) - podmiot przetwarzający (dalszy
+  podmiot przetwarzający wobec klienta); przetwarzanie w USA: zawrzeć DPA Anthropic (z SCC), sprawdzić okres retencji
+  danych żądań po stronie dostawcy i brak trenowania na danych API; dopisać do listy podprocesorów dla klientów. Funkcja
+  działa tylko, gdy na serwerze ustawiono `ANTHROPIC_API_KEY`. Alternatywa z przetwarzaniem w UE (np. Amazon Bedrock we
+  Frankfurcie) odłożona - decyzja właściciela 2026-12-07.
 - [ ] **GitHub/GHCR** - tylko obrazy i kod; potwierdzić, że nie trafiają tam dane osobowe.
 - [ ] **Stripe** (planowane: fakturowanie z danych firmy) - osobny administrator/podmiot przetwarzający, dopisać
   przy uruchomieniu płatności.

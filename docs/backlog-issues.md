@@ -1112,6 +1112,17 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   decyzja: zostawić czy `accent-fill` jak w panelu; okna bloków są portalem do `<body>` (poza ramką) - motyw nadać im osobno.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
+### B-213 Layout-check: flake w sekcji `koniec` ucina kolejne sekcje pełnego przebiegu
+- Etykiety: `P2`, `web`, `testy` · Źródło: PR quizu z makiety (D-277), 2026-12-07.
+- Opis: timeout w ostatnim przypadku sekcji `koniec` (360x740, moduł 5 en; znany od #283) przerywa cały skrypt. Sekcje stojące w pliku po
+  niej (`monitor`, `prosty`) nie biegły więc w pełnych przebiegach - dokańczanie uruchamiało tylko `jezyk,start,pseudo`. Wyszło przy D-277:
+  sekcja `monitor` czekała na grafikę monitora usuniętą w D-271, czyli od D-271 nie mogła przejść, i nikt tego nie widział. Pełny przebieg
+  przy D-277 (bez flake'a) pokazał też błąd w `mobile-module`: 360x740, blok `ten-mail` - rozmiar załącznika „412 KB)” ucięty w poziomie
+  przez okno poczty (s3). D-277 nie dotyka bloku poczty ani szerokości treści na telefonie, więc to stan wcześniejszy - do naprawy osobno.
+- Akceptacja: (1) błąd w jednym przypadku nie przerywa przebiegu - kolejne sekcje biegną, na końcu lista błędów i kod wyjścia ≠ 0;
+  (2) przyczyna timeoutu `koniec` 360x740 en znaleziona albo przypadek stabilny; (3) skrypt wypisuje na końcu, które sekcje przebiegły
+  (opis PR zawiera tę listę).
+
 ### B-212 Obrys fokusu na CC i głośniku odtwarzacza (D-274)
 - Etykiety: `P3`, `web`, `a11y` · Źródło: code review PR 9b (D-274).
 - Opis: przyciski CC i głośnika (`NarrationControls`, także na ekranie startu modułu) mają domyślny obrys fokusu przeglądarki, a sąsiedni

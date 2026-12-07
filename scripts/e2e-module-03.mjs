@@ -191,27 +191,30 @@ try {
     if (block.type === 'QUIZ') {
       const multi = block.multiple === true;
       await page.getByTestId(multi ? 'simple-multi-choice' : 'simple-choice').waitFor();
-      step(`QUIZ ${block.id}: polecenie, ilustracja na ekranie monitora, „Dalej” nieaktywny`, (await page.getByText(block.prompt, { exact: true }).count()) === 1 && (await illustrationOk(block)) && (await nextDisabled()));
+      // D-277: pytanie bez ilustracji (także gdy treść ją ma).
+      step(`QUIZ ${block.id}: polecenie, bez ilustracji, „Dalej” nieaktywny`, (await page.getByText(block.prompt, { exact: true }).count()) === 1 && (await page.locator('[data-testid="monitor-stage"] img').count()) === 0 && (await nextDisabled()));
       const wrong = block.options.find((option) => !option.correct);
       const rights = block.options.filter((option) => option.correct);
       const option = (o) => page.getByTestId(multi ? 'simple-multi-option' : 'simple-option').filter({ hasText: o.text });
       const sentence = async (o) => (await option(o).getByTestId(multi ? 'simple-multi-feedback' : 'simple-option-feedback').textContent()) ?? '';
-      // D-204: zaznaczenie i „Sprawdź” - jedna próba rozstrzyga. Pierwsze pytanie źle (ocena + poprawne na zielono), kolejne dobrze.
+      // Zdanie zaznaczonej odpowiedzi: wielokrotny wybór - przy odpowiedzi; pojedynczy (D-277) - w ramce wyniku.
+      const pickedSentence = async (o, verdict) => (multi ? sentence(o) : verdict);
+      // D-204, D-277: zaznaczenie i „Dalej” w pasku - jedna próba rozstrzyga. Pierwsze pytanie źle (ocena + poprawne na zielono), kolejne dobrze.
       const answerWrong = quizzesSeen++ === 0;
       for (const picked of answerWrong ? [wrong] : rights) await option(picked).click();
-      await page.getByTestId(multi ? 'simple-multi-check' : 'simple-check').click();
+      await bar().getByRole('button', { name: 'Dalej', exact: true }).click();
       if (answerWrong) {
         const bad = await feedbackIs('bad');
         const rightsShown = await Promise.all(rights.map(async (right) => (await option(right).getAttribute('data-result')) === 'good' && (await sentence(right)).includes(right.feedback)));
         step(
           `QUIZ ${block.id}: zła odpowiedź - „Nie tym razem”, jej zdanie i poprawne odpowiedzi na zielono ze zdaniami`,
-          bad.startsWith('Nie tym razem') && (await sentence(wrong)).includes(wrong.feedback) && rightsShown.every(Boolean),
+          bad.startsWith('Nie tym razem') && (await pickedSentence(wrong, bad)).includes(wrong.feedback) && rightsShown.every(Boolean),
           bad,
         );
         await shot(`pytanie-${block.id}-zle`);
       } else {
         const good = await feedbackIs('good');
-        step(`QUIZ ${block.id}: dobra odpowiedź - „Dobrze” i zdanie z treści`, good.startsWith('Dobrze') && (await sentence(rights[0])).includes(rights[0].feedback), good);
+        step(`QUIZ ${block.id}: dobra odpowiedź - „Dobrze” i zdanie z treści`, good.startsWith('Dobrze') && (await pickedSentence(rights[0], good)).includes(rights[0].feedback), good);
       }
       await goNext();
       continue;

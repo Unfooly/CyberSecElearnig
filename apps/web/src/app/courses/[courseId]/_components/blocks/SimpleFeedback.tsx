@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { CircleAlert, CircleCheck, Lightbulb } from 'lucide-react';
 
 // Tryb prosty (D-132): ocena kliknięcia od razu - „Dobrze”/„Nie tym razem” i jedno zdanie z treści (z odpowiedzi /check). Region `status`:
@@ -11,11 +12,14 @@ export function SimpleFeedback({
   result,
   text,
   about,
+  srNote,
   variant = 'card',
 }: {
   result: 'good' | 'bad' | null;
   text?: string;
   about?: string;
+  /** Dopisek tylko dla czytnika (D-277): po złej odpowiedzi - która jest poprawna (zdanie zaznaczonej jest w ramce, ✓ widać tylko okiem). */
+  srNote?: ReactNode;
   /**
    * 'plain' - karta quizu (D-271, makieta modul-3): werdykt w kolorze wyniku i zdanie w ramce o kolorze wyniku pod odpowiedziami; bez
    * rezerwy wysokości (karta na telefonie jest mała).
@@ -36,6 +40,12 @@ export function SimpleFeedback({
               {result === 'good' ? 'Dobrze. ' : 'Nie tym razem. '}
             </span>
             {text}
+            {srNote && (
+              <span data-testid="simple-feedback-sr" className="sr-only">
+                {' '}
+                {srNote}
+              </span>
+            )}
           </p>
         )}
       </div>

@@ -21,7 +21,10 @@ export default function NarrationControls({
   togglePending = false,
   resetKey,
   placement = 'up',
+  hideCaptionsButtonOnStage = false,
 }: {
+  /** Pytanie quizu na komputerze (D-277, decyzja właściciela 2026-12-07: „bez napisów, bez CC”) - przycisk CC schowany (`stage:hidden`). */
+  hideCaptionsButtonOnStage?: boolean;
   state: Pick<NarrationBarState, 'captionsOn' | 'toggleCaptions' | 'volume' | 'setVolume'>;
   enabled: boolean;
   onToggleEnabled: () => void;
@@ -89,7 +92,7 @@ export default function NarrationControls({
         aria-pressed={captionsOn}
         aria-label="Napisy"
         title={captionsOn ? 'Napisy włączone' : 'Napisy wyłączone'}
-        className={`pbar-icon inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border ${FOCUS_RING} ${captionsOn ? ON : OFF}`}
+        className={`pbar-icon inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border ${FOCUS_RING} ${captionsOn ? ON : OFF}${hideCaptionsButtonOnStage ? ' stage:hidden' : ''}`}
       >
         <ClosedCaption aria-hidden="true" className="h-5 w-5" />
       </button>

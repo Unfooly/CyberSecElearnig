@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import NarrationBar from './NarrationBar';
 import { useNarrationBar } from './useNarrationBar';
 import { OverlayStackProvider, useCloseTopOverlay } from './overlay-stack';
@@ -27,11 +27,12 @@ interface HarnessProps {
   togglePending?: boolean;
   toggleError?: string | null;
   resetKey?: string;
+  stageCornerOnly?: boolean;
 }
 
 const onToggle = vi.fn();
 
-function Harness({ narrationProp, autoPlay, enabled = true, togglePending, toggleError = null, resetKey = 'b1' }: HarnessProps = {}) {
+function Harness({ narrationProp, autoPlay, enabled = true, togglePending, toggleError = null, resetKey = 'b1', stageCornerOnly }: HarnessProps = {}) {
   const resolvedNarration = narrationProp === 'none' ? undefined : (narrationProp ?? narration);
   const state = useNarrationBar({ narration: resolvedNarration, contentBase: BASE, enabled, resetKey, autoPlay });
   return (
@@ -42,6 +43,7 @@ function Harness({ narrationProp, autoPlay, enabled = true, togglePending, toggl
       onToggleEnabled={onToggle}
       togglePending={togglePending}
       toggleError={toggleError}
+      stageCornerOnly={stageCornerOnly}
     />
   );
 }
@@ -397,7 +399,10 @@ describe('NarrationBar: układ komputera (D-274)', () => {
     vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
     vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   it('obrys fokusu (B-212): CC, głośnik, suwak i „Wycisz lektora” z FOCUS_RING, jak X i [Odtwórz]', () => {
     renderBar();
@@ -418,6 +423,84 @@ describe('NarrationBar: układ komputera (D-274)', () => {
     const order = [screen.getByRole('button', { name: 'Odtwórz nagranie' }), cc(), speaker(), screen.getByTestId('narration-caption')];
     const all = [...container.querySelectorAll('button, [data-testid="narration-caption"]')];
     expect(order.map((element) => all.indexOf(element))).toEqual([...order.map((element) => all.indexOf(element))].sort((a, b) => a - b));
+  });
+
+  it('D-277 pytanie quizu (`stageCornerOnly`): na komputerze bez „Odtwórz” i pigułki napisów, CC i głośnik w rogu zostają; nagranie jest', () => {
+    const { container, rerender } = renderBar({ stageCornerOnly: true });
+    expect(screen.getByRole('button', { name: 'Odtwórz nagranie' })).toHaveClass('stage:hidden');
+    expect(screen.getByTestId('narration-pill')).toHaveClass('stage:hidden');
+    expect(screen.getByTestId('narration-corner')).not.toHaveClass('stage:hidden');
+    // Bez CC (decyzja właściciela 2026-12-07), głośnik zostaje.
+    expect(cc()).toHaveClass('stage:hidden');
+    expect(speaker()).not.toHaveClass('stage:hidden');
+    expect(audioEl(container)).not.toBeNull();
+    // Bez flagi - jak dotąd.
+    rerender(<Harness />);
+    expect(screen.getByRole('button', { name: 'Odtwórz nagranie' })).not.toHaveClass('stage:hidden');
+    expect(screen.getByTestId('narration-pill')).not.toHaveClass('stage:hidden');
+  });
+
+  it('D-277 `stageCornerOnly` z komunikatem (code review): zablokowane autoodtwarzanie i błąd przełącznika - pigułka i „Odtwórz” widoczne', async () => {
+    vi.mocked(window.HTMLMediaElement.prototype.play).mockRejectedValueOnce(new DOMException('blocked', 'NotAllowedError'));
+    await act(async () => {
+      renderBar({ stageCornerOnly: true, autoPlay: true });
+    });
+    expect(await screen.findByText(/zablokowała autoodtwarzanie/i)).toBeInTheDocument();
+    expect(screen.getByTestId('narration-pill')).not.toHaveClass('stage:hidden');
+    expect(screen.getByRole('button', { name: 'Odtwórz nagranie' })).not.toHaveClass('stage:hidden');
+    expect(cc()).not.toHaveClass('stage:hidden');
+    cleanup();
+    renderBar({ stageCornerOnly: true, toggleError: 'Nie udało się zapisać ustawienia.' });
+    expect(screen.getByRole('alert')).toHaveTextContent('Nie udało się zapisać ustawienia.');
+    expect(screen.getByTestId('narration-pill')).not.toHaveClass('stage:hidden');
+    expect(cc()).not.toHaveClass('stage:hidden');
+  });
+
+  it('D-277 `stageCornerOnly` + błąd ładowania nagrania (code review CC): klik CC nie chowa CC ani pigułki, fokus zostaje na CC', () => {
+    const { container } = renderBar({ stageCornerOnly: true });
+    fireEvent.error(audioEl(container));
+    // Napisy włączone (domyślnie): tekst zastępczy w pigułce; wyłączone: komunikat o błędzie. W obu stanach CC i pigułka widoczne.
+    expect(screen.getByTestId('narration-text')).toBeInTheDocument();
+    cc().focus();
+    fireEvent.click(cc());
+    expect(screen.getByText('Nie udało się załadować nagrania.')).toBeInTheDocument();
+    expect(cc()).not.toHaveClass('stage:hidden');
+    fireEvent.click(cc());
+    expect(screen.getByTestId('narration-text')).toBeInTheDocument();
+    expect(cc()).not.toHaveClass('stage:hidden');
+    expect(screen.getByTestId('narration-pill')).not.toHaveClass('stage:hidden');
+    expect(document.activeElement).toBe(cc());
+  });
+
+  it('D-277 `stageCornerOnly` na komputerze (code review CC): „Odtwórz” po zablokowanym autoodtwarzaniu chowa się - fokus przechodzi na głośnik', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    vi.mocked(window.HTMLMediaElement.prototype.play).mockRejectedValueOnce(new DOMException('blocked', 'NotAllowedError'));
+    await act(async () => {
+      renderBar({ stageCornerOnly: true, autoPlay: true });
+    });
+    await screen.findByText(/zablokowała autoodtwarzanie/i);
+    const play = screen.getByRole('button', { name: 'Odtwórz nagranie' });
+    play.focus();
+    await act(async () => {
+      fireEvent.click(play);
+    });
+    expect(screen.queryByText(/zablokowała autoodtwarzanie/i)).toBeNull();
+    expect(document.activeElement).toBe(speaker());
+  });
+
+  it('D-277 `stageCornerOnly` na telefonie: fokus zostaje na „Odtwórz” (nic się nie chowa)', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    vi.mocked(window.HTMLMediaElement.prototype.play).mockRejectedValueOnce(new DOMException('blocked', 'NotAllowedError'));
+    await act(async () => {
+      renderBar({ stageCornerOnly: true, autoPlay: true });
+    });
+    await screen.findByText(/zablokowała autoodtwarzanie/i);
+    const play = screen.getByRole('button', { name: 'Odtwórz nagranie' });
+    play.focus();
+    await act(async () => {
+      fireEvent.click(play);
+    });
+    expect(document.activeElement).not.toBe(speaker());
   });
 
   it('bez narracji nie ma ani rogu, ani pigułki napisów', () => {

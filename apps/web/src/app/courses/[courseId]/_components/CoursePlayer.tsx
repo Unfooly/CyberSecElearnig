@@ -119,6 +119,16 @@ function briefingNextLabel(block: ContentBlock): string | undefined {
 
 // Ilustracja obok tekstu albo pytania (D-200): NARRATIVE i QUIZ poza trybem prostym - wspólna oprawa wokół bloku. QUIZ w trybie prostym
 // rysuje się w monitorze (MonitorStage, wysokość z łańcucha flex) - tam ilustracja leży na ekranie monitora (Simple*ChoiceBlock).
+/**
+ * Numer pytania w quizie modułu (D-207: id z /start; starsze API bez `quiz` - wśród wszystkich pytań). Jedno źródło dla „Pytanie N z M” w karcie
+ * (telefon) i w pigułce (komputer, D-277) - rozjazd schowałby numer na komputerze (etykieta w karcie ma tam `stage:hidden`).
+ */
+function quizQuestion(blockId: string | undefined, blocks: readonly ContentBlock[] | undefined, quizBlockIds: readonly string[] | undefined) {
+  const ids = quizBlockIds ?? (blocks ?? []).filter((item) => item.type === 'QUIZ').map((item) => item.id ?? '');
+  const position = ids.indexOf(blockId ?? '');
+  return position >= 0 ? { number: position + 1, total: ids.length } : null;
+}
+
 function renderBlock(block: ContentBlock, ctx: RenderContext) {
   const content = renderBlockContent(block, ctx);
   const wraps = block.type === 'NARRATIVE' || (block.type === 'QUIZ' && !ctx.simpleMode);
@@ -201,9 +211,8 @@ function renderBlockContent(block: ContentBlock, ctx: RenderContext) {
     case 'QUIZ': {
       // „Pytanie N z M” nad pytaniem na ekranie monitora (D-164): numer wśród pytań QUIZU modułu (D-207 - ciąg pytań przed raportem z
       // /start; pytanie w środku historii bez numeru). Starsze API bez `quiz` - numer wśród wszystkich pytań, jak dotąd.
-      const quizIds = ctx.quizBlockIds ?? (ctx.blocks ?? []).filter((item) => item.type === 'QUIZ').map((item) => item.id);
-      const position = quizIds.indexOf(block.id ?? '');
-      const questionLabel = position >= 0 ? `Pytanie ${position + 1} z ${quizIds.length}` : undefined;
+      const question = quizQuestion(block.id, ctx.blocks, ctx.quizBlockIds);
+      const questionLabel = question ? `Pytanie ${question.number} z ${question.total}` : undefined;
       if (ctx.simpleMode && block.multiple === true) {
         // Wielokrotny wybór (D-158): zbiór przez /check, zapis po „Sprawdź” (D-204) bez odpowiedzi (wynik z próby w postępie).
         return (
@@ -489,6 +498,7 @@ export default function CoursePlayer({
   // te testowały blok i powłokę osobno, bez tego wyścigu).
   const [readySubmit, setReadySubmit] = useState<(() => void) | null>(null);
   const handleReady = (submit: (() => void) | null) => setReadySubmit(() => submit);
+  const refocusForward = useRef(false);
   // Akcja bloku w miejscu „Dalej” (D-187, player/bar-action.tsx): „Sprawdź”, „Wybierz odpowiedź”… - przed odpowiedzią na blok oceniany.
   const [barAction, setBarAction] = useState<BarAction | null>(null);
   const handleBarAction = useCallback((action: BarAction | null) => setBarAction(action), []);
@@ -813,7 +823,12 @@ export default function CoursePlayer({
     if (viewIndex === null) {
       // Akcja bloku w miejscu „Dalej” (D-187): „Sprawdź” itp. przed odpowiedzią.
       if (barAction) {
-        if (barAction.enabled) barAction.run();
+        if (barAction.enabled) {
+          // W trakcie akcji (np. sprawdzanie odpowiedzi) „Dalej” jest nieaktywny i przeglądarka zdejmuje z niego fokus - po rozstrzygnięciu
+          // wraca na „Dalej” (code review D-277; dawny „Sprawdź” w bloku trzymał fokus przez aria-disabled).
+          refocusForward.current = document.activeElement instanceof HTMLElement && document.activeElement.classList.contains('pbar-next');
+          barAction.run();
+        }
         return;
       }
       // Nie podglądamy historii: "Dalej" tu znaczy "zgłoś gotowość bieżącego bloku eksploracyjnego" (patrz onReady) -
@@ -918,6 +933,14 @@ export default function CoursePlayer({
   // Akcja bloku w pasku tylko przy bieżącym bloku przed odpowiedzią - nie w podglądzie „Wstecz” (ukryty blok bieżący zostaje zamontowany)
   // ani przy wyniku.
   const activeBarAction = barAction && !reviewing && !showingFeedback && !isSummaryMode ? barAction : null;
+  // Fokus wraca na „Dalej” po akcji bloku (patrz goForward) - gdy przycisk znów jest aktywny, a fokus „wypadł” na <body>.
+  const forwardReady = readySubmit !== null || (activeBarAction?.enabled ?? false) || showingFeedback;
+  useEffect(() => {
+    if (!refocusForward.current || !forwardReady) return;
+    refocusForward.current = false;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    document.querySelector<HTMLButtonElement>('.pbar-next')?.focus({ preventScroll: true });
+  }, [forwardReady]);
   const boardFeedback = showingFeedback && BOARD_TYPES.includes(blocks[feedback.blockIndex]?.type ?? '') && !!feedback.detail;
   // Wynik poczty w monitorze (D-184): zostaje w tym samym monitorze - układ jak przy zadaniu ('scene').
   const answeredBlock = showingFeedback ? blocks[feedback.blockIndex] : undefined;
@@ -984,6 +1007,19 @@ export default function CoursePlayer({
     // Podgląd „Wstecz” filmu to zwykła karta podglądu (ReviewBlock) - z marginesem; ilustracja `cover` ma w podglądzie ten sam układ (D-215).
     ((!reviewing && currentBlock?.type === 'VIDEO') ||
       (!showingFeedback && currentBlock?.type === 'NARRATIVE' && !!currentBlock.illustration && currentBlock.illustrationLayout === 'cover'));
+  // Pytanie quizu w trybie prostym (D-277, makieta `kursy layout`): na komputerze bez „Odtwórz” i napisów lektora; pytanie quizu modułu
+  // (D-207, `quiz.blockIds` z /start) dostaje też numer w pigułce i segmenty postępu po pytaniach quizu.
+  const quizView =
+    simpleMode && currentBlock?.type === 'QUIZ' && !showingFeedback && !isSummaryMode && !(quizFailed && !reviewing);
+  const question = quizView ? quizQuestion(currentBlock?.id, blocks, initial.quiz?.blockIds) : null;
+  const quizStep = question
+    ? {
+        ...question,
+        // Rozstrzygnięte: wszystkie pytania quizu przed oglądanym (do pytania dochodzi się tylko przez odpowiedź na poprzednie) i oglądane
+        // po odpowiedzi - zgłosiło gotowość, a w podglądzie „Wstecz” zawsze (jest już za pozycją kursu).
+        done: question.number - 1 + (reviewing || readySubmit !== null ? 1 : 0),
+      }
+    : undefined;
   const onProgress = (blockId: string, patch: Partial<ClientProgressBlock>) =>
     setResults((current) => ({ ...current, [blockId]: { ...(current[blockId] ?? { type: patch.type ?? '', done: false }), ...patch } as ClientProgressBlock }));
 
@@ -1279,6 +1315,7 @@ export default function CoursePlayer({
             }
             contentLayout={contentLayout}
             bleed={stageBleed}
+            quizStep={quizStep}
             simpleMode={simpleMode}
             stage={
               <>
@@ -1299,6 +1336,7 @@ export default function CoursePlayer({
                 onToggleEnabled={preference.toggle}
                 togglePending={preference.pending}
                 toggleError={preference.error}
+                stageCornerOnly={quizView}
                 textOnScreen={
                   // Raport zamknięcia (SUMMARY) pokazuje wnioski i liczby, które lektor streszcza; na telefonie raport 9:16 nie ma
                   // zapasu wysokości na dodatkowy wiersz tekstu w pasku (360x740: wnioski wychodziły poza slot) - D-162.

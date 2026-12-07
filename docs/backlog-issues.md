@@ -1144,6 +1144,8 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 - Stan po części 4 (D-281, 2026-12-07): zamknięte - przewijanie aktywnej zakładki i pozycji strony, zmiana czasu w „X godz. Y min”, zestaw
   „max”, `.dash-band-alt`, odmiana „działy od N osób”, `useId` w kafelkach. Otwarte: podgląd na stronie głównej (osobny PR, następny),
   indeks `threat_reports` (do pomiaru przy wzroście), kolejność Tab w pierwszym wierszu Przeglądu (audyt WCAG).
+- Stan po D-282 (2026-12-07): podgląd na stronie głównej w układzie Przeglądu, `dashboard-grid.ts` usunięty - zamknięte. Otwarte: indeks
+  `threat_reports`, kolejność Tab (jak wyżej).
 
 ### B-214 Postęp szkoleń poszczególnych osób poza dashboardem a wyniki osobowe (D-279)
 - Etykiety: `P2`, `prywatność`, `do decyzji właściciela` · Źródło: PR „Status pracowników” (D-279), 2026-12-07.

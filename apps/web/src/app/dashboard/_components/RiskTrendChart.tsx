@@ -12,7 +12,7 @@ export default function RiskTrendChart({ points }: { points: MonthlyRiskPoint[] 
   return (
     <figure className="min-w-0">
       <figcaption className="mb-2 flex flex-wrap items-baseline justify-between gap-2 text-xs">
-        <span className="font-bold uppercase tracking-[0.06em] text-muted">Trend · 12 miesięcy</span>
+        <span className="font-semibold text-muted">Trend z 12 miesięcy</span>
         <span className="flex items-center gap-1.5 text-muted">
           <span aria-hidden="true" className="inline-block w-4 border-t-2 border-dashed border-muted" />
           Cel: niskie ryzyko (poniżej {RISK_TARGET + 1})

@@ -13,6 +13,7 @@ const SIZES = {
 // lg (px-10) - dokładnie tak jak każda z 12 stron miała dziś na desktopie, tylko bez sztywnego px-10 na wąskich
 // ekranach, które wypychało stronę w bok (poziome przewijanie przy 360 px). `size` = max-w-[Npx] z dawnego className
 // tej konkretnej strony - podmieniamy WYŁĄCZNIE gutter, nie układ wewnątrz stron.
-export default function PageContainer({ size, children }: { size: keyof typeof SIZES; children: ReactNode }) {
-  return <main className={`mx-auto w-full ${SIZES[size]} px-4 pb-12 pt-6 sm:px-6 sm:pt-9 lg:px-10`}>{children}</main>;
+// `tightBottom` - dashboard (przebudowa 2026-12-07): mniejszy dolny margines od lg, żeby Przegląd mieścił się na jednym ekranie.
+export default function PageContainer({ size, children, tightBottom = false }: { size: keyof typeof SIZES; children: ReactNode; tightBottom?: boolean }) {
+  return <main className={`mx-auto w-full ${SIZES[size]} px-4 pb-12 pt-6 sm:px-6 sm:pt-9 lg:px-10 ${tightBottom ? 'lg:pb-6' : ''}`}>{children}</main>;
 }

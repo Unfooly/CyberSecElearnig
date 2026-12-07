@@ -74,7 +74,15 @@ export interface TeamReports {
   awaitingReview: number;
   /** Do 4 najnowszych PRAWDZIWYCH zgłoszeń. */
   recent: RecentReport[];
+  /**
+   * Stan teraz, NIEZALEŻNY od okresu (D-280): nieocenione prawdziwe zgłoszenia i do 2 najdłużej czekających. Opcjonalne - starsze API
+   * go nie zwraca (wtedy liczby z okresu).
+   */
+  toReviewNow?: { count: number; oldest: RecentReport[] };
 }
+
+/** Ile zgłoszeń czeka teraz na ocenę (licznik zakładki, „Czeka na Ciebie”). */
+export const toReviewCount = (reports: TeamReports) => reports.toReviewNow?.count ?? reports.awaitingReview;
 
 export interface DashboardInsights {
   periodDays: SummaryPeriodDays;

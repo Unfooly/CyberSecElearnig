@@ -9,6 +9,7 @@ import PageHeader from '@/components/ui/PageHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import { redirectIfPending } from '@/lib/organization';
 import { parsePeriod } from '@/lib/dashboard-format';
+import { parseTab } from '@/lib/dashboard-tabs';
 import type { DepartmentRow, RiskOverview } from '@/lib/dashboard-types';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
 import type { DashboardInsights } from '@/lib/dashboard-insights-types';
@@ -23,11 +24,11 @@ function fetchFromApi<T>(path: string, accessToken: string) {
   });
 }
 
-// Dashboard administratora (D-238, B1: D-239): okres z ?days=30|90|365 (domyślnie 90), dane z /dashboard/summary, /dashboard/risk,
+// Dashboard administratora (D-238, B1: D-239): zakładka z ?widok= (przebudowa 2026-12-07), okres z ?days=30|90|365 (domyślnie 90), dane z /dashboard/summary, /dashboard/risk,
 // /dashboard/insights (grupy ryzyka, kalendarz symulacji, zgłoszenia), /dashboard/standing (B2, D-240: zgodność i audyt, liga działów) i listy działów
 // (filtr tabeli statusu pracowników). Każda część degraduje się osobno - awaria jednej karty nie zasłania reszty.
 // Bez domyślnego argumentu całej funkcji: `next build` sprawdza sygnaturę strony (PageProps) i odrzuca typ z `| undefined`.
-export default async function DashboardPage({ searchParams = {} }: { searchParams?: { days?: string | string[] } }) {
+export default async function DashboardPage({ searchParams = {} }: { searchParams?: { days?: string | string[]; widok?: string | string[] } }) {
   // middleware.ts już przekierował niezalogowanego usera / usera bez roli ORG_ADMIN - to dodatkowe zabezpieczenie.
   const accessToken = cookies().get(ACCESS_TOKEN_COOKIE)?.value;
   if (!accessToken) {
@@ -35,6 +36,7 @@ export default async function DashboardPage({ searchParams = {} }: { searchParam
   }
   const userEmail = decodeJwtPayload(accessToken)?.email ?? null;
   const days = parsePeriod(searchParams.days);
+  const tab = parseTab(searchParams.widok);
 
   const [summaryResult, riskResult, departmentsResult, insightsResult, standingResult] = await Promise.all([
     fetchFromApi<DashboardSummary>(`/dashboard/summary?days=${days}`, accessToken),
@@ -73,13 +75,14 @@ export default async function DashboardPage({ searchParams = {} }: { searchParam
 
   return (
     <AppShell userEmail={userEmail}>
-      <PageContainer size="full">
+      <PageContainer size="full" tightBottom>
         <DashboardView
           summary={summaryResult.ok ? summaryResult.data : null}
           risk={riskResult.ok ? riskResult.data : null}
           insights={insightsResult.ok ? insightsResult.data : null}
           standing={standingResult.ok ? standingResult.data : null}
           days={days}
+          tab={tab}
           today={now.toISOString().slice(0, 10)}
           // „Dziś” wg strefy organizacji (nie strefy serwera): o północy UTC serwer bywa o dzień przed użytkownikiem.
           todayLabel={formatDateLong(now)}

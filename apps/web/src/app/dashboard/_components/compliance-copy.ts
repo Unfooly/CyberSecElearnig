@@ -27,7 +27,7 @@ export const NORMS: NormCopy[] = [
   {
     code: 'NIS2',
     tag: 'UE',
-    tagLong: 'UE · dyrektywa',
+    tagLong: 'Dyrektywa UE',
     name: 'NIS2 / KSC',
     title: 'NIS2 i ustawa o KSC',
     reference: 'art. 21 ust. 2 lit. g',
@@ -37,7 +37,7 @@ export const NORMS: NormCopy[] = [
   {
     code: 'RODO',
     tag: 'UE',
-    tagLong: 'UE · rozporządzenie',
+    tagLong: 'Rozporządzenie UE',
     name: 'RODO',
     title: 'RODO',
     reference: 'art. 32, art. 39 ust. 1 lit. b',
@@ -46,7 +46,7 @@ export const NORMS: NormCopy[] = [
   {
     code: 'ISO27001',
     tag: 'ISO',
-    tagLong: 'ISO · norma',
+    tagLong: 'Norma ISO',
     name: 'ISO 27001',
     title: 'ISO/IEC 27001:2022',
     reference: 'załącznik A.6.3',
@@ -55,7 +55,7 @@ export const NORMS: NormCopy[] = [
   {
     code: 'DORA',
     tag: 'UE',
-    tagLong: 'UE · rozporządzenie',
+    tagLong: 'Rozporządzenie UE',
     name: 'DORA',
     title: 'DORA',
     reference: 'art. 13 ust. 6',

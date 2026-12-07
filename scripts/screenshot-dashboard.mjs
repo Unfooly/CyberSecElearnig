@@ -37,6 +37,9 @@ const shots = [
   { name: 'dashboard-przeglad-demo-1440', width: 1440, query: '' },
   { name: 'dashboard-przeglad-demo-390', width: 390, query: '' },
   { name: 'dashboard-przeglad-test-org-390', width: 390, query: '?data=small' },
+  // `max` (B-215): najdłuższe teksty i pełne listy - Przegląd nadal mieści się na jednym ekranie.
+  { name: 'dashboard-przeglad-max-1827', width: 1827, height: 1010, query: '?data=max', fit: true, viewportOnly: true },
+  { name: 'dashboard-przeglad-max-390', width: 390, query: '?data=max' },
   { name: 'dashboard-league-off-1440', width: 1440, query: '?league=off&widok=dzialy' },
   // Okno „Ustaw trudność symulacji” (D-242) - otwarte na starcie; zrzut samego ekranu (okno jest przypięte do widoku).
   { name: 'dashboard-difficulty-dialog-1440', width: 1440, query: '?difficulty=open&widok=dzialy', viewportOnly: true },

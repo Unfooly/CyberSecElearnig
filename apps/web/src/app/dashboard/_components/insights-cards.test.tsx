@@ -29,7 +29,7 @@ describe('Grupy ryzyka (D-239)', () => {
   it('liczba od progu, 1-2 osoby jako „mniej niż 3 osoby”, 0 jako 0; kierownictwo bez ścieżki zarządu - wskazówka, bez liczby; notka o opóźnieniu', () => {
     render(<RiskGroupsCard riskGroups={groups()} delayMinutes={60} />);
     const card = screen.getByRole('region', { name: 'Grupy ryzyka' });
-    expect(card).toHaveTextContent('pasek = odsetek wszystkich osób (20)');
+    expect(card).toHaveTextContent('Pasek to odsetek wszystkich osób w organizacji (20)');
     const items = within(card).getAllByRole('listitem');
     expect(items[0]).toHaveTextContent(/Pierwsze kliknięcie.*5 osób, 25% wszystkich osób/);
     expect(within(items[1]).getByText('mniej niż 3 osoby')).toBeInTheDocument();
@@ -121,7 +121,7 @@ describe('Grupy ryzyka (D-239)', () => {
     render(<RiskGroupsCard riskGroups={groups()} delayMinutes={0} />);
     fireEvent.click(screen.getByRole('button', { name: 'Pokaż osoby' }));
     expect(await screen.findByText('Ola Nowa')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Kierownictwo bez ścieżki NIS2 · 1' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Kierownictwo bez ścieżki NIS2 (1)' })).toBeInTheDocument();
     expect(screen.getByText('Zofia Prezes')).toBeInTheDocument();
     expect(screen.getByText('jan@firma.pl')).toBeInTheDocument();
     expect(screen.getByText('Bez działu')).toBeInTheDocument();
@@ -154,7 +154,7 @@ describe('Kalendarz symulacji (D-239)', () => {
         delayMinutes={60}
       />,
     );
-    expect(screen.getByRole('heading', { name: /Symulacje · grudzień/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Kalendarz symulacji: grudzień' })).toBeInTheDocument();
     const table = screen.getByRole('table', { name: /grudzień/ });
     expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd']);
     const firstWeek = within(table).getAllByRole('row')[1];
@@ -210,14 +210,29 @@ describe('Kalendarz symulacji (D-239)', () => {
       />,
     );
     expect(screen.getByText('Faktura od kuriera')).toBeInTheDocument();
-    expect(screen.getByText(/pon\., 14 gru, 09:00 · Finanse, HR, IT i 2 inne · 19 osób/)).toBeInTheDocument();
+    expect(screen.getByText('pon., 14 gru, 09:00, Finanse, HR, IT i 2 inne, 19 osób')).toBeInTheDocument();
     expect(screen.queryByText(/opóźnieniem/)).toBeNull();
   });
 
-  it('pusty miesiąc i brak kampanii - wyjaśnienie i link do zaplanowania; błąd API - komunikat', () => {
-    const { rerender } = render(<SimulationCalendarCard calendar={calendar()} timezone="Europe/Warsaw" delayMinutes={0} />);
-    expect(screen.getByText(/dni wysyłek pojawią się tu po zaplanowaniu kampanii/)).toBeInTheDocument();
+  it('pusty miesiąc (D-281): jedna linia z przyciskiem „Zaplanuj kampanię” zamiast pustej siatki; błąd API - komunikat', () => {
+    const { rerender } = render(<SimulationCalendarCard calendar={calendar()} timezone="Europe/Warsaw" delayMinutes={60} />);
+    expect(screen.getByText('W tym miesiącu nie ma wysłanych ani zaplanowanych symulacji.')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Zaplanuj kampanię' })).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Zaplanuj kampanię' })).toHaveAttribute('href', '/dashboard/phishing/campaigns/new');
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Legenda kalendarza' })).toBeNull();
+    // Pusty miesiąc, ale kampania w kolejnym - pod linią najbliższa kampania.
+    rerender(
+      <SimulationCalendarCard
+        calendar={calendar({
+          nextCampaign: { campaignId: 'c', name: 'Styczniowa', sendAt: '2027-01-12T08:00:00.000Z', departments: [], moreDepartments: 0, withoutDepartment: false, people: 4 },
+        })}
+        timezone="Europe/Warsaw"
+        delayMinutes={0}
+      />,
+    );
+    expect(screen.getByText('Styczniowa')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
     rerender(<SimulationCalendarCard calendar={null} timezone="Europe/Warsaw" delayMinutes={0} />);
     expect(screen.getByText(/Nie udało się wczytać kalendarza/)).toBeInTheDocument();
   });
@@ -248,7 +263,9 @@ describe('Zgłoszenia od zespołu (D-239)', () => {
     expect(items[2]).toHaveTextContent('Niegroźne');
     expect(items[3]).toHaveTextContent('Bez tematu');
     expect(card).not.toHaveTextContent(/pkt|Symulacja rozpoznana|dział/i);
-    expect(card).toHaveTextContent('rozpoznane symulacje liczą się w „Wszystkie”. Dane z opóźnieniem do 1 h.');
+    // Metodyka pod „i” przy tytule (D-281) - w karcie nie ma już akapitu drobnego druku.
+    fireEvent.click(within(card).getByRole('button', { name: 'Jak liczymy zgłoszenia' }));
+    expect(within(card).getByText(/rozpoznane symulacje liczą się w „Wszystkie”. Dane z opóźnieniem do 1 h./)).toBeVisible();
     expect(within(card).getByRole('link', { name: 'Skrzynka zgłoszeń →' })).toHaveAttribute('href', '/reports');
   });
 

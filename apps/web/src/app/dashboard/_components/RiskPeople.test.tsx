@@ -41,8 +41,8 @@ describe('RiskPeople (D-230)', () => {
 
     expect(await screen.findByText('Kamil Klikacz')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/dashboard/risk/people');
-    expect(screen.getByText('wpisane dane w 1 z 1 symulacji · kliknięcie w 1 z 1 symulacji')).toBeInTheDocument();
-    expect(screen.getByText('100 · wysokie')).toBeInTheDocument();
+    expect(screen.getByText('wpisane dane w 1 z 1 symulacji, kliknięcie w 1 z 1 symulacji')).toBeInTheDocument();
+    expect(screen.getByText('wysokie 100')).toBeInTheDocument();
     expect(screen.getByText('z@x.test')).toBeInTheDocument();
     expect(screen.getByText('Bez działu')).toBeInTheDocument();
     expect(screen.getByText('Pokazujemy 2 z 60 osób z wynikiem.')).toBeInTheDocument();

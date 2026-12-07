@@ -26,7 +26,7 @@ export default function OverviewEvidence({ compliance }: { compliance: Dashboard
                     compliance.rate !== null ? ` (${compliance.rate}%)` : ''
                   }`}
             </p>
-            <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Normy">
+            <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Normy">
               {compliance.norms.map((norm) => (
                 <li key={norm.code} className="rounded-full border border-border px-2.5 py-0.5 text-xs font-semibold">
                   {NORM_BY_CODE[norm.code].name}

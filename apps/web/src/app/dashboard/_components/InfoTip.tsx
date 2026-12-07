@@ -7,7 +7,18 @@ import { FOCUS_RING } from '@/components/ui/Button';
 // Objaśnienie metodologii przy tytule karty (przebudowa dashboardu 2026-12-07): drobny druk nie zajmuje miejsca w karcie, tylko otwiera się
 // w dymku. Przycisk z aria-expanded (klik, Enter, spacja); Escape, klik poza dymkiem i wyjście fokusem zamykają. `label` - napis
 // przycisku („Jak liczymy”) albo, przy `icon`, jego nazwa dla czytnika (widać samo „i”).
-export default function InfoTip({ label, icon = false, children }: { label: string; icon?: boolean; children: ReactNode }) {
+export default function InfoTip({
+  label,
+  icon = false,
+  align = icon ? 'left' : 'right',
+  children,
+}: {
+  label: string;
+  icon?: boolean;
+  /** Którą krawędzią dymek trzyma się przycisku: „i” przy tytule (lewa strona karty) - lewą, link po prawej - prawą. */
+  align?: 'left' | 'right';
+  children: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const wrapperRef = useRef<HTMLSpanElement>(null);
@@ -68,7 +79,7 @@ export default function InfoTip({ label, icon = false, children }: { label: stri
         hidden={!open}
         // tabIndex=-1: klik w treść dymka (zaznaczanie, kopiowanie) przenosi fokus do środka, więc onBlur wrappera go nie zamyka.
         tabIndex={-1}
-        className="absolute right-0 top-full z-30 mt-2 w-[min(22rem,80vw)] rounded-btn border border-border bg-surface p-3.5 text-xs font-normal leading-relaxed text-ink-2 shadow-card"
+        className={`absolute ${align === 'left' ? 'left-0' : 'right-0'} top-full z-30 mt-2 w-[min(22rem,80vw)] rounded-btn border border-border bg-surface p-3.5 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-ink-2 shadow-card focus:outline-none`}
       >
         {children}
       </span>

@@ -210,7 +210,9 @@ describe('DashboardPage (D-238)', () => {
     expect(screen.getByRole('link', { name: 'Działy i ludzie' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: '12 mies.' })).toHaveAttribute('href', '/dashboard?widok=dzialy&days=365');
     expect(within(screen.getByRole('region', { name: 'Grupy ryzyka' })).getByText('mniej niż 3 osoby')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Liga działów' })).toHaveTextContent(/Liga pojawi się, gdy co najmniej 2 działy/);
+    // Osobna karta ligi zniknęła (D-281): liczniki osiągnięć w tej zakładce, punkty w tabeli działów.
+    expect(screen.queryByRole('region', { name: 'Liga działów' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Osiągnięcia zespołu' })).toHaveTextContent(/Osiągnięcia1/);
     expect(screen.getByTestId('users-compliance-table')).toBeInTheDocument();
     expect(screen.getByTestId('risk-people')).toBeInTheDocument();
     // Pełny trend ryzyka z 12 miesięcy (D-280) - tu, nie na Przeglądzie.
@@ -218,8 +220,45 @@ describe('DashboardPage (D-238)', () => {
     unmount();
 
     render(await DashboardPage({ searchParams: { widok: 'symulacje' } }));
-    expect(screen.getByRole('region', { name: /Symulacje · grudzień/ })).toHaveTextContent('Brak zaplanowanej kampanii.');
+    expect(screen.getByRole('region', { name: 'Kalendarz symulacji: grudzień' })).toHaveTextContent('W tym miesiącu nie ma wysłanych ani zaplanowanych symulacji.');
     expect(screen.getByText(/Wykres pojawi się po kampanii/)).toBeInTheDocument();
+  });
+
+  it('Symulacje: skrót ostatnich kampanii (3 najnowsze, bez wyników) - lista kampanii pobierana tylko w tej zakładce', async () => {
+    mockCookieValue('token');
+    const campaign = (id: string, name: string) => ({
+      id,
+      name,
+      status: 'COMPLETED',
+      audienceType: 'ALL',
+      templateName: 'T',
+      subject: 'S',
+      senderName: 'N',
+      senderAddress: null,
+      windowStart: '2026-11-12T09:00:00.000Z',
+      windowEnd: '2026-11-12T12:00:00.000Z',
+      createdAt: '2026-11-10T09:00:00.000Z',
+      cancelledAt: null,
+      completedAt: '2026-11-12T12:00:00.000Z',
+      createdByEmail: 'admin@firma.pl',
+      counts: { total: 4, pending: 0, sent: 4, failed: 0, uncertain: 0 },
+      failures: [],
+    });
+    const fetchMock = api({
+      '/phishing/campaigns': { ok: true, status: 200, body: [campaign('c4', 'Czwarta'), campaign('c3', 'Trzecia'), campaign('c2', 'Druga'), campaign('c1', 'Pierwsza')] },
+    });
+    const view = render(await DashboardPage({ searchParams: { widok: 'symulacje' } }));
+    const card = screen.getByRole('region', { name: 'Ostatnie kampanie' });
+    const items = within(card).getAllByRole('listitem');
+    expect(items).toHaveLength(3);
+    expect(items[0]).toHaveTextContent(/Czwarta.*wysłano 4 z 4 wiadomości.*Zakończona/);
+    expect(within(items[0]).getByRole('link', { name: 'Czwarta' })).toHaveAttribute('href', '/dashboard/phishing/campaigns/c4');
+    expect(card).not.toHaveTextContent(/klik|zgłos/i);
+    view.unmount();
+
+    fetchMock.mockClear();
+    render(await DashboardPage({ searchParams: { widok: 'dzialy' } }));
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/phishing/campaigns'))).toBe(false);
   });
 
   it('zakładki Szkolenia, Zgłoszenia i Dowody', async () => {
@@ -227,6 +266,10 @@ describe('DashboardPage (D-238)', () => {
     api();
     let view = render(await DashboardPage({ searchParams: { widok: 'szkolenia' } }));
     expect(screen.getByText(/Statystyki modułów pojawią się/)).toBeInTheDocument();
+    // Jeden miesiąc z danymi - liczba i zdanie zamiast wykresu (D-281).
+    expect(screen.getByRole('region', { name: 'Postęp szkoleń obowiązkowych' })).toHaveTextContent('Wykres pojawi się, gdy dane będą z co najmniej dwóch miesięcy.');
+    // Starsze API bez `overdue.mandatory` - liczba zaległych szkoleń z okresu.
+    expect(screen.getByRole('region', { name: 'Zaległości' })).toHaveTextContent('Zaległe szkolenia w wybranym okresie: 1');
     view.unmount();
 
     view = render(await DashboardPage({ searchParams: { widok: 'zgloszenia' } }));
@@ -234,7 +277,7 @@ describe('DashboardPage (D-238)', () => {
     view.unmount();
 
     render(await DashboardPage({ searchParams: { widok: 'dowody' } }));
-    expect(screen.getByRole('region', { name: 'Zgodność i audyt' })).toHaveTextContent('Pasek: 50% osób (2 z 4)');
+    expect(screen.getByRole('region', { name: 'Zgodność i audyt' })).toHaveTextContent('Wszystkie normy: 2 z 4 osób ma ukończone obowiązkowe szkolenia');
     expect(screen.getByRole('link', { name: 'Pobierz pakiet dowodów' })).toHaveAttribute('href', '/dashboard/evidence');
   });
 

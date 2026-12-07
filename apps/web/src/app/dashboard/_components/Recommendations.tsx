@@ -113,7 +113,7 @@ export default function Recommendations({
             return (
               <li
                 key={`${item.kind}-${index}`}
-                className={`flex flex-col gap-3 sm:flex-row sm:items-center ${compact ? 'py-2.5 first:pt-0 last:pb-0' : 'py-3.5 first:pt-1 last:pb-0'}`}
+                className={`flex flex-col gap-3 sm:flex-row sm:items-center ${compact ? 'py-2.5 first:pt-0 last:pb-0 xl:py-2' : 'py-3.5 first:pt-1 last:pb-0'}`}
               >
                 <span
                   aria-hidden="true"
@@ -126,7 +126,11 @@ export default function Recommendations({
                     {!done && <span className="sr-only">Priorytet {item.priority}: </span>}
                     {copy.title}
                   </span>
-                  <span className="mt-0.5 block text-xs text-muted">{copy.detail}</span>
+                  {/* Przegląd (compact) na komputerze: opis w jednej linii, żeby 4 pozycje (maksimum API) mieściły się na ekranie; pełny w
+                      podpowiedzi. Na telefonie (strona i tak się przewija) - cały. */}
+                  <span className={`mt-0.5 block text-xs text-muted ${compact ? 'xl:truncate' : ''}`} title={compact ? copy.detail : undefined}>
+                    {copy.detail}
+                  </span>
                 </span>
                 {copy.action &&
                   (preview ? (

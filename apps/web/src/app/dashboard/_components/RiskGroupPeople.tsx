@@ -70,8 +70,9 @@ function GroupLists({ data }: { data: RiskGroupsPeople }) {
     <div className="mt-3 flex flex-col gap-4">
       {data.groups.map((group) => (
         <div key={group.kind}>
-          <h3 className="text-xs font-bold uppercase tracking-[0.06em] text-muted">
-            {GROUP_COPY[group.kind].label} · {group.total}
+          <h3 className="text-sm font-bold text-ink-2">
+            {GROUP_COPY[group.kind].label}{' '}
+            <span className="font-semibold text-muted [font-variant-numeric:tabular-nums]">({group.total})</span>
           </h3>
           {group.people.length === 0 ? (
             <p className="mt-1 text-sm text-muted">Nikogo w tej grupie.</p>

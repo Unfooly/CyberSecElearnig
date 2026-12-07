@@ -4,11 +4,15 @@ import Pill from '@/components/ui/Pill';
 import { plural } from '@/lib/plural';
 import type { RiskOverview, RiskRow } from '@/lib/dashboard-types';
 import type { DepartmentWithDifficulty } from '@/lib/simulation-difficulty';
+import type { DepartmentLeague } from '@/lib/dashboard-standing-types';
 import { LEVEL_SHORT, LEVEL_TONE } from './risk-labels';
+import InfoTip from './InfoTip';
+import { Points, sortedDepartments } from './overview/OverviewDepartments';
 import DifficultyMeter from './DifficultyMeter';
 import DepartmentDifficultyButton from './DepartmentDifficultyButton';
 
-// Działy (D-238): osoby, ukończenie, kliknięcia, zgłoszenia, trudność symulacji (D-242 - ustawienie działu, nie wynik), ryzyko - te same wiersze co wskaźnik ryzyka, więc te same progi prywatności:
+// Działy (D-238): osoby, ukończenie, kliknięcia, zgłoszenia, trudność symulacji (D-242 - ustawienie działu, nie wynik), punkty na osobę z ligi
+// (D-281), ryzyko - od najwyższego ryzyka; te same wiersze co wskaźnik ryzyka, więc te same progi prywatności:
 // dział od minDepartmentSize osób (mniejsze razem jako „Pozostałe działy”), phishing od 3 dostarczonych wiadomości (poniżej - „za mało
 // danych”, nigdy liczba). Na telefonie tabela przewija się poziomo we własnej karcie.
 
@@ -29,7 +33,7 @@ function Completion({ value }: { value: number | null | undefined }) {
 
 const TOO_FEW = <span className="text-xs text-muted">za mało danych</span>;
 
-function Row({ row }: { row: RiskRow }) {
+function Row({ row, points, showPoints }: { row: RiskRow; points: number | undefined; showPoints: boolean }) {
   return (
     <tr className="border-b border-border last:border-b-0 hover:bg-raised">
       <th scope="row" className="max-w-[14rem] px-4 py-3.5 text-left font-semibold sm:px-5">
@@ -52,10 +56,15 @@ function Row({ row }: { row: RiskRow }) {
           </span>
         )}
       </td>
+      {showPoints && (
+        <td className="px-4 py-3.5 text-right [font-variant-numeric:tabular-nums]">
+          <Points value={points} />
+        </td>
+      )}
       <td className="px-4 py-3.5 pr-5">
         {row.score !== null && row.level !== null ? (
           <Pill tone={LEVEL_TONE[row.level]} dot>
-            {LEVEL_SHORT[row.level]} · {row.score}
+            {LEVEL_SHORT[row.level]} {row.score}
           </Pill>
         ) : (
           TOO_FEW
@@ -67,26 +76,40 @@ function Row({ row }: { row: RiskRow }) {
 
 export default function DepartmentsRiskTable({
   risk,
+  league = null,
   difficultyPreview,
 }: {
   risk: RiskOverview | null;
+  /** Liga działów (D-240): kolumna „Punkty na osobę” (D-281 - osobna karta ligi znika). Bez ligi albo przy wyłączonym rankingu - bez kolumny. */
+  league?: DepartmentLeague | null;
   /** Tylko podgląd /dev/dashboard-harness: lista działów do okna trudności (bez backendu) i czy okno jest otwarte na starcie. */
   difficultyPreview?: { departments: DepartmentWithDifficulty[]; open: boolean };
 }) {
-  const rows = risk?.departments ?? [];
+  const rows = sortedDepartments(risk?.departments ?? []);
   const minSize = risk?.minDepartmentSize ?? 5;
   const phishingDays = risk?.phishingWindowDays ?? 90;
+  // Punkty tylko dla działów, które liga pokazuje (próg liczebności, ranking włączony) - pozostałe „—”.
+  const showPoints = league?.enabled === true;
+  const points = new Map((showPoints ? league.departments : []).map((department) => [department.departmentId, department.pointsPerPerson]));
   return (
     <Card role="region" aria-labelledby="departments-heading" className="min-w-0">
       <div className="flex flex-wrap items-start justify-between gap-3 px-5 pb-3 pt-5 sm:px-6">
         <div className="flex min-w-0 flex-1 basis-72 items-start gap-2.5">
           <Users size={20} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
           <div>
-            <h2 id="departments-heading" className="text-lg font-bold tracking-[-0.01em]">
-              Działy
-            </h2>
+            <div className="flex items-center gap-1.5">
+              <h2 id="departments-heading" className="text-lg font-bold tracking-[-0.01em]">
+                Działy
+              </h2>
+              <InfoTip label="Jak liczymy działy" icon>
+                Pokazujemy działy z co najmniej {minSize} {plural(minSize, 'osobą', 'osobami', 'osobami')}; mniejsze razem jako „Pozostałe działy”.
+                Kliknięcia i zgłoszenia liczymy z symulacji z ostatnich {phishingDays} dni, niezależnie od wybranego okresu, od 3 odbiorców.
+                Trudność symulacji to ustawienie działu, nie wynik.
+                {showPoints && ' Punkty na osobę: 100 za każde ukończone szkolenie w tym kwartale, bez premii za wynik; tylko działy z ligi.'}
+              </InfoTip>
+            </div>
             <p className="text-xs text-muted">
-              Pokazujemy działy z co najmniej {minSize} {plural(minSize, 'osobą', 'osobami', 'osobami')}; mniejsze razem. Kliknięcia i zgłoszenia z symulacji z ostatnich {phishingDays} dni (niezależnie od wybranego okresu), od 3 odbiorców.
+              Od najwyższego ryzyka, działy od {minSize} {plural(minSize, 'osoby', 'osób', 'osób')}
             </p>
           </div>
         </div>
@@ -118,17 +141,22 @@ export default function DepartmentsRiskTable({
                   Osoby
                 </th>
                 <th scope="col" className="px-4 py-3 text-left">
-                  Ukończenie
+                  Ukończone
                 </th>
                 <th scope="col" className="px-4 py-3 text-right">
-                  Kliknięcia
+                  Klika
                 </th>
                 <th scope="col" className="px-4 py-3 text-right">
-                  Zgłoszenia
+                  Zgłasza
                 </th>
                 <th scope="col" className="px-4 py-3 text-left">
                   Trudność symulacji
                 </th>
+                {showPoints && (
+                  <th scope="col" className="px-4 py-3 text-right">
+                    Punkty na osobę
+                  </th>
+                )}
                 <th scope="col" className="px-4 py-3 pr-5 text-left">
                   Ryzyko
                 </th>
@@ -136,7 +164,12 @@ export default function DepartmentsRiskTable({
             </thead>
             <tbody>
               {rows.map((row) => (
-                <Row key={`${row.kind}-${row.departmentId ?? row.name}`} row={row} />
+                <Row
+                  key={`${row.kind}-${row.departmentId ?? row.name}`}
+                  row={row}
+                  showPoints={showPoints}
+                  points={row.departmentId ? points.get(row.departmentId) : undefined}
+                />
               ))}
             </tbody>
           </table>

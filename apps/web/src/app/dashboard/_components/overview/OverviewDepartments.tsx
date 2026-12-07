@@ -4,6 +4,7 @@ import Pill from '@/components/ui/Pill';
 import { FOCUS_RING } from '@/components/ui/Button';
 import type { RiskOverview, RiskRow } from '@/lib/dashboard-types';
 import type { DepartmentLeague } from '@/lib/dashboard-standing-types';
+import { plural } from '@/lib/plural';
 import { LEVEL_SHORT, LEVEL_TONE } from '../risk-labels';
 import { COMPLETION_OK, pct } from './overview-format';
 
@@ -19,11 +20,12 @@ export function sortedDepartments(rows: RiskRow[]): RiskRow[] {
 
 const TooFew = () => <span className="text-xs text-muted">za mało danych</span>;
 
-function Points({ value }: { value: number | undefined }) {
+/** Punkty na osobę z ligi; dział poza ligą - „—” (czytnik: „brak”). Wspólne dla Przeglądu i tabeli działów (D-281). */
+export function Points({ value }: { value: number | undefined }) {
   if (value === undefined)
     return (
       <span className="text-muted">
-        <span aria-hidden="true">–</span>
+        <span aria-hidden="true">—</span>
         <span className="sr-only">brak</span>
       </span>
     );
@@ -72,7 +74,7 @@ export default function OverviewDepartments({
         <h2 id="overview-departments-heading" className="text-base font-extrabold">
           Działy
         </h2>
-        <span className="text-[13px] text-muted">od najwyższego ryzyka, działy od {minSize} osób</span>
+        <span className="text-[13px] text-muted">od najwyższego ryzyka, działy od {minSize} {plural(minSize, 'osoby', 'osób', 'osób')}</span>
         <Link href={allHref} className={`ml-auto rounded text-[13px] font-bold text-accent-ink hover:underline ${FOCUS_RING}`}>
           Wszystkie działy i osoby
         </Link>
@@ -82,7 +84,7 @@ export default function OverviewDepartments({
           Nie udało się wczytać działów. Odśwież stronę za chwilę.
         </p>
       ) : rows.length === 0 ? (
-        <p className="text-sm text-muted">Porównanie działów pojawi się, gdy co najmniej jeden dział będzie miał {minSize} osób.</p>
+        <p className="text-sm text-muted">Porównanie działów pojawi się, gdy co najmniej jeden dział będzie miał {minSize} {plural(minSize, 'osobę', 'osoby', 'osób')}.</p>
       ) : (
         <>
           <ul className="flex flex-col gap-2 sm:hidden" aria-label="Działy">
@@ -140,7 +142,11 @@ export default function OverviewDepartments({
                 {rows.map((row) => (
                   <tr key={`${row.kind}-${row.departmentId ?? row.name}`} className="border-t border-border">
                     <th scope="row" className="py-1.5 pr-3 text-left font-bold">
-                      {row.name}
+                      {/* Jedna linia - długa nazwa działu nie wypycha Przeglądu poza ekran; pełna w podpowiedzi i w zakładce Działy i ludzie.
+                          max-w na span, nie na komórce (max-width komórki tabeli nie działa pewnie we wszystkich przeglądarkach). */}
+                      <span className="block max-w-[18rem] truncate" title={row.name}>
+                        {row.name}
+                      </span>
                     </th>
                     <td className="py-1.5 pr-3 text-right [font-variant-numeric:tabular-nums]">{row.people}</td>
                     <td className="py-1.5 pr-3">

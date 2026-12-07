@@ -154,7 +154,7 @@ describe('UsersComplianceTable', () => {
     const fetchMock = stubFetch([row({})], 25);
     renderOpened();
     await screen.findByText('Jan Kowalski');
-    expect(screen.getByText(/Strona 1 z 3/)).toBeInTheDocument();
+    expect(screen.getByText(/strona 1 z 3/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Następna' }));
 

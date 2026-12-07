@@ -1,13 +1,14 @@
 import Link from 'next/link';
 import { AlertTriangle, CalendarDays, Check, Mail } from 'lucide-react';
 import Card from '@/components/ui/Card';
-import { FOCUS_RING } from '@/components/ui/Button';
+import { ButtonLink, FOCUS_RING } from '@/components/ui/Button';
+import InfoTip from './InfoTip';
 import { formatDayMonth, formatDayTimeShort, formatMonthName, weekdayFromMonday } from '@/lib/datetime';
 import { plural } from '@/lib/plural';
 import { visibilityDelayNote } from '@/lib/dashboard-format';
 import type { CalendarDay, NextCampaign, SimulationCalendar } from '@/lib/dashboard-insights-types';
 
-// „Symulacje · <miesiąc>” (D-239, etap B1): bieżący miesiąc w strefie organizacji (dni wylicza API), siatka pon.-niedz. Stan dnia ma
+// „Kalendarz symulacji: <miesiąc>” (D-239, etap B1; miesiąc bez kampanii - jedna linia z przyciskiem, D-281): bieżący miesiąc w strefie organizacji (dni wylicza API), siatka pon.-niedz. Stan dnia ma
 // WŁASNY KSZTAŁT, nie tylko kolor (WCAG 1.4.1): były kliknięcia = trójkąt z wykrzyknikiem, bez kliknięć = ptaszek, wysłana do mniej niż
 // `minCount` osób (bez informacji o kliknięciach - jedna osoba byłaby rozpoznawalna) = pasek przerywany, zaplanowana = pusty pasek z obrysem.
 // Ten sam znacznik jest w legendzie, a każdy dzień ma opis dla czytnika ekranu. Kliknięcia z opóźnieniem widoczności (API).
@@ -77,22 +78,55 @@ function departmentsText(campaign: NextCampaign): string {
   return more > 0 ? `${names} i ${more} ${plural(more, 'inny', 'inne', 'innych')}` : names;
 }
 
-export default function SimulationCalendarCard({ calendar, timezone, delayMinutes }: { calendar: SimulationCalendar | null; timezone: string; delayMinutes: number }) {
-  const title = calendar ? `Symulacje · ${formatMonthName(calendar.month)}` : 'Symulacje';
+export default function SimulationCalendarCard({
+  calendar,
+  timezone,
+  delayMinutes,
+  showAllLink = true,
+}: {
+  calendar: SimulationCalendar | null;
+  timezone: string;
+  delayMinutes: number;
+  /** Odnośnik „Wszystkie kampanie” - wyłączony, gdy obok jest karta „Ostatnie kampanie” z tym samym odnośnikiem. */
+  showAllLink?: boolean;
+}) {
+  const title = calendar ? `Kalendarz symulacji: ${formatMonthName(calendar.month)}` : 'Kalendarz symulacji';
   const active = calendar?.days.some((day) => day.sent !== null || day.scheduled) ?? false;
   const delay = visibilityDelayNote(delayMinutes);
   return (
     <Card role="region" aria-labelledby="calendar-heading" className="flex min-w-0 flex-col gap-4 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        <h2 id="calendar-heading" className="flex items-center gap-2 text-lg font-bold tracking-[-0.01em]">
-          <CalendarDays size={20} className="text-accent" aria-hidden="true" /> {title}
-        </h2>
-        <Link href="/dashboard/phishing/campaigns" className={`shrink-0 rounded text-sm font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}>
-          Wszystkie kampanie →
-        </Link>
+        <div className="flex items-center gap-1.5">
+          <h2 id="calendar-heading" className="flex items-center gap-2 text-lg font-bold tracking-[-0.01em]">
+            <CalendarDays size={20} className="text-accent" aria-hidden="true" /> {title}
+          </h2>
+          {calendar && active && (
+            <InfoTip label="Jak liczymy kalendarz" icon>
+              {delay ? `${delay}. ` : ''}Przy kampanii do mniej niż {calendar.minCount} {plural(calendar.minCount, 'osoby', 'osób', 'osób')} nie pokazujemy, czy były
+              kliknięcia - jedna osoba byłaby rozpoznawalna.
+            </InfoTip>
+          )}
+        </div>
+        {/* „Wszystkie kampanie” są w karcie „Ostatnie kampanie” obok (D-281) - bez powtórki. */}
+        {showAllLink && (
+          <Link href="/dashboard/phishing/campaigns" className={`shrink-0 rounded text-sm font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}>
+            Wszystkie kampanie →
+          </Link>
+        )}
       </div>
       {calendar === null ? (
         <p className="text-sm text-muted">Nie udało się wczytać kalendarza symulacji. Odśwież stronę za chwilę.</p>
+      ) : !active ? (
+        // Miesiąc bez żadnej kampanii (D-281): jedna linia z przyciskiem zamiast pustej siatki. Najbliższa kampania z kolejnego miesiąca - pod spodem.
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-btn border border-dashed border-border bg-raised p-4" data-calendar-empty>
+            <p className="text-sm text-muted">W tym miesiącu nie ma wysłanych ani zaplanowanych symulacji.</p>
+            <ButtonLink href="/dashboard/phishing/campaigns/new" size="sm">
+              Zaplanuj kampanię
+            </ButtonLink>
+          </div>
+          {calendar.nextCampaign && <NextCampaignBox campaign={calendar.nextCampaign} timezone={timezone} />}
+        </>
       ) : (
         <>
           <table className="w-full table-fixed border-separate border-spacing-1">
@@ -142,8 +176,6 @@ export default function SimulationCalendarCard({ calendar, timezone, delayMinute
               </li>
             ))}
           </ul>
-          {!active && <p className="text-sm text-muted">W tym miesiącu nie ma jeszcze wysłanych ani zaplanowanych symulacji - dni wysyłek pojawią się tu po zaplanowaniu kampanii.</p>}
-          {delay && <p className="text-xs text-muted">{delay}.</p>}
           <NextCampaignBox campaign={calendar.nextCampaign} timezone={timezone} />
         </>
       )}
@@ -172,8 +204,9 @@ function NextCampaignBox({ campaign, timezone }: { campaign: NextCampaign | null
         <span className="block text-xs font-semibold text-muted">Najbliższa kampania</span>
         <span className="block break-words text-sm font-bold">{campaign.name}</span>
         <span className="block text-xs text-muted">
-          {formatDayTimeShort(campaign.sendAt, timezone)}
-          {departments ? ` · ${departments}` : ''} · {campaign.people} {plural(campaign.people, 'osoba', 'osoby', 'osób')}
+          {[formatDayTimeShort(campaign.sendAt, timezone), departments, `${campaign.people} ${plural(campaign.people, 'osoba', 'osoby', 'osób')}`]
+            .filter(Boolean)
+            .join(', ')}
         </span>
       </span>
     </div>

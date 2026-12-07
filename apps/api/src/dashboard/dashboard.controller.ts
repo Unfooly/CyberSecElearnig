@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Header, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Put, Query, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { Role } from '@cyberszkolo/shared';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -130,20 +131,29 @@ export class DashboardController {
     return this.riskService.people(user);
   }
 
+  // Status pracowników (D-279): imiona, e-maile i postęp każdej osoby - jak ryzyko osób: tylko przy włączonych wynikach osobowych, każda
+  // strona w dzienniku wglądów. Limit wyższy niż przy ryzyku osób: tabela ma wyszukiwanie, sortowanie i strony (każda to osobne żądanie).
   @Get('users-status')
   @Roles(Role.ORG_ADMIN)
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Header('Cache-Control', 'no-store') // dane osobowe - bez cache przeglądarki i pośredników
   getUsersStatus(@CurrentUser() user: AuthenticatedUser, @Query() query: UsersStatusQueryDto) {
-    return this.dashboardService.getUsersStatus(user.organizationId, query);
+    return this.dashboardService.getUsersStatus(user, query);
   }
 
+  // CSV z e-mailami i postępem każdej osoby (D-279) - ta sama ochrona co Status pracowników, eksport w dzienniku (EXPORTED).
   @Get('export')
   @Roles(Role.ORG_ADMIN)
-  @Header('Content-Type', 'text/csv; charset=utf-8')
-  @Header('Content-Disposition', 'attachment; filename="raport-organizacja.csv"')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Header('Cache-Control', 'no-store')
   // ExportQueryDto/ValidationPipe odrzuca (400) każdy format poza "csv" -
   // PDF to osobne zadanie, jeśli będzie potrzebne.
-  exportReport(@CurrentUser() user: AuthenticatedUser, @Query() query: ExportQueryDto) {
-    return this.dashboardService.exportCsv(user.organizationId, query.format ?? 'csv');
+  // Nagłówki pliku DOPIERO po udanym wygenerowaniu (nie @Header): dekorator działałby też na odpowiedzi błędu, a 403 w JSON-ie
+  // byłoby serwowane jako pobieralny plik .csv (jak w phishing-results.controller.ts).
+  async exportReport(@CurrentUser() user: AuthenticatedUser, @Query() query: ExportQueryDto, @Res({ passthrough: true }) response: Response) {
+    const csv = await this.dashboardService.exportCsv(user, query.format ?? 'csv');
+    response.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="raport-organizacja.csv"' });
+    return csv;
   }
 
   // Jedyny endpoint w projekcie, który świadomie NIE filtruje po

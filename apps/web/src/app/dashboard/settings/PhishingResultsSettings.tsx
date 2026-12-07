@@ -7,6 +7,12 @@ import { formatDateTime } from '@/lib/datetime';
 import { AUDIT_ACTION_LABELS, PEOPLE_FILTER_LABELS, type PeopleFilter, type PersonalResultsSettings, type VisibilityAuditEntry } from '@/lib/phishing-types';
 
 const MIN_JUSTIFICATION = 20;
+/** Zakresy wglądów z dashboardu w dzienniku (D-230, D-239, D-279). */
+const DASHBOARD_SCOPE_LABELS: Record<string, string> = {
+  RISK_PEOPLE: 'Ryzyko osób (dashboard)',
+  RISK_GROUPS: 'Osoby w grupach ryzyka (dashboard)',
+  USERS_STATUS: 'Status pracowników i CSV (dashboard)',
+};
 
 /**
  * Przełącznik "Wyniki osobowe symulacji phishingowych". Domyślnie WYŁĄCZONE: bez niego wyniki są tylko zagregowane per
@@ -103,20 +109,33 @@ export default function PhishingResultsSettings({ initial, initialAudit }: { ini
           </div>
         )}
 
+        {/* Zmiany ustawienia osobno (decyzja właściciela 2026-12-07, D-279): wglądy w Status pracowników (każda strona tabeli) nie mogą
+            wypchnąć z widoku, kto i dlaczego włączył wyniki osobowe. */}
+        <AuditList title="Zmiany ustawienia" entries={audit.filter((entry) => FLAG_ACTIONS.has(entry.action))} />
+        <AuditList title="Wglądy i eksporty" entries={audit.filter((entry) => !FLAG_ACTIONS.has(entry.action))} />
+      </div>
+    </Card>
+  );
+}
+
+const FLAG_ACTIONS = new Set(['ENABLED', 'DISABLED']);
+
+function AuditList({ title, entries }: { title: string; entries: VisibilityAuditEntry[] }) {
+  return (
         <div>
-          <h3 className="mb-2 text-[13px] font-medium text-muted">Dziennik dostępu</h3>
-          {audit.length === 0 ? (
+          <h3 className="mb-2 text-[13px] font-medium text-muted">{title}</h3>
+          {entries.length === 0 ? (
             <p className="text-muted">Brak wpisów.</p>
           ) : (
             <ul className="divide-y divide-border">
-              {audit.slice(0, 20).map((entry) => (
+              {entries.slice(0, 20).map((entry) => (
                 <li key={entry.id} className="py-2">
                   <span className="font-semibold">{AUDIT_ACTION_LABELS[entry.action]}</span> <span className="text-muted">- {entry.actorEmail}, {formatDateTime(entry.createdAt)}</span>
                   {entry.justification && <div className="text-xs text-muted">Uzasadnienie: {entry.justification}</div>}
                   {entry.rowCount !== null && (
                     <div className="text-xs text-muted">
                       Zakres:{' '}
-                      {entry.filter === 'RISK_PEOPLE' ? 'Ryzyko osób (dashboard)' : (PEOPLE_FILTER_LABELS[entry.filter as PeopleFilter] ?? entry.filter)}, osób:{' '}
+                      {DASHBOARD_SCOPE_LABELS[entry.filter ?? ''] ?? PEOPLE_FILTER_LABELS[entry.filter as PeopleFilter] ?? entry.filter}, osób:{' '}
                       {entry.rowCount}
                     </div>
                   )}
@@ -125,7 +144,5 @@ export default function PhishingResultsSettings({ initial, initialAudit }: { ini
             </ul>
           )}
         </div>
-      </div>
-    </Card>
   );
 }

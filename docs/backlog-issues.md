@@ -1112,6 +1112,17 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   decyzja: zostawić czy `accent-fill` jak w panelu; okna bloków są portalem do `<body>` (poza ramką) - motyw nadać im osobno.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
+### B-216 Dashboard, część 4 - odłożone z review (D-281)
+- Etykiety: `P3`, `mod:dashboard` · Źródło: code i security review PR „Pozostałe zakładki dashboardu” (D-281), 2026-12-07.
+- Opis:
+  - Zakładka Symulacje pobiera `GET /phishing/campaigns` (do 100 kampanii ze statystykami), a karta „Ostatnie kampanie” pokazuje 3 - parametr
+    `?limit=` w API, gdy lista urośnie.
+  - `minutesText` (`lib/dashboard-format.ts`) i `formatDuration` (`overview/overview-format.ts`) - ten sam format godzin, różne zaokrąglenie
+    do 90 min (zmiana z ułamkiem „1,5 min”); scalić przy następnej zmianie formatowania.
+  - `PhishingTrendChart` z jednym miesiącem, w którym ma wartość tylko jedna seria - „brak danych” dużą czcionką; dopisać test i mniejszy zapis.
+  - Skracane teksty Przeglądu (`title`) nie są dostępne z klawiatury ani na dotyku - pełny tekst jest w zakładkach i na telefonie; do audytu WCAG.
+- Akceptacja: punkty zamknięte albo świadomie odrzucone w `docs/decisions.md`.
+
 ### B-215 Dashboard w zakładkach - odłożone z review PR 3 (D-280)
 - Etykiety: `P3`, `mod:dashboard`, `ux` · Źródło: code review PR „Dashboard w zakładkach, Przegląd” (D-280), 2026-12-07.
 - Opis:
@@ -1130,6 +1141,9 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   - Kolejność Tab na komputerze w pierwszym wierszu Przeglądu: środek, prawa, lewa kolumna (DOM jak na telefonie) - do audytu WCAG 2.4.3.
   - `OverviewKpis`: id nagłówka kafelka z etykiety (NFD + regex) zamiast `useId()`.
 - Akceptacja: punkty zamknięte w części 4 (`feat/dashboard-zakladki-reszta`) albo osobnym PR podglądu strony głównej.
+- Stan po części 4 (D-281, 2026-12-07): zamknięte - przewijanie aktywnej zakładki i pozycji strony, zmiana czasu w „X godz. Y min”, zestaw
+  „max”, `.dash-band-alt`, odmiana „działy od N osób”, `useId` w kafelkach. Otwarte: podgląd na stronie głównej (osobny PR, następny),
+  indeks `threat_reports` (do pomiaru przy wzroście), kolejność Tab w pierwszym wierszu Przeglądu (audyt WCAG).
 
 ### B-214 Postęp szkoleń poszczególnych osób poza dashboardem a wyniki osobowe (D-279)
 - Etykiety: `P2`, `prywatność`, `do decyzji właściciela` · Źródło: PR „Status pracowników” (D-279), 2026-12-07.

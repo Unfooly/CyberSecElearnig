@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import { parsePeriod } from '@/lib/dashboard-format';
+import { parseTab } from '@/lib/dashboard-tabs';
 import type { RiskOverview } from '@/lib/dashboard-types';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
 import { DEMO_DIFFICULTY, DEMO_MONTHS, DEMO_RISK, DEMO_SUMMARY, DEMO_TODAY, demoSeries } from '@/lib/dashboard-demo-data';
@@ -27,7 +28,7 @@ const SMALL: DashboardSummary = {
   kpis: {
     mandatoryCompletion: series([null, null, null, null, null, null, null, null, null, null, 0, 25, 50], null),
     activeUsers: { ...series([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2], 0), total: 4 },
-    overdue: { ...series([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0), oldestDays: null },
+    overdue: { ...series([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0), oldestDays: null, mandatory: { count: 0, people: 0, oldestDays: null } },
     clickRate: { ...series(Array(13).fill(null), null), submitRate: null },
     reportRate: { ...series(Array(13).fill(null), null), target: 50 },
     medianReportMinutes: series(Array(13).fill(null), null),
@@ -118,6 +119,14 @@ const DEMO_INSIGHTS: DashboardInsights = {
       { id: 'r3', subject: 'Newsletter: zimowa promocja', contentPurged: false, createdAt: '2026-11-27T10:00:00.000Z', status: 'SAFE' },
       { id: 'r4', subject: null, contentPurged: false, createdAt: '2026-11-20T07:30:00.000Z', status: 'TO_REVIEW' },
     ],
+    // Niezależnie od okresu (D-280): najdłużej czekające pierwsze.
+    toReviewNow: {
+      count: 2,
+      oldest: [
+        { id: 'r4', subject: null, contentPurged: false, createdAt: '2026-11-20T07:30:00.000Z', status: 'TO_REVIEW' },
+        { id: 'r1', subject: 'Zmiana numeru konta - pilne', contentPurged: false, createdAt: '2026-12-01T08:42:00.000Z', status: 'TO_REVIEW' },
+      ],
+    },
   },
 };
 
@@ -139,7 +148,7 @@ const SMALL_INSIGHTS: DashboardInsights = {
   },
   riskGroupReactions: [],
   calendar: { month: '2026-12', today: TODAY, minCount: 3, days: decemberDays({}), nextCampaign: null },
-  reports: { total: 0, realThreats: 0, awaitingReview: 0, recent: [] },
+  reports: { total: 0, realThreats: 0, awaitingReview: 0, recent: [], toReviewNow: { count: 0, oldest: [] } },
 };
 
 // Karty B2 (D-240): Q4 2026; liga po punktach na osobę (mniejszy dział może prowadzić), Zarząd i HR mają 5+ osób, Marketing (3) poza ligą.
@@ -228,14 +237,15 @@ const REACTIONS_PREVIEW: { data: RiskGroupReactions; history: ReactionHistoryEnt
 export default function DashboardHarnessPage({
   searchParams = {},
 }: {
-  searchParams?: { data?: string; days?: string; league?: string; difficulty?: string; reactions?: string };
+  searchParams?: { data?: string; days?: string; widok?: string; league?: string; difficulty?: string; reactions?: string };
 }) {
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   const small = searchParams.data === 'small';
   const days = parsePeriod(searchParams.days);
+  const tab = parseTab(searchParams.widok);
   return (
     <AppShell userEmail="anna.kowalska@firma.pl">
-      <PageContainer size="full">
+      <PageContainer size="full" tightBottom>
         <DashboardView
           summary={{ ...(small ? SMALL : DEMO), periodDays: days }}
           risk={small ? SMALL_RISK : DEMO_RISK}
@@ -249,6 +259,9 @@ export default function DashboardHarnessPage({
                 : DEMO_STANDING
           }
           days={days}
+          tab={tab}
+          // Zakładki i okres w podglądzie gubią `?data=small` - do zrzutów wchodzi się wprost adresem.
+          basePath="/dev/dashboard-harness"
           today={TODAY}
           todayLabel="1 grudnia 2026"
           departmentOptions={[]}

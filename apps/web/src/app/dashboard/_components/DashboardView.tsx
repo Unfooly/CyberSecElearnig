@@ -1,11 +1,13 @@
 import { plural } from '@/lib/plural';
 import { periodLabel } from '@/lib/dashboard-format';
+import { dashboardHref, type DashboardTab } from '@/lib/dashboard-tabs';
 import type { RiskOverview } from '@/lib/dashboard-types';
 import type { DepartmentWithDifficulty } from '@/lib/simulation-difficulty';
 import type { DashboardSummary, SummaryPeriodDays } from '@/lib/dashboard-summary-types';
-import type { DashboardInsights } from '@/lib/dashboard-insights-types';
+import { toReviewCount, type DashboardInsights } from '@/lib/dashboard-insights-types';
 import type { ReactionHistoryEntry, RiskGroupReactions } from '@/lib/risk-group-reactions';
 import { DEFAULT_TIMEZONE } from '@/lib/datetime';
+import Card from '@/components/ui/Card';
 import RiskGroupsCard from './RiskGroupsCard';
 import SimulationCalendarCard from './SimulationCalendarCard';
 import TeamReportsCard from './TeamReportsCard';
@@ -13,21 +15,27 @@ import ComplianceCard from './ComplianceCard';
 import DepartmentLeagueCard from './DepartmentLeagueCard';
 import type { DashboardStanding } from '@/lib/dashboard-standing-types';
 import PageHeader from '@/components/ui/PageHeader';
-import KpiGrid from './KpiGrid';
 import ModulesCard from './ModulesCard';
 import PeriodSwitch from './PeriodSwitch';
 import Recommendations from './Recommendations';
 import ReportActions from './ReportActions';
-import RiskCard from './RiskCard';
+import RiskPeople from './RiskPeople';
 import DepartmentsRiskTable from './DepartmentsRiskTable';
-import DashboardBand from './DashboardBand';
-import { RISK_ROW_GRID } from './dashboard-grid';
+import DashboardTabs from './DashboardTabs';
 import { PhishingTrendChart, TrainingProgressChart } from './TrendCharts';
 import UsersComplianceTable from './UsersComplianceTable';
+import FocusOnHash from './FocusOnHash';
+import RiskTrendCard from './RiskTrendCard';
+import OverviewRiskCard from './overview/OverviewRiskCard';
+import WaitingCard from './overview/WaitingCard';
+import OverviewKpis from './overview/OverviewKpis';
+import OverviewDepartments from './overview/OverviewDepartments';
+import OverviewModules from './overview/OverviewModules';
+import OverviewEvidence from './overview/OverviewEvidence';
 
-// Widok dashboardu administratora (D-238, etap A2) bez pobierania danych - używa go /dashboard i podgląd /dev/dashboard-harness (zrzuty
-// bez backendu). Kolejność jak na makiecie właściciela: ryzyko i „co zrobić” -> KPI -> grupy ryzyka i kalendarz symulacji (B1) -> wykresy ->
-// działy -> zgłoszenia od zespołu (B1) i moduły -> zgodność i audyt oraz liga działów (B2) -> status pracowników.
+// Widok dashboardu administratora bez pobierania danych - używa go /dashboard i podgląd /dev/dashboard-harness (zrzuty bez backendu).
+// Przebudowa 2026-12-07 (makieta `dashboard-przeglad`): zakładki w adresie (`?widok=`), okres, CSV i raport wspólne dla wszystkich.
+// Przegląd mieści się na jednym ekranie komputera; pozostałe zakładki to dotychczasowe karty, przeniesione bez zmian logiki.
 // `null` = dane nie przyszły (błąd API) - karta pokazuje komunikat, reszta strony działa.
 export default function DashboardView({
   summary,
@@ -35,6 +43,8 @@ export default function DashboardView({
   insights,
   standing,
   days,
+  tab,
+  basePath = '/dashboard',
   today,
   todayLabel,
   departmentOptions,
@@ -48,6 +58,9 @@ export default function DashboardView({
   /** Karty etapu B2 (D-240): zgodność i audyt, liga działów. */
   standing: DashboardStanding | null;
   days: SummaryPeriodDays;
+  tab: DashboardTab;
+  /** Strona, do której prowadzą zakładki i okres (podgląd: /dev/dashboard-harness). */
+  basePath?: string;
   /** 'YYYY-MM-DD' (UTC) - dzień „dziś” dla trendu ryzyka. */
   today: string;
   todayLabel: string;
@@ -59,49 +72,87 @@ export default function DashboardView({
 }) {
   const timezone = insights?.timezone ?? DEFAULT_TIMEZONE;
   const delayMinutes = insights?.visibilityDelayMinutes ?? 0;
-  // Okres na końcu - na wydruku nie widać przełącznika okresu.
-  const subtitle = summary
-    ? `Stan organizacji na dziś, ${todayLabel} · ${summary.people} ${plural(summary.people, 'osoba', 'osoby', 'osób')}, ${summary.departmentsCount} ${plural(summary.departmentsCount, 'dział', 'działy', 'działów')} · ${periodLabel(days)}`
-    : `Stan organizacji na dziś, ${todayLabel} · ${periodLabel(days)}`;
+  const href = (target: DashboardTab, hash = '') => dashboardHref(target, days, basePath, hash);
+  // Okres tylko na wydruku - na ekranie widać go w przełączniku.
+  const subtitle = (
+    <>
+      {todayLabel}
+      {summary &&
+        `, ${summary.people} ${plural(summary.people, 'osoba', 'osoby', 'osób')}, ${summary.departmentsCount} ${plural(summary.departmentsCount, 'dział', 'działy', 'działów')}`}
+      <span className="hidden print:inline">, {periodLabel(days)}</span>
+    </>
+  );
+
   return (
     <>
       <PageHeader
         title="Dashboard"
         subtitle={subtitle}
+        compact
         actions={
           <>
-            <PeriodSwitch value={days} />
+            <PeriodSwitch value={days} basePath={basePath} tab={tab} />
             <ReportActions />
           </>
         }
       />
+      <DashboardTabs active={tab} days={days} basePath={basePath} toReview={insights ? toReviewCount(insights.reports) : null} />
 
-      {/* Grupy kart w pasach sekcji (D-243): co druga grupa ma jaśniejszy ton na całą szerokość okna. */}
-      <div>
-        <DashboardBand>
-          <div className={RISK_ROW_GRID}>
-            {risk ? (
-              <RiskCard risk={risk} days={days} today={today} />
-            ) : (
-              <p role="alert" className="rounded-card border border-border bg-surface p-5 text-sm text-muted">
-                Nie udało się wczytać wskaźnika ryzyka. Odśwież stronę za chwilę.
-              </p>
-            )}
-            <Recommendations items={summary ? summary.recommendations : null} />
+      {tab === 'przeglad' && (
+        <div className="flex flex-col gap-3">
+          {/* Kolejność w DOM (czytnik, Tab) = telefon: najpierw to, co do zrobienia, potem wynik. Na komputerze wizualnie
+              ryzyko | co zrobić | czeka (makieta) - przez xl:order. */}
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1.25fr)_minmax(0,0.9fr)] xl:items-start">
+            <div className="min-w-0 xl:order-2">
+              <Recommendations items={summary ? summary.recommendations : null} compact overdueHref={href('dzialy', '#status-pracownikow')} />
+            </div>
+            <div className="min-w-0 xl:order-3">
+              <WaitingCard
+                reports={insights ? insights.reports : null}
+                management={standing ? standing.compliance.management : null}
+                timezone={timezone}
+                reportsHref={href('zgloszenia')}
+              />
+            </div>
+            <div className="min-w-0 xl:order-1">
+              <OverviewRiskCard risk={risk} today={today} />
+            </div>
           </div>
-        </DashboardBand>
-
-        <DashboardBand tone="alt">
           {summary ? (
-            <KpiGrid kpis={summary.kpis} />
+            <OverviewKpis summary={summary} />
           ) : (
             <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger-ink">
               Nie udało się wczytać liczb dashboardu. Spróbuj odświeżyć stronę za chwilę.
             </p>
           )}
-        </DashboardBand>
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+            <OverviewDepartments risk={risk} league={standing ? standing.league : null} allHref={href('dzialy')} />
+            <div className="flex min-w-0 flex-col gap-4">
+              <OverviewModules modules={summary ? summary.modules : null} detailsHref={href('szkolenia')} />
+              <OverviewEvidence compliance={standing ? standing.compliance : null} />
+            </div>
+          </div>
+        </div>
+      )}
 
-        <DashboardBand>
+      {tab === 'szkolenia' && (
+        <div className="flex flex-col gap-4 sm:gap-5">
+          {summary && <TrainingProgressChart points={summary.trainingTrend} />}
+          <ModulesCard modules={summary ? summary.modules : null} hardest={summary?.hardestQuestion ?? null} />
+        </div>
+      )}
+
+      {tab === 'symulacje' && (
+        <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
+          <SimulationCalendarCard calendar={insights ? insights.calendar : null} timezone={timezone} delayMinutes={delayMinutes} />
+          {summary && <PhishingTrendChart points={summary.phishingTrend} />}
+        </div>
+      )}
+
+      {tab === 'dzialy' && (
+        <div className="flex flex-col gap-4 sm:gap-5">
+          <RiskTrendCard risk={risk} days={days} today={today} />
+          <DepartmentsRiskTable risk={risk} difficultyPreview={difficultyPreview} />
           <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
             <RiskGroupsCard
               riskGroups={insights ? insights.riskGroups : null}
@@ -110,44 +161,26 @@ export default function DashboardView({
               timezone={timezone}
               reactionsPreview={reactionsPreview}
             />
-            <SimulationCalendarCard calendar={insights ? insights.calendar : null} timezone={timezone} delayMinutes={delayMinutes} />
-          </div>
-        </DashboardBand>
-
-        {summary && (
-          <DashboardBand tone="alt">
-            <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
-              <TrainingProgressChart points={summary.trainingTrend} />
-              <PhishingTrendChart points={summary.phishingTrend} />
-            </div>
-          </DashboardBand>
-        )}
-
-        <DashboardBand>
-          <DepartmentsRiskTable risk={risk} difficultyPreview={difficultyPreview} />
-        </DashboardBand>
-
-        <DashboardBand tone="alt">
-          <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
-            <TeamReportsCard reports={insights ? insights.reports : null} days={days} timezone={timezone} delayMinutes={delayMinutes} />
-            <ModulesCard modules={summary ? summary.modules : null} hardest={summary?.hardestQuestion ?? null} />
-          </div>
-        </DashboardBand>
-
-        <DashboardBand>
-          <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
-            <ComplianceCard compliance={standing ? standing.compliance : null} />
             <DepartmentLeagueCard league={standing ? standing.league : null} />
           </div>
-        </DashboardBand>
-
-        <DashboardBand tone="alt">
-          {/* tabIndex=-1: po kliknięciu „Zobacz zaległe” fokus trafia tutaj, więc kolejny Tab zaczyna od tabeli. */}
+          <Card className="p-5 sm:p-6">
+            <RiskPeople standalone />
+          </Card>
+          {/* tabIndex=-1 + FocusOnHash: po „Zobacz zaległe” (adres z #status-pracownikow) fokus trafia tutaj, kolejny Tab zaczyna od tabeli. */}
           <div id="status-pracownikow" tabIndex={-1} className="scroll-mt-24 focus:outline-none">
+            <FocusOnHash id="status-pracownikow" />
             <UsersComplianceTable departments={departmentOptions} />
           </div>
-        </DashboardBand>
-      </div>
+        </div>
+      )}
+
+      {tab === 'zgloszenia' && (
+        <div className="max-w-3xl">
+          <TeamReportsCard reports={insights ? insights.reports : null} days={days} timezone={timezone} delayMinutes={delayMinutes} />
+        </div>
+      )}
+
+      {tab === 'dowody' && <ComplianceCard compliance={standing ? standing.compliance : null} />}
     </>
   );
 }

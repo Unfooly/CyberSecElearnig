@@ -22,7 +22,11 @@ export interface DashboardSummary {
     /** Osoby, które rozpoczęły albo ukończyły jakiekolwiek szkolenie; `total` = wszystkie konta. */
     activeUsers: KpiSeries & { total: number };
     /** Nieukończone przypisania po terminie; `oldestDays` = ile dni po terminie jest najstarsze. */
-    overdue: KpiSeries & { oldestDays: number | null };
+    overdue: KpiSeries & {
+      oldestDays: number | null;
+      /** Teraz, tylko OBOWIĄZKOWE (D-280): przypisania, osoby (każda raz), najstarsze. Opcjonalne - starsze API go nie zwraca. */
+      mandatory?: { count: number; people: number; oldestDays: number | null };
+    };
     /** % dostarczonych symulacji z kliknięciem w okresie; `submitRate` - % z wpisanymi danymi. */
     clickRate: KpiSeries & { submitRate: number | null };
     /** % dostarczonych symulacji zgłoszonych; `target` - cel organizacji. */

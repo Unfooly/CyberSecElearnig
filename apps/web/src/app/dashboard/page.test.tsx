@@ -168,58 +168,129 @@ describe('DashboardPage (D-238)', () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
-  it('organizacja z małą ilością danych: nagłówek z liczbą osób, KPI, puste stany phishingu zamiast zer, ryzyko i rekomendacja', async () => {
+  it('Przegląd (domyślna zakładka), organizacja z małą ilością danych: nagłówek, ryzyko, co zrobić, czeka, kafelki, działy, moduły, dowody', async () => {
     mockCookieValue('token');
     api();
     render(await DashboardPage({}));
 
     expect(screen.getByText(/4 osoby, 1 dział/)).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: /Ryzyko ludzkie/ })).toBeInTheDocument();
+    const tabs = screen.getByRole('navigation', { name: 'Widoki dashboardu' });
+    expect(within(tabs).getByRole('link', { name: 'Przegląd' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs).getByRole('link', { name: 'Działy i ludzie' })).toHaveAttribute('href', '/dashboard?widok=dzialy');
+
+    const riskCard = screen.getByRole('region', { name: 'Ryzyko ludzkie' });
+    expect(riskCard).toHaveTextContent('Do niskiego ryzyka brakuje 7 punktów.');
+    expect(riskCard).toHaveTextContent('50% ukończyło');
+    expect(riskCard).toHaveTextContent('Trend pokażemy po drugim pełnym miesiącu danych.');
+
     expect(screen.getByText('1 osoba ma zaległe szkolenie obowiązkowe')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Zobacz zaległe' })).toHaveAttribute('href', '/dashboard?widok=dzialy#status-pracownikow');
+    // Ścieżka NIS2 dla zarządu nie jest wskazana - luka konfiguracji w „Czeka na Ciebie”.
+    expect(screen.getByRole('region', { name: 'Czeka na Ciebie' })).toHaveTextContent('Ścieżka NIS2 dla zarządu nie jest wskazana');
 
     const clicks = screen.getByRole('group', { name: 'Kliknięcia w symulacji' });
     expect(within(clicks).getByText('Pojawi się po kampanii, która dotrze do co najmniej 3 osób.')).toBeInTheDocument();
-    expect(within(clicks).queryByText('0')).not.toBeInTheDocument();
-
-    const completion = screen.getByRole('group', { name: 'Ukończenie szkoleń obowiązkowych' });
+    const completion = screen.getByRole('group', { name: 'Ukończone szkolenia obowiązkowe' });
     expect(within(completion).getByText('50')).toBeInTheDocument();
     expect(within(completion).getByText(/wzrost o 25 pp/)).toBeInTheDocument();
+    // Bez porównania - bez „brak porównania”.
+    expect(screen.queryByText('brak porównania')).not.toBeInTheDocument();
 
-    expect(screen.getByText(/Wykres pojawi się po kampanii/)).toBeInTheDocument();
     expect(screen.getByText(/Porównanie działów pojawi się/)).toBeInTheDocument();
-    expect(screen.getByText(/Statystyki modułów pojawią się/)).toBeInTheDocument();
-    expect(screen.getByTestId('users-compliance-table')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Dowody dla audytora' })).toHaveTextContent('2 z 4 osób ma komplet obowiązkowych szkoleń (50%)');
+    // Karty innych zakładek nie renderują się (i nie pobierają danych osobowych).
+    expect(screen.queryByTestId('users-compliance-table')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Grupy ryzyka' })).not.toBeInTheDocument();
+  });
 
-    // Karty B1 (D-239): grupy po progu, kalendarz z pustym stanem, zgłoszenia z pustym stanem.
-    const groups = screen.getByRole('region', { name: 'Grupy ryzyka' });
-    expect(within(groups).getByText('mniej niż 3 osoby')).toBeInTheDocument();
-    expect(groups).toHaveTextContent('Dane z opóźnieniem do 1 h.');
-    expect(screen.getByRole('region', { name: /Symulacje · grudzień/ })).toHaveTextContent('Brak zaplanowanej kampanii.');
-    expect(screen.getByRole('region', { name: 'Zgłoszenia od zespołu' })).toHaveTextContent(/Brak zgłoszeń prawdziwych wiadomości w tym okresie/);
-
-    // Karty B2 (D-240): liga z pustym stanem, zgodność z procentem i linkiem do pakietu dowodów.
+  it('zakładki: ?widok= wybiera karty, okres zostaje w linkach', async () => {
+    mockCookieValue('token');
+    api();
+    const { unmount } = render(await DashboardPage({ searchParams: { widok: 'dzialy', days: '30' } }));
+    expect(screen.getByRole('link', { name: 'Działy i ludzie' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: '12 mies.' })).toHaveAttribute('href', '/dashboard?widok=dzialy&days=365');
+    expect(within(screen.getByRole('region', { name: 'Grupy ryzyka' })).getByText('mniej niż 3 osoby')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Liga działów' })).toHaveTextContent(/Liga pojawi się, gdy co najmniej 2 działy/);
+    expect(screen.getByTestId('users-compliance-table')).toBeInTheDocument();
+    expect(screen.getByTestId('risk-people')).toBeInTheDocument();
+    // Pełny trend ryzyka z 12 miesięcy (D-280) - tu, nie na Przeglądzie.
+    expect(screen.getByRole('region', { name: 'Trend ryzyka' })).toHaveTextContent('Teraz 40 na 100');
+    unmount();
+
+    render(await DashboardPage({ searchParams: { widok: 'symulacje' } }));
+    expect(screen.getByRole('region', { name: /Symulacje · grudzień/ })).toHaveTextContent('Brak zaplanowanej kampanii.');
+    expect(screen.getByText(/Wykres pojawi się po kampanii/)).toBeInTheDocument();
+  });
+
+  it('zakładki Szkolenia, Zgłoszenia i Dowody', async () => {
+    mockCookieValue('token');
+    api();
+    let view = render(await DashboardPage({ searchParams: { widok: 'szkolenia' } }));
+    expect(screen.getByText(/Statystyki modułów pojawią się/)).toBeInTheDocument();
+    view.unmount();
+
+    view = render(await DashboardPage({ searchParams: { widok: 'zgloszenia' } }));
+    expect(screen.getByRole('region', { name: 'Zgłoszenia od zespołu' })).toHaveTextContent(/Brak zgłoszeń prawdziwych wiadomości w tym okresie/);
+    view.unmount();
+
+    render(await DashboardPage({ searchParams: { widok: 'dowody' } }));
     expect(screen.getByRole('region', { name: 'Zgodność i audyt' })).toHaveTextContent('Pasek: 50% osób (2 z 4)');
     expect(screen.getByRole('link', { name: 'Pobierz pakiet dowodów' })).toHaveAttribute('href', '/dashboard/evidence');
   });
 
-  it('awaria samego /dashboard/standing - karty B2 z komunikatem, reszta działa', async () => {
+  it('licznik zgłoszeń do oceny przy zakładce i „Oceń” w „Czeka na Ciebie”', async () => {
+    mockCookieValue('token');
+    api({
+      '/dashboard/insights': {
+        ok: true,
+        status: 200,
+        body: {
+          ...insights,
+          reports: {
+            total: 5,
+            realThreats: 0,
+            awaitingReview: 3,
+            recent: [
+              { id: 'r1', subject: 'Weryfikacja konta', contentPurged: false, createdAt: '2026-12-05T10:00:00.000Z', status: 'TO_REVIEW' },
+              { id: 'r2', subject: null, contentPurged: false, createdAt: '2026-12-04T10:00:00.000Z', status: 'TO_REVIEW' },
+              { id: 'r3', subject: 'Faktura', contentPurged: false, createdAt: '2026-12-03T10:00:00.000Z', status: 'TO_REVIEW' },
+            ],
+          },
+        },
+      },
+    });
+    render(await DashboardPage({}));
+    expect(screen.getByRole('link', { name: /Zgłoszenia 3 czekają na ocenę/ })).toBeInTheDocument();
+    const waiting = screen.getByRole('region', { name: 'Czeka na Ciebie' });
+    expect(within(waiting).getByRole('link', { name: 'Oceń zgłoszenie „Weryfikacja konta”' })).toHaveAttribute('href', '/reports/r1');
+    expect(within(waiting).getByRole('link', { name: 'Oceń zgłoszenie (bez tematu)' })).toHaveAttribute('href', '/reports/r2');
+    expect(within(waiting).queryByText(/Faktura/)).not.toBeInTheDocument();
+    expect(within(waiting).getByRole('link', { name: 'Jeszcze 1 zgłoszenie do oceny' })).toHaveAttribute('href', '/dashboard?widok=zgloszenia');
+  });
+
+  it('awaria samego /dashboard/standing - karty z komunikatem, reszta działa', async () => {
     mockCookieValue('token');
     api({ '/dashboard/standing': { ok: false, status: 500 } });
     render(await DashboardPage({}));
-    expect(screen.getByText(/Nie udało się wczytać ligi działów/)).toBeInTheDocument();
-    expect(screen.getByText(/Nie udało się wczytać danych o szkoleniach wymaganych/)).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Grupy ryzyka' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Dowody dla audytora' })).toHaveTextContent(/Nie udało się wczytać danych zgodności/);
+    expect(screen.getByRole('region', { name: 'Ryzyko ludzkie' })).toBeInTheDocument();
   });
 
-  it('awaria samego /dashboard/insights - karty B1 z komunikatem, reszta działa', async () => {
+  it('awaria samego /dashboard/insights - karty z komunikatem, reszta działa', async () => {
     mockCookieValue('token');
     api({ '/dashboard/insights': { ok: false, status: 500 } });
-    render(await DashboardPage({}));
+    const { unmount } = render(await DashboardPage({ searchParams: { widok: 'dzialy' } }));
     expect(screen.getByText(/Nie udało się wczytać grup ryzyka/)).toBeInTheDocument();
+    unmount();
+    const view = render(await DashboardPage({ searchParams: { widok: 'symulacje' } }));
     expect(screen.getByText(/Nie udało się wczytać kalendarza symulacji/)).toBeInTheDocument();
-    expect(screen.getByText(/Nie udało się wczytać zgłoszeń/)).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: /Ryzyko ludzkie/ })).toBeInTheDocument();
+    view.unmount();
+    // Przegląd: „Czeka na Ciebie” bez fałszywego „Nic nie czeka” - komunikat, luka konfiguracji (z /standing) zostaje.
+    render(await DashboardPage({}));
+    const waiting = screen.getByRole('region', { name: 'Czeka na Ciebie' });
+    expect(waiting).not.toHaveTextContent('Nic nie czeka');
+    expect(waiting).toHaveTextContent('Nie udało się sprawdzić zgłoszeń do oceny.');
+    expect(waiting).toHaveTextContent('Ścieżka NIS2 dla zarządu nie jest wskazana');
   });
 
   it('awaria samego /dashboard/summary nie zasłania wskaźnika ryzyka', async () => {

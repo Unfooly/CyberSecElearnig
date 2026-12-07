@@ -14,18 +14,33 @@ if (!out || !base) {
 }
 mkdirSync(out, { recursive: true });
 
+// Zakładki (przebudowa 2026-12-07): każda zakładka w 1827×1010 (ekran makiety `dashboard-przeglad`), demo i organizacja testowa; Przegląd
+// dodatkowo w 1440 i 390. `fit` - Przegląd ma się zmieścić na jednym ekranie (strona nie przewija się w pionie, kod wyjścia 1, jeśli tak).
+const TABS = ['przeglad', 'szkolenia', 'symulacje', 'dzialy', 'zgloszenia', 'dowody'];
+const tabShots = TABS.flatMap((tab) =>
+  [
+    ['demo', ''],
+    ['test-org', 'data=small'],
+  ].map(([org, data]) => ({
+    name: `dashboard-${tab}-${org}-1827`,
+    width: 1827,
+    height: 1010,
+    query: `?${[data, tab === 'przeglad' ? '' : `widok=${tab}`].filter(Boolean).join('&')}`,
+    fit: tab === 'przeglad',
+    viewportOnly: tab === 'przeglad',
+  })),
+);
+
 // Pakiet dowodów (D-240) - podgląd /dev/evidence-harness (przykładowe dane i organizacja bez danych).
 const shots = [
-  { name: 'dashboard-demo-1440', width: 1440, query: '' },
-  { name: 'dashboard-demo-390', width: 390, query: '' },
-  // Pełna szerokość okna (2026-12-02): szeroki monitor.
-  { name: 'dashboard-demo-1920', width: 1920, query: '' },
-  { name: 'dashboard-test-org-1440', width: 1440, query: '?data=small' },
-  { name: 'dashboard-test-org-390', width: 390, query: '?data=small' },
-  { name: 'dashboard-league-off-1440', width: 1440, query: '?league=off' },
+  ...tabShots,
+  { name: 'dashboard-przeglad-demo-1440', width: 1440, query: '' },
+  { name: 'dashboard-przeglad-demo-390', width: 390, query: '' },
+  { name: 'dashboard-przeglad-test-org-390', width: 390, query: '?data=small' },
+  { name: 'dashboard-league-off-1440', width: 1440, query: '?league=off&widok=dzialy' },
   // Okno „Ustaw trudność symulacji” (D-242) - otwarte na starcie; zrzut samego ekranu (okno jest przypięte do widoku).
-  { name: 'dashboard-difficulty-dialog-1440', width: 1440, query: '?difficulty=open', viewportOnly: true },
-  { name: 'dashboard-difficulty-dialog-390', width: 390, query: '?difficulty=open', viewportOnly: true },
+  { name: 'dashboard-difficulty-dialog-1440', width: 1440, query: '?difficulty=open&widok=dzialy', viewportOnly: true },
+  { name: 'dashboard-difficulty-dialog-390', width: 390, query: '?difficulty=open&widok=dzialy', viewportOnly: true },
   { name: 'evidence-demo-1440', width: 1440, path: '/dev/evidence-harness', query: '' },
   { name: 'evidence-demo-390', width: 390, path: '/dev/evidence-harness', query: '' },
   { name: 'evidence-empty-390', width: 390, path: '/dev/evidence-harness', query: '?data=empty' },
@@ -34,10 +49,15 @@ const shots = [
 const browser = await chromium.launch();
 let failed = false;
 for (const shot of shots) {
-  const page = await browser.newPage({ viewport: { width: shot.width, height: 900 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: shot.width, height: shot.height ?? 900 }, deviceScaleFactor: 1 });
   await page.goto(`${base}${shot.path ?? '/dev/dashboard-harness'}${shot.query}`, { waitUntil: 'networkidle', timeout: 180_000 });
   await page.waitForTimeout(1500);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  if (shot.fit) {
+    const below = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
+    console.log(`${shot.name}: pionowy scroll ${below}px (ma być 0)`);
+    if (below > 0) failed = true;
+  }
   const smallText = await page.evaluate(() =>
     [...document.querySelectorAll('main *')].filter((el) => el.childNodes.length && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(el).fontSize) < 12 && !el.closest('.sr-only, svg')).length,
   );

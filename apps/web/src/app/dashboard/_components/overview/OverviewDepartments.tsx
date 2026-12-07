@@ -60,8 +60,8 @@ export default function OverviewDepartments({
 }: {
   risk: RiskOverview | null;
   league: DepartmentLeague | null;
-  /** Zakładka „Działy i ludzie”. */
-  allHref: string;
+  /** Zakładka „Działy i ludzie”; bez adresu (podgląd na stronie głównej, D-282) - bez linku. */
+  allHref?: string;
 }) {
   const rows = sortedDepartments(risk?.departments ?? []).slice(0, MAX_ROWS);
   const points = new Map((league?.enabled ? league.departments : []).map((department) => [department.departmentId, department.pointsPerPerson]));
@@ -75,9 +75,11 @@ export default function OverviewDepartments({
           Działy
         </h2>
         <span className="text-[13px] text-muted">od najwyższego ryzyka, działy od {minSize} {plural(minSize, 'osoby', 'osób', 'osób')}</span>
-        <Link href={allHref} className={`ml-auto rounded text-[13px] font-bold text-accent-ink hover:underline ${FOCUS_RING}`}>
-          Wszystkie działy i osoby
-        </Link>
+        {allHref && (
+          <Link href={allHref} className={`ml-auto rounded text-[13px] font-bold text-accent-ink hover:underline ${FOCUS_RING}`}>
+            Wszystkie działy i osoby
+          </Link>
+        )}
       </div>
       {risk === null ? (
         <p role="alert" className="text-sm text-muted">

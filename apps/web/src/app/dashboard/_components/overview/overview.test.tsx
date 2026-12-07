@@ -7,7 +7,8 @@ import OverviewDepartments, { sortedDepartments } from './OverviewDepartments';
 import WaitingCard, { waitingItems } from './WaitingCard';
 import OverviewKpis from './OverviewKpis';
 import InfoTip from '../InfoTip';
-import { DEMO_SUMMARY } from '@/lib/dashboard-demo-data';
+import { DEMO_LEAGUE, DEMO_REPORTS, DEMO_RISK, DEMO_SUMMARY, DEMO_TODAY } from '@/lib/dashboard-demo-data';
+import OverviewModules from './OverviewModules';
 
 vi.mock('recharts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('recharts')>();
@@ -216,5 +217,41 @@ describe('Przegląd dashboardu', () => {
     const card = screen.getByRole('region', { name: 'Czeka na Ciebie' });
     expect(within(card).getAllByRole('link', { name: /^Oceń/ }).map((link) => link.getAttribute('href'))).toEqual(['/reports/stare', '/reports/nowsze']);
     expect(within(card).getByRole('link', { name: 'Jeszcze 1 zgłoszenie do oceny' })).toBeInTheDocument();
+  });
+
+  it('ryzyko bez wyniku: zdanie zamiast liczby i paska stref, bez trendu', () => {
+    render(<OverviewRiskCard risk={risk({ organization: org({ score: null, level: null }) })} today="2026-12-07" />);
+    const card = screen.getByRole('region', { name: /Ryzyko ludzkie/ });
+    expect(card).toHaveTextContent('Wskaźnik pojawi się po przypisaniu szkoleń obowiązkowych albo po pierwszej kampanii phishingowej.');
+    expect(card.querySelector('[data-category-bar]')).toBeNull();
+    expect(card.querySelector('[data-sparkline]')).toBeNull();
+  });
+
+  it('ryzyko z trendem (dane demo): mały wykres i tabela miesięcy dla czytnika', () => {
+    render(<OverviewRiskCard risk={DEMO_RISK} today={DEMO_TODAY} />);
+    expect(document.querySelector('[data-sparkline="Trend wskaźnika ryzyka"]')).not.toBeNull();
+    const table = screen.getByRole('table', { name: 'Wskaźnik ryzyka, średnia miesięczna' });
+    expect(table.closest('table')).toHaveClass('sr-only');
+    expect(within(table).getAllByRole('row').length).toBeGreaterThanOrEqual(2);
+    expect(table).toHaveTextContent(/\d+ na 100/);
+  });
+
+  it('działy i moduły bez adresu (podgląd na stronie głównej) - bez linku', () => {
+    render(
+      <>
+        <OverviewDepartments risk={DEMO_RISK} league={DEMO_LEAGUE} />
+        <OverviewModules modules={DEMO_SUMMARY.modules} />
+      </>,
+    );
+    expect(screen.getByRole('region', { name: 'Działy' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Moduły' })).toBeInTheDocument();
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+  });
+
+  it('„Czeka na Ciebie” w podglądzie na stronie głównej: te same pozycje, bez żadnego linku', () => {
+    render(<WaitingCard reports={{ ...DEMO_REPORTS, toReviewNow: { ...DEMO_REPORTS.toReviewNow!, count: 5 } }} management={null} timezone="Europe/Warsaw" preview />);
+    const card = screen.getByRole('region', { name: 'Czeka na Ciebie' });
+    expect(within(card).getAllByText('Oceń')).toHaveLength(2);
+    expect(within(card).queryAllByRole('link')).toHaveLength(0);
   });
 });

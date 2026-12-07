@@ -6,8 +6,7 @@ import { saveDifficultyChanges } from './DepartmentDifficultyDialog';
 import Recommendations, { recommendationCopy } from './Recommendations';
 import ModulesCard from './ModulesCard';
 import { PhishingTrendChart, phishingAxis, TrainingProgressChart } from './TrendCharts';
-import KpiTile from './KpiTile';
-import KpiGrid from './KpiGrid';
+import { DeltaBadge } from './KpiTile';
 import { monthlyRisk, scoreAtPeriodStart } from './risk-trend';
 
 // jsdom nie liczy layoutu - ResponsiveContainer nic nie rysuje; asercje po tekstowym odpowiedniku (tabele sr-only) i pustych stanach.
@@ -285,49 +284,15 @@ describe('wykresy w czasie (oś od pierwszego miesiąca z danymi, D-281)', () =>
   });
 });
 
-describe('KpiTile', () => {
-  it('brak wartości - zdanie zamiast zera; zmiana z ikoną i tekstem dla czytnika', () => {
-    const { rerender } = render(<KpiTile label="Zgłaszalność" value={null} emptyText="Pojawi się później." />);
-    expect(screen.getByText('Pojawi się później.')).toBeInTheDocument();
-    rerender(
-      <KpiTile
-        label="Zgłaszalność"
-        value="38"
-        unit="%"
-        emptyText="-"
-        delta={{ text: '11 pp', direction: 'up', improved: true, spoken: 'wzrost o 11 pp względem poprzedniego okresu' }}
-        series={[20, 30, 38]}
-      />,
-    );
+describe('DeltaBadge', () => {
+  it('zmiana z ikoną i tekstem dla czytnika; kolor z kierunku poprawy', () => {
+    render(<DeltaBadge delta={{ text: '11 pp', direction: 'up', improved: true, spoken: 'wzrost o 11 pp względem poprzedniego okresu' }} pill />);
     expect(screen.getByText('wzrost o 11 pp względem poprzedniego okresu')).toHaveClass('sr-only');
-    expect(document.querySelector('[data-sparkline="Zgłaszalność"]')).not.toBeNull();
-  });
-});
-
-describe('KpiGrid', () => {
-  const kpi = (value: number | null) => ({ value, previous: null, series: [] });
-  const kpis = (overdueValue: number, oldestDays: number | null) => ({
-    mandatoryCompletion: kpi(80),
-    activeUsers: { ...kpi(3), total: 5 },
-    overdue: { ...kpi(overdueValue), oldestDays },
-    clickRate: { ...kpi(null), submitRate: null },
-    reportRate: { ...kpi(null), target: 50 },
-    medianReportMinutes: kpi(null),
-  });
-
-  it('sekcja z ukrytym nagłówkiem h2, kafelki to grupy nazwane nagłówkiem h3', () => {
-    render(<KpiGrid kpis={kpis(0, null)} />);
-    expect(screen.getByRole('region', { name: 'Najważniejsze liczby' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Najważniejsze liczby' })).toHaveClass('sr-only');
-    expect(screen.getByRole('group', { name: 'Zaległe szkolenia' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 3, name: 'Zaległe szkolenia' })).toBeInTheDocument();
-    expect(screen.getByText('nic po terminie')).toBeInTheDocument();
-  });
-
-  it('zaległe bez znanego terminu (stary status OVERDUE) - „po terminie”, nie „nic po terminie”', () => {
-    render(<KpiGrid kpis={kpis(2, null)} />);
-    expect(screen.getByText('po terminie')).toBeInTheDocument();
-    expect(screen.queryByText('nic po terminie')).not.toBeInTheDocument();
+    expect(screen.getByText('11 pp').parentElement).toHaveClass('text-success-ink', 'bg-success-soft');
+    cleanup();
+    // Kolor z kierunku poprawy, nie zmiany: wzrost kliknięć to pogorszenie.
+    render(<DeltaBadge delta={{ text: '3 pp', direction: 'up', improved: false, spoken: 'wzrost o 3 pp' }} pill />);
+    expect(screen.getByText('3 pp').parentElement).toHaveClass('text-danger-ink', 'bg-danger-soft');
   });
 });
 

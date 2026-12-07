@@ -2,7 +2,7 @@ import type { PillTone } from '@/components/ui/Pill';
 import { plural } from '@/lib/plural';
 import type { RiskDriver, RiskLevel } from '@/lib/dashboard-types';
 
-// Wspólne etykiety wskaźnika ryzyka (D-228/D-230) dla karty ryzyka (RiskCard), tabeli działów (DepartmentsRiskTable) i listy osób (RiskPeople).
+// Wspólne etykiety wskaźnika ryzyka (D-228/D-230) dla karty ryzyka (OverviewRiskCard), tabeli działów (DepartmentsRiskTable) i listy osób (RiskPeople).
 
 export const LEVEL_LABEL: Record<RiskLevel, string> = { LOW: 'Niskie ryzyko', MEDIUM: 'Średnie ryzyko', HIGH: 'Wysokie ryzyko' };
 export const LEVEL_SHORT: Record<RiskLevel, string> = { LOW: 'niskie', MEDIUM: 'średnie', HIGH: 'wysokie' };

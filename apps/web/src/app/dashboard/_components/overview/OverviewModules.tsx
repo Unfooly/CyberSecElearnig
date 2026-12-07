@@ -9,7 +9,8 @@ import { COMPLETION_OK, pct } from './overview-format';
 
 const MAX_MODULES = 5;
 
-export default function OverviewModules({ modules, detailsHref }: { modules: DashboardSummary['modules'] | null; detailsHref: string }) {
+/** `detailsHref` - zakładka Szkolenia; bez adresu (podgląd na stronie głównej, D-282) - bez linku. */
+export default function OverviewModules({ modules, detailsHref }: { modules: DashboardSummary['modules'] | null; detailsHref?: string }) {
   const shown = (modules ?? []).slice(0, MAX_MODULES);
   return (
     <Card role="region" aria-labelledby="overview-modules-heading" className="flex min-w-0 flex-col gap-3 px-5 py-4">
@@ -17,9 +18,11 @@ export default function OverviewModules({ modules, detailsHref }: { modules: Das
         <h2 id="overview-modules-heading" className="text-base font-extrabold">
           Moduły
         </h2>
-        <Link href={detailsHref} className={`ml-auto rounded text-[13px] font-bold text-accent-ink hover:underline ${FOCUS_RING}`}>
-          Szczegóły<span className="sr-only"> modułów</span>
-        </Link>
+        {detailsHref && (
+          <Link href={detailsHref} className={`ml-auto rounded text-[13px] font-bold text-accent-ink hover:underline ${FOCUS_RING}`}>
+            Szczegóły<span className="sr-only"> modułów</span>
+          </Link>
+        )}
       </div>
       {modules === null ? (
         <p role="alert" className="text-sm text-muted">

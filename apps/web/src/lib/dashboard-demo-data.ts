@@ -1,6 +1,8 @@
 import type { RiskOverview } from './dashboard-types';
 import type { DashboardSummary, KpiSeries } from './dashboard-summary-types';
 import type { SimulationDifficulty } from './simulation-difficulty';
+import type { TeamReports } from './dashboard-insights-types';
+import type { DepartmentLeague } from './dashboard-standing-types';
 
 // Przykładowe dane dashboardu „organizacji demo” (48 osób, 6 działów) - WYŁĄCZNIE do podglądów: /dev/dashboard-harness (zrzuty bez
 // backendu) i podgląd dashboardu na stronie głównej (D-257, PR 2). Liczby są zmyślone, ale spójne z regułami API (progi, zaokrąglenia).
@@ -85,4 +87,43 @@ export const DEMO_RISK: RiskOverview = {
   history: history(63, 47),
   minDepartmentSize: 5,
   phishingWindowDays: 90,
+};
+
+/** Liga działów organizacji demo (D-240): Q4 2026; punkty na osobę (mniejszy dział może prowadzić), Marketing (3 osoby) poza ligą. */
+export const DEMO_LEAGUE: DepartmentLeague = {
+  quarter: { label: 'Q4', year: 2026, from: '2026-09-30T22:00:00.000Z', to: '2026-12-31T23:00:00.000Z' },
+  enabled: true,
+  minDepartmentSize: 5,
+  minDepartments: 2,
+  departments: [
+    { departmentId: 'i', name: 'IT', people: 8, pointsPerPerson: 142 },
+    { departmentId: 'h', name: 'HR', people: 6, pointsPerPerson: 128 },
+    { departmentId: 'z', name: 'Zarząd', people: 5, pointsPerPerson: 117 },
+    { departmentId: 'l', name: 'Logistyka', people: 8, pointsPerPerson: 96 },
+    { departmentId: 's', name: 'Sprzedaż', people: 12, pointsPerPerson: 71 },
+    { departmentId: 'f', name: 'Finanse', people: 9, pointsPerPerson: 64 },
+  ],
+  totals: { achievements: 186, easterEggs: 23, streaks: null },
+};
+
+/** Zgłoszenia od zespołu organizacji demo (karta Zgłoszenia, „Czeka na Ciebie”, licznik zakładki). */
+export const DEMO_REPORTS: TeamReports = {
+  total: 64,
+  realThreats: 3,
+  awaitingReview: 2,
+  // Tylko prawdziwe zgłoszenia (symulacje są w liczbie „Wszystkie”); zgłoszenie po retencji (starsze niż 90 dni) nie mieści się w okresie 90 dni.
+  recent: [
+    { id: 'r1', subject: 'Zmiana numeru konta - pilne', contentPurged: false, createdAt: '2026-12-01T08:42:00.000Z', status: 'TO_REVIEW' },
+    { id: 'r2', subject: 'Faktura VAT 11/2026 - korekta', contentPurged: false, createdAt: '2026-11-28T13:05:00.000Z', status: 'THREAT' },
+    { id: 'r3', subject: 'Newsletter: zimowa promocja', contentPurged: false, createdAt: '2026-11-27T10:00:00.000Z', status: 'SAFE' },
+    { id: 'r4', subject: null, contentPurged: false, createdAt: '2026-11-20T07:30:00.000Z', status: 'TO_REVIEW' },
+  ],
+  // Niezależnie od okresu (D-280): najdłużej czekające pierwsze.
+  toReviewNow: {
+    count: 2,
+    oldest: [
+      { id: 'r4', subject: null, contentPurged: false, createdAt: '2026-11-20T07:30:00.000Z', status: 'TO_REVIEW' },
+      { id: 'r1', subject: 'Zmiana numeru konta - pilne', contentPurged: false, createdAt: '2026-12-01T08:42:00.000Z', status: 'TO_REVIEW' },
+    ],
+  },
 };

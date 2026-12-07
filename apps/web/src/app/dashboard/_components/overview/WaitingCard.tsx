@@ -75,13 +75,16 @@ export default function WaitingCard({
   management,
   timezone,
   reportsHref,
+  preview = false,
 }: {
   reports: TeamReports | null;
   /** null - dane zgodności nie przyszły (wtedy bez luk konfiguracji). */
   management: ManagementCoverage | null;
   timezone: string;
-  /** Zakładka Zgłoszenia - gdy do oceny czeka więcej, niż mieści karta. */
-  reportsHref: string;
+  /** Zakładka Zgłoszenia - gdy do oceny czeka więcej, niż mieści karta; bez adresu (podgląd) - bez odnośnika. */
+  reportsHref?: string;
+  /** Podgląd na stronie głównej (D-258): przyciski bez linków - gość nie pobiera stron panelu z wyprzedzeniem. */
+  preview?: boolean;
 }) {
   const items = waitingItems(reports, management, timezone);
   const shownReports = items.filter((item) => item.key.startsWith('report-')).length;
@@ -114,9 +117,13 @@ export default function WaitingCard({
                 </span>
                 <span className="block text-xs text-muted">{item.detail}</span>
               </span>
-              <Link href={item.action.href} aria-label={item.action.name} className={`shrink-0 ${buttonClasses('secondary', 'sm')}`}>
-                {item.action.label}
-              </Link>
+              {preview ? (
+                <span className={`shrink-0 ${buttonClasses('secondary', 'sm')}`}>{item.action.label}</span>
+              ) : (
+                <Link href={item.action.href} aria-label={item.action.name} className={`shrink-0 ${buttonClasses('secondary', 'sm')}`}>
+                  {item.action.label}
+                </Link>
+              )}
             </li>
           ))}
         </ul>
@@ -127,7 +134,7 @@ export default function WaitingCard({
           Nie udało się sprawdzić zgłoszeń do oceny. Odśwież stronę za chwilę.
         </p>
       )}
-      {moreReports > 0 && (
+      {moreReports > 0 && reportsHref && !preview && (
         <Link href={reportsHref} className={`w-fit rounded text-[13px] font-bold text-accent-ink hover:underline ${FOCUS_RING}`}>
           {shownReports > 0
             ? `Jeszcze ${moreReports} ${reportsWord} do oceny`

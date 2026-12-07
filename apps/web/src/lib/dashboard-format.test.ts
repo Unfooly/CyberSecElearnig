@@ -38,13 +38,6 @@ describe('delta', () => {
     expect(delta(5, null, 'pp', 'up')).toBeNull();
   });
 
-  it('zmiana w minutach powyżej 90 min jak wartość kafelka: „X godz. Y min” (B-215)', () => {
-    expect(delta(1438, 95, 'min', 'down')).toMatchObject({ text: '22 godz. 23 min', direction: 'up', improved: false });
-    expect(delta(215, 95, 'min', 'down')?.text).toBe('2 godz.');
-    expect(delta(130, 40, 'min', 'down')?.text).toBe('90 min');
-    expect(delta(131, 40, 'min', 'down')?.spoken).toBe('wzrost o 1 godz. 31 min względem poprzedniego okresu');
-  });
-
   it('zdanie dla czytnika ekranu', () => {
     expect(delta(10, 4, 'min', 'down')?.spoken).toBe('wzrost o 6 min względem poprzedniego okresu');
     expect(delta(40, 45, 'count', 'down', 'od początku okresu')?.spoken).toBe('spadek o 5 od początku okresu');

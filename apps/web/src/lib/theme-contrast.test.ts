@@ -131,9 +131,10 @@ function over(background: Rgb, layer: { rgb: Rgb; alpha: number }): Rgb {
 }
 
 describe('ciemny motyw - poświata i tła (D-257)', () => {
-  // Najjaśniejsze punkty: środek plamy poświaty (pełna siła) na tle strony i na ramie; róg karty (sheen).
+  // Najjaśniejsze punkty: środek plamy poświaty (pełna siła) na tle strony i na ramie; pas sekcji na tym samym punkcie; róg karty (sheen).
   const glowOnPage = over(dark.paper, rgba('glow-top'));
   const glowOnFrame = over(dark.frame, rgba('glow-top'));
+  const band = over(glowOnFrame, rgba('band-bg'));
   const cardCorner = over(dark.surface, rgba('card-sheen'));
   // `lilac` - tekst akcentu w ciemnym panelu (etykieta „Następny moduł”, D-260; nagłówki strony głównej, D-258).
   const texts = ['ink', 'ink-2', 'muted', 'accent-ink', 'success-ink', 'warning-ink', 'danger-ink', 'lilac'];
@@ -142,8 +143,8 @@ describe('ciemny motyw - poświata i tła (D-257)', () => {
     expect(contrast(dark.lilac, dark[bg])).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(texts)('%s w środku plamy poświaty (strona i rama) i w rogu karty >= 4.5:1', (text) => {
-    for (const background of [glowOnPage, glowOnFrame, cardCorner]) {
+  it.each(texts)('%s w środku plamy poświaty (strona i rama), na pasie sekcji i w rogu karty >= 4.5:1', (text) => {
+    for (const background of [glowOnPage, glowOnFrame, band, cardCorner]) {
       expect(contrast(dark[text], background)).toBeGreaterThanOrEqual(4.5);
     }
   });
@@ -164,7 +165,7 @@ describe('ciemny motyw - poświata i tła (D-257)', () => {
     const screenStart = css.indexOf('\n@media screen {\n');
     expect(screenStart).toBeGreaterThan(-1);
     const screenBlock = css.slice(screenStart, css.indexOf('\n}\n', screenStart));
-    for (const selector of ["[data-theme='dark'] .page-glow {", "[data-theme='dark'] .card-surface {"]) {
+    for (const selector of ["[data-theme='dark'] .page-glow {", "[data-theme='dark'] .dash-band-alt {", "[data-theme='dark'] .card-surface {"]) {
       expect(screenBlock).toContain(selector);
       expect(css.indexOf(selector)).toBe(css.indexOf(selector, screenStart));
     }

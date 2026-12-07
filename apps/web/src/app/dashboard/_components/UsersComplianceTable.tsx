@@ -251,7 +251,7 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
                     <button
                       type="button"
                       onClick={() => toggleSort(column.field as UsersStatusSortField)}
-                      className="font-bold hover:text-ink"
+                      className="font-bold uppercase tracking-[0.04em] hover:text-ink"
                     >
                       {column.label}
                       {column.field === sortBy ? (sortDir === 'asc' ? ' ▲' : ' ▼') : ''}
@@ -321,7 +321,7 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
 
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 text-[13px] text-muted print:hidden">
         <span>
-          Razem: {total}, strona {Math.min(page, lastPage)} z {lastPage}
+          Razem: {total} · Strona {Math.min(page, lastPage)} z {lastPage}
         </span>
         <div className="flex gap-1.5">
           <Button

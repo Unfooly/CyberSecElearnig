@@ -1,7 +1,6 @@
 import { GraduationCap } from 'lucide-react';
 import Card from '@/components/ui/Card';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
-import InfoTip from './InfoTip';
 
 // Moduły (D-238): ukończenie i typowy czas (mediana, od 3 ukończeń) każdego kursu z przypisaniami w organizacji oraz najtrudniejsze
 // pytanie (najniższy % poprawnych odpowiedzi, min. 5 odpowiedzi, procent zaokrąglony do 10 - API). Bez wyników quizów (decyzja
@@ -15,15 +14,9 @@ export default function ModulesCard({ modules, hardest }: { modules: DashboardSu
       <div className="flex items-start gap-2.5">
         <GraduationCap size={20} className="mt-0.5 text-accent" aria-hidden="true" />
         <div>
-          <div className="flex items-center gap-1.5">
-            <h2 id="modules-heading" className="text-lg font-bold tracking-[-0.01em]">
-              Moduły
-            </h2>
-            <InfoTip label="Jak liczymy moduły" icon>
-              Ukończenie to odsetek przypisań kursu, które ktoś ukończył. Typowy czas to mediana, pokazujemy ją od 3 ukończeń modułu. Wyników quizów nie
-              pokazujemy, żeby nie dało się wyliczyć wyniku konkretnej osoby. Najtrudniejsze pytanie liczymy od 5 odpowiedzi, procent zaokrąglamy do 10.
-            </InfoTip>
-          </div>
+          <h2 id="modules-heading" className="text-lg font-bold tracking-[-0.01em]">
+            Moduły
+          </h2>
           <p className="text-xs text-muted">Ukończenie i typowy czas przejścia</p>
         </div>
       </div>
@@ -67,10 +60,13 @@ export default function ModulesCard({ modules, hardest }: { modules: DashboardSu
             ))}
           </ol>
           <p className="text-xs text-muted">
+            Wyników quizów nie pokazujemy, żeby nie dało się wyliczyć wyniku konkretnej osoby. Typowy czas pokazujemy od 3 ukończeń modułu.
+          </p>
+          <p className="text-xs text-muted">
             {hardest ? (
               <>
-                Najtrudniejsze pytanie: <q className="text-ink-2">{hardest.prompt}</q> ({hardest.courseTitle}), około {pct(hardest.correctRate)} poprawnych
-                odpowiedzi.
+                Najtrudniejsze pytanie: <q className="text-ink-2">{hardest.prompt}</q> ({hardest.courseTitle}) · około {pct(hardest.correctRate)} poprawnych
+                odpowiedzi
               </>
             ) : (
               'Najtrudniejsze pytanie pokażemy, gdy któreś pytanie dostanie co najmniej 5 odpowiedzi.'

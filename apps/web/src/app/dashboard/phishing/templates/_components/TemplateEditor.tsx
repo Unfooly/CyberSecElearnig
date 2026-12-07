@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import Button from '@/components/ui/Button';
 import Card, { CardHeader } from '@/components/ui/Card';
 import { formatDateTime } from '@/lib/datetime';
-import type { PhishingTemplate, PhishingTemplateEdit, TemplatePreview } from '@/lib/phishing-types';
+import { TEMPLATE_EDITABLE_FIELDS, type PhishingTemplate, type PhishingTemplateEdit, type TemplatePreview } from '@/lib/phishing-types';
 
 const INPUT =
   'h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:bg-paper disabled:text-muted';
@@ -27,6 +27,7 @@ const ACTION_LABEL: Record<PhishingTemplateEdit['action'], string> = {
   CLONED: 'Utworzono (klon)',
   UPDATED: 'Zmieniono',
   DELETED: 'Usunięto',
+  CREATED: 'Utworzono',
 };
 
 // Podgląd sanityzowanego HTML w piaskownicy (iframe bez skryptów) - nawet błąd sanityzera nie uruchomi kodu.
@@ -36,9 +37,22 @@ function PreviewFrame({ title, html }: { title: string; html: string }) {
   return <iframe title={title} sandbox="" srcDoc={doc} className="h-56 w-full rounded-btn border border-border bg-white" />;
 }
 
-export default function TemplateEditor({ template, edits }: { template: PhishingTemplate; edits: PhishingTemplateEdit[] }) {
+/**
+ * Edytor szablonu. Tryb `create` (D-284): szkic z generatora ze zrzutu - nic jeszcze nie jest zapisane, „Zapisz”
+ * tworzy szablon (POST) i przechodzi do jego strony; bez usuwania i historii, a wyjście ostrzega od początku.
+ */
+export default function TemplateEditor({
+  template,
+  edits,
+  mode = 'edit',
+}: {
+  template: PhishingTemplate;
+  edits: PhishingTemplateEdit[];
+  mode?: 'edit' | 'create';
+}) {
   const router = useRouter();
-  const readOnly = template.scope === 'GLOBAL';
+  const creating = mode === 'create';
+  const readOnly = template.scope === 'GLOBAL' && !creating;
   const domain = template.senderAddress?.split('@')[1] ?? null;
 
   const [values, setValues] = useState({
@@ -55,7 +69,10 @@ export default function TemplateEditor({ template, edits }: { template: Phishing
   const [message, setMessage] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
   const [busy, setBusy] = useState<'save' | 'delete' | 'clone' | null>(null);
   // Ostatnio zapisane wartości - porównanie z nimi mówi, czy są niezapisane zmiany (B-190: wyjście bez ostrzeżenia gubiło edycję).
-  const [saved, setSaved] = useState(values);
+  // Szkic (tryb create) nie jest nigdzie zapisany - od początku liczy się jako niezapisany.
+  const [saved, setSaved] = useState<typeof values>(
+    creating ? (Object.fromEntries(TEMPLATE_EDITABLE_FIELDS.map((field) => [field, ''])) as typeof values) : values,
+  );
   const dirty = !readOnly && (Object.keys(values) as (keyof typeof values)[]).some((key) => values[key] !== saved[key]);
 
   useEffect(() => {
@@ -105,9 +122,14 @@ export default function TemplateEditor({ template, edits }: { template: Phishing
     setBusy(action);
     setMessage(null);
     try {
-      const url = action === 'clone' ? `/api/phishing/templates/${template.id}/clone` : `/api/phishing/templates/${template.id}`;
+      const url =
+        action === 'clone'
+          ? `/api/phishing/templates/${template.id}/clone`
+          : creating
+            ? '/api/phishing/templates'
+            : `/api/phishing/templates/${template.id}`;
       const response = await fetch(url, {
-        method: action === 'save' ? 'PATCH' : action === 'delete' ? 'DELETE' : 'POST',
+        method: action === 'save' && !creating ? 'PATCH' : action === 'delete' ? 'DELETE' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         ...(action === 'delete' ? {} : { body: JSON.stringify(action === 'save' ? values : {}) }),
       });
@@ -121,7 +143,13 @@ export default function TemplateEditor({ template, edits }: { template: Phishing
         router.push('/dashboard/phishing/templates');
         return;
       }
-      if (action === 'clone') {
+      if (action === 'clone' || creating) {
+        if (typeof data?.id !== 'string') {
+          setMessage({ kind: 'error', text: 'Operacja nie powiodła się.' });
+          return;
+        }
+        // Po zapisie szkicu nie ma już niezapisanych zmian - bez tego ostrzeżenie zatrzymałoby przejście.
+        setSaved(values);
         router.push(`/dashboard/phishing/templates/${data.id}`);
         return;
       }
@@ -209,9 +237,13 @@ export default function TemplateEditor({ template, edits }: { template: Phishing
             <Button onClick={() => call('clone')} disabled={busy !== null}>{busy === 'clone' ? 'Klonowanie…' : 'Sklonuj, aby edytować'}</Button>
           ) : (
             <>
-              <Button onClick={() => call('save')} disabled={busy !== null}>{busy === 'save' ? 'Zapisywanie…' : 'Zapisz'}</Button>
+              <Button onClick={() => call('save')} disabled={busy !== null}>
+                {busy === 'save' ? 'Zapisywanie…' : creating ? 'Zapisz jako szablon' : 'Zapisz'}
+              </Button>
               {/* Usunięcie jest nieodwracalne - czerwony wariant jak przy anulowaniu kampanii (B-190). */}
-              <Button variant="danger" onClick={handleDelete} disabled={busy !== null}>Usuń szablon</Button>
+              {!creating && (
+                <Button variant="danger" onClick={handleDelete} disabled={busy !== null}>Usuń szablon</Button>
+              )}
             </>
           )}
           <Link
@@ -249,7 +281,7 @@ export default function TemplateEditor({ template, edits }: { template: Phishing
             {preview ? <PreviewFrame title="Podgląd lekcji" html={preview.lessonHtml ?? ''} /> : <p className="text-sm text-muted">{previewPlaceholder}</p>}
           </div>
         </Card>
-        {!readOnly && (
+        {!readOnly && !creating && (
           <Card>
             <CardHeader title="Historia zmian" />
             <div className="p-5">

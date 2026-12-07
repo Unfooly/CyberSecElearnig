@@ -103,6 +103,8 @@ const PROTECTED: Row[] = [
   { route: './phishing/results/settings/personal-results/route.ts', method: 'POST', body: { enabled: true } },
   { route: './phishing/templates/preview/route.ts', method: 'POST', body: { subject: 'x', bodyHtml: '<p>x</p>', landingHtml: '<p>x</p>' } },
   { route: './phishing/templates/[id]/clone/route.ts', method: 'POST', params: { id: 't1' }, body: {} },
+  { route: './phishing/templates/route.ts', method: 'POST', body: { name: 'x', subject: 'x' } },
+  { route: './phishing/templates/generate/route.ts', method: 'POST', file: true },
   { route: './phishing/templates/[id]/route.ts', method: 'PATCH', params: { id: 't1' }, body: { name: 'x' } },
   { route: './phishing/templates/[id]/route.ts', method: 'DELETE', params: { id: 't1' } },
   // Wylogowanie (własna kontrola origin na początku handlera)

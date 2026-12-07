@@ -5,7 +5,7 @@ import { ACCESS_TOKEN_COOKIE, API_URL } from '@/lib/config';
 import { fetchJson } from '@/lib/fetch-json';
 import { decodeJwtPayload } from '@/lib/jwt';
 import { redirectIfPending } from '@/lib/organization';
-import type { PhishingTemplate } from '@/lib/phishing-types';
+import type { PhishingTemplate, TemplateGeneratorStatus } from '@/lib/phishing-types';
 import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import { buttonClasses } from '@/components/ui/Button';
@@ -20,10 +20,13 @@ export default async function PhishingTemplatesPage() {
   }
   const userEmail = decodeJwtPayload(accessToken)?.email ?? null;
 
-  const result = await fetchJson<PhishingTemplate[]>(`${API_URL}/phishing/templates`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-    cache: 'no-store',
-  });
+  const init = { headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store' as const };
+  const [result, generatorResult] = await Promise.all([
+    fetchJson<PhishingTemplate[]>(`${API_URL}/phishing/templates`, init),
+    // Przycisk generatora ze zrzutu (D-284) tylko, gdy serwer ma go włączonego; błąd statusu = bez przycisku.
+    fetchJson<TemplateGeneratorStatus>(`${API_URL}/phishing/templates/generate/status`, init),
+  ]);
+  const generatorEnabled = generatorResult.ok && generatorResult.data.enabled;
   if (!result.ok && result.status === 401) {
     redirect('/login');
   }
@@ -37,9 +40,16 @@ export default async function PhishingTemplatesPage() {
         <PageHeader
           title="Szablony symulacji phishingowych"
           actions={
-            <Link href="/dashboard/phishing/campaigns" className={buttonClasses('secondary')}>
-              Kampanie
-            </Link>
+            <>
+              {generatorEnabled && (
+                <Link href="/dashboard/phishing/templates/generate" className={buttonClasses('primary')}>
+                  Wygeneruj ze zrzutu
+                </Link>
+              )}
+              <Link href="/dashboard/phishing/campaigns" className={buttonClasses('secondary')}>
+                Kampanie
+              </Link>
+            </>
           }
         />
         {result.ok ? (

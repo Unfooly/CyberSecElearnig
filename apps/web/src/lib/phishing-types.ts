@@ -20,7 +20,7 @@ export interface PhishingTemplateEdit {
   id: string;
   templateId: string | null;
   templateName: string;
-  action: 'CLONED' | 'UPDATED' | 'DELETED';
+  action: 'CLONED' | 'UPDATED' | 'DELETED' | 'CREATED';
   changedFields: string[];
   actorEmail: string;
   createdAt: string;
@@ -30,6 +30,24 @@ export interface TemplatePreview {
   bodyHtml: string | null;
   lessonHtml: string | null;
   hasTrackingLink: boolean;
+}
+
+// Generator szkicu szablonu ze zrzutu maila (D-284).
+export interface TemplateGeneratorStatus {
+  enabled: boolean;
+  limit: number;
+  remaining: number;
+  // Kiedy zwolni się najbliższe miejsce w dziennym limicie (null, gdy limit niewyczerpany).
+  resetsAt: string | null;
+}
+
+export interface TemplateDraft {
+  name: string;
+  subject: string;
+  senderName: string;
+  senderLocalPart: string;
+  bodyHtml: string;
+  lessonHtml: string;
 }
 
 // Pola edytowalne szablonu (allowlista także w BFF).

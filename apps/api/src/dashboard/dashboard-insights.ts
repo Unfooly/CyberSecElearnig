@@ -41,6 +41,8 @@ export const MIN_GROUP_COUNT = MIN_GROUP_SIZE;
 export const RISK_GROUP_PEOPLE_LIMIT = 50;
 export const RISK_GROUPS_AUDIT_SCOPE = 'RISK_GROUPS' as const;
 export const RECENT_REPORTS = 4;
+/** Zgłoszenia do oceny w „Czeka na Ciebie” (D-280) - najdłużej czekające. */
+export const WAITING_REPORTS = 2;
 export const REPORT_SUBJECT_MAX_LENGTH = 120;
 export const NEXT_CAMPAIGN_DEPARTMENTS = 3;
 
@@ -295,19 +297,22 @@ export function reportStatus(status: ReportRow['status']): ReportCardStatus {
 
 const truncate = (text: string) => (text.length > REPORT_SUBJECT_MAX_LENGTH ? `${text.slice(0, REPORT_SUBJECT_MAX_LENGTH - 1).trimEnd()}…` : text);
 
-/** Najnowsze prawdziwe zgłoszenia: temat (null po retencji albo gdy nie podany), czas, status - bez działu i danych zgłaszającego. */
+/** Zgłoszenie na kartę: temat (null po retencji albo gdy nie podany), czas, status - bez działu i danych zgłaszającego. */
+export function toRecentReport(report: ReportRow): RecentReport {
+  const subject = report.contentPurgedAt !== null ? null : report.subject;
+  return {
+    id: report.id,
+    subject: subject === null || subject.trim() === '' ? null : truncate(subject.trim()),
+    contentPurged: report.contentPurgedAt !== null,
+    createdAt: report.createdAt.toISOString(),
+    status: reportStatus(report.status),
+  };
+}
+
+/** Najnowsze prawdziwe zgłoszenia (do RECENT_REPORTS). */
 export function recentReports(reports: readonly ReportRow[]): RecentReport[] {
   return [...reports]
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || a.id.localeCompare(b.id))
     .slice(0, RECENT_REPORTS)
-    .map((report) => {
-      const subject = report.contentPurgedAt !== null ? null : report.subject;
-      return {
-        id: report.id,
-        subject: subject === null || subject.trim() === '' ? null : truncate(subject.trim()),
-        contentPurged: report.contentPurgedAt !== null,
-        createdAt: report.createdAt.toISOString(),
-        status: reportStatus(report.status),
-      };
-    });
+    .map(toRecentReport);
 }

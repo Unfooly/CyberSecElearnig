@@ -108,6 +108,12 @@ describe('InsightsService.getInsights (D-239)', () => {
     const listArgs = tx.threatReport.findMany.mock.calls[0][0];
     expect(listArgs.where.kind).toBe('REAL');
     expect(Object.keys(listArgs.select).sort()).toEqual(['contentPurgedAt', 'createdAt', 'id', 'status', 'subject']);
+    // „Czeka teraz” (D-280): bez okresu (tylko górna granica - opóźnienie widoczności), prawdziwe nieocenione, najstarsze 2.
+    const toReview = { organizationId: 'org-a', kind: 'REAL', status: { in: ['NEW', 'IN_REVIEW'] }, createdAt: { lte: NOW } };
+    expect(tx.threatReport.count).toHaveBeenCalledWith({ where: toReview });
+    const waitingArgs = tx.threatReport.findMany.mock.calls[1][0];
+    expect(waitingArgs).toMatchObject({ where: toReview, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take: 2 });
+    expect(Object.keys(waitingArgs.select).sort()).toEqual(['contentPurgedAt', 'createdAt', 'id', 'status', 'subject']);
   });
 
   it('opóźnienie widoczności z RESULTS_CACHE_TTL_SECONDS: zgłoszenia i kliknięcia tylko sprzed godziny', async () => {
@@ -116,6 +122,7 @@ describe('InsightsService.getInsights (D-239)', () => {
     const hourAgo = new Date(NOW.getTime() - 3_600_000);
     expect(result.visibilityDelayMinutes).toBe(60);
     expect(tx.threatReport.count).toHaveBeenCalledWith({ where: { organizationId: 'org-a', createdAt: { gte: new Date('2026-11-10T12:00:00Z'), lte: hourAgo } } });
+    expect(tx.threatReport.count).toHaveBeenCalledWith({ where: expect.objectContaining({ kind: 'REAL', createdAt: { lte: hourAgo } }) });
     expect(tx.phishingCampaignRecipient.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: expect.objectContaining({ clickedAt: expect.objectContaining({ lte: hourAgo }) }) }),
     );
@@ -136,6 +143,7 @@ describe('InsightsService.getInsights (D-239)', () => {
       realThreats: 1,
       awaitingReview: 1,
       recent: [{ id: 't1', subject: 'Faktura', contentPurged: false, createdAt: '2026-12-09T08:00:00.000Z', status: 'TO_REVIEW' }],
+      toReviewNow: { count: 1, oldest: [{ id: 't1', subject: 'Faktura', contentPurged: false, createdAt: '2026-12-09T08:00:00.000Z', status: 'TO_REVIEW' }] },
     });
     expect(JSON.stringify(result)).not.toMatch(/@|u1|u2/);
   });

@@ -564,7 +564,13 @@ export function buildSummary(input: SummaryInput): DashboardSummaryDto {
   const previousRates = phishingRates(recipients, previous);
   const windowRates = windows.map((window) => phishingRates(recipients, window));
 
-  const mandatoryOverdue = overdueNow.filter((assignment) => assignment.mandatory);
+  // Zaległe obowiązkowe teraz - jedna populacja dla kafelka Przeglądu (D-280) i rekomendacji OVERDUE.
+  const mandatoryOverdueAssignments = overdueNow.filter((assignment) => assignment.mandatory);
+  const mandatoryOverdue = {
+    count: mandatoryOverdueAssignments.length,
+    people: new Set(mandatoryOverdueAssignments.map((assignment) => assignment.userId)).size,
+    oldestDays: oldestOverdueDays(mandatoryOverdueAssignments, end),
+  };
 
   return {
     periodDays: days,
@@ -573,7 +579,11 @@ export function buildSummary(input: SummaryInput): DashboardSummaryDto {
     kpis: {
       mandatoryCompletion,
       activeUsers: { ...activeUsers, total: input.people },
-      overdue: { ...overdue, oldestDays: oldestOverdueDays(overdueNow, end) },
+      overdue: {
+        ...overdue,
+        oldestDays: oldestOverdueDays(overdueNow, end),
+        mandatory: mandatoryOverdue,
+      },
       clickRate: {
         value: currentRates.clickRate,
         previous: previousRates.clickRate,
@@ -604,8 +614,8 @@ export function buildSummary(input: SummaryInput): DashboardSummaryDto {
       now,
       people: input.people,
       repeatClickers: repeatClickers(recipients, now, input.clicksVisibleUntil),
-      overduePeople: new Set(mandatoryOverdue.map((assignment) => assignment.userId)).size,
-      overdueOldestDays: oldestOverdueDays(mandatoryOverdue, end),
+      overduePeople: mandatoryOverdue.people,
+      overdueOldestDays: mandatoryOverdue.oldestDays,
       lastSentAt: input.lastSentAt,
       reportRate: currentRates.reportRate,
       mandatoryCompletion: mandatoryNow,

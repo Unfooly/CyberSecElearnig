@@ -506,8 +506,26 @@ describe('buildSummary', () => {
     expect(overdue.series).toHaveLength(6);
     expect(overdue.series[overdue.series.length - 1]).toBe(2);
     expect(overdue.oldestDays).toBe(20);
-    // Rekomendacja zaległych liczy tylko osoby z zaległymi OBOWIĄZKOWYMI (d ma opcjonalne).
+    // Kafelek i rekomendacja: tylko OBOWIĄZKOWE (d ma opcjonalne) - ta sama liczba osób.
+    expect(overdue.mandatory).toEqual({ count: 1, people: 1, oldestDays: 20 });
     expect(summary.recommendations).toContainEqual({ kind: 'OVERDUE', priority: 1, value: 1, detailValue: 20 });
+  });
+
+  it('osoby z zaległym szkoleniem obowiązkowym: każda osoba raz, bez opcjonalnych i bez terminów w przyszłości', () => {
+    const summary = buildSummary(
+      input({
+        days: 30,
+        assignments: [
+          assignment({ userId: 'a', courseId: 'k1', dueDate: daysAgo(20) }),
+          assignment({ userId: 'a', courseId: 'k2', dueDate: daysAgo(5) }),
+          assignment({ userId: 'b', dueDate: daysAgo(2) }),
+          assignment({ userId: 'c', dueDate: daysAgo(-5) }), // termin w przyszłości - nie zaległe
+          assignment({ userId: 'e', courseId: 'k3', dueDate: daysAgo(40), mandatory: false }), // opcjonalne - tylko w `value`
+        ],
+      }),
+    );
+    expect(summary.kpis.overdue).toMatchObject({ value: 4, oldestDays: 40, mandatory: { count: 3, people: 2, oldestDays: 20 } });
+    expect(summary.recommendations).toContainEqual(expect.objectContaining({ kind: 'OVERDUE', value: 2 }));
   });
 
   it('KPI phishingu: okres i poprzedni okres, seria pod-okien, cel zgłoszeń 50, mediana zgłoszeń', () => {
@@ -544,6 +562,7 @@ describe('buildSummary', () => {
     expect(summary.kpis.mandatoryCompletion).toEqual({ value: null, previous: null, series: Array(12).fill(null) });
     expect(summary.kpis.clickRate).toEqual({ value: null, previous: null, series: Array(12).fill(null), submitRate: null });
     expect(summary.kpis.overdue.oldestDays).toBeNull();
+    expect(summary.kpis.overdue.mandatory).toEqual({ count: 0, people: 0, oldestDays: null });
     expect(summary.modules).toEqual([]);
     expect(summary.hardestQuestion).toBeNull();
     expect(summary.recommendations).toEqual([{ kind: 'NO_MANDATORY_TRAINING', priority: 2, value: null, detailValue: null }]);

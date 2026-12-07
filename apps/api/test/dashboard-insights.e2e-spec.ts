@@ -285,6 +285,10 @@ describe('Karty dashboardu B1 /dashboard/insights (e2e)', () => {
       { id: expect.any(String), status: 'THREAT', subject: null, contentPurged: true, createdAt: expect.any(String) },
       { id: expect.any(String), status: 'TO_REVIEW', subject: 'Faktura do zapłaty', contentPurged: false, createdAt: expect.any(String) },
     ]);
+    // „Czeka teraz” (D-280) niezależnie od okresu: zgłoszenie sprzed 60 dni, nadal nieocenione, liczy się przy okresie 30 dni - najstarsze
+    // pierwsze; symulacja i ocenione poza.
+    expect(body.reports.toReviewNow.count).toBe(2);
+    expect(body.reports.toReviewNow.oldest.map((report: { subject: string | null }) => report.subject)).toEqual(['Stare zgłoszenie', 'Faktura do zapłaty']);
 
     // Bez danych osobowych: żadnych e-maili, imion, identyfikatorów osób, nadawców, treści zgłoszeń, działu zgłaszającego ani tematów symulacji.
     const json = JSON.stringify(body);
@@ -316,6 +320,11 @@ describe('Karty dashboardu B1 /dashboard/insights (e2e)', () => {
     // Zgłoszenie symulacji (kampania do jednej osoby) podnosi `total`, ale nie trafia na listę - ani temat, ani czas.
     expect(body.reports).toMatchObject({ total: 2, realThreats: 0, awaitingReview: 1 });
     expect(body.reports.recent).toEqual([{ id: expect.any(String), subject: 'Temat B', contentPurged: false, createdAt: expect.any(String), status: 'TO_REVIEW' }]);
+    // „Czeka teraz” też tylko z B (zgłoszenia A sprzed 60 dni i z okresu nie przeciekają).
+    expect(body.reports.toReviewNow).toEqual({
+      count: 1,
+      oldest: [{ id: expect.any(String), subject: 'Temat B', contentPurged: false, createdAt: expect.any(String), status: 'TO_REVIEW' }],
+    });
 
     const json = JSON.stringify(body);
     expect(json).not.toMatch(/Kampania grudniowa|Faktura|Dział a|Dział b|Kampania teraz|Zgłoszona symulacja|jednoosobowa/);
@@ -345,6 +354,9 @@ describe('Karty dashboardu B1 /dashboard/insights (e2e)', () => {
     const b = await delayed.getInsights(orgB.organizationId, 30);
     expect(b.reports.total).toBe(2);
     expect(b.reports.recent.map((row) => row.subject)).toEqual(['Temat B']);
+    // „Czeka teraz” też z opóźnieniem: świeże zgłoszenie jeszcze nie czeka.
+    expect(b.reports.toReviewNow.oldest.map((row) => row.subject)).toEqual(['Temat B']);
+    expect(b.reports.toReviewNow.count).toBe(1);
     // Bez opóźnienia (konfiguracja testowa) świeże zgłoszenie już jest.
     const { body } = await get(orgB.adminToken, '/dashboard/insights?days=30').expect(200);
     expect(body.reports.total).toBe(3);

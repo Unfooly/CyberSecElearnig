@@ -89,6 +89,11 @@ export interface TeamReportsDto {
   awaitingReview: number;
   /** Do 4 najnowszych PRAWDZIWYCH zgłoszeń z okresu. */
   recent: RecentReport[];
+  /**
+   * Stan „teraz”, NIEZALEŻNY od okresu (D-280, „Czeka na Ciebie” i licznik przy zakładce): prawdziwe zgłoszenia nowe albo w trakcie
+   * oceny, sprzed opóźnienia widoczności; `oldest` - do 2 najdłużej czekających (najstarsze pierwsze).
+   */
+  toReviewNow: { count: number; oldest: RecentReport[] };
 }
 
 export class DashboardInsightsDto {

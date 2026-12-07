@@ -13,6 +13,9 @@ import { PhishingTrackingController } from './tracking/tracking.controller';
 import { TrackingService } from './tracking/tracking.service';
 import { PhishingConfigController } from './phishing-config.controller';
 import { PhishingConfigService } from './phishing-config.service';
+import { AnthropicDraftGenerator } from './generator/anthropic-draft-generator';
+import { PhishingDraftGenerator } from './generator/phishing-draft-generator';
+import { PhishingTemplateGeneratorService } from './generator/phishing-template-generator.service';
 import { PhishingTemplatesController } from './phishing-templates.controller';
 import { PhishingTemplatesService } from './phishing-templates.service';
 import { PhishingMailTransport } from './transport/phishing-mail-transport';
@@ -29,6 +32,9 @@ import { createPhishingTransport } from './transport/transport-config';
     PhishingResultsService,
     ResultsSnapshotCache,
     PhishingTemplatesService,
+    PhishingTemplateGeneratorService,
+    // Generator szkicu ze zrzutu (D-284) za portem: Claude API w aplikacji, atrapa w testach. Bez ANTHROPIC_API_KEY wyłączony.
+    { provide: PhishingDraftGenerator, useClass: AnthropicDraftGenerator },
     PhishingConfigService,
     PhishingCampaignsService,
     CampaignSenderService,

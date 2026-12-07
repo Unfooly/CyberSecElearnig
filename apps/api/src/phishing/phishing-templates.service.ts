@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PhishingTemplate } from '@prisma/client';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
-import { CloneTemplateDto, PreviewTemplateDto, UpdateTemplateDto } from './dto/template.dto';
+import { CloneTemplateDto, CreateTemplateDto, PreviewTemplateDto, UpdateTemplateDto } from './dto/template.dto';
 import { hasTrackingLink, sanitizeLessonHtml, sanitizeTemplateBody } from './template-sanitizer';
 
 /** Maksymalna liczba własnych szablonów organizacji (ochrona przed zaśmiecaniem bazy). */
@@ -38,7 +38,7 @@ export interface TemplateEditView {
   id: string;
   templateId: string | null;
   templateName: string;
-  action: 'CLONED' | 'UPDATED' | 'DELETED';
+  action: 'CLONED' | 'UPDATED' | 'DELETED' | 'CREATED';
   changedFields: string[];
   actorEmail: string;
   createdAt: Date;
@@ -139,6 +139,51 @@ export class PhishingTemplatesService {
           templateId: created.id,
           templateName: created.name,
           action: 'CLONED',
+          changedFields: [],
+          actorUserId: actor.userId,
+          actorEmail: actor.email,
+        },
+      });
+      return this.toView(created);
+    });
+  }
+
+  /**
+   * Nowy szablon organizacji (D-284: zapis szkicu z generatora po poprawkach admina). Ta sama sanityzacja i wymóg
+   * linku śledzącego co edycja, ten sam limit własnych szablonów; wpis CREATED w dzienniku zmian.
+   */
+  async create(organizationId: string, actor: AuthenticatedUser, dto: CreateTemplateDto): Promise<TemplateView> {
+    const bodyHtml = sanitizeTemplateBody(dto.bodyHtml);
+    if (!hasTrackingLink(bodyHtml)) {
+      throw new BadRequestException(TEMPLATE_MISSING_TRACKING_LINK);
+    }
+    const lessonHtml = sanitizeLessonHtml(dto.lessonHtml);
+
+    return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+      const count = await tx.phishingTemplate.count({ where: { organizationId } });
+      if (count >= MAX_ORGANIZATION_TEMPLATES) {
+        throw new ConflictException({
+          code: 'TEMPLATE_LIMIT_REACHED',
+          message: `Osiągnięto limit ${MAX_ORGANIZATION_TEMPLATES} własnych szablonów.`,
+        });
+      }
+      const created = await tx.phishingTemplate.create({
+        data: {
+          organizationId,
+          name: dto.name,
+          subject: dto.subject,
+          bodyHtml,
+          lessonHtml,
+          senderName: dto.senderName,
+          senderLocalPart: dto.senderLocalPart,
+        },
+      });
+      await tx.phishingTemplateEdit.create({
+        data: {
+          organizationId,
+          templateId: created.id,
+          templateName: created.name,
+          action: 'CREATED',
           changedFields: [],
           actorUserId: actor.userId,
           actorEmail: actor.email,

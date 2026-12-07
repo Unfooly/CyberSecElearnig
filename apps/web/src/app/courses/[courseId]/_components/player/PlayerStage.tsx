@@ -80,6 +80,11 @@ export interface PlayerStageProps {
       panel max-w-3xl) albo 'feature' (D-205: ekran z ilustracją - jak slajd, ale szeroki i wyśrodkowany w pionie na całą wysokość
       obszaru, bez pustego dołu; przewija się, gdy się nie mieści). */
   contentLayout?: 'scene' | 'slide' | 'fill' | 'feature';
+  /**
+   * Treść na całą kartę sceny na komputerze (D-276, makieta `kursy layout`): bez wewnętrznego marginesu - ilustracja albo film dochodzą do
+   * krawędzi karty, którą przycina jej zaokrąglenie. Tylko układ 'fill'; telefon bez zmian.
+   */
+  bleed?: boolean;
   /** Tekst podpowiedzi (D-093, zamiast maskotki): neutralny dymek - na scenie w rogu, w układzie 'slide' nad treścią. */
   hint?: string;
   /** <NarrationBar .../> (CoursePlayer woła useNarrationBar i przekazuje mu wynik - jedno źródło stanu). */
@@ -138,6 +143,7 @@ function PlayerStageInner({
   completedBlocks,
   stage,
   contentLayout = 'slide',
+  bleed = false,
   hint,
   narrationBar,
   onBack,
@@ -345,7 +351,8 @@ function PlayerStageInner({
                   {blockLabel && (
                     <span
                       data-testid="player-block-label"
-                      className="hidden shrink-0 rounded-pill border border-accent/60 bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent-ink stage:inline-flex"
+                      // Neutralna etykieta (makieta `kursy layout`, D-276): szary obrys, jasny tekst.
+                      className="hidden shrink-0 rounded-pill border border-white/20 bg-white/5 px-2.5 py-0.5 text-xs font-semibold text-ink-2 stage:inline-flex"
                     >
                       {blockLabel}
                     </span>
@@ -436,7 +443,7 @@ function PlayerStageInner({
             <div
               className={
                 contentLayout === 'scene' || contentLayout === 'fill'
-                  ? 'flex h-full min-h-full flex-col items-center justify-center p-3'
+                  ? `flex h-full min-h-full flex-col items-center justify-center p-3${bleed && contentLayout === 'fill' ? ' stage:p-0' : ''}`
                   : contentLayout === 'feature'
                     ? 'mx-auto flex min-h-full w-full max-w-6xl flex-col justify-center p-4 sm:p-8'
                     : 'mx-auto w-full max-w-3xl p-4 sm:p-6'

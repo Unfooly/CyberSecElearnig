@@ -53,6 +53,27 @@ describe('CoursePlayer: ekran startu modułu (D-163)', () => {
     window.localStorage.clear();
   });
 
+  it('D-276: pełna karta (stage:p-0) tylko dla ilustracji `cover`; ilustracja bez `cover` i inne bloki - z marginesem', () => {
+    const illustration = { image: 'assets/m/scena.1a2b3c4d.webp', alt: 'Biuro' };
+    const blocks = (narrative: Record<string, unknown>) =>
+      [{ id: 'n', type: 'NARRATIVE', title: 'Tabela na jutro', text: 'Tekst.', ...narrative }, course().contentBlocks[1]] as CoursePlayerInitialState['contentBlocks'];
+    const inner = () => screen.getByTestId('player-content-area').querySelector(':scope > div') as HTMLElement;
+    // Ekran startu (D-163) - „Start” przechodzi do pierwszego bloku.
+    const open = (initial: CoursePlayerInitialState) => {
+      const view = render(<CoursePlayer courseId="course-1" initial={initial} contentBase={BASE} narrationEnabled={false} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+      return view;
+    };
+    const cover = open(course({ contentBlocks: blocks({ illustration, illustrationLayout: 'cover' }) }));
+    expect(inner()).toHaveClass('stage:p-0');
+    cover.unmount();
+    const side = open(course({ contentBlocks: blocks({ illustration }) }));
+    expect(inner()).not.toHaveClass('stage:p-0');
+    side.unmount();
+    open(course());
+    expect(inner()).not.toHaveClass('stage:p-0');
+  });
+
   it('nierozpoczęty kurs zaczyna od ekranu startu: numer sprawy i czas, tytuł, opis, kategoria, okładka (pozioma i pionowa), X do listy', () => {
     const { container } = render(<CoursePlayer courseId="course-1" initial={course()} contentBase={BASE} />);
     expect(screen.getByTestId('module-start')).toBeInTheDocument();
@@ -114,6 +135,12 @@ describe('CoursePlayer: ekran startu modułu (D-163)', () => {
     await waitFor(() => expect(playSpy).toHaveBeenCalled());
     expect(playSpy.mock.contexts.at(-1)).toBe(player);
     expect(screen.queryByText('Bezpieczeństwo sieci', { selector: 'p' })).not.toBeInTheDocument();
+    // Film na całą kartę sceny na komputerze (D-276): obszar bloku bez marginesu, podpowiedź pod Dalej mówi o filmie.
+    const inner = screen.getByTestId('player-content-area').querySelector(':scope > div') as HTMLElement;
+    expect(inner).toHaveClass('stage:p-0');
+    const hintId = screen.getByRole('button', { name: 'Dalej' }).getAttribute('aria-describedby');
+    expect(hintId).toBeTruthy();
+    expect(document.getElementById(hintId as string)).toHaveTextContent('Obejrzyj film do końca, aby przejść dalej.');
   });
 
   it('film bez gestu (wejście na kurs w trakcie, blok filmu > 0) nie startuje sam; narracja bloku VIDEO nie gra razem z filmem', async () => {

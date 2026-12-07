@@ -120,7 +120,10 @@ export default function VideoBlock({
   }, [src]);
 
   return (
-    <div data-testid="video-block" className="flex h-full min-h-0 flex-col gap-2 p-3 sm:p-4">
+    // Komputer (D-276, makieta `kursy layout`: „wideo nie w osobnej ramce”): film na całą kartę sceny - bez marginesu i własnego zaokrąglenia
+    // (przycina karta), czarne tło karty pod paskami, gdy proporcje okna nie są 16:9. Podpowiedź „Obejrzyj film do końca” daje tam przycisk
+    // Dalej (`forwardHint` pod nim), więc napis pod filmem jest ukryty.
+    <div data-testid="video-block" className="flex h-full min-h-0 w-full flex-col gap-2 p-3 sm:p-4 stage:gap-0 stage:bg-black stage:p-0">
       <div className="grid min-h-0 flex-1 place-items-center [container-type:size]">
         {/* eslint-disable-next-line jsx-a11y/media-has-caption -- napisy wpalone w obraz filmu (D-159) */}
         <video
@@ -150,10 +153,10 @@ export default function VideoBlock({
             exitFullscreen(event.currentTarget);
           }}
           onError={() => setCanProceed(true)}
-          className="block aspect-video w-[min(100cqw,calc(100cqh*16/9))] max-w-full rounded-card bg-black"
+          className="block aspect-video w-[min(100cqw,calc(100cqh*16/9))] max-w-full rounded-card bg-black stage:rounded-none"
         />
       </div>
-      <p className={`min-h-[1.5rem] text-base text-muted ${canProceed ? 'invisible' : ''}`}>Obejrzyj film do końca, aby przejść dalej.</p>
+      <p className={`min-h-[1.5rem] text-base text-muted stage:hidden ${canProceed ? 'invisible' : ''}`}>Obejrzyj film do końca, aby przejść dalej.</p>
     </div>
   );
 }

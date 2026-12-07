@@ -55,6 +55,27 @@ export function buildCaptions(narration: Pick<Narration, 'text' | 'durationMs' |
   });
 }
 
+/**
+ * Ile znaków aktywnego napisu lektor już przeczytał (D-276, napisy „karaoke” z makiety `kursy layout`): czas od początku napisu do początku
+ * następnego (ostatni - do końca nagrania) rozłożony proporcjonalnie na znaki i dociągnięty do końca bieżącego słowa (słowo podświetla się,
+ * gdy lektor je zaczyna). Napis bez czasu, nieznany koniec albo koniec minął - całość.
+ */
+export function spokenLength(captions: Caption[], index: number, positionMs: number, durationMs: number): number {
+  const caption = captions[index];
+  if (!caption) return 0;
+  const { text, startMs } = caption;
+  if (startMs === null) return text.length;
+  const next = captions[index + 1]?.startMs;
+  const endMs = typeof next === 'number' ? next : durationMs;
+  if (!(endMs > startMs)) return text.length;
+  const fraction = (positionMs - startMs) / (endMs - startMs);
+  if (fraction >= 1) return text.length;
+  const raw = Math.round(Math.max(0, fraction) * text.length);
+  if (raw <= 0) return 0;
+  const space = text.indexOf(' ', raw);
+  return space === -1 ? text.length : space;
+}
+
 /** Indeks napisu aktywnego w danej chwili (ostatni o startMs <= pozycja); -1 przed pierwszym; 0, gdy napisy nie mają czasu. */
 export function activeCaptionIndex(captions: Caption[], positionMs: number): number {
   if (captions.length === 0) return -1;

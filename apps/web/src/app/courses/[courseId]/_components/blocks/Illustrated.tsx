@@ -47,7 +47,9 @@ export default function Illustrated({
   if (cover) {
     // Zła ścieżka grafiki (code review D-210): sam ciemny panel na ciemnym tle - jasny tekst bloku zostaje czytelny.
     return (
-      <div data-testid="illustrated" data-variant="cover" className="relative h-full min-h-0 w-full flex-1 overflow-hidden rounded-card bg-[#131313]">
+      // Komputer (D-276, makieta `kursy layout`): grafika na całą kartę sceny (bez własnego zaokrąglenia - przycina karta), panel na pełną
+      // szerokość z marginesem, z obrysem i ciemnym półprzezroczystym tłem.
+      <div data-testid="illustrated" data-variant="cover" className="relative h-full min-h-0 w-full flex-1 overflow-hidden rounded-card bg-[#131313] stage:rounded-none">
         {src && (
           // eslint-disable-next-line @next/next/no-img-element -- zasób z CONTENT_BASE_URL (CSP img-src), bez optymalizatora Next
           <img
@@ -60,14 +62,14 @@ export default function Illustrated({
         )}
         {/* Niski ekran (telefon w poziomie, wysokość ≤ 500 px): panel może zająć prawie całą wysokość - inaczej długi tekst przewijałby się
             w pasku na 1/3 ekranu. */}
-        <div className="absolute inset-x-0 bottom-0 top-1/4 flex items-end p-3 sm:top-1/3 sm:p-6 [@media(max-height:500px)]:top-0 [@media(max-height:500px)]:p-3">
+        <div className="absolute inset-x-0 bottom-0 top-1/4 flex items-end p-3 sm:top-1/3 sm:p-6 stage:px-10 stage:pb-8 [@media(max-height:500px)]:top-0 [@media(max-height:500px)]:p-3">
           {/* Fokus i rola regionu: długi tekst przewija się w panelu także z klawiatury (Safari nie daje fokusu przewijanym kontenerom). */}
           <div
             data-testid="illustration-panel"
             tabIndex={0}
             role="region"
             aria-label={panelLabel ?? illustration.alt}
-            className="mx-auto max-h-full w-full max-w-4xl overflow-y-auto rounded-card bg-[#1b1a24]/80 px-5 py-4 text-white shadow-lg backdrop-blur-sm [scrollbar-width:thin] sm:px-8 sm:py-6"
+            className="mx-auto max-h-full w-full max-w-4xl overflow-y-auto rounded-card bg-[#1b1a24]/80 px-5 py-4 text-white shadow-lg backdrop-blur-sm [scrollbar-width:thin] sm:px-8 sm:py-6 stage:max-w-none stage:border stage:border-white/10 stage:bg-paper/85 stage:[&>*]:max-w-[50rem]"
           >
             {children}
           </div>

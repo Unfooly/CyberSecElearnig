@@ -121,6 +121,9 @@ describe('PlayerStage: układ komputera (D-273)', () => {
     const badge = screen.getByTestId('player-block-label');
     expect(badge).toHaveTextContent('Historia');
     expect(badge).toHaveClass('hidden', 'stage:inline-flex');
+    // Neutralna etykieta z makiety `kursy layout` (D-276) - szary obrys, nie fiolet.
+    expect(badge).toHaveClass('border-white/20', 'text-ink-2');
+    expect(badge).not.toHaveClass('text-accent-ink');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Moduł$/);
   });
 
@@ -498,7 +501,7 @@ describe('PlayerStage: {stage} NIE remontuje się przy zmianie contentLayout (fi
     );
   }
 
-  function ContentLayoutHarness({ contentLayout, hint }: { contentLayout: 'scene' | 'slide' | 'fill' | 'feature'; hint?: string }) {
+  function ContentLayoutHarness({ contentLayout, hint, bleed }: { contentLayout: 'scene' | 'slide' | 'fill' | 'feature'; hint?: string; bleed?: boolean }) {
     const headingRef = useRef<HTMLHeadingElement>(null);
     return (
       <PlayerStage
@@ -508,6 +511,7 @@ describe('PlayerStage: {stage} NIE remontuje się przy zmianie contentLayout (fi
         completedBlocks={0}
         stage={<StatefulStage />}
         contentLayout={contentLayout}
+        bleed={bleed}
         hint={hint}
         narrationBar={null}
         onBack={() => {}}
@@ -545,6 +549,16 @@ describe('PlayerStage: {stage} NIE remontuje się przy zmianie contentLayout (fi
     rerender(<ContentLayoutHarness contentLayout="slide" hint="B" />);
 
     expect(screen.getByRole('button', { name: 'Klik: 1' })).toBeInTheDocument();
+  });
+
+  it('D-276 `bleed`: w układzie "fill" treść bez marginesu na komputerze (stage:p-0); bez flagi albo w innym układzie - margines jak dotąd', () => {
+    const inner = () => screen.getByTestId('player-content-area').querySelector(':scope > div') as HTMLElement;
+    const { rerender } = render(<ContentLayoutHarness contentLayout="fill" bleed />);
+    expect(inner()).toHaveClass('p-3', 'stage:p-0');
+    rerender(<ContentLayoutHarness contentLayout="fill" />);
+    expect(inner()).not.toHaveClass('stage:p-0');
+    rerender(<ContentLayoutHarness contentLayout="scene" bleed />);
+    expect(inner()).not.toHaveClass('stage:p-0');
   });
 
   it('D-205 "feature" (ekran z ilustracją): szeroki slajd wyśrodkowany w pionie na całą wysokość, przewijany jak slajd; przejście do "slide" zachowuje stan', () => {

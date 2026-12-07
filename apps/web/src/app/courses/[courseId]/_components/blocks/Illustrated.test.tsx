@@ -79,6 +79,9 @@ describe('Illustrated (D-200)', () => {
     // Przewijanie z klawiatury: panel jest regionem z fokusem.
     expect(panel).toHaveAttribute('tabindex', '0');
     expect(screen.getByRole('region', { name: illustration.alt })).toBe(panel);
+    // Komputer (D-276, makieta `kursy layout`): grafika bez własnego zaokrąglenia (przycina karta sceny), panel na pełną szerokość z obrysem.
+    expect(wrapper).toHaveClass('stage:rounded-none');
+    expect(panel).toHaveClass('stage:max-w-none', 'stage:border', 'stage:bg-paper/85');
   });
 
   it('D-210: wariant „cover” ze złą ścieżką grafiki - bez obrazu, ale treść dalej na ciemnym panelu (jasny tekst czytelny)', () => {

@@ -1,8 +1,8 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { DashboardCompliance, DashboardEvidence, DepartmentLeague } from '@/lib/dashboard-standing-types';
-import ComplianceCard, { coverageBarClass } from './ComplianceCard';
-import DepartmentLeagueCard from './DepartmentLeagueCard';
+import ComplianceCard, { coverageBarClass, isUniform } from './ComplianceCard';
+import AchievementsCard from './AchievementsCard';
 import EvidenceView from './EvidenceView';
 import {
   EVIDENCE_DISCLAIMER,
@@ -39,60 +39,62 @@ const compliance: DashboardCompliance = {
   management: { boardPath: { id: 'p9', name: 'NIS2 dla zarządu' }, people: 5, completed: 3 },
 };
 
-describe('Liga działów (D-240)', () => {
-  it('ranking po punktach na osobę z liczbą osób działu; pasek względem lidera; kwartał; opis punktów bez wyników', () => {
-    render(<DepartmentLeagueCard league={league()} />);
-    const card = screen.getByRole('region', { name: 'Liga działów' });
-    expect(card).toHaveTextContent('100 punktów za każde ukończone szkolenie w tym kwartale, na osobę');
-    expect(card).not.toHaveTextContent(/\+50|wynik 100% \(/);
-    expect(within(card).getByText('Q4')).toBeInTheDocument();
-    const rows = within(screen.getByRole('list', { name: 'Ranking działów, Q4 2026' })).getAllByRole('listitem');
-    expect(rows[0]).toHaveTextContent(/1\.IT5 osób120 punktów na osobę/);
-    expect(rows[1]).toHaveTextContent(/2\.Sprzedaż12 osób60 punktów na osobę/);
-    // Pasek względem lidera: 60 / 120 = 50%.
-    expect(rows[1].querySelector('[style]')).toHaveStyle({ width: '50%' });
-    expect(rows[0].querySelector('[style]')).toHaveStyle({ width: '100%' });
-  });
-
-  it('kafelki organizacji: osiągnięcia (bez osiągnięć za wynik), easter eggi; serie bez liczby - „wkrótce”', () => {
-    render(<DepartmentLeagueCard league={league()} />);
-    const card = screen.getByRole('region', { name: 'Liga działów' });
+describe('Osiągnięcia zespołu (D-240, D-281 - zamiast osobnej karty ligi)', () => {
+  it('kafelki organizacji: osiągnięcia, easter eggi; serie bez liczby - „wkrótce”; kwartał; metodyka pod „i”', () => {
+    render(<AchievementsCard league={league()} />);
+    const card = screen.getByRole('region', { name: /Osiągnięcia zespołu/ });
     expect(card).toHaveTextContent(/Osiągnięcia7/);
     expect(card).toHaveTextContent(/Easter eggi2/);
     expect(card).toHaveTextContent(/Serie 7\+ dniwkrótce/);
+    expect(within(card).getByText('Q4')).toBeInTheDocument();
+    // Ranking działów nie jest już osobną listą - punkty są w tabeli działów.
+    expect(screen.queryByRole('list', { name: /Ranking działów/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Jak liczymy osiągnięcia' }));
     expect(card).toHaveTextContent('bez osiągnięć za wynik lub jakość rozwiązania');
   });
 
-  it('ranking wyłączony w Ustawieniach: notka z linkiem, bez rankingu', () => {
-    render(<DepartmentLeagueCard league={league({ enabled: false, departments: [] })} />);
-    expect(screen.getByText(/Ranking wyłączony w Ustawieniach/)).toBeInTheDocument();
+  it('ranking wyłączony w Ustawieniach: zdanie z linkiem; błąd API - komunikat', () => {
+    render(<AchievementsCard league={league({ enabled: false, departments: [] })} />);
+    expect(screen.getByText(/Ranking działów jest wyłączony/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Przejdź do Ustawień' })).toHaveAttribute('href', '/dashboard/settings');
-    expect(screen.queryByRole('list', { name: /Ranking działów/ })).not.toBeInTheDocument();
-  });
-
-  it('mniej niż 2 działy od 5 osób: pusty stan mówi, kiedy liga się pojawi; błąd API - komunikat', () => {
-    render(<DepartmentLeagueCard league={league({ departments: [] })} />);
-    expect(screen.getByText(/Liga pojawi się, gdy co najmniej 2 działy będą miały po 5 lub więcej aktywnych osób/)).toBeInTheDocument();
     cleanup();
-    render(<DepartmentLeagueCard league={null} />);
-    expect(screen.getByText(/Nie udało się wczytać ligi działów/)).toBeInTheDocument();
+    render(<AchievementsCard league={null} />);
+    expect(screen.getByText(/Nie udało się wczytać osiągnięć/)).toBeInTheDocument();
   });
 });
 
 describe('Zgodność i audyt (D-240)', () => {
-  it('zakładki norm z tagiem, odwołaniem i procentem; zapowiedź wyboru norm poza zakładkami; link do pakietu dowodów', () => {
+  it('ten sam wynik każdej normy (D-281): jeden pasek nad listą norm, kafelki bez pasków; zapowiedź wyboru norm; link do pakietu dowodów', () => {
     render(<ComplianceCard compliance={compliance} />);
+    expect(isUniform(compliance)).toBe(true);
+    const single = document.querySelector('[data-single-bar]') as HTMLElement;
+    expect(single).toHaveTextContent('Wszystkie normy: 7 z 15 osób ma ukończone obowiązkowe szkolenia');
+    expect(single).toHaveTextContent('46%');
+    expect(single.querySelector('[data-bar]')).toHaveClass('bg-warning');
     const tabs = within(screen.getByRole('tablist', { name: 'Normy i regulacje' })).getAllByRole('tab');
     expect(tabs.map((tab) => tab.textContent)).toEqual([
-      'UENIS2 / KSCart. 21 ust. 2 lit. g46%',
-      'UERODOart. 32, art. 39 ust. 1 lit. b46%',
-      'ISOISO 27001załącznik A.6.346%',
-      'UEDORAart. 13 ust. 646%',
-      'FIRMAPolityka wewnętrznaroczne odświeżenie46%',
+      'UENIS2 / KSCart. 21 ust. 2 lit. g',
+      'UERODOart. 32, art. 39 ust. 1 lit. b',
+      'ISOISO 27001załącznik A.6.3',
+      'UEDORAart. 13 ust. 6',
+      'FIRMAPolityka wewnętrznaroczne odświeżenie',
     ]);
+    expect(document.querySelectorAll('[role="tab"] [data-bar]')).toHaveLength(0);
     expect(screen.getByText('Wybór norm firmy - wkrótce w Ustawieniach.')).toHaveClass('sr-only');
     expect(screen.getByText('Wybierz normy firmy').closest('[aria-hidden="true"]')).not.toBeNull();
     expect(screen.getByRole('link', { name: 'Pobierz pakiet dowodów' })).toHaveAttribute('href', '/dashboard/evidence');
+  });
+
+  it('różne wyniki norm: pasek w każdym kafelku, bez wspólnego paska; zdanie o pasku w panelu', () => {
+    const mixed = { ...compliance, norms: compliance.norms.map((norm, index) => ({ ...norm, rate: index === 0 ? 46 : 92 })) };
+    expect(isUniform(mixed)).toBe(false);
+    render(<ComplianceCard compliance={mixed} />);
+    expect(document.querySelector('[data-single-bar]')).toBeNull();
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs[0]).toHaveTextContent('46%');
+    expect(tabs[1]).toHaveTextContent('92%');
+    expect(tabs[1].querySelector('[data-bar]')).toHaveClass('bg-success');
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Pasek: 46% osób (7 z 15) ma ukończone wszystkie obowiązkowe szkolenia.');
   });
 
   it('kolor paska wg progu (poniżej 50 - ostrzeżenie, 50-89 - akcent, od 90 - sukces); brak danych - myślnik dla oka i „brak danych” dla czytnika', () => {
@@ -103,14 +105,11 @@ describe('Zgodność i audyt (D-240)', () => {
       'bg-success',
       'bg-success',
     ]);
-    render(<ComplianceCard compliance={compliance} />);
-    expect(screen.getAllByRole('tab')[0].querySelector('[data-bar]')).toHaveClass('bg-warning');
-    cleanup();
     render(<ComplianceCard compliance={{ ...compliance, scopePeople: 0, covered: 0, rate: null, norms: compliance.norms.map((norm) => ({ ...norm, rate: null })) }} />);
-    const rodo = screen.getByRole('tab', { name: /RODO/ });
-    expect(rodo).not.toHaveTextContent('%');
-    expect(within(rodo).getByText('brak danych')).toHaveClass('sr-only');
-    expect(within(rodo).getByText('-')).toHaveAttribute('aria-hidden', 'true');
+    const single = document.querySelector('[data-single-bar]') as HTMLElement;
+    expect(single).not.toHaveTextContent('%');
+    expect(within(single).getByText('brak danych')).toHaveClass('sr-only');
+    expect(within(single).getByText('-')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByText(/Pasek pojawi się, gdy w organizacji będą aktywne osoby/)).toBeInTheDocument();
     cleanup();
     render(<ComplianceCard compliance={null} />);
@@ -134,9 +133,15 @@ describe('Zgodność i audyt (D-240)', () => {
     expect(panel).not.toHaveTextContent('nie pokazujemy');
     // D-241: linia kierownictwa (X z Y, nazwa ścieżki) i wyjaśnienie, czego dotyczy pasek.
     expect(panel).toHaveTextContent('Kierownictwo: 3 z 5 osób ma ukończoną ścieżkę NIS2 dla zarządu („NIS2 dla zarządu”).');
-    expect(panel).toHaveTextContent('Pasek: 46% osób (7 z 15) ma ukończone wszystkie obowiązkowe szkolenia.');
-    expect(panel).toHaveTextContent(NIS2_BAR_NOTE);
-    expect(panel).toHaveTextContent(SAME_SCOPE_NOTE);
+    // Metodyka paska (zakres, NIS2) pod „i” przy tytule (D-281), nie w panelu; na wydruku ten sam tekst wprost (dymek się nie drukuje).
+    fireEvent.click(screen.getByRole('button', { name: 'Jak liczymy pasek zgodności' }));
+    const [tip, printed] = screen.getAllByText(/Pasek to odsetek aktywnych osób \(15\)/);
+    expect(tip).toBeVisible();
+    expect(tip).toHaveTextContent(NIS2_BAR_NOTE);
+    expect(tip).toHaveTextContent(SAME_SCOPE_NOTE);
+    expect(printed).toHaveAttribute('data-print-method');
+    expect(printed).toHaveClass('hidden', 'print:block');
+    expect(printed).toHaveTextContent(NIS2_BAR_NOTE);
   });
 
   it('panel NIS2 (D-241): bez ścieżki zarządu - odnośnik do Przypisań; bez kierownictwa - do Zespołu; 1 osoba - „z 1 osoby”; inne normy bez linii', () => {
@@ -278,7 +283,7 @@ describe('Pakiet dowodów (D-240)', () => {
   it('ścieżka NIS2 dla zarządu (D-241): osoba, dział, numer ważnego certyfikatu, data w strefie organizacji albo „brak ukończenia”', () => {
     render(<EvidenceView evidence={evidence()} />);
     const section = screen.getByRole('region', { name: 'Ścieżka NIS2 dla zarządu' });
-    expect(section).toHaveTextContent('ukończenie ścieżki „NIS2 dla zarządu” · ukończyło 2 z 3');
+    expect(section).toHaveTextContent('ukończenie ścieżki „NIS2 dla zarządu”. Ukończyło 2 z 3.');
     const rows = within(within(section).getByRole('table', { name: 'Ścieżka NIS2 dla zarządu' })).getAllByRole('row');
     expect(within(rows[0]).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Osoba', 'Dział', 'Numer certyfikatu', 'Data ukończenia']);
     // 30.11 23:30 UTC = 1 grudnia w Warszawie.

@@ -57,7 +57,28 @@ describe('DepartmentsRiskTable - progi prywatności (D-238)', () => {
     expect(within(zarzad).getAllByText('za mało danych')).toHaveLength(3);
     const finanse = screen.getByRole('row', { name: /Finanse/ });
     expect(within(finanse).getByText('22,2%')).toBeInTheDocument();
-    expect(within(finanse).getByText(/wysokie · 71/)).toBeInTheDocument();
+    expect(within(finanse).getByText(/wysokie 71/)).toBeInTheDocument();
+  });
+
+  it('od najwyższego ryzyka; punkty na osobę z ligi (D-281) - działy poza ligą „—”, ranking wyłączony - bez kolumny', () => {
+    const rows = [row({ departmentId: 'a', name: 'Administracja', score: 30, level: 'MEDIUM' }), row({ departmentId: 'f', name: 'Finanse', score: 71 })];
+    const league = {
+      quarter: { label: 'Q4', year: 2026, from: '2026-09-30T22:00:00.000Z', to: '2026-12-31T23:00:00.000Z' },
+      enabled: true,
+      minDepartmentSize: 5,
+      minDepartments: 2,
+      departments: [{ departmentId: 'f', name: 'Finanse', people: 9, pointsPerPerson: 64 }],
+      totals: { achievements: 0, easterEggs: 0, streaks: null },
+    };
+    const { rerender } = render(<DepartmentsRiskTable risk={risk(rows)} league={league} />);
+    const bodyRows = screen.getAllByRole('row').slice(1);
+    expect(bodyRows[0]).toHaveTextContent('Finanse');
+    expect(bodyRows[1]).toHaveTextContent('Administracja');
+    expect(screen.getByRole('columnheader', { name: 'Punkty na osobę' })).toBeInTheDocument();
+    expect(within(bodyRows[0]).getByText('64')).toBeInTheDocument();
+    expect(within(bodyRows[1]).getByText('brak')).toHaveClass('sr-only');
+    rerender(<DepartmentsRiskTable risk={risk(rows)} league={{ ...league, enabled: false, departments: [] }} />);
+    expect(screen.queryByRole('columnheader', { name: 'Punkty na osobę' })).not.toBeInTheDocument();
   });
 
   it('brak działów od progu - opis, kiedy porównanie się pojawi; tabela przewija się we własnej karcie', () => {
@@ -80,7 +101,9 @@ describe('DepartmentsRiskTable - trudność symulacji (D-242)', () => {
       />,
     );
     const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
-    expect(headers.indexOf('Trudność symulacji')).toBe(headers.indexOf('Zgłoszenia') + 1);
+    // Nazwy jak na Przeglądzie (D-281): „Ukończone”, „Klika”, „Zgłasza”.
+    expect(headers.slice(0, 5)).toEqual(['Dział', 'Osoby', 'Ukończone', 'Klika', 'Zgłasza']);
+    expect(headers.indexOf('Trudność symulacji')).toBe(headers.indexOf('Zgłasza') + 1);
     expect(headers.indexOf('Ryzyko')).toBe(headers.indexOf('Trudność symulacji') + 1);
 
     const finanse = screen.getByRole('row', { name: /Finanse/ });
@@ -198,23 +221,60 @@ describe('DepartmentsRiskTable - trudność symulacji (D-242)', () => {
   });
 });
 
-describe('wykresy 12-miesięczne', () => {
-  it('postęp szkoleń: tabela dla czytnika z każdym miesiącem; brak danych - opis zamiast pustej siatki', () => {
-    const { rerender } = render(<TrainingProgressChart points={[{ month: '2026-10', completionRate: null }, { month: '2026-11', completionRate: 78 }]} />);
+describe('wykresy w czasie (oś od pierwszego miesiąca z danymi, D-281)', () => {
+  it('postęp szkoleń: oś od pierwszego miesiąca z danymi, dziura w środku zostaje; tabela dla czytnika; brak danych - opis', () => {
+    const { rerender } = render(
+      <TrainingProgressChart
+        points={[
+          { month: '2026-08', completionRate: null },
+          { month: '2026-09', completionRate: 60 },
+          { month: '2026-10', completionRate: null },
+          { month: '2026-11', completionRate: 78 },
+        ]}
+      />,
+    );
     expect(screen.getByText('78%')).toBeInTheDocument();
-    expect(screen.getByText('brak danych')).toBeInTheDocument();
+    // Sierpień (przed pierwszym miesiącem z danymi) znika z tabeli, październik (dziura w środku) zostaje.
+    const table = document.querySelector('table.sr-only') as HTMLElement;
+    expect(within(table).getAllByRole('row')).toHaveLength(3);
+    expect(within(table).getByText('brak danych')).toBeInTheDocument();
     expect(screen.getByText(/cel 90%/)).toBeInTheDocument();
     rerender(<TrainingProgressChart points={[{ month: '2026-11', completionRate: null }]} />);
     expect(screen.getByText('Wykres pojawi się po pierwszym przypisaniu szkolenia obowiązkowego.')).toBeInTheDocument();
   });
 
+  it('postęp szkoleń: jeden miesiąc z danymi - liczba i zdanie zamiast wykresu', () => {
+    render(<TrainingProgressChart points={[{ month: '2026-10', completionRate: null }, { month: '2026-11', completionRate: 78 }]} />);
+    const single = document.querySelector('[data-single-point]') as HTMLElement;
+    expect(single).toHaveTextContent('78%');
+    expect(single).toHaveTextContent('Wykres pojawi się, gdy dane będą z co najmniej dwóch miesięcy.');
+    expect(document.querySelector('table.sr-only')).toBeNull();
+  });
+
   it('phishing: legenda dwóch serii, obie wartości w tabeli; poniżej progu w każdym miesiącu - opis', () => {
-    const { rerender } = render(<PhishingTrendChart points={[{ month: '2026-11', clickRate: 12.4, reportRate: 38 }]} />);
+    const { rerender } = render(
+      <PhishingTrendChart
+        points={[
+          { month: '2026-10', clickRate: 20, reportRate: 25 },
+          { month: '2026-11', clickRate: 12.4, reportRate: 38 },
+        ]}
+      />,
+    );
     expect(screen.getByRole('list', { name: 'Legenda' })).toHaveTextContent(/Kliknięcia\s*Zgłoszenia/);
     expect(screen.getByText('12,4%')).toBeInTheDocument();
     expect(screen.getByText('38%')).toBeInTheDocument();
     rerender(<PhishingTrendChart points={[{ month: '2026-11', clickRate: null, reportRate: null }]} />);
     expect(screen.getByText(/Wykres pojawi się po kampanii, która dotrze do co najmniej 3 osób/)).toBeInTheDocument();
+  });
+
+  it('phishing: jeden miesiąc z danymi - klika i zgłasza jako liczby, bez legendy; próg prywatności pod „i”', () => {
+    render(<PhishingTrendChart points={[{ month: '2026-11', clickRate: 12.4, reportRate: 38 }]} />);
+    const single = document.querySelector('[data-single-point]') as HTMLElement;
+    expect(single).toHaveTextContent(/Klika, listopad 2026\s*12,4%/);
+    expect(single).toHaveTextContent(/Zgłasza, listopad 2026\s*38%/);
+    expect(screen.queryByRole('list', { name: 'Legenda' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Jak liczymy: Phishing w czasie' }));
+    expect(screen.getByText(/od 3 dostarczonych symulacji/)).toBeVisible();
   });
 
   it('oś Y phishingu: kreski kończą się dokładnie na szczycie', () => {

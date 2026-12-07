@@ -107,7 +107,11 @@ export default function WaitingCard({
                 <Pill tone={item.tone}>{item.tag}</Pill>
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block break-words text-sm font-bold">{item.quoted ? `„${item.title}”` : item.title}</span>
+                {/* Temat zgłoszenia bywa długi: na komputerze 1 linia (Przegląd mieści się na jednym ekranie), na telefonie 2; pełny w
+                    podpowiedzi i w skrzynce. */}
+                <span className="line-clamp-2 break-words text-sm font-bold xl:line-clamp-1" title={item.title}>
+                  {item.quoted ? `„${item.title}”` : item.title}
+                </span>
                 <span className="block text-xs text-muted">{item.detail}</span>
               </span>
               <Link href={item.action.href} aria-label={item.action.name} className={`shrink-0 ${buttonClasses('secondary', 'sm')}`}>

@@ -12,7 +12,10 @@ import RiskGroupsCard from './RiskGroupsCard';
 import SimulationCalendarCard from './SimulationCalendarCard';
 import TeamReportsCard from './TeamReportsCard';
 import ComplianceCard from './ComplianceCard';
-import DepartmentLeagueCard from './DepartmentLeagueCard';
+import AchievementsCard from './AchievementsCard';
+import RecentCampaignsCard from './RecentCampaignsCard';
+import TrainingOverdueCard from './TrainingOverdueCard';
+import type { Campaign } from '@/lib/phishing-types';
 import type { DashboardStanding } from '@/lib/dashboard-standing-types';
 import PageHeader from '@/components/ui/PageHeader';
 import ModulesCard from './ModulesCard';
@@ -35,13 +38,15 @@ import OverviewEvidence from './overview/OverviewEvidence';
 
 // Widok dashboardu administratora bez pobierania danych - używa go /dashboard i podgląd /dev/dashboard-harness (zrzuty bez backendu).
 // Przebudowa 2026-12-07 (makieta `dashboard-przeglad`): zakładki w adresie (`?widok=`), okres, CSV i raport wspólne dla wszystkich.
-// Przegląd mieści się na jednym ekranie komputera; pozostałe zakładki to dotychczasowe karty, przeniesione bez zmian logiki.
+// Przegląd mieści się na jednym ekranie komputera; pozostałe zakładki to dotychczasowe karty bez zmian logiki (część 4: zaległości w
+// Szkoleniach, skrót ostatnich kampanii w Symulacjach, punkty ligi w tabeli działów i liczniki osiągnięć zamiast osobnej karty ligi).
 // `null` = dane nie przyszły (błąd API) - karta pokazuje komunikat, reszta strony działa.
 export default function DashboardView({
   summary,
   risk,
   insights,
   standing,
+  campaigns = null,
   days,
   tab,
   basePath = '/dashboard',
@@ -57,6 +62,8 @@ export default function DashboardView({
   insights: DashboardInsights | null;
   /** Karty etapu B2 (D-240): zgodność i audyt, liga działów. */
   standing: DashboardStanding | null;
+  /** Ostatnie kampanie (GET /phishing/campaigns) - pobierane tylko dla zakładki Symulacje. */
+  campaigns?: Campaign[] | null;
   days: SummaryPeriodDays;
   tab: DashboardTab;
   /** Strona, do której prowadzą zakładki i okres (podgląd: /dev/dashboard-harness). */
@@ -127,7 +134,7 @@ export default function DashboardView({
           )}
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
             <OverviewDepartments risk={risk} league={standing ? standing.league : null} allHref={href('dzialy')} />
-            <div className="flex min-w-0 flex-col gap-4">
+            <div className="flex min-w-0 flex-col gap-3">
               <OverviewModules modules={summary ? summary.modules : null} detailsHref={href('szkolenia')} />
               <OverviewEvidence compliance={standing ? standing.compliance : null} />
             </div>
@@ -137,14 +144,20 @@ export default function DashboardView({
 
       {tab === 'szkolenia' && (
         <div className="flex flex-col gap-4 sm:gap-5">
-          {summary && <TrainingProgressChart points={summary.trainingTrend} />}
+          <div className="grid gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:items-start">
+            {summary && <TrainingProgressChart points={summary.trainingTrend} />}
+            <TrainingOverdueCard overdue={summary ? summary.kpis.overdue : null} listHref={href('dzialy', '#status-pracownikow')} />
+          </div>
           <ModulesCard modules={summary ? summary.modules : null} hardest={summary?.hardestQuestion ?? null} />
         </div>
       )}
 
       {tab === 'symulacje' && (
-        <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
-          <SimulationCalendarCard calendar={insights ? insights.calendar : null} timezone={timezone} delayMinutes={delayMinutes} />
+        <div className="grid gap-4 sm:gap-5 lg:grid-cols-2 lg:items-start">
+          <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
+            <SimulationCalendarCard calendar={insights ? insights.calendar : null} timezone={timezone} delayMinutes={delayMinutes} showAllLink={false} />
+            <RecentCampaignsCard campaigns={campaigns} timezone={timezone} />
+          </div>
           {summary && <PhishingTrendChart points={summary.phishingTrend} />}
         </div>
       )}
@@ -152,8 +165,8 @@ export default function DashboardView({
       {tab === 'dzialy' && (
         <div className="flex flex-col gap-4 sm:gap-5">
           <RiskTrendCard risk={risk} days={days} today={today} />
-          <DepartmentsRiskTable risk={risk} difficultyPreview={difficultyPreview} />
-          <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <DepartmentsRiskTable risk={risk} league={standing ? standing.league : null} difficultyPreview={difficultyPreview} />
+          <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start">
             <RiskGroupsCard
               riskGroups={insights ? insights.riskGroups : null}
               delayMinutes={delayMinutes}
@@ -161,7 +174,7 @@ export default function DashboardView({
               timezone={timezone}
               reactionsPreview={reactionsPreview}
             />
-            <DepartmentLeagueCard league={standing ? standing.league : null} />
+            <AchievementsCard league={standing ? standing.league : null} />
           </div>
           <Card className="p-5 sm:p-6">
             <RiskPeople standalone />

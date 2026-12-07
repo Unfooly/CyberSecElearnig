@@ -14,6 +14,7 @@ import type { DepartmentRow, RiskOverview } from '@/lib/dashboard-types';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
 import type { DashboardInsights } from '@/lib/dashboard-insights-types';
 import type { DashboardStanding } from '@/lib/dashboard-standing-types';
+import type { Campaign } from '@/lib/phishing-types';
 import DashboardView from './_components/DashboardView';
 
 function fetchFromApi<T>(path: string, accessToken: string) {
@@ -38,16 +39,18 @@ export default async function DashboardPage({ searchParams = {} }: { searchParam
   const days = parsePeriod(searchParams.days);
   const tab = parseTab(searchParams.widok);
 
-  const [summaryResult, riskResult, departmentsResult, insightsResult, standingResult] = await Promise.all([
+  const [summaryResult, riskResult, departmentsResult, insightsResult, standingResult, campaignsResult] = await Promise.all([
     fetchFromApi<DashboardSummary>(`/dashboard/summary?days=${days}`, accessToken),
     fetchFromApi<RiskOverview>('/dashboard/risk', accessToken),
     fetchFromApi<DepartmentRow[]>('/dashboard/departments', accessToken),
     fetchFromApi<DashboardInsights>(`/dashboard/insights?days=${days}`, accessToken),
     fetchFromApi<DashboardStanding>('/dashboard/standing', accessToken),
+    // Skrót ostatnich kampanii tylko w zakładce Symulacje - pozostałe zakładki go nie pobierają.
+    tab === 'symulacje' ? fetchFromApi<Campaign[]>('/phishing/campaigns', accessToken) : null,
   ]);
 
   // 401 = token rzeczywiście nieważny - prawdziwe „zaloguj się ponownie”.
-  if ([summaryResult, riskResult, departmentsResult, insightsResult, standingResult].some((result) => !result.ok && result.status === 401)) {
+  if ([summaryResult, riskResult, departmentsResult, insightsResult, standingResult, campaignsResult].some((result) => result && !result.ok && result.status === 401)) {
     redirect('/login');
   }
   // 403 z guarda organizacji PENDING => ekran weryfikacji domeny.
@@ -81,6 +84,7 @@ export default async function DashboardPage({ searchParams = {} }: { searchParam
           risk={riskResult.ok ? riskResult.data : null}
           insights={insightsResult.ok ? insightsResult.data : null}
           standing={standingResult.ok ? standingResult.data : null}
+          campaigns={campaignsResult?.ok ? campaignsResult.data : null}
           days={days}
           tab={tab}
           today={now.toISOString().slice(0, 10)}

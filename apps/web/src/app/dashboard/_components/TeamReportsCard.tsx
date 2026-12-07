@@ -3,6 +3,7 @@ import { AlertTriangle, Flag, Minus, ShieldAlert } from 'lucide-react';
 import Card from '@/components/ui/Card';
 import Pill, { type PillTone } from '@/components/ui/Pill';
 import { FOCUS_RING } from '@/components/ui/Button';
+import InfoTip from './InfoTip';
 import { formatDayTimeShort } from '@/lib/datetime';
 import { periodLabel, visibilityDelayNote } from '@/lib/dashboard-format';
 import type { SummaryPeriodDays } from '@/lib/dashboard-summary-types';
@@ -50,9 +51,15 @@ export default function TeamReportsCard({
         <div className="flex items-start gap-2.5">
           <Flag size={20} className="mt-0.5 text-accent" aria-hidden="true" />
           <div>
-            <h2 id="reports-heading" className="text-lg font-bold tracking-[-0.01em]">
-              Zgłoszenia od zespołu
-            </h2>
+            <div className="flex items-center gap-1.5">
+              <h2 id="reports-heading" className="text-lg font-bold tracking-[-0.01em]">
+                Zgłoszenia od zespołu
+              </h2>
+              <InfoTip label="Jak liczymy zgłoszenia" icon>
+                Liczby dotyczą wybranego okresu. Lista pokazuje zgłoszenia prawdziwych wiadomości, bez danych zgłaszającego; rozpoznane symulacje
+                liczą się w „Wszystkie”.{delay ? ` ${delay}.` : ''} Za zgłoszenia nie ma punktów.
+              </InfoTip>
+            </div>
             <p className="text-xs text-muted">{periodLabel(days)}</p>
           </div>
         </div>
@@ -99,9 +106,6 @@ export default function TeamReportsCard({
               })}
             </ul>
           )}
-          <p className="text-xs text-muted">
-            Lista pokazuje zgłoszenia prawdziwych wiadomości; rozpoznane symulacje liczą się w „Wszystkie”.{delay ? ` ${delay}.` : ''}
-          </p>
         </>
       )}
     </Card>

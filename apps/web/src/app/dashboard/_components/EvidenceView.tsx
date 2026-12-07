@@ -132,7 +132,7 @@ export default function EvidenceView({ evidence }: { evidence: DashboardEvidence
         <Section
           id="evidence-completions"
           title="Ukończenia szkoleń"
-          description={`Ukończone szkolenia w okresie (obowiązkowe i dobrowolne, także konta nieaktywne i wcześniejsze podejścia), od najnowszych ·${completions.total} ${plural(completions.total, 'ukończenie', 'ukończenia', 'ukończeń')}`}
+          description={`Ukończone szkolenia w okresie (obowiązkowe i dobrowolne, także konta nieaktywne i wcześniejsze podejścia), od najnowszych. Razem ${completions.total} ${plural(completions.total, 'ukończenie', 'ukończenia', 'ukończeń')}`}
         >
           {completions.rows.length === 0 ? (
             <Empty>Brak ukończonych szkoleń w tym okresie. Pojawią się tu, gdy pracownicy ukończą przypisane szkolenia.</Empty>
@@ -158,7 +158,7 @@ export default function EvidenceView({ evidence }: { evidence: DashboardEvidence
         <Section
           id="evidence-campaigns"
           title="Symulacje phishingu"
-          description={`Kampanie rozpoczęte w okresie, z co najmniej jedną dostarczoną wiadomością - tylko wyniki zbiorcze, od ${campaigns.minDelivered} dostarczonych${delay ? ` · ${delay}` : ''}`}
+          description={`Kampanie rozpoczęte w okresie, z co najmniej jedną dostarczoną wiadomością - tylko wyniki zbiorcze, od ${campaigns.minDelivered} dostarczonych.${delay ? ` ${delay}.` : ''}`}
         >
           {campaigns.rows.length === 0 ? (
             <Empty>Brak kampanii phishingowych w tym okresie. Pojawią się tu po pierwszej wysłanej symulacji.</Empty>
@@ -208,7 +208,7 @@ function ManagementSection({ management, timezone }: { management: DashboardEvid
       title="Ścieżka NIS2 dla zarządu"
       description={
         boardPath
-          ? `Stan na dziś: osoby oznaczone jako kierownictwo i ukończenie ścieżki „${boardPath.name}” · ukończyło ${done} z ${rows.length}`
+          ? `Stan na dziś: osoby oznaczone jako kierownictwo i ukończenie ścieżki „${boardPath.name}”. Ukończyło ${done} z ${rows.length}.`
           : 'Szkolenie kierownictwa (art. 20 ust. 2 dyrektywy NIS2) - stan na dziś'
       }
     >

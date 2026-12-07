@@ -57,7 +57,7 @@ export default function RiskPeople({ standalone = false }: { standalone?: boolea
               <Users size={16} aria-hidden="true" /> Osoby najbardziej narażone
             </h2>
           ) : (
-            <h3 id="risk-people-heading" className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.06em] text-muted">
+            <h3 id="risk-people-heading" className="flex items-center gap-2 text-sm font-bold text-ink-2">
               <Users size={16} aria-hidden="true" /> Osoby najbardziej narażone
             </h3>
           )}
@@ -105,12 +105,12 @@ function PeopleList({ data }: { data: RiskPeopleData }) {
               <span className="truncate text-xs text-muted">{person.departmentName ?? 'Bez działu'}</span>
             </span>
             <span className="order-3 col-span-2 min-w-0 text-sm text-muted sm:order-none sm:col-span-1">
-              {person.drivers.length > 0 ? personReasons(person).slice(0, 2).join(' · ') : 'Bez wyraźnych słabych punktów'}
+              {person.drivers.length > 0 ? personReasons(person).slice(0, 2).join(', ') : 'Bez wyraźnych słabych punktów'}
             </span>
             {person.level !== null && (
               <span className="justify-self-end">
                 <Pill tone={LEVEL_TONE[person.level]}>
-                  {person.score} · {LEVEL_SHORT[person.level]}
+                  {LEVEL_SHORT[person.level]} {person.score}
                 </Pill>
               </span>
             )}

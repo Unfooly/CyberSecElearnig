@@ -9,6 +9,7 @@ import { plural } from '@/lib/plural';
 import type { ComplianceNormCode, DashboardCompliance, ManagementCoverage } from '@/lib/dashboard-standing-types';
 import { IN_UNFOOLY, managementSummary, NIS2_BAR_NOTE, NORM_BY_CODE, NORMS, SAME_SCOPE_NOTE } from './compliance-copy';
 import { MANAGEMENT_SETUP } from './risk-groups-copy';
+import InfoTip from './InfoTip';
 
 // „Zgodność i audyt” (D-240, etap B2): kafelki norm z paskiem = % osób w zakresie z ukończonymi wymaganymi szkoleniami (dziś ten sam zakres
 // dla każdej normy) i panel „Czego wymaga” / „Co masz w Unfooly” dla wybranej normy. Kafelki to zakładki WAI-ARIA (tablist / tab z
@@ -24,6 +25,14 @@ export function coverageBarClass(rate: number): string {
   if (rate >= 90) return 'bg-success';
   if (rate >= 50) return 'bg-accent';
   return 'bg-warning';
+}
+
+/**
+ * Każda norma ma ten sam wynik co pasek całej organizacji (zakres jest dziś wspólny) - wtedy wystarczy jeden pasek (D-281). Porównanie też z
+ * `compliance.rate`, bo to on jest na wspólnym pasku - inaczej pasek „Wszystkie normy” mógłby pokazać liczbę, której nie ma przy żadnej normie.
+ */
+export function isUniform(compliance: DashboardCompliance): boolean {
+  return compliance.norms.length > 0 && compliance.norms.every((norm) => norm.rate === compliance.rate);
 }
 
 function RateBar({ rate }: { rate: number | null }) {
@@ -94,6 +103,8 @@ export default function ComplianceCard({ compliance }: { compliance: DashboardCo
     tabs.current[next]?.focus();
   };
   const rateOf = (code: ComplianceNormCode) => compliance?.norms.find((row) => row.code === code)?.rate ?? null;
+  // Ten sam zakres (dziś zawsze) i ten sam wynik każdej normy (D-281): jeden pasek nad listą norm zamiast identycznych pasków w kafelkach.
+  const uniform = compliance !== null && isUniform(compliance);
 
   return (
     <Card role="region" aria-labelledby="compliance-heading" className="flex min-w-0 flex-col gap-4 p-5 sm:p-6">
@@ -101,9 +112,17 @@ export default function ComplianceCard({ compliance }: { compliance: DashboardCo
         <div className="flex items-start gap-2.5">
           <ShieldCheck size={20} className="mt-0.5 text-accent" aria-hidden="true" />
           <div>
-            <h2 id="compliance-heading" className="text-lg font-bold tracking-[-0.01em]">
-              Zgodność i audyt
-            </h2>
+            <div className="flex items-center gap-1.5">
+              <h2 id="compliance-heading" className="text-lg font-bold tracking-[-0.01em]">
+                Zgodność i audyt
+              </h2>
+              {compliance && (
+                <InfoTip label="Jak liczymy pasek zgodności" icon>
+                  Pasek to odsetek aktywnych osób ({compliance.scopePeople}) z ukończonymi wszystkimi obowiązkowymi szkoleniami. Osoba bez
+                  obowiązkowego szkolenia nie jest liczona jako przeszkolona. {SAME_SCOPE_NOTE} {NIS2_BAR_NOTE}
+                </InfoTip>
+              )}
+            </div>
             <p className="text-xs text-muted">Dowody szkoleń gotowe do pokazania audytorowi</p>
           </div>
         </div>
@@ -118,7 +137,22 @@ export default function ComplianceCard({ compliance }: { compliance: DashboardCo
         <>
           {/* Kafelki u góry, panel szczegółów pod nimi (w karcie na pół szerokości panel z boku byłby za wąski do czytania). */}
           <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="tablist" aria-label="Normy i regulacje" onKeyDown={onTabKeyDown}>
+            {uniform && (
+              <div className="flex flex-col gap-1.5 rounded-btn border border-border bg-raised p-4" data-single-bar>
+                <p className="text-sm font-semibold">
+                  {compliance.rate === null
+                    ? 'Pasek pojawi się, gdy w organizacji będą aktywne osoby.'
+                    : `Wszystkie normy: ${compliance.covered} z ${compliance.scopePeople} ${plural(compliance.scopePeople, 'osoby', 'osób', 'osób')} ma ukończone obowiązkowe szkolenia`}
+                </p>
+                <RateBar rate={compliance.rate} />
+              </div>
+            )}
+            <div
+              className={uniform ? 'grid gap-2 sm:grid-cols-2 xl:grid-cols-3' : 'grid grid-cols-2 gap-2 sm:grid-cols-3'}
+              role="tablist"
+              aria-label="Normy i regulacje"
+              onKeyDown={onTabKeyDown}
+            >
               {NORMS.map((item, index) => {
                 const active = item.code === selected;
                 return (
@@ -134,19 +168,31 @@ export default function ComplianceCard({ compliance }: { compliance: DashboardCo
                     aria-controls={DETAIL_ID}
                     tabIndex={active ? 0 : -1}
                     onClick={() => setSelected(item.code)}
-                    className={`flex min-h-[6.75rem] min-w-0 flex-col items-start gap-1 rounded-btn border p-3 text-left transition-colors ${FOCUS_RING} ${
-                      active ? 'border-accent bg-accent-soft' : 'border-border bg-raised hover:border-border-strong'
-                    }`}
+                    className={`flex min-w-0 text-left transition-colors ${FOCUS_RING} ${
+                      uniform ? 'items-center gap-2.5 rounded-btn border px-3 py-2.5' : 'min-h-[6.75rem] flex-col items-start gap-1 rounded-btn border p-3'
+                    } ${active ? 'border-accent bg-accent-soft' : 'border-border bg-raised hover:border-border-strong'}`}
                   >
-                    <span className="rounded bg-paper px-1.5 py-0.5 text-xs font-bold text-lilac">{item.tag}</span>
-                    <span className="break-words text-sm font-bold leading-tight">{item.name}</span>
-                    <span className="text-xs text-muted">{item.reference}</span>
-                    <RateBar rate={rateOf(item.code)} />
+                    <span className="shrink-0 rounded bg-paper px-1.5 py-0.5 text-xs font-bold text-lilac">{item.tag}</span>
+                    {uniform ? (
+                      <span className="min-w-0">
+                        <span className="block break-words text-sm font-bold leading-tight">{item.name}</span>
+                        <span className="block text-xs text-muted">{item.reference}</span>
+                      </span>
+                    ) : (
+                      <>
+                        <span className="break-words text-sm font-bold leading-tight">{item.name}</span>
+                        <span className="text-xs text-muted">{item.reference}</span>
+                        <RateBar rate={rateOf(item.code)} />
+                      </>
+                    )}
                   </button>
                 );
               })}
               {/* Zapowiedź (nie zakładka) - ukryta przed czytnikiem w liście zakładek, ten sam tekst niżej jako sr-only. */}
-              <div aria-hidden="true" className="flex min-h-[6.75rem] min-w-0 flex-col justify-center gap-1 rounded-btn border border-dashed border-border p-3 text-left">
+              <div
+                aria-hidden="true"
+                className={`flex min-w-0 flex-col justify-center gap-1 rounded-btn border border-dashed border-border text-left ${uniform ? 'px-3 py-2.5' : 'min-h-[6.75rem] p-3'}`}
+              >
                 <span className="text-sm font-semibold text-ink-2">Wybierz normy firmy</span>
                 <span className="text-xs text-muted">wkrótce w Ustawieniach</span>
               </div>
@@ -170,32 +216,33 @@ export default function ComplianceCard({ compliance }: { compliance: DashboardCo
                 <div className="flex gap-2.5">
                   <FileText size={16} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.08em] text-muted">Czego wymaga</p>
+                    <p className="text-xs font-bold text-muted">Czego wymaga</p>
                     <p className="text-sm text-ink-2">{norm.requires}</p>
                   </div>
                 </div>
                 <div className="flex gap-2.5">
                   <CheckSquare size={16} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.08em] text-muted">Co masz w Unfooly</p>
+                    <p className="text-xs font-bold text-muted">Co masz w Unfooly</p>
                     <p className="text-sm text-ink-2">{IN_UNFOOLY}</p>
                     {norm.note && <p className="mt-1 text-sm text-ink-2">{norm.note}</p>}
                     {selected === 'NIS2' && <ManagementLine management={compliance.management} />}
                   </div>
                 </div>
               </div>
-              <p className="border-t border-border pt-3 text-xs text-muted">
-                {compliance.rate === null
-                  ? 'Pasek pojawi się, gdy w organizacji będą aktywne osoby.'
-                  : `Pasek: ${compliance.rate}% osób (${compliance.covered} z ${compliance.scopePeople}) ma ukończone wszystkie obowiązkowe szkolenia.`}{' '}
-                {selected === 'NIS2' && `${NIS2_BAR_NOTE} `}
-                {SAME_SCOPE_NOTE}
-              </p>
+              {!uniform && (
+                <p className="border-t border-border pt-3 text-xs text-muted">
+                  {compliance.rate === null
+                    ? 'Pasek pojawi się, gdy w organizacji będą aktywne osoby.'
+                    : `Pasek: ${compliance.rate}% osób (${compliance.covered} z ${compliance.scopePeople}) ma ukończone wszystkie obowiązkowe szkolenia.`}
+                </p>
+              )}
             </div>
           </div>
-          <p className="text-xs text-muted">
-            Zakres: {compliance.scopePeople} {plural(compliance.scopePeople, 'aktywna osoba', 'aktywne osoby', 'aktywnych osób')}. Osoba bez obowiązkowego szkolenia nie
-            jest liczona jako przeszkolona.
+          {/* Dymek „i” nie drukuje się (print:hidden) - raport dla audytora musi mieć metodykę paska, więc na wydruku ten sam tekst wprost. */}
+          <p className="hidden text-xs text-muted print:block" data-print-method>
+            Pasek to odsetek aktywnych osób ({compliance.scopePeople}) z ukończonymi wszystkimi obowiązkowymi szkoleniami. Osoba bez obowiązkowego
+            szkolenia nie jest liczona jako przeszkolona. {SAME_SCOPE_NOTE} {NIS2_BAR_NOTE}
           </p>
         </>
       )}

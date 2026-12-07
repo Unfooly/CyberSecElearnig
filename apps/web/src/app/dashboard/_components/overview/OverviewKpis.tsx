@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { delta, type Delta } from '@/lib/dashboard-format';
 import { plural } from '@/lib/plural';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
@@ -35,11 +35,7 @@ function Tile({
   note?: ReactNode;
   emptyText: string;
 }) {
-  const headingId = `overview-kpi-${label
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')}`;
+  const headingId = useId();
   return (
     <div role="group" aria-labelledby={headingId} className="card-surface flex min-w-0 flex-col gap-1 rounded-card border border-border bg-surface px-4 py-3 sm:px-[18px]">
       <h3 id={headingId} className="text-[13px] leading-snug text-muted">

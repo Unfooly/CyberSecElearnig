@@ -1126,6 +1126,9 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   odstaje od fioletu); (3) etykiety ekranu („Wynik”, „Zasady na wynos”) zostają po polsku przy treści EN.
 - Akceptacja: decyzja właściciela per punkt; (1) wymaga zmiany API (liczba dobrych odpowiedzi, suma XP gracza), (2) - motyw okienka
   przekazany z ekranu, który je otwiera (tło portalu przezroczyste, bo reguła ciemnego motywu ustawia `background`).
+- **Stan 2026-12-07: pkt 1 i 2 ZROBIONE (D-275).** Zostaje pkt 3 - etykiety odtwarzacza po angielsku przy treści EN: dotyczy całego
+  odtwarzacza (Dalej, Wstecz, Sprawdź, Start, ekran końca), nie tylko ekranu końca; bez frameworka i18n (CLAUDE.md, „Czego NIE robić”) -
+  słownik etykiet PL/EN wybierany językiem treści. Do decyzji właściciela.
 
 ### B-210 Nazwa przypiętej odznaki po stuknięciu na karcie gracza (D-268)
 - Etykiety: `P3`, `web`, `a11y`, `mod:grywalizacja` · Źródło: code review D-268 (karta gracza na `/courses`).

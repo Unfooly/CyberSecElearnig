@@ -3,7 +3,7 @@ import { Check, X } from 'lucide-react';
 import type { CheckedOption, SimpleCheck } from '@/lib/courses-types';
 
 // Wygląd odpowiedzi quizu w monitorze (szablon modułu, D-164) - wspólny dla pojedynczego i wielokrotnego wyboru: ≥ 44 px, litera w kółku;
-// po ocenie kolor (zielony/czerwony) i ✓/✕ zamiast litery - nie sam kolor. `relative` - schowane pole wyboru (sr-only, absolute) ma
+// po ocenie kolor (zielony/czerwony) i ✓/✕ w kółku po prawej (D-277; wcześniej zamiast litery) - nie sam kolor. `relative` - schowane pole wyboru (sr-only, absolute) ma
 // pozycję względem odpowiedzi, nie dalszego przodka.
 // Karta quizu (D-271, makieta modul-2/3): odpowiedź to wiersz ciemniejszy od karty (`bg-paper`) z obrysem, litera w zaokrąglonym
 // kwadracie; po ocenie obrys i tło w kolorze wyniku. Zaznaczenie przed „Sprawdź” - akcent.
@@ -31,9 +31,25 @@ export function OptionMark({ index, state, selected = false }: { index: number; 
         : selected
           ? 'bg-accent-fill text-white'
           : 'bg-raised text-accent-ink';
+  // Makieta `kursy layout` (D-277): litera zostaje także po ocenie (w kolorze wyniku), znak wyniku - kółko po prawej (OptionResultIcon).
   return (
     <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-sm font-extrabold ${tone}`}>
-      {state === 'good' ? <Check className="h-4 w-4" strokeWidth={3} /> : state === 'bad' ? <X className="h-4 w-4" strokeWidth={3} /> : String.fromCharCode(65 + index)}
+      {String.fromCharCode(65 + index)}
+    </span>
+  );
+}
+
+/** Znak wyniku po prawej stronie odpowiedzi (D-277): ✓ w miętowym albo ✕ w koralowym kółku - wynik nie tylko kolorem. */
+export function OptionResultIcon({ state }: { state: 'good' | 'bad' | null }) {
+  if (!state) return null;
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="option-result-icon"
+      data-result={state}
+      className={`ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-surface ${state === 'good' ? 'bg-success' : 'bg-danger'}`}
+    >
+      {state === 'good' ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : <X className="h-3.5 w-3.5" strokeWidth={3} />}
     </span>
   );
 }

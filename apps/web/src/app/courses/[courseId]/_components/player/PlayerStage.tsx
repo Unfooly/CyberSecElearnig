@@ -35,6 +35,8 @@ const NEXT_CLASSES = `inline-flex min-h-[44px] shrink-0 items-center gap-1 round
 const CIRCLE = 'pbar-circle contents stage:order-first stage:flex stage:h-16 stage:w-16 stage:shrink-0 stage:items-center stage:justify-center stage:rounded-full';
 /** Nieaktywny „Dalej”: kółko bez poświaty i bez zmiany koloru pod myszą (przycisk przygasza `disabled:opacity-40`). */
 const NEXT_CIRCLE = 'stage:bg-accent-fill stage:shadow-glow stage:group-hover:bg-accent-hover stage:group-disabled:bg-accent-fill stage:group-disabled:shadow-none';
+/** Quiz przed odpowiedzią (D-277, makieta): puste kółko z obrysem, jak „Wstecz”, z przygaszoną strzałką. */
+const QUIZ_IDLE_CIRCLE = 'stage:border stage:border-border stage:bg-surface/60 stage:text-muted';
 
 /** Domyślna etykieta „Wstecz” - w wąskim pasku tylko ona zwija się do samej ikony (D-097). */
 const DEFAULT_BACK_LABEL = 'Wstecz';
@@ -85,6 +87,12 @@ export interface PlayerStageProps {
    * krawędzi karty, którą przycina jej zaokrąglenie. Tylko układ 'fill'; telefon bez zmian.
    */
   bleed?: boolean;
+  /**
+   * Pytanie quizu modułu (D-277, makieta `kursy layout`) - tylko komputer: w pigułce „Pytanie N z M” i nazwa modułu jako miętowy znacznik
+   * (bez plakietki rodzaju bloku), segmenty postępu = pytania quizu (`done` - rozstrzygnięte, także bieżące po odpowiedzi), „Wstecz” bez
+   * podpisu, nieaktywny „Dalej” to puste kółko bez podpisu i podpowiedzi (zostają dla czytnika). Telefon bez zmian.
+   */
+  quizStep?: { number: number; total: number; done: number };
   /** Tekst podpowiedzi (D-093, zamiast maskotki): neutralny dymek - na scenie w rogu, w układzie 'slide' nad treścią. */
   hint?: string;
   /** <NarrationBar .../> (CoursePlayer woła useNarrationBar i przekazuje mu wynik - jedno źródło stanu). */
@@ -144,6 +152,7 @@ function PlayerStageInner({
   stage,
   contentLayout = 'slide',
   bleed = false,
+  quizStep,
   hint,
   narrationBar,
   onBack,
@@ -167,6 +176,15 @@ function PlayerStageInner({
 }: PlayerStageProps) {
   const percent = totalBlocks > 0 ? Math.round((completedBlocks / totalBlocks) * 100) : 0;
   const hintId = 'forward-hint';
+  // Quiz na komputerze (D-277): nieaktywny „Dalej” jako puste kółko bez podpisu.
+  const quizIdle = quizStep !== undefined && !canForward && !forwardHref;
+  const segments = quizStep
+    ? Array.from({ length: quizStep.total }, (_, index) =>
+        index < quizStep.done ? 'done' : index === quizStep.number - 1 ? 'current' : 'todo',
+      )
+    : Array.from({ length: totalBlocks }, (_, index) =>
+        index === blockNumber - 1 ? 'current' : index < completedBlocks ? 'done' : 'todo',
+      );
   const titleId = 'player-stage-title';
   const frameRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -345,10 +363,27 @@ function PlayerStageInner({
             <div className="ml-auto flex min-w-0 items-center gap-3 stage:col-start-2 stage:ml-[var(--stage-pill-indent)] stage:min-h-[56px] stage:rounded-card stage:border stage:border-border stage:bg-surface/80 stage:px-6">
               <div className="min-w-0 text-right stage:flex stage:flex-1 stage:items-center stage:justify-between stage:gap-6 stage:text-left">
                 <div className="flex min-w-0 items-center justify-end gap-3 stage:justify-start">
-                  <h1 id={titleId} lang={lang} className="truncate text-sm font-semibold text-ink stage:text-base stage:font-bold">
+                  {quizStep && (
+                    <p data-testid="player-quiz-step" className="hidden shrink-0 text-base stage:block">
+                      <span className="font-bold text-ink">Pytanie {quizStep.number}</span>{' '}
+                      <span className="text-muted">z {quizStep.total}</span>
+                    </p>
+                  )}
+                  <h1
+                    id={titleId}
+                    lang={lang}
+                    className={
+                      quizStep
+                        ? // Nazwa modułu jako miętowy znacznik obok numeru pytania (D-277, makieta). Rozmiar `text-sm` bez wariantu `stage:` -
+                          // tryb prosty podnosi go do 16 px (.simple-mode :is(.text-xs, .text-sm), D-132); `stage:text-xs` ma inną klasę niż
+                          // `.text-xs`, więc reguła trybu prostego by go nie objęła i zostałby 12 px.
+                          'truncate text-sm font-semibold text-ink stage:rounded-pill stage:border stage:border-success/50 stage:bg-success/10 stage:px-2.5 stage:py-0.5 stage:text-success-ink'
+                        : 'truncate text-sm font-semibold text-ink stage:text-base stage:font-bold'
+                    }
+                  >
                     {title}
                   </h1>
-                  {blockLabel && (
+                  {blockLabel && !quizStep && (
                     <span
                       data-testid="player-block-label"
                       // Neutralna etykieta (makieta `kursy layout`, D-276): szary obrys, jasny tekst.
@@ -493,7 +528,7 @@ function PlayerStageInner({
                 >
                   <ChevronLeft aria-hidden="true" className="h-4 w-4 stage:h-6 stage:w-6" />
                 </span>
-                <span className={backIsDefault ? 'pbar-label' : undefined}>{backLabel}</span>
+                <span className={backIsDefault ? `pbar-label${quizStep ? ' stage:sr-only' : ''}` : undefined}>{backLabel}</span>
               </button>
               {/* Na telefonie bez pudełka (display: contents) - podpowiedź i „Dalej” są elementami paska jak dotąd; na komputerze kolumna:
                   kółko „Dalej”, jego etykieta, pod nią podpowiedź. */}
@@ -503,7 +538,7 @@ function PlayerStageInner({
                   // w `title` i dla czytnika (aria-describedby).
                   <span
                     id={hintId}
-                    className="pbar-hint hidden max-w-[260px] text-right text-xs leading-tight text-muted sm:block stage:order-last stage:max-w-[calc(var(--stage-side)-16px)] stage:text-center"
+                    className={`pbar-hint hidden max-w-[260px] text-right text-xs leading-tight text-muted sm:block stage:order-last stage:max-w-[calc(var(--stage-side)-16px)] stage:text-center${quizStep ? ' stage:sr-only' : ''}`}
                     title={forwardHint}
                   >
                     <span className="line-clamp-2 stage:line-clamp-4">{forwardHint}</span>
@@ -519,18 +554,25 @@ function PlayerStageInner({
                 ) : (
                   <button
                     type="button"
-                    onClick={onForward}
+                    onClick={(event) => {
+                      // Drugi klik dwukliku (`detail` > 1) to nie kolejne „Dalej” (code review D-277): akcja bloku („Dalej” sprawdzające
+                      // odpowiedź) i przejście dalej mają to samo miejsce i nazwę - nawykowy dwuklik pomijałby wynik. Jak karencja skrótu.
+                      if (event.detail > 1) return;
+                      onForward?.();
+                    }}
                     disabled={!canForward}
                     aria-describedby={!canForward && forwardHint ? hintId : undefined}
-                    // Skrót Enter/→ (D-106) - opisany dla czytników i w podpowiedzi przeglądarki.
-                    aria-keyshortcuts="Enter ArrowRight"
-                    title={!canForward ? forwardHint : `${forwardLabel} (Enter lub →)`}
+                    // Skrót Enter/→ (D-106) - opisany dla czytników i w podpowiedzi przeglądarki; bez niego (akcja bloku, D-187) - bez opisu.
+                    aria-keyshortcuts={forwardShortcut ? 'Enter ArrowRight' : undefined}
+                    title={!canForward ? forwardHint : forwardShortcut ? `${forwardLabel} (Enter lub →)` : forwardLabel}
                     data-pulse={pulsing ? 'true' : undefined}
                     onAnimationEnd={() => setPulsing(false)}
-                    className={`pbar-next group ${NEXT_CLASSES} disabled:opacity-40 disabled:shadow-none disabled:hover:bg-accent-fill stage:disabled:hover:bg-transparent ${pulsing ? 'pbar-pulse' : ''}`}
+                    className={`pbar-next group ${NEXT_CLASSES} disabled:opacity-40 disabled:shadow-none disabled:hover:bg-accent-fill stage:disabled:hover:bg-transparent ${quizIdle ? 'stage:disabled:opacity-100' : ''} ${pulsing ? 'pbar-pulse' : ''}`}
                   >
-                    {forwardLabel}
-                    <span className={`${CIRCLE} ${NEXT_CIRCLE}`}>
+                    <span data-testid="forward-label" className={quizIdle ? 'stage:sr-only' : undefined}>
+                      {forwardLabel}
+                    </span>
+                    <span className={`${CIRCLE} ${quizIdle ? QUIZ_IDLE_CIRCLE : NEXT_CIRCLE}`}>
                       <ChevronRight aria-hidden="true" className="h-4 w-4 stage:h-6 stage:w-6" />
                     </span>
                   </button>
@@ -543,12 +585,13 @@ function PlayerStageInner({
           {/* Komputer (D-274, makieta): postęp jako segmenty pod napisami - jeden na blok; ukończone białe, oglądany fioletowy (także przy
               podglądzie „Wstecz”). Dekoracja - wartość dla czytnika ma pasek z rolą progressbar w pigułce. */}
           <div aria-hidden="true" data-testid="progress-segments" className="hidden stage:col-start-2 stage:row-start-4 stage:flex stage:gap-1.5">
-            {Array.from({ length: totalBlocks }, (_, index) => (
+            {/* Quiz (D-277): segment na pytanie quizu, bieżące po odpowiedzi już białe. */}
+            {segments.map((state, index) => (
               <span
                 key={index}
-                data-state={index === blockNumber - 1 ? 'current' : index < completedBlocks ? 'done' : 'todo'}
+                data-state={state}
                 className={`h-1 min-w-0 flex-1 rounded-full motion-safe:transition-colors motion-safe:duration-300 ${
-                  index === blockNumber - 1 ? 'bg-accent' : index < completedBlocks ? 'bg-ink' : 'bg-white/10'
+                  state === 'current' ? 'bg-accent' : state === 'done' ? 'bg-ink' : 'bg-white/10'
                 }`}
               />
             ))}

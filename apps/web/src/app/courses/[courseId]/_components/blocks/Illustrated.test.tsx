@@ -134,7 +134,7 @@ describe('Illustrated (D-200)', () => {
     expect(screen.getByText('Treść')).toBeInTheDocument();
   });
 
-  it('odtwarzacz: NARRATIVE i QUIZ w trybie prostym z ilustracją; blok bez ilustracji bez oprawy', () => {
+  it('odtwarzacz: NARRATIVE z ilustracją, QUIZ w trybie prostym bez niej (D-277); blok bez ilustracji bez oprawy', () => {
     const { unmount } = render(
       <CoursePlayer
         courseId="c1"
@@ -157,22 +157,14 @@ describe('Illustrated (D-200)', () => {
         initial={course([{ type: 'QUIZ', id: 'q1', prompt: 'Instalować?', options: [{ text: 'Tak' }, { text: 'Nie, najpierw IT' }], illustration }] as CoursePlayerInitialState['contentBlocks'])}
       />,
     );
-    // Tryb prosty: pytanie w monitorze (D-164) - ilustracja NA ekranie monitora, nie wokół monitora (łańcuch wysokości, code review D-200).
+    // Tryb prosty: pytanie quizu bez ilustracji (D-277, decyzja właściciela 2026-12-07: makieta `kursy layout`) - także gdy treść ją ma.
     const screenArea = screen.getByTestId('monitor-screen');
-    const quiz = within(screenArea).getByTestId('illustrated');
-    expect(quiz).toHaveAttribute('data-variant', 'screen');
-    // B-182: kolumny na ekranie monitora z CSS po kontenerze `monitor` (`.monitor-illustrated`, układ sprawdza layout-check q7), nie po
-    // szerokości okna; na niskim telefonie w pionie ilustracja schowana (D-206, próg jak w layout-check q7).
-    expect(quiz.className).toBe('monitor-illustrated');
-    expect(within(quiz).getByRole('img').className).toContain('monitor-illustrated-img');
-    expect(within(quiz).getByRole('img').className).not.toMatch(/max-h-|sm:/);
-    expect(within(quiz).getByTestId('illustration-figure').className).toContain('max-sm:[@media(max-height:820px)]:hidden');
-    expect(within(quiz).getByText('Instalować?')).toBeInTheDocument();
-    expect(within(quiz).getByRole('img', { name: illustration.alt })).toBeInTheDocument();
-    expect(screen.getAllByTestId('illustrated')).toHaveLength(1);
+    expect(within(screenArea).getByText('Instalować?')).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: illustration.alt })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('illustration-figure')).not.toBeInTheDocument();
     unmountQuiz();
 
-    // Wielokrotny wybór w trybie prostym - też na ekranie monitora.
+    // Wielokrotny wybór w trybie prostym - też bez ilustracji.
     const { unmount: unmountMulti } = render(
       <CoursePlayer
         courseId="c1"
@@ -184,8 +176,8 @@ describe('Illustrated (D-200)', () => {
         ] as CoursePlayerInitialState['contentBlocks'])}
       />,
     );
-    expect(within(screen.getByTestId('monitor-screen')).getByRole('img', { name: illustration.alt })).toBeInTheDocument();
-    expect(screen.getAllByTestId('illustrated')).toHaveLength(1);
+    expect(within(screen.getByTestId('monitor-screen')).getByText('Co może się stać?')).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: illustration.alt })).not.toBeInTheDocument();
     unmountMulti();
 
     // Pole `illustration` w bloku innego typu (np. podstawione) - bez oprawy.

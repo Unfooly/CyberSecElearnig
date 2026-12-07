@@ -4,7 +4,8 @@ import { useEffect, useId, useState } from 'react';
 import type { ClientProgressBlock, ContentBlock, SimpleCheck } from '@/lib/courses-types';
 import { useSimpleCheck } from './simple-check';
 import { SimpleError, SimpleFeedback } from './SimpleFeedback';
-import { CHECK_BUTTON, OPTION, OptionFeedback, OptionMark, decidedMarks, optionTone, useRevealOnCheck } from './simple-option';
+import { CHECK_BUTTON, OPTION, OptionFeedback, OptionMark, OptionResultIcon, decidedMarks, optionTone, useRevealOnCheck } from './simple-option';
+import { useBarAction, useHasBarAction } from '../player/bar-action';
 import MonitorStage from '../player/MonitorStage';
 
 // Wielokrotny wybór w trybie prostym (QUIZ `multiple`, D-158; D-204): pola wyboru i „Sprawdź” - serwer (/check) ocenia cały zbiór, JEDNA
@@ -50,6 +51,14 @@ export default function SimpleMultiChoiceBlock({
   // Po odświeżeniu strony zaznaczenie wraca z rozstrzygniętej próby.
   const [selected, setSelected] = useState<number[]>(() => pickedOf(decided));
   const locked = disabled || pending || decided !== undefined;
+  // D-277 (makieta `kursy layout`): odpowiedź sprawdza „Dalej” w pasku (jak SimpleChoiceBlock); bez paska - własny „Sprawdź”. Zdania pod
+  // odpowiedziami zostają (przy kilku zaznaczonych każde dotyczy innej).
+  const hasBar = useHasBarAction();
+  useBarAction(
+    decided === undefined
+      ? { label: 'Dalej', enabled: !disabled && !pending && selected.length > 0, run: () => void check({ options: selected }) }
+      : null,
+  );
 
   useEffect(() => {
     onReady(decided ? () => onSubmit(undefined) : null);
@@ -69,11 +78,11 @@ export default function SimpleMultiChoiceBlock({
   };
 
   return (
-    <MonitorStage label="Pytanie quizu" illustration={block.illustration} contentBase={contentBase} variant="card">
+    <MonitorStage label="Pytanie quizu" contentBase={contentBase} variant="card">
       <div data-testid="simple-multi-choice" className="flex flex-col gap-3">
         {/* Napisy interfejsu (polskie) w obszarze z `lang` języka treści - lang="pl" (WCAG 3.1.2). */}
         {questionLabel && (
-          <p lang="pl" className="text-xs font-bold uppercase tracking-[0.08em] text-accent-ink">
+          <p lang="pl" className="text-xs font-bold uppercase tracking-[0.08em] text-accent-ink stage:hidden">
             {questionLabel}
           </p>
         )}
@@ -81,8 +90,10 @@ export default function SimpleMultiChoiceBlock({
           <p id={promptId} data-monitor-prompt className="text-xl font-bold leading-snug tracking-[-0.01em] text-ink">
             {block.prompt}
           </p>
+          {/* Instrukcja widoczna także na komputerze (w odróżnieniu od jednokrotnego wyboru, D-277): „wszystkie poprawne” to jedyna
+              informacja, że można zaznaczyć więcej niż jedną odpowiedź. */}
           <p id={`${promptId}-how`} lang="pl" className="text-base text-muted">
-            Zaznacz wszystkie poprawne odpowiedzi i kliknij „Sprawdź”.
+            {hasBar ? 'Zaznacz wszystkie poprawne odpowiedzi i kliknij „Dalej”.' : 'Zaznacz wszystkie poprawne odpowiedzi i kliknij „Sprawdź”.'}
           </p>
         </div>
         <div role="group" aria-labelledby={promptId} aria-describedby={`${promptId}-how`} className="flex flex-col gap-2.5">
@@ -116,25 +127,28 @@ export default function SimpleMultiChoiceBlock({
                   <span>{option.text}</span>
                   {mark && <OptionFeedback mark={mark} testId="simple-multi-feedback" />}
                 </span>
+                <OptionResultIcon state={mark?.result ?? null} />
               </label>
             );
           })}
         </div>
-        <div>
-          {/* Po rozstrzygnięciu przycisk zostaje (aria-disabled, „Sprawdzone”) - fokus klawiatury i czytnika nie ucieka na początek strony. */}
-          <button
-            type="button"
-            data-testid="simple-multi-check"
-            disabled={disabled || (decided === undefined && (pending || selected.length === 0))}
-            aria-disabled={decided !== undefined || undefined}
-            onClick={() => {
-              if (decided === undefined) void check({ options: selected });
-            }}
-            className={`${CHECK_BUTTON} ${FOCUS_RING}`}
-          >
-            {decided === undefined ? 'Sprawdź' : 'Sprawdzone'}
-          </button>
-        </div>
+        {!hasBar && (
+          <div>
+            {/* Po rozstrzygnięciu przycisk zostaje (aria-disabled, „Sprawdzone”) - fokus klawiatury i czytnika nie ucieka na początek strony. */}
+            <button
+              type="button"
+              data-testid="simple-multi-check"
+              disabled={disabled || (decided === undefined && (pending || selected.length === 0))}
+              aria-disabled={decided !== undefined || undefined}
+              onClick={() => {
+                if (decided === undefined) void check({ options: selected });
+              }}
+              className={`${CHECK_BUTTON} ${FOCUS_RING}`}
+            >
+              {decided === undefined ? 'Sprawdź' : 'Sprawdzone'}
+            </button>
+          </div>
+        )}
         <div ref={revealRef} lang="pl">
           <SimpleFeedback
             variant="plain"

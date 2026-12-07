@@ -50,11 +50,16 @@ describe('CoursePlayer: tryb prosty', () => {
     render(<CoursePlayer courseId="course-1" initial={course(true)} contentBase="/content" narrationEnabled={false} />);
 
     expect(screen.getByRole('main')).toHaveClass('simple-mode');
-    // D-204: zaznaczenie, potem „Sprawdź”.
+    // D-204, D-277: zaznaczenie, potem „Dalej” w pasku sprawdza odpowiedź (bez osobnego „Sprawdź”); przed zaznaczeniem nieaktywny.
+    expect(screen.queryByRole('button', { name: 'Sprawdź' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dalej' })).toBeDisabled();
     fireEvent.click(screen.getByRole('radio', { name: 'Pytam innym kanałem.' }));
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sprawdź' })));
-    expect(screen.getByTestId('simple-feedback')).toHaveTextContent('Dobrze. To poprawna odpowiedź.');
-    expect(screen.getByRole('radio', { name: /Pytam innym kanałem\./ }).closest('label')).toHaveTextContent('Tak sprawdzisz.');
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Dalej' })));
+    // Zdanie o zaznaczonej odpowiedzi - w ramce wyniku (makieta), nie pod odpowiedzią.
+    expect(screen.getByTestId('simple-feedback')).toHaveTextContent('Dobrze. Tak sprawdzisz.');
+    expect(screen.queryByTestId('simple-option-feedback')).not.toBeInTheDocument();
+    // Pierwsze „Dalej” tylko sprawdziło - kolejny blok dopiero po drugim.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Dalej' })).not.toBeDisabled());
     fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
     await waitFor(() => expect(screen.getByText('Następny blok.')).toBeInTheDocument());

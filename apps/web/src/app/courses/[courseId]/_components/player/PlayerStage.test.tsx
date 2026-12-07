@@ -164,6 +164,104 @@ describe('PlayerStage: układ komputera (D-273)', () => {
     expect(bar.className).not.toMatch(/(^|\s)(stage:)?hidden(\s|$)/);
   });
 
+  function QuizStage({ canForward, quizStep }: { canForward: boolean; quizStep?: { number: number; total: number; done: number } }) {
+    const headingRef = useRef<HTMLHeadingElement>(null);
+    return (
+      <PlayerStage
+        title="Shadow IT"
+        blockLabel="Quiz"
+        blockNumber={9}
+        totalBlocks={12}
+        completedBlocks={8}
+        stage={<p>pytanie</p>}
+        narrationBar={null}
+        onBack={() => {}}
+        onForward={() => {}}
+        canBack
+        canForward={canForward}
+        forwardHint="Zaznacz odpowiedź."
+        headingRef={headingRef}
+        quizStep={quizStep}
+      />
+    );
+  }
+
+  it('D-277 pytanie quizu (makieta `kursy layout`): „Pytanie N z M”, nazwa modułu jako znacznik, bez plakietki, segmenty po pytaniach quizu', () => {
+    const { rerender } = render(<QuizStage canForward={false} quizStep={{ number: 2, total: 5, done: 1 }} />);
+    // Na komputerze (stage:block); telefon ma numer w karcie pytania.
+    expect(screen.getByTestId('player-quiz-step')).toHaveTextContent('Pytanie 2 z 5');
+    expect(screen.getByTestId('player-quiz-step')).toHaveClass('hidden', 'stage:block');
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(title).toHaveTextContent(/^Shadow IT$/);
+    expect(title).toHaveClass('stage:rounded-pill', 'stage:border-success/50', 'stage:text-success-ink', 'text-sm');
+    // Bez rozmiaru z wariantu `stage:` - przebiłby 16 px trybu prostego (.simple-mode, D-132; layout-check p1).
+    expect(title.className).not.toMatch(/stage:text-(xs|sm)\b/);
+    expect(screen.queryByTestId('player-block-label')).toBeNull();
+    expect(states()).toEqual(['done', 'current', 'todo', 'todo', 'todo']);
+    // Bieżące po odpowiedzi - białe (makieta 090927).
+    rerender(<QuizStage canForward quizStep={{ number: 2, total: 5, done: 2 }} />);
+    expect(states()).toEqual(['done', 'done', 'todo', 'todo', 'todo']);
+    // Czytnik nadal ma postęp całego modułu.
+    expect(screen.getByRole('progressbar', { name: 'Postęp szkolenia' })).toHaveAttribute('aria-valuetext', 'Ukończono 8 z 12 bloków');
+  });
+
+  it('D-277 nawigacja w quizie: „Wstecz” bez podpisu; nieaktywny „Dalej” - puste kółko bez podpisu i podpowiedzi (dla czytnika zostają)', () => {
+    const { rerender } = render(<QuizStage canForward={false} quizStep={{ number: 1, total: 4, done: 0 }} />);
+    const back = screen.getByRole('button', { name: 'Wstecz' });
+    expect(back.querySelector('.pbar-label')).toHaveClass('stage:sr-only');
+    const next = screen.getByRole('button', { name: 'Dalej' });
+    expect(next).toBeDisabled();
+    expect(next).toHaveClass('stage:disabled:opacity-100');
+    expect(screen.getByTestId('forward-label')).toHaveClass('stage:sr-only');
+    expect(next.querySelector('.pbar-circle')).toHaveClass('stage:border', 'stage:text-muted');
+    expect(next.querySelector('.pbar-circle')).not.toHaveClass('stage:bg-accent-fill');
+    const hint = document.getElementById(next.getAttribute('aria-describedby') as string);
+    expect(hint).toHaveTextContent('Zaznacz odpowiedź.');
+    expect(hint).toHaveClass('stage:sr-only');
+    // Po zaznaczeniu (aktywny) - fioletowe kółko z podpisem jak dotąd.
+    rerender(<QuizStage canForward quizStep={{ number: 1, total: 4, done: 0 }} />);
+    expect(screen.getByTestId('forward-label')).not.toHaveClass('stage:sr-only');
+    expect(screen.getByRole('button', { name: 'Dalej' }).querySelector('.pbar-circle')).toHaveClass('stage:bg-accent-fill');
+    // Poza quizem bez zmian: podpisy widoczne, plakietka bloku.
+    rerender(<QuizStage canForward={false} />);
+    expect(screen.getByRole('button', { name: 'Wstecz' }).querySelector('.pbar-label')).not.toHaveClass('stage:sr-only');
+    expect(screen.getByTestId('forward-label')).not.toHaveClass('stage:sr-only');
+    expect(screen.getByTestId('player-block-label')).toHaveTextContent('Quiz');
+    expect(screen.queryByTestId('player-quiz-step')).toBeNull();
+  });
+
+  it('code review D-277: drugi klik dwukliku „Dalej” ignorowany; opis skrótu Enter/→ tylko, gdy skrót działa', () => {
+    const onForward = vi.fn();
+    function Bar({ forwardShortcut }: { forwardShortcut: boolean }) {
+      const headingRef = useRef<HTMLHeadingElement>(null);
+      return (
+        <PlayerStage
+          title="Moduł"
+          blockNumber={1}
+          totalBlocks={2}
+          completedBlocks={0}
+          stage={<p>treść</p>}
+          narrationBar={null}
+          onBack={() => {}}
+          onForward={onForward}
+          canBack
+          canForward
+          forwardShortcut={forwardShortcut}
+          headingRef={headingRef}
+        />
+      );
+    }
+    const { rerender } = render(<Bar forwardShortcut={false} />);
+    const next = screen.getByRole('button', { name: 'Dalej' });
+    fireEvent.click(next, { detail: 1 });
+    fireEvent.click(next, { detail: 2 });
+    expect(onForward).toHaveBeenCalledTimes(1);
+    expect(next).not.toHaveAttribute('aria-keyshortcuts');
+    expect(next).toHaveAttribute('title', 'Dalej');
+    rerender(<Bar forwardShortcut />);
+    expect(screen.getByRole('button', { name: 'Dalej' })).toHaveAttribute('aria-keyshortcuts', 'Enter ArrowRight');
+  });
+
   it('bez blockLabel plakietki nie ma', () => {
     render(<Harness />);
     expect(screen.queryByTestId('player-block-label')).toBeNull();

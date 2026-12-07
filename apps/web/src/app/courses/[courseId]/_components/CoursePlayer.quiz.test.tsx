@@ -48,6 +48,32 @@ describe('CoursePlayer: quiz modułu (D-207)', () => {
     expect(screen.getByRole('region', { name: 'Pytanie quizu' })).toHaveTextContent('Pytanie 2 z 2');
   });
 
+  it('D-277 (makieta `kursy layout`): numer pytania w pigułce, segmenty po pytaniach quizu (bieżące po odpowiedzi białe), bez napisów lektora', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ blockId: 'q2', result: 'good', feedback: 'Tak.', done: true, options: [{ option: 1, result: 'good', feedback: 'Tak.', picked: true }] })),
+    );
+    const narrated = { ...q2, narration: { text: 'Drugie pytanie.', audioUrl: 'audio/q2.mp3', durationMs: 2000 } } as ContentBlock;
+    const { unmount } = render(
+      <CoursePlayer courseId="course-1" initial={course({ currentBlockIndex: 3, contentBlocks: [exercise, story, q1, narrated, summary] })} contentBase="/content" narrationEnabled={false} />,
+    );
+    expect(screen.getByTestId('player-quiz-step')).toHaveTextContent('Pytanie 2 z 2');
+    expect(screen.queryByTestId('player-block-label')).toBeNull();
+    const states = () => [...screen.getByTestId('progress-segments').children].map((segment) => segment.getAttribute('data-state'));
+    expect(states()).toEqual(['done', 'current']);
+    expect(screen.getByTestId('narration-pill')).toHaveClass('stage:hidden');
+    fireEvent.click(screen.getByRole('radio', { name: 'Dobrze.' }));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Dalej' })));
+    await waitFor(() => expect(states()).toEqual(['done', 'done']));
+    unmount();
+    // Pytanie w historii (poza quizem modułu): bez numeru w pigułce, segmenty po blokach; napisy lektora też schowane (każde pytanie trybu prostego).
+    const narratedExercise = { ...exercise, narration: { text: 'Pytanie w historii.', audioUrl: 'audio/e.mp3', durationMs: 2000 } } as ContentBlock;
+    render(<CoursePlayer courseId="course-1" initial={course({ contentBlocks: [narratedExercise, story, q1, q2, summary] })} contentBase="/content" narrationEnabled={false} />);
+    expect(screen.queryByTestId('player-quiz-step')).toBeNull();
+    expect(screen.getByTestId('progress-segments').children).toHaveLength(5);
+    expect(screen.getByTestId('narration-pill')).toHaveClass('stage:hidden');
+  });
+
   it('zapis ostatniego pytania poniżej progu: ekran „Quiz niezaliczony” z wynikiem, w pasku „Powtórz quiz” - wywołuje powtórkę i odświeża', async () => {
     const fetchMock = vi.fn(async (url: string) => {
       if (url.endsWith('/check')) return json({ blockId: 'q2', result: 'good', feedback: 'Tak.', done: true, options: [{ option: 1, result: 'good', feedback: 'Tak.', picked: true }] });
@@ -66,7 +92,7 @@ describe('CoursePlayer: quiz modułu (D-207)', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<CoursePlayer courseId="course-1" initial={course({ currentBlockIndex: 3 })} contentBase="/content" narrationEnabled={false} />);
     fireEvent.click(screen.getByRole('radio', { name: 'Dobrze.' }));
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sprawdź' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Dalej' })));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Dalej' })).not.toBeDisabled());
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Dalej' })));
 
@@ -100,7 +126,8 @@ describe('CoursePlayer: quiz modułu (D-207)', () => {
     );
     render(<CoursePlayer courseId="course-1" initial={course({ currentBlockIndex: 3 })} contentBase="/content" narrationEnabled={false} />);
     fireEvent.click(screen.getByRole('radio', { name: 'Dobrze.' }));
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sprawdź' })));
+    // „Dalej” sprawdza odpowiedź (D-277), drugie przechodzi dalej.
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Dalej' })));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Dalej' })).not.toBeDisabled());
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Dalej' })));
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Pytanie quizu' })).not.toBeInTheDocument());

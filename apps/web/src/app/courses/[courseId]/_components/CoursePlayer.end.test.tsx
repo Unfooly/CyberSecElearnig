@@ -272,7 +272,8 @@ describe('CoursePlayer: ekran końca modułu (D-165)', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     fireEvent.click(await screen.findByRole('radio', { name: 'B' }));
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sprawdź' })));
+    // „Dalej” sprawdza odpowiedź (D-277), drugie przechodzi dalej.
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Dalej' })));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Dalej' })).not.toBeDisabled());
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Dalej' })));
     await screen.findByTestId('module-end');

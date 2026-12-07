@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import SimpleMultiChoiceBlock from './SimpleMultiChoiceBlock';
 import type { ContentBlock } from '@/lib/courses-types';
+import { BarActionProvider, type BarAction } from '../player/bar-action';
 
 // Wielokrotny wybór w trybie prostym (D-158, D-204): zaznaczenie, „Sprawdź” wysyła zbiór - jedna próba rozstrzyga; oceny przy zaznaczonych
 // i poprawne niezaznaczone na zielono, „Dalej” od razu (zapis bez odpowiedzi).
@@ -125,5 +126,42 @@ describe('SimpleMultiChoiceBlock', () => {
     await act(async () => fireEvent.click(checkButton()));
     expect(screen.getByRole('alert')).toHaveTextContent('Za dużo kliknięć naraz.');
     expect(screen.queryAllByTestId('simple-multi-feedback')).toHaveLength(0);
+  });
+
+  it('w odtwarzaczu (pasek z akcją, D-187/D-277): bez „Sprawdź” i ilustracji - „Dalej” w pasku sprawdza zbiór, potem gotowość; ✓/✕ po prawej', async () => {
+    const actions: (BarAction | null)[] = [];
+    const ready: { current: (() => void) | null } = { current: null };
+    const illustrated = { ...block, illustration: { image: 'assets/m/q.1a2b3c4d.webp', alt: 'Drzwi' } } as unknown as ContentBlock;
+    render(
+      <BarActionProvider onChange={(action) => actions.push(action)}>
+        <SimpleMultiChoiceBlock block={illustrated} courseId="kurs-1" onSubmit={vi.fn()} onReady={(submit) => (ready.current = submit)} contentBase="/content" />
+      </BarActionProvider>,
+    );
+    expect(screen.queryByRole('button', { name: 'Sprawdź' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Drzwi' })).not.toBeInTheDocument();
+    // Instrukcja widoczna (jedyna informacja, że można zaznaczyć kilka).
+    expect(screen.getByText('Zaznacz wszystkie poprawne odpowiedzi i kliknij „Dalej”.')).not.toHaveClass('sr-only', 'stage:sr-only');
+    expect(actions.at(-1)).toMatchObject({ label: 'Dalej', enabled: false });
+    fireEvent.click(box('Pytam, do kogo przyszedł.'));
+    fireEvent.click(box('Nie przytrzymuję drzwi.'));
+    expect(actions.at(-1)).toMatchObject({ label: 'Dalej', enabled: true });
+    reply({
+      blockId: 'ktos-za-toba',
+      result: 'good',
+      feedback: '',
+      done: true,
+      options: [
+        { option: 0, result: 'good', feedback: 'Tak.', picked: true },
+        { option: 2, result: 'good', feedback: 'Też tak.', picked: true },
+      ],
+    });
+    await act(async () => actions.at(-1)!.run());
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual({ options: [0, 2] });
+    expect(actions.at(-1)).toBeNull();
+    expect(ready.current).not.toBeNull();
+    const options = screen.getAllByTestId('simple-multi-option');
+    expect(options[0].querySelector('[data-testid="option-result-icon"]')).toHaveAttribute('data-result', 'good');
+    expect(options[0]).toHaveTextContent(/^A/);
+    expect(options[1].querySelector('[data-testid="option-result-icon"]')).toBeNull();
   });
 });

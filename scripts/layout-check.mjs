@@ -2683,7 +2683,7 @@ try {
   //  (p1) cały widoczny tekst ramki odtwarzacza ≥ 16 px (klasa .simple-mode);
   //  (p2) przyciski odpowiedzi i werdyktu ≥ 44 px, karta i zdanie po werdykcie w obszarze bloku, dolny pasek w ekranie, strona bez
   //       przewijania w poziomie, bez błędów strony i konsoli;
-  //  (p3) wybór (D-204): zaznaczenie bez oceny, „Sprawdź” ≥ 44 px, jedna zła próba - „Nie tym razem”, zdanie i poprawna na zielono, „Dalej” aktywny;
+  //  (p3) wybór (D-204, D-277): zaznaczenie bez oceny, „Dalej” w pasku (≥ 44 px) sprawdza, jedna zła próba - „Nie tym razem”, zdanie i poprawna na zielono, „Dalej” aktywny;
   //  (p4) SWIPE_SORT przyciskami (pierwsze 3 karty) i gestem myszy (pozostałe, w lewo i w prawo wg treści): zdanie po każdej karcie,
   //       „Dalej” aktywny po ostatniej.
   // Odpowiedź /check podstawiona z treści modułu podglądu (harness nie ma backendu; id kart w harnessie są jawne).
@@ -2777,15 +2777,18 @@ try {
     }
   }
 
-  // QUIZ W MONITORZE (szablon modułu, D-164): moduł 5 (wielokrotny wybór) i moduł 3 (pojedynczy), także w pseudo-lokalizacji xx, na
-  // komputerze, telefonie w poziomie i w pionie. Odpowiedzi /check podstawione z treści (jak sekcja `prosty`). Sprawdzamy:
-  //  (q1) szeroko (≥ 640 px i ≥ 420 px wysokości): ekran z treścią leży na białym prostokącie grafiki - pozycja i wymiary z manifestu
-  //       (apps/web/src/lib/player-monitor.json) ±1,5 px względem obrazu monitora, monitor w obszarze bloku; wąsko: karta w ramce 10 px
-  //       w obszarze bloku na przygaszonym monitorze (opacity 0,55);
-  //  (q2) bez przewijania strony i obszaru bloku (przewija się tylko ekran), bez przepełnienia w poziomie w ekranie, tekst ≥ 16 px;
-  //  (q3) odpowiedzi i „Sprawdź” ≥ 44 px, litery A, B, C… w kolejności;
-  //  (q4) zła odpowiedź po „Sprawdź” (D-204): kolor i ✕ (nie litera), zdanie w ekranie (po przewinięciu ekranu - widoczne w jego obrysie);
-  //  (q5) po tej jednej próbie poprawne odpowiedzi na zielono z ✓ i „Poprawna odpowiedź”, „Dalej” aktywny; (q6) brak błędów strony i konsoli.
+  // QUIZ W KARCIE (D-271 bez grafiki monitora; D-277 makieta `kursy layout`): moduł 5 (wielokrotny wybór) i moduł 3 (pojedynczy), także w
+  // pseudo-lokalizacji xx, na komputerze, telefonie w poziomie i w pionie. Odpowiedzi /check podstawione z treści (jak sekcja `prosty`).
+  // Sprawdzamy:
+  //  (q1) karta w obszarze bloku; na komputerze (`stage`, ≥ 1024×600) pytanie leży wprost na karcie sceny - bez obrysu własnej karty, na
+  //       ≥ 95% szerokości obszaru; poza tym karta z obrysem 1 px;
+  //  (q2) bez przewijania strony i obszaru bloku (przewija się tylko karta), bez przepełnienia w poziomie w karcie, tekst ≥ 16 px;
+  //  (q3) odpowiedzi ≥ 44 px, litery A, B, C… w kolejności; „Dalej” nieaktywny przed zaznaczeniem, potem ≥ 44 px i sprawdza (bez „Sprawdź”);
+  //  (q4) zła odpowiedź (D-204): kolor i ✕ w kółku po prawej (litera zostaje), zdanie w karcie (po przewinięciu - widoczne w jej obrysie);
+  //  (q5) po tej jednej próbie poprawne odpowiedzi na zielono z ✓ i „Poprawna odpowiedź”, „Dalej” aktywny; (q6) brak błędów strony i konsoli;
+  //  (q7) bez ilustracji, także gdy treść pytania ją ma (D-277, decyzja właściciela);
+  //  (q8) komputer: w pigułce „Pytanie N z M”, segmenty postępu = pytania quizu, bez pigułki napisów lektora, „Odtwórz” i CC, nieaktywny
+  //       „Dalej” i „Wstecz” bez widocznego podpisu (makieta).
   /**
    * Odpowiedź /check pytania quizu jak w API po D-204 (jedna próba rozstrzyga): werdykt, zdanie zaznaczonej (pojedynczy wybór) oraz oceny
    * zaznaczonych i poprawnych niezaznaczonych (`picked`) - harness nie ma backendu. `block.options[].feedback` - tekst (już rozwinięty).
@@ -2804,7 +2807,7 @@ try {
   };
 
   if (runs('monitor')) {
-    const manifest = JSON.parse(readFileSync(join(process.cwd(), 'apps', 'web', 'src', 'lib', 'player-monitor.json'), 'utf8'));
+    // `illustration: true` - treść pytania ma ilustrację (q7: nie może się pokazać).
     const MONITOR_CASES = [
       // Moduł 5 z ilustracjami przy pytaniach (standard quizu, 2026-11-22) - także q7.
       { slug: 'najlatwiejsze-drzwi', block: 'ktos-za-toba', illustration: true },
@@ -2852,11 +2855,8 @@ try {
           const shown = await page.evaluate((expected) => document.querySelector('[data-testid="monitor-screen"]').textContent.includes(expected), prompt);
           if (!shown) fail(`${label}: pytanie nie jest w języku ${testCase.locale} („${prompt}”).`);
         }
-        await page.waitForFunction(() => document.querySelector('.monitor-stage-img')?.complete === true, null, { timeout: 15000 });
-        const wide = await page.evaluate(() => {
-          const stage = document.querySelector('[data-testid="monitor-stage"]').getBoundingClientRect();
-          return stage.width >= 640 && stage.height >= 420;
-        });
+        // Komputer = wariant `stage` (tailwind.config.ts, globals.css).
+        const desk = viewport.width >= 1024 && viewport.height >= 600;
         const geometry = async () =>
           page.evaluate(() => {
             const rect = (el) => {
@@ -2865,13 +2865,10 @@ try {
             };
             const screenEl = document.querySelector('[data-testid="monitor-screen"]');
             const area = document.querySelector('[data-testid="player-content-area"]');
-            const img = document.querySelector('.monitor-stage-img');
             const texts = [...screenEl.querySelectorAll('*')].filter((el) => !el.closest('.sr-only, [aria-hidden="true"]') && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
             return {
               screen: rect(screenEl),
-              img: rect(img),
               area: rect(area),
-              imgOpacity: getComputedStyle(img).opacity,
               border: getComputedStyle(screenEl).borderTopWidth,
               screenOverflowX: screenEl.scrollWidth - screenEl.clientWidth,
               screenOverflowY: screenEl.scrollHeight - screenEl.clientHeight,
@@ -2881,50 +2878,39 @@ try {
             };
           });
         const g = await geometry();
-        // (q7) Ilustracja (D-200): wczytana, ≥ 60 px wysokości, w całości w obrysie ekranu monitora (przed przewinięciem ekranu). Niski telefon w
-        // pionie (szerokość < 640, wysokość ≤ 820, np. 360x740, 360x800): ilustracja schowana - treść ma pierwszeństwo (pytanie bez przewijania, q2).
-        // Próg jak w Illustrated.tsx (`max-sm:[@media(max-height:820px)]:hidden`).
-        const shortPhone = viewport.width < 640 && viewport.height <= 820;
-        if (testCase.illustration && shortPhone) {
-          const hidden = await page.evaluate(() => getComputedStyle(document.querySelector('[data-testid="illustration-figure"]')).display === 'none');
-          if (!hidden) fail(`${label}: (q7) na niskim telefonie ilustracja pytania powinna być schowana.`);
-        } else if (testCase.illustration) {
-          await page.waitForFunction(() => document.querySelector('[data-testid="illustration"]')?.complete === true, null, { timeout: 15000 });
-          const ill = await page.evaluate(() => {
-            const img = document.querySelector('[data-testid="illustration"]');
-            const r = img.getBoundingClientRect();
-            const s = document.querySelector('[data-testid="monitor-screen"]').getBoundingClientRect();
-            return { natural: img.naturalWidth, height: r.height, inside: r.top >= s.top - 1 && r.bottom <= s.bottom + 1 && r.left >= s.left - 1 && r.right <= s.right + 1 };
-          });
-          if (ill.natural === 0 || ill.height < 60 || !ill.inside) fail(`${label}: (q7) ilustracja niewidoczna albo poza ekranem - ${JSON.stringify(ill)}.`);
-          // B-182: kolumny tym samym progiem co monitor (szeroko - dwie kolumny obok siebie, karta w ramce - ilustracja nad pytaniem), a w karcie
-          // zwarte odstępy (8 px) także w bloku pytania pod ilustracją.
-          const cols = await page.evaluate(() => {
-            const fig = document.querySelector('[data-testid="illustration-figure"]').getBoundingClientRect();
-            const content = document.querySelector('[data-testid="illustrated"] > div');
-            const c = content.getBoundingClientRect();
-            return { sideBySide: c.left >= fig.right - 1 && c.top < fig.bottom, below: c.top >= fig.bottom - 1, gap: getComputedStyle(content.firstElementChild).rowGap };
-          });
-          if (wide && !cols.sideBySide) fail(`${label}: (q7) szeroki monitor - ilustracja i pytanie powinny być obok siebie - ${JSON.stringify(cols)}.`);
-          if (!wide && !cols.below) fail(`${label}: (q7) karta w ramce - pytanie powinno być pod ilustracją - ${JSON.stringify(cols)}.`);
-          if (!wide && cols.gap !== '8px') fail(`${label}: (q7) karta w ramce - odstępy w bloku pytania ${cols.gap} zamiast 8px.`);
+        // (q7) Bez ilustracji (D-277), także gdy treść pytania ją ma; bez grafiki monitora (D-271).
+        const pictures = await page.evaluate(() => document.querySelectorAll('[data-testid="monitor-stage"] img, [data-testid="illustration-figure"]').length);
+        if (pictures > 0) fail(`${label}: (q7) w pytaniu quizu jest grafika (${pictures}) - quiz bez ilustracji (D-277).`);
+        // (q1) Karta w obszarze bloku; na komputerze pytanie wprost na karcie sceny (bez własnego obrysu, na całą szerokość obszaru).
+        if (!contains(g.area, g.screen)) fail(`${label}: (q1) karta poza obszarem bloku - ${JSON.stringify(g.screen)}.`);
+        if (desk) {
+          if (g.border !== '0px') fail(`${label}: (q1) komputer - pytanie w osobnej karcie z obrysem ${g.border} (makieta: wprost na karcie sceny).`);
+          if (g.screen.width < g.area.width * 0.95) fail(`${label}: (q1) komputer - pytanie węższe niż karta sceny (${g.screen.width.toFixed(0)} z ${g.area.width.toFixed(0)}).`);
+        } else if (g.border !== '1px') {
+          fail(`${label}: (q1) karta bez obrysu 1 px (${g.border}).`);
         }
-        if (wide) {
-          const s = manifest.screen;
-          const expected = { x: g.img.x + (g.img.width * s.left) / 100, y: g.img.y + (g.img.height * s.top) / 100, width: (g.img.width * s.width) / 100, height: (g.img.height * s.height) / 100 };
-          for (const key of ['x', 'y', 'width', 'height']) {
-            if (Math.abs(g.screen[key] - expected[key]) > 1.5) fail(`${label}: (q1) ekran ${key}=${g.screen[key].toFixed(1)} zamiast ${expected[key].toFixed(1)} (manifest).`);
-          }
-          // Powiększony monitor (uwaga właściciela 2026-11-17): grafika wychodzi poza obszar (przycięta), EKRAN leży w obszarze i wypełnia go
-          // w jednym wymiarze w ≥ 85% (wpisany z marginesem 3-4%).
-          if (!contains(g.area, g.screen)) fail(`${label}: (q1) ekran monitora wychodzi poza obszar bloku - ${JSON.stringify(g.screen)}.`);
-          if (g.screen.width < g.area.width * 0.85 && g.screen.height < g.area.height * 0.85) {
-            fail(`${label}: (q1) ekran za mały - ${g.screen.width.toFixed(0)}×${g.screen.height.toFixed(0)} w obszarze ${g.area.width.toFixed(0)}×${g.area.height.toFixed(0)}.`);
-          }
-        } else {
-          if (g.border !== '10px') fail(`${label}: (q1) karta bez ramki 10 px (${g.border}).`);
-          if (Math.abs(Number(g.imgOpacity) - 0.55) > 0.01) fail(`${label}: (q1) tło monitora nieprzygaszone (opacity ${g.imgOpacity}).`);
-          if (!contains(g.area, g.screen)) fail(`${label}: (q1) karta poza obszarem bloku - ${JSON.stringify(g.screen)}.`);
+        // (q8) Komputer (makieta): pigułka z numerem pytania, segmenty po pytaniach quizu, bez napisów lektora i „Odtwórz”, przyciski bez podpisów
+        // przed odpowiedzią.
+        if (desk) {
+          const bar = await page.evaluate(() => {
+            const visible = (el) => !!el && el.getBoundingClientRect().width > 1 && getComputedStyle(el).visibility !== 'hidden';
+            const back = document.querySelector('[aria-label="Wstecz"] .pbar-label');
+            const next = document.querySelector('.pbar-next [data-testid="forward-label"]');
+            return {
+              step: visible(document.querySelector('[data-testid="player-quiz-step"]')) ? document.querySelector('[data-testid="player-quiz-step"]').textContent : null,
+              segments: document.querySelectorAll('[data-testid="progress-segments"] > span').length,
+              captions: visible(document.querySelector('[data-testid="narration-pill"]')),
+              play: visible(document.querySelector('[aria-label="Odtwórz nagranie"], [aria-label="Wstrzymaj nagranie"]')),
+              cc: visible(document.querySelector('[aria-label="Napisy"]')),
+              backLabel: visible(back) && back.getBoundingClientRect().width > 2,
+              nextLabel: visible(next) && next.getBoundingClientRect().width > 2,
+            };
+          });
+          if (!/^Pytanie \d+ z \d+$/.test(bar.step ?? '')) fail(`${label}: (q8) w pigułce brak „Pytanie N z M” (${bar.step}).`);
+          const total = Number(/z (\d+)$/.exec(bar.step ?? '')?.[1]);
+          if (bar.segments !== total) fail(`${label}: (q8) segmentów postępu ${bar.segments} zamiast ${total} (pytania quizu).`);
+          if (bar.captions || bar.play || bar.cc) fail(`${label}: (q8) w quizie widać pigułkę napisów (${bar.captions}), „Odtwórz” (${bar.play}) albo CC (${bar.cc}).`);
+          if (bar.backLabel || bar.nextLabel) fail(`${label}: (q8) widoczny podpis „Wstecz” (${bar.backLabel}) albo nieaktywnego „Dalej” (${bar.nextLabel}).`);
         }
         if (g.areaScroll > 1 || g.pageScroll.some((v) => v > 1)) fail(`${label}: (q2) przewija się obszar bloku (${g.areaScroll}) albo strona (${g.pageScroll}).`);
         if (g.screenOverflowX > 1) fail(`${label}: (q2) treść ekranu przepełniona w poziomie o ${g.screenOverflowX}px.`);
@@ -2948,30 +2934,49 @@ try {
           });
         const wrong = quiz.options.findIndex((option) => !option.correct);
         const rights = quiz.options.map((option, index) => (option.correct ? index : -1)).filter((index) => index >= 0);
-        // D-204: zaznaczenie i „Sprawdź” - jedna (zła) próba rozstrzyga pytanie.
+        // D-204, D-277: zaznaczenie i „Dalej” w pasku (bez „Sprawdź” w bloku) - jedna (zła) próba rozstrzyga pytanie.
+        if ((await page.locator('[data-testid="simple-check"], [data-testid="simple-multi-check"]').count()) > 0) fail(`${label}: (q3) w bloku jest „Sprawdź” (D-277: sprawdza „Dalej”).`);
+        const checkButton = page.locator('.pbar-next');
+        if (!(await checkButton.isDisabled())) fail(`${label}: (q3) „Dalej” aktywny przed zaznaczeniem odpowiedzi.`);
         await page.locator(optionSelector).nth(wrong).click();
-        const checkButton = page.getByTestId(quiz.multiple ? 'simple-multi-check' : 'simple-check');
         const checkTarget = await checkButton.evaluate((el) => el.getBoundingClientRect().height);
-        if (checkTarget < 43.5) fail(`${label}: (q3) „Sprawdź” niższy niż 44 px (${checkTarget}).`);
+        if (checkTarget < 43.5) fail(`${label}: (q3) „Dalej” niższy niż 44 px (${checkTarget}).`);
         await checkButton.click();
         await page.locator('[data-testid="simple-feedback"][data-result="bad"]').waitFor({ timeout: 10000 });
         await page.waitForTimeout(400); // płynne przewinięcie ekranu do zdania (bez reduced-motion byłoby animowane)
-        const bad = await page.locator(optionSelector).nth(wrong).evaluate((el) => ({ result: el.dataset.result, mark: el.querySelector('[aria-hidden="true"]')?.textContent }));
-        if (bad.result !== 'bad' || /[A-H]/.test(bad.mark ?? '')) fail(`${label}: (q4) zła odpowiedź bez oznaczenia ✕ (${JSON.stringify(bad)}).`);
+        const resultOf = (el) => ({
+          result: el.dataset.result,
+          picked: el.dataset.picked,
+          mark: el.querySelector('[aria-hidden="true"]')?.textContent,
+          icon: el.querySelector('[data-testid="option-result-icon"]')?.dataset.result,
+          text: el.textContent,
+        });
+        const bad = await page.locator(optionSelector).nth(wrong).evaluate(resultOf);
+        if (bad.result !== 'bad' || bad.icon !== 'bad' || !/^[A-H]$/.test(bad.mark ?? '')) fail(`${label}: (q4) zła odpowiedź bez litery i ✕ po prawej (${JSON.stringify(bad)}).`);
         if (!(await visibleInScreen('[data-testid="simple-feedback"]'))) fail(`${label}: (q4) zdanie po odpowiedzi poza ekranem.`);
         // (q5) Po rozstrzygnięciu: poprawne (niezaznaczone) na zielono z ✓ i zdaniem, „Dalej” aktywny od razu.
         await page.waitForFunction(() => document.querySelector('.pbar-next') && !document.querySelector('.pbar-next').disabled, null, { timeout: 10000 });
-        const shown = await Promise.all(
-          rights.map((index) => page.locator(optionSelector).nth(index).evaluate((el) => ({ result: el.dataset.result, picked: el.dataset.picked, mark: el.querySelector('[aria-hidden="true"]')?.textContent, text: el.textContent }))),
-        );
-        if (shown.some((s) => s.result !== 'good' || s.picked !== 'false' || /[A-H]/.test(s.mark ?? '') || !s.text.includes('Poprawna odpowiedź'))) {
+        if (desk) {
+          // (q8) Po odpowiedzi segment bieżącego pytania biały (makieta 090927), żaden nie jest już „oglądany”.
+          const segs = await page.evaluate(() => [...document.querySelectorAll('[data-testid="progress-segments"] > span')].map((s) => s.dataset.state));
+          if (segs.includes('current')) fail(`${label}: (q8) po odpowiedzi segment pytania nadal „bieżący” (${segs.join(',')}).`);
+          const after = await page.evaluate(() => ({
+            label: document.querySelector('.pbar-next [data-testid="forward-label"]')?.getBoundingClientRect().width ?? 0,
+            focus: document.activeElement?.classList.contains('pbar-next') ?? false,
+          }));
+          if (after.label < 2) fail(`${label}: (q8) po odpowiedzi „Dalej” bez widocznego podpisu.`);
+        }
+        // (q3) Fokus po sprawdzeniu zostaje na „Dalej” (w trakcie sprawdzania przycisk jest nieaktywny - fokus wraca, code review D-277).
+        if (!(await page.evaluate(() => document.activeElement?.classList.contains('pbar-next') ?? false))) fail(`${label}: (q3) po sprawdzeniu fokus nie jest na „Dalej”.`);
+        const shown = await Promise.all(rights.map((index) => page.locator(optionSelector).nth(index).evaluate(resultOf)));
+        if (shown.some((s) => s.result !== 'good' || s.picked !== 'false' || s.icon !== 'good' || !s.text.includes('Poprawna odpowiedź'))) {
           fail(`${label}: (q5) poprawna odpowiedź bez oznaczenia ✓ i zdania (${JSON.stringify(shown)}).`);
         }
         await shot(page, `${viewport.name}-monitor-${testCase.slug}${testCase.pseudo ? '-xx' : ''}-zle`);
         const after = await geometry();
         if (after.areaScroll > 1 || after.pageScroll.some((v) => v > 1)) fail(`${label}: (q5) po odpowiedzi przewija się obszar bloku albo strona.`);
         if (errors.length > 0) fail(`${label}: (q6) błędy: ${errors.join(' | ')}`);
-        step(`${label}: (q1-q6${testCase.illustration ? ', q7' : ''}) ${wide ? 'ekran na białym prostokącie monitora' : 'karta w ramce'}, bez przewijania strony, tekst ≥ 16 px, A/B/C i „Sprawdź” ≥ 44 px, ✕ i poprawne ✓, zdanie w ekranie, „Dalej” OK`, true);
+        step(`${label}: (q1-q7${desk ? ', q8' : ''}) ${desk ? 'pytanie wprost na karcie sceny, pigułka „Pytanie N z M”, segmenty quizu' : 'karta z obrysem'}, bez ilustracji, bez przewijania strony, tekst ≥ 16 px, A/B/C i „Dalej” ≥ 44 px, „Dalej” sprawdza, ✕ i poprawne ✓, zdanie w karcie OK`, true);
       }
       // (q9) Quiz niezaliczony (D-207, `?quizFailed=1`): ekran wyniku w obszarze bloku bez przewijania strony, tekst ≥ 16 px, w pasku
       // „Powtórz quiz” (aktywny, ≥ 44 px), bez narracji pytania w pasku.
@@ -3221,20 +3226,22 @@ try {
       const quiz = demoBlocks.find((b) => b.id === 'wybor');
       const wrong = quiz.options.findIndex((option) => !option.correct);
       const right = quiz.options.findIndex((option) => option.correct);
-      // D-204: klik tylko zaznacza (bez oceny), „Sprawdź” ≥ 44 px wysyła - jedna próba rozstrzyga.
+      // D-204, D-277: klik tylko zaznacza (bez oceny), „Dalej” w pasku (≥ 44 px) sprawdza - jedna próba rozstrzyga; bez „Sprawdź” w bloku.
+      if ((await page.locator('[data-testid="simple-check"]').count()) > 0) fail(`${label}: (p3) w bloku jest „Sprawdź” - odpowiedź ma sprawdzać „Dalej” (D-277).`);
+      if (!(await page.locator('.pbar-next').isDisabled())) fail(`${label}: (p3) „Dalej” aktywny przed zaznaczeniem odpowiedzi.`);
       await page.getByTestId('simple-option').nth(wrong).click();
-      if ((await page.locator('[data-testid="simple-feedback"][data-result]').count()) > 0) fail(`${label}: (p3) ocena po samym zaznaczeniu, bez „Sprawdź”.`);
-      const choiceCheck = await minTarget('[data-testid="simple-check"]');
-      if (choiceCheck < 43.5) fail(`${label}: (p3) „Sprawdź” niższy niż 44 px (${choiceCheck.toFixed(1)}).`);
-      await page.getByTestId('simple-check').click();
+      if ((await page.locator('[data-testid="simple-feedback"][data-result]').count()) > 0) fail(`${label}: (p3) ocena po samym zaznaczeniu, bez „Dalej”.`);
+      const choiceCheck = await minTarget('.pbar-next');
+      if (choiceCheck < 43.5) fail(`${label}: (p3) „Dalej” niższy niż 44 px (${choiceCheck.toFixed(1)}).`);
+      await page.locator('.pbar-next').click();
       await page.locator('[data-testid="simple-feedback"][data-result="bad"]').waitFor({ timeout: 10000 });
-      if (!(await inArea('[data-testid="simple-feedback"]'))) fail(`${label}: (p2) zdanie po „Sprawdź” poza obszarem bloku.`);
+      if (!(await inArea('[data-testid="simple-feedback"]'))) fail(`${label}: (p2) zdanie po sprawdzeniu poza obszarem bloku.`);
       if ((await page.getByTestId('simple-option').nth(right).getAttribute('data-result')) !== 'good') fail(`${label}: (p3) poprawna odpowiedź nie pokazana na zielono.`);
       if (!(await inArea('[data-testid="simple-option"][data-picked="false"]'))) fail(`${label}: (p3) poprawna odpowiedź poza obszarem bloku.`);
       await forwardEnabled();
       await common(`${label} (po sprawdzeniu)`);
       await shot(page, `${viewport.name}-prosty-wybor-sprawdzone`);
-      step(`${label}: (p1-p3) tekst ≥ 16 px, odpowiedzi i „Sprawdź” ≥ 44 px, zdanie i poprawna na zielono, „Dalej” po jednej próbie OK`, true);
+      step(`${label}: (p1-p3) tekst ≥ 16 px, odpowiedzi i „Dalej” ≥ 44 px, „Dalej” sprawdza, zdanie i poprawna na zielono, „Dalej” po jednej próbie OK`, true);
 
       // (p6) wideo z potoku zasobów (D-159): ramka 16:9 (±2%) w całości w obszarze bloku i w viewporcie, obszar bloku się NIE przewija (ramka
       // wpisana w wysokość), plik i plakat z bazy zasobów (200, video/mp4); „Dalej” nieaktywny do końca filmu, aktywny po `ended`.
@@ -3277,7 +3284,7 @@ try {
       await forwardEnabled();
       step(`${label}: (p1, p2, p6) ramka 16:9 w obszarze bez przewijania, plik i plakat z bazy zasobów, „Dalej” dopiero po końcu filmu OK`, true);
 
-      // (p5) wielokrotny wybór (D-158, D-204): pola ≥ 44 px, „Sprawdź” ≥ 44 px; jedna próba ze wszystkimi odpowiedziami (najdłuższy stan - ocena
+      // (p5) wielokrotny wybór (D-158, D-204, D-277): pola ≥ 44 px, sprawdza „Dalej” w pasku (≥ 44 px); jedna próba ze wszystkimi odpowiedziami (najdłuższy stan - ocena
       // i zdanie przy każdej) rozstrzyga: oceny w obszarze bloku (z przewijaniem), „Dalej” aktywny.
       await open('wybor-wielokrotny');
       label = `${viewport.name} / tryb prosty / wielokrotny wybór`;
@@ -3292,23 +3299,27 @@ try {
           if ((await box.isChecked()) !== indexes.includes(index)) await multiOption(index).click();
         }
       };
-      const checkBtn = page.getByTestId('simple-multi-check');
-      const checkBox = await checkBtn.boundingBox();
-      if (!checkBox || checkBox.height < 43.5) fail(`${label}: (p5) „Sprawdź” niższy niż 44 px - ${JSON.stringify(checkBox)}.`);
+      // D-277: sprawdza „Dalej” w pasku (bez „Sprawdź” w bloku).
+      if ((await page.locator('[data-testid="simple-multi-check"]').count()) > 0) fail(`${label}: (p5) w bloku jest „Sprawdź” - odpowiedź ma sprawdzać „Dalej” (D-277).`);
+      const checkBtn = page.locator('.pbar-next');
       // Jedna próba: wszystkie odpowiedzi naraz (oceny przy każdej - najdłuższa lista zdań).
       await setSelection(multiQuiz.options.map((_, index) => index));
+      const checkBox = await checkBtn.boundingBox();
+      if (!checkBox || checkBox.height < 43.5) fail(`${label}: (p5) „Dalej” niższy niż 44 px - ${JSON.stringify(checkBox)}.`);
       await checkBtn.click();
       await page.locator('[data-testid="simple-feedback"][data-result="bad"]').waitFor({ timeout: 10000 });
       const marks = await page.locator('[data-testid="simple-multi-option"][data-result]').count();
       if (marks !== multiQuiz.options.length) fail(`${label}: (p5) ocenionych odpowiedzi ${marks} zamiast ${multiQuiz.options.length}.`);
       if (!(await inArea('[data-testid="simple-multi-option"][data-result="bad"]'))) fail(`${label}: (p5) ocena błędnej odpowiedzi poza obszarem bloku.`);
       if (!(await inArea('[data-testid="simple-feedback"]'))) fail(`${label}: (p5) werdykt poza obszarem bloku.`);
-      // Przycisk zostaje (fokus), ale nieaktywny - druga próba niemożliwa.
-      if ((await page.getByTestId('simple-multi-check').getAttribute('aria-disabled')) !== 'true') fail(`${label}: (p5) „Sprawdź” aktywny po rozstrzygnięciu - druga próba możliwa.`);
+      // Po rozstrzygnięciu zaznaczenia nie da się zmienić - druga próba niemożliwa.
+      // Pole jest aria-disabled (Playwright nie klika „nieaktywnego”) - klik wymuszony, jak osoba klikająca mimo blokady.
+      await multiOption(0).click({ force: true });
+      if (!(await multiOption(0).locator('input').isChecked())) fail(`${label}: (p5) zaznaczenie zmienione po rozstrzygnięciu - druga próba możliwa.`);
       await forwardEnabled();
       await common(`${label} (po sprawdzeniu)`);
       await shot(page, `${viewport.name}-prosty-wielokrotny-sprawdzone`);
-      step(`${label}: (p1, p2, p5) pola i „Sprawdź” ≥ 44 px, oceny przy wszystkich zaznaczonych w obszarze bloku, „Dalej” po jednej próbie OK`, true);
+      step(`${label}: (p1, p2, p5) pola i „Dalej” ≥ 44 px, „Dalej” sprawdza, oceny przy wszystkich zaznaczonych w obszarze bloku, „Dalej” po jednej próbie OK`, true);
 
       // (p4) SWIPE_SORT - każdy blok modułu podglądu: wiadomości (domyślne etykiety, jak dawny moduł 3) i sytuacje z własnymi etykietami (D-151,
       // najdłuższa dozwolona - 16 znaków).

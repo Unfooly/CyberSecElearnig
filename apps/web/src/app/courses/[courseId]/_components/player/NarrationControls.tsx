@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { ClosedCaption, Volume1, Volume2, VolumeOff, VolumeX } from 'lucide-react';
 import type { NarrationBarState } from './useNarrationBar';
 import { useOverlayLayer } from './overlay-stack';
+import { FOCUS_RING } from '@/components/ui/Button';
 
 // Przyciski CC i głośnika z okienkiem głośności (D-162) - wspólne dla dolnego paska (NarrationBar) i ekranu startu modułu (D-163), żeby
 // oba miejsca zmieniały te same ustawienia gracza (napisy i głośność w przeglądarce, „Wycisz lektora” na koncie).
@@ -88,7 +89,7 @@ export default function NarrationControls({
         aria-pressed={captionsOn}
         aria-label="Napisy"
         title={captionsOn ? 'Napisy włączone' : 'Napisy wyłączone'}
-        className={`pbar-icon inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border ${captionsOn ? ON : OFF}`}
+        className={`pbar-icon inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border ${FOCUS_RING} ${captionsOn ? ON : OFF}`}
       >
         <ClosedCaption aria-hidden="true" className="h-5 w-5" />
       </button>
@@ -102,7 +103,7 @@ export default function NarrationControls({
           aria-controls={volumeOpen ? panelId : undefined}
           aria-label={enabled ? `Głośność lektora: ${percent}%` : 'Lektor wyciszony'}
           title={enabled ? `Głośność lektora: ${percent}%` : 'Lektor wyciszony'}
-          className={`pbar-icon inline-flex h-11 w-11 items-center justify-center rounded-[10px] border ${enabled ? ON : OFF}`}
+          className={`pbar-icon inline-flex h-11 w-11 items-center justify-center rounded-[10px] border ${FOCUS_RING} ${enabled ? ON : OFF}`}
         >
           <VolumeIcon aria-hidden="true" className="h-5 w-5" />
         </button>
@@ -140,7 +141,7 @@ export default function NarrationControls({
                   onChange={(event) => setVolume(Number(event.target.value) / 100)}
                   aria-valuetext={`${percent}%`}
                   disabled={!enabled}
-                  className="h-11 w-full accent-accent disabled:opacity-50"
+                  className={`h-11 w-full accent-accent disabled:opacity-50 ${FOCUS_RING}`}
                 />
               </label>
             ) : (
@@ -152,7 +153,7 @@ export default function NarrationControls({
               aria-pressed={!enabled}
               onClick={onToggleEnabled}
               disabled={togglePending}
-              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] border px-3 text-sm font-semibold disabled:opacity-60 ${
+              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] border px-3 text-sm font-semibold disabled:opacity-60 ${FOCUS_RING} ${
                 enabled ? 'border-border bg-surface text-ink hover:bg-paper' : ON
               }`}
             >

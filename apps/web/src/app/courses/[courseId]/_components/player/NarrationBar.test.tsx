@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import NarrationBar from './NarrationBar';
 import { useNarrationBar } from './useNarrationBar';
 import { OverlayStackProvider, useCloseTopOverlay } from './overlay-stack';
+import { FOCUS_RING } from '@/components/ui/Button';
 
 // Port z dawnego NarrationPlayer.test.tsx (usunięty razem z NarrationPlayer.tsx, feat/player-stage) - logika w
 // useNarrationBar.test.ts, prezentacja tutaj. Od D-162: zamiast „Transkrypcja” przycisk CC (napisy), zamiast „Lektor” ikona głośnika z
@@ -387,6 +388,16 @@ describe('NarrationBar: układ komputera (D-274)', () => {
     vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
   });
   afterEach(() => vi.restoreAllMocks());
+
+  it('obrys fokusu (B-212): CC, głośnik, suwak i „Wycisz lektora” z FOCUS_RING, jak X i [Odtwórz]', () => {
+    renderBar();
+    const ring = FOCUS_RING.split(' ');
+    expect(cc()).toHaveClass(...ring);
+    expect(speaker()).toHaveClass(...ring);
+    fireEvent.click(speaker());
+    expect(screen.getByRole('button', { name: 'Wycisz lektora' })).toHaveClass(...ring);
+    expect(screen.getByRole('slider')).toHaveClass(...ring);
+  });
 
   it('CC i głośnik w opakowaniu rogu (na telefonie display: contents); kolejność w DOM: Odtwórz → CC → głośnik → napisy', () => {
     const { container } = renderBar();

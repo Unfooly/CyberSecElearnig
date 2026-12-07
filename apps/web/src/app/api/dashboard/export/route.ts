@@ -27,7 +27,7 @@ export async function GET() {
 
   if (!backendResponse.ok) {
     const data = await backendResponse.json().catch(() => null);
-    return NextResponse.json(data, { status: backendResponse.status });
+    return NextResponse.json(data, { status: backendResponse.status, headers: { 'Cache-Control': 'no-store' } });
   }
 
   return new NextResponse(await backendResponse.text(), {

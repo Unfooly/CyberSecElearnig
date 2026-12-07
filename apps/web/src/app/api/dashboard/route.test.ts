@@ -120,10 +120,33 @@ describe('BFF /api/dashboard/*', () => {
     expect(await response.text()).toBe('a,b\n1,2\n');
   });
 
-  it('export: przekazuje błąd backendu (np. 403) zamiast pliku', async () => {
+  it('export: przekazuje błąd backendu (np. 403) zamiast pliku, z no-store (D-279)', async () => {
     mockCookie('tok');
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403, json: async () => ({ message: 'no' }) }));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403, json: async () => ({ code: 'PERSONAL_RESULTS_DISABLED' }) }));
 
-    expect((await getExport()).status).toBe(403);
+    const response = await getExport();
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ code: 'PERSONAL_RESULTS_DISABLED' });
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('content-disposition')).toBeNull();
+  });
+
+  it('users-status (D-279): zawsze no-store - sukces, 403 z kodem, 401 i 502', async () => {
+    mockCookie(undefined);
+    expect((await getUsersStatus(new NextRequest('http://localhost/api/dashboard/users-status'))).headers.get('cache-control')).toBe('no-store');
+
+    mockCookie('tok');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ status: 200, json: async () => ({ items: [] }) }));
+    expect((await getUsersStatus(new NextRequest('http://localhost/api/dashboard/users-status'))).headers.get('cache-control')).toBe('no-store');
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ status: 403, json: async () => ({ code: 'PERSONAL_RESULTS_DISABLED' }) }));
+    const denied = await getUsersStatus(new NextRequest('http://localhost/api/dashboard/users-status'));
+    expect(denied.status).toBe(403);
+    expect(await denied.json()).toEqual({ code: 'PERSONAL_RESULTS_DISABLED' });
+    expect(denied.headers.get('cache-control')).toBe('no-store');
+
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect((await getUsersStatus(new NextRequest('http://localhost/api/dashboard/users-status'))).headers.get('cache-control')).toBe('no-store');
   });
 });

@@ -102,6 +102,8 @@ export interface SummaryInput {
   /** Ostatnia wysyłka symulacji w organizacji (cała historia); null = nigdy. */
   lastSentAt: Date | null;
   courses: SummaryCourse[];
+  /** Zmierzone czasy nauki per kurs (learningMinutesByCourse); brak = moduły bez typowego czasu. */
+  learningMinutes?: ReadonlyMap<string, readonly number[]>;
   hardestQuestion: HardestQuestion | null;
   /**
    * Kliknięcia późniejsze nie liczą się do REPEAT_CLICKERS (opóźnienie widoczności RESULTS_CACHE_TTL_SECONDS, D-239 5a - ta sama liczba
@@ -305,8 +307,71 @@ export function clickedCampaignsByUser(
 
 // --- Moduły i najtrudniejsze pytanie ----------------------------------------------------------------------------------------
 
-/** Kursy z co najmniej jednym AKTYWNYM przypisaniem (malejąco wg liczby przypisań, potem tytuł). */
-export function moduleRows(assignments: readonly SummaryAssignment[], courses: readonly SummaryCourse[]): SummaryModuleRow[] {
+/**
+ * Przerwa między kolejnymi krokami modułu dłuższa niż tyle minut to pauza (wyjście z modułu, przerwa na kawę, powrót następnego dnia),
+ * nie nauka - nie liczy się do czasu. Najdłuższe bloki (film, rozmowa) trwają kilka minut, więc 30 min nie ucina prawdziwej nauki.
+ */
+export const ACTIVE_GAP_LIMIT_MINUTES = 30;
+/** Typowy czas modułu pokazujemy z dokładnością do tylu minut (prywatność - patrz moduleRows). */
+export const MODULE_TIME_STEP_MINUTES = 5;
+
+/** Ukończone (albo nie) przypisanie z postępem - podstawa „typowego czasu” modułu. */
+export interface LearningTimeRow {
+  courseId: string;
+  status: string;
+  startedAt: Date | null;
+  completedAt: Date | null;
+  progress: Prisma.JsonValue | null;
+}
+
+/**
+ * Aktywny czas nauki w minutach (poprawka „1440 min”): suma odstępów między kolejnymi chwilami pracy - start, ukończenie każdego bloku
+ * (`answeredAt` w postępie), ukończenie modułu - z pominięciem przerw dłuższych niż ACTIVE_GAP_LIMIT_MINUTES. Wcześniej liczyliśmy
+ * `completedAt − startedAt`, czyli czas od otwarcia do ukończenia: kto zaczął w poniedziałek i skończył w środę, „uczył się” 2880 min.
+ * null = brak pomiaru: przypisanie nieukończone, bez startu, bez znaczników bloków albo z samymi długimi przerwami (np. wszystkie bloki
+ * z tą samą chwilą - postęp zapisany hurtem, jak w starych danych demo).
+ */
+export function activeLearningMinutes(row: LearningTimeRow): number | null {
+  if (row.status !== 'COMPLETED' || row.startedAt === null || row.completedAt === null) return null;
+  const start = row.startedAt.getTime();
+  const end = row.completedAt.getTime();
+  if (!(end >= start)) return null;
+  const blockTimes = Object.values(readProgress(row.progress).blocks)
+    .filter((entry) => entry && entry.done === true && typeof entry.answeredAt === 'string')
+    .map((entry) => Date.parse(entry.answeredAt))
+    .filter((time) => Number.isFinite(time) && time >= start && time <= end);
+  if (blockTimes.length === 0) return null;
+  const moments = [start, ...blockTimes.sort((a, b) => a - b), end];
+  let activeMs = 0;
+  for (let index = 1; index < moments.length; index += 1) {
+    const gap = moments[index] - moments[index - 1];
+    if (gap <= ACTIVE_GAP_LIMIT_MINUTES * MINUTE_MS) activeMs += gap;
+  }
+  return activeMs > 0 ? activeMs / MINUTE_MS : null;
+}
+
+/** Zmierzone czasy nauki (minuty) per kurs - tylko przypisania z pomiarem (activeLearningMinutes ≠ null). */
+export function learningMinutesByCourse(rows: readonly LearningTimeRow[]): Map<string, number[]> {
+  const byCourse = new Map<string, number[]>();
+  for (const row of rows) {
+    const minutes = activeLearningMinutes(row);
+    if (minutes === null) continue;
+    const list = byCourse.get(row.courseId) ?? [];
+    list.push(minutes);
+    byCourse.set(row.courseId, list);
+  }
+  return byCourse;
+}
+
+/**
+ * Kursy z co najmniej jednym AKTYWNYM przypisaniem (malejąco wg liczby przypisań, potem tytuł). `learningMinutes` - zmierzone czasy nauki
+ * per kurs (learningMinutesByCourse); kurs bez wpisu nie ma typowego czasu.
+ */
+export function moduleRows(
+  assignments: readonly SummaryAssignment[],
+  courses: readonly SummaryCourse[],
+  learningMinutes: ReadonlyMap<string, readonly number[]> = new Map(),
+): SummaryModuleRow[] {
   const byCourse = new Map<string, SummaryAssignment[]>();
   for (const assignment of assignments) {
     if (assignment.archivedAt !== null) continue;
@@ -319,13 +384,11 @@ export function moduleRows(assignments: readonly SummaryAssignment[], courses: r
     const list = byCourse.get(course.id);
     if (!list || list.length === 0) continue;
     const completed = list.filter((assignment) => assignment.status === 'COMPLETED');
-    const minutes = completed
-      .filter((assignment) => assignment.startedAt !== null && assignment.completedAt !== null)
-      .map((assignment) => Math.max(0, ((assignment.completedAt as Date).getTime() - (assignment.startedAt as Date).getTime()) / MINUTE_MS));
-    // Czas dopiero od MIN_GROUP_SIZE ukończeń (D-238) - przy jednej-dwóch osobach to byłby czas konkretnego człowieka. Średniego wyniku
-    // quizów celowo NIE liczymy (decyzja właściciela „Bez wyników w modułach”): admin widzi imiennie, kto ukończył, więc z różnicy
-    // średniej przed i po czyimś ukończeniu wyliczyłby wynik tej osoby.
-    const medianMinutes = completed.length >= MIN_GROUP_SIZE ? median(minutes) : null;
+    const minutes = learningMinutes.get(course.id) ?? [];
+    // Czas dopiero od MIN_GROUP_SIZE zmierzonych ukończeń (D-238) - przy jednej-dwóch osobach to byłby czas konkretnego człowieka.
+    // Średniego wyniku quizów celowo NIE liczymy (decyzja właściciela „Bez wyników w modułach”): admin widzi imiennie, kto ukończył,
+    // więc z różnicy średniej przed i po czyimś ukończeniu wyliczyłby wynik tej osoby.
+    const medianMinutes = minutes.length >= MIN_GROUP_SIZE ? median(minutes) : null;
     rows.push({
       courseId: course.id,
       title: course.title,
@@ -333,7 +396,9 @@ export function moduleRows(assignments: readonly SummaryAssignment[], courses: r
       assigned: list.length,
       completed: completed.length,
       completionRate: percentage(completed.length, list.length),
-      medianMinutes: medianMinutes === null ? null : Math.round(medianMinutes),
+      // Zaokrąglenie do 5 min (najmniej 5): z różnicy median przed i po czyimś ukończeniu (admin widzi imiennie, kto ukończył) nie da się
+      // odczytać czasu tej osoby co do minuty (security review poprawki „1440 min”, uzupełnienie D-238).
+      medianMinutes: medianMinutes === null ? null : Math.max(MODULE_TIME_STEP_MINUTES, Math.round(medianMinutes / MODULE_TIME_STEP_MINUTES) * MODULE_TIME_STEP_MINUTES),
     });
   }
   return rows.sort((a, b) => b.assigned - a.assigned || a.title.localeCompare(b.title, 'pl'));
@@ -533,7 +598,7 @@ export function buildSummary(input: SummaryInput): DashboardSummaryDto {
       TREND_MONTHS,
     ).map(({ month, completionRate }) => ({ month, completionRate })),
     phishingTrend: phishingTrend(recipients, now),
-    modules: moduleRows(assignments, input.courses),
+    modules: moduleRows(assignments, input.courses, input.learningMinutes),
     hardestQuestion: input.hardestQuestion,
     recommendations: recommendations({
       now,

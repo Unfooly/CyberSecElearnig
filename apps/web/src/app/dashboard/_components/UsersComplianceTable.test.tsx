@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import UsersComplianceTable from './UsersComplianceTable';
+import UsersComplianceTable, { type DepartmentFilterOption } from './UsersComplianceTable';
 
 const row = (over: Record<string, unknown>) => ({
   id: 'u1',
@@ -28,15 +28,48 @@ function stubFetch(items: unknown[], total = items.length) {
 
 const lastUrl = (fetchMock: ReturnType<typeof vi.fn>) => new URL(String(fetchMock.mock.calls.at(-1)?.[0]), 'http://x');
 
+/** Tabela pobiera dane dopiero po „Pokaż osoby” (D-279). */
+function renderOpened(departments: DepartmentFilterOption[] = []) {
+  const result = render(<UsersComplianceTable departments={departments} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Pokaż osoby' }));
+  return result;
+}
+
 describe('UsersComplianceTable', () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it('D-279: bez kliknięcia „Pokaż osoby” nic nie pobiera (każde otwarcie w dzienniku) i mówi, czego wymaga', () => {
+    const fetchMock = stubFetch([row({})]);
+    render(<UsersComplianceTable departments={[]} />);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByText(/wymaga włączonych wyników osobowych, każde otwarcie zapisuje się w dzienniku/i)).toBeInTheDocument();
+    expect(screen.queryByText('Jan Kowalski')).not.toBeInTheDocument();
+  });
+
+  it('D-279: wyłączone wyniki osobowe (403 PERSONAL_RESULTS_DISABLED) - komunikat z linkiem do ustawień, bez tabeli', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403, json: async () => ({ code: 'PERSONAL_RESULTS_DISABLED' }) }));
+    renderOpened();
+    expect(await screen.findByRole('link', { name: 'Włącz je w ustawieniach' })).toHaveAttribute('href', '/dashboard/settings');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pokaż osoby' })).not.toBeInTheDocument();
+    // Komunikat w stałym regionie aria-live (ogłaszany po kliknięciu).
+    const live = document.querySelector('[aria-live="polite"]');
+    expect(live).toHaveTextContent(/wyniki osobowe są wyłączone/i);
+  });
+
+  it('D-279: po „Pokaż osoby” fokus na nagłówku sekcji (przycisk znika), bez mignięcia pustego stanu', () => {
+    stubFetch([row({})]);
+    renderOpened();
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Status pracowników' }));
+    expect(screen.queryByRole('heading', { name: 'Nie ma jeszcze kogo raportować' })).not.toBeInTheDocument();
+  });
 
   it('renderuje pracownika z procentem i badge "Zgodny" oraz "Zaległości"', async () => {
     stubFetch([
       row({}),
       row({ id: 'u2', firstName: null, lastName: null, email: 'ola@firma.pl', completionPercentage: 0, complianceStatus: 'OVERDUE' }),
     ]);
-    render(<UsersComplianceTable departments={[]} />);
+    renderOpened();
 
     expect(await screen.findByText('Jan Kowalski')).toBeInTheDocument();
     expect(screen.getByText('jan@firma.pl')).toBeInTheDocument();
@@ -48,7 +81,7 @@ describe('UsersComplianceTable', () => {
 
   it('pasek stronicowania zawija się (mobile: liczba stron + przyciski nie wychodzą poza ekran)', async () => {
     stubFetch([row({})]);
-    render(<UsersComplianceTable departments={[]} />);
+    renderOpened();
     await screen.findByText('Jan Kowalski');
 
     const nextButton = screen.getByRole('button', { name: 'Następna' });
@@ -57,12 +90,12 @@ describe('UsersComplianceTable', () => {
 
   it('pokazuje pusty stan i błąd ładowania', async () => {
     stubFetch([]);
-    const { unmount } = render(<UsersComplianceTable departments={[]} />);
+    const { unmount } = renderOpened();
     expect(await screen.findByRole('heading', { name: 'Nie ma jeszcze kogo raportować' })).toBeInTheDocument();
     unmount();
 
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({}) }));
-    render(<UsersComplianceTable departments={[]} />);
+    renderOpened();
     expect(await screen.findByRole('alert')).toHaveTextContent(/nie udało się załadować/i);
     // Bez wiecznego „Ładowanie…” pod błędem (B-190).
     expect(screen.queryByText('Ładowanie…')).not.toBeInTheDocument();
@@ -74,7 +107,7 @@ describe('UsersComplianceTable', () => {
       .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
       .mockResolvedValue({ ok: true, json: async () => ({ items: [row({})], total: 1, page: 1, pageSize: 10 }) });
     vi.stubGlobal('fetch', fetchMock);
-    render(<UsersComplianceTable departments={[]} />);
+    renderOpened();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Spróbuj ponownie' }));
     expect(await screen.findByText('Jan Kowalski')).toBeInTheDocument();
@@ -82,7 +115,7 @@ describe('UsersComplianceTable', () => {
 
   it('filtr działu wysyła departmentId i wraca na stronę 1', async () => {
     const fetchMock = stubFetch([row({})]);
-    render(<UsersComplianceTable departments={[{ id: 'd1', name: 'IT' }]} />);
+    renderOpened([{ id: 'd1', name: 'IT' }]);
     await screen.findByText('Jan Kowalski');
 
     fireEvent.change(screen.getByLabelText('Filtruj po dziale'), { target: { value: 'd1' } });
@@ -91,19 +124,22 @@ describe('UsersComplianceTable', () => {
     expect(lastUrl(fetchMock).searchParams.get('page')).toBe('1');
   });
 
-  it('wyszukiwanie jest debounce\'owane i wysyła search', async () => {
+  it('wyszukiwanie jest debounce\'owane i wysyła search; pole nie traci fokusu przy przeładowaniu', async () => {
     const fetchMock = stubFetch([row({})]);
-    render(<UsersComplianceTable departments={[]} />);
+    renderOpened();
     await screen.findByText('Jan Kowalski');
 
-    fireEvent.change(screen.getByLabelText('Szukaj pracownika'), { target: { value: 'kowal' } });
+    const input = screen.getByLabelText('Szukaj pracownika');
+    input.focus();
+    fireEvent.change(input, { target: { value: 'kowal' } });
 
     await waitFor(() => expect(lastUrl(fetchMock).searchParams.get('search')).toBe('kowal'));
+    expect(document.activeElement).toBe(screen.getByLabelText('Szukaj pracownika'));
   });
 
   it('klik w nagłówek zmienia sortowanie, drugi klik odwraca kierunek', async () => {
     const fetchMock = stubFetch([row({})]);
-    render(<UsersComplianceTable departments={[]} />);
+    renderOpened();
     await screen.findByText('Jan Kowalski');
 
     fireEvent.click(screen.getByRole('button', { name: 'Postęp' }));
@@ -116,7 +152,7 @@ describe('UsersComplianceTable', () => {
 
   it('paginacja: "Następna" prosi o stronę 2, gdy jest więcej niż jedna strona', async () => {
     const fetchMock = stubFetch([row({})], 25);
-    render(<UsersComplianceTable departments={[]} />);
+    renderOpened();
     await screen.findByText('Jan Kowalski');
     expect(screen.getByText(/Strona 1 z 3/)).toBeInTheDocument();
 

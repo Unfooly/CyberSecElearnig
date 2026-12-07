@@ -25,7 +25,8 @@ describe('PhishingResultsSettings', () => {
     expect(button).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/Uzasadnienie włączenia/), { target: { value: JUSTIFICATION } });
     expect(button).toBeEnabled();
-    expect(screen.getByText('Brak wpisów.')).toBeInTheDocument();
+    // Dwie listy (D-279): zmiany ustawienia i wglądy - obie puste.
+    expect(screen.getAllByText('Brak wpisów.')).toHaveLength(2);
   });
 
   it('włączenie: POST z uzasadnieniem, stan i dziennik odświeżone z API', async () => {
@@ -80,5 +81,26 @@ describe('PhishingResultsSettings', () => {
     expect(screen.getByText('Wgląd w wyniki osobowe')).toBeInTheDocument();
     expect(screen.getAllByText(/admin@firma.pl/).length).toBeGreaterThan(0);
     expect(screen.getByText('Zakres: Nieudane i niepewne, osób: 2')).toBeInTheDocument(); // ślad zakresu i liczby osób
+  });
+
+  it('D-279: zmiany ustawienia osobną listą - 30 wglądów w Status pracowników nie wypycha włączenia z uzasadnieniem', () => {
+    const views: VisibilityAuditEntry[] = Array.from({ length: 30 }, (_, index) => ({
+      id: `v${index}`,
+      action: 'VIEWED',
+      justification: null,
+      campaignId: null,
+      filter: 'USERS_STATUS',
+      rowCount: 10,
+      actorEmail: 'admin@firma.pl',
+      createdAt: '2027-01-03T10:00:00Z',
+    }));
+    render(<PhishingResultsSettings initial={on} initialAudit={[...views, audit[1]]} />);
+
+    const changes = screen.getByRole('heading', { name: 'Zmiany ustawienia' }).parentElement as HTMLElement;
+    expect(changes).toHaveTextContent('Włączono wyniki osobowe');
+    expect(changes).toHaveTextContent('Uzasadnienie: Weryfikacja skuteczności szkoleń w dziale sprzedaży.');
+    const views20 = screen.getByRole('heading', { name: 'Wglądy i eksporty' }).parentElement as HTMLElement;
+    expect(views20.querySelectorAll('li')).toHaveLength(20);
+    expect(views20).toHaveTextContent('Zakres: Status pracowników i CSV (dashboard), osób: 10');
   });
 });

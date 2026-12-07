@@ -385,19 +385,16 @@ describe('Wyniki symulacji: agregaty, wyniki osobowe, audyt (e2e)', () => {
       expect(b.body).toMatchObject({ phishingClickRate: 25, phishingSubmitRate: 0 }); // 1 z 4
     });
 
-    it('eksport dashboardu NIE zawiera wyników symulacji - ani przy wyłączonej, ani przy włączonej fladze wyników osobowych', async () => {
+    it('eksport dashboardu NIE zawiera wyników symulacji; przy wyłączonej fladze wyników osobowych w ogóle niedostępny (D-279)', async () => {
       await setFlag(orgA, false);
-      const off = await get(orgA.adminToken, '/dashboard/export?format=csv').expect(200);
+      await get(orgA.adminToken, '/dashboard/export?format=csv').expect(403);
       await setFlag(orgA, true);
       const on = await get(orgA.adminToken, '/dashboard/export?format=csv').expect(200);
       await setFlag(orgA, false);
 
-      for (const csv of [off.text, on.text]) {
-        expect(csv.split('\r\n')[0]).toBe('Email,Dział,Ukończone/Wszystkie obowiązkowe,Ostatnie ukończenie kursu');
-        expect(csv).not.toMatch(/klik|formularz/i);
-        expect(csv).not.toMatch(/HTTP_422|TIMEOUT_UNKNOWN|SENT|UNCERTAIN|FAILED|Kampania A1/); // kody i nazwa kampanii (wielkość liter: e-maile testowe zawierają "failed")
-      }
-      expect(on.text).toEqual(off.text);
+      expect(on.text.split('\r\n')[0]).toBe('Email,Dział,Ukończone/Wszystkie obowiązkowe,Ostatnie ukończenie kursu');
+      expect(on.text).not.toMatch(/klik|formularz/i);
+      expect(on.text).not.toMatch(/HTTP_422|TIMEOUT_UNKNOWN|SENT|UNCERTAIN|FAILED|Kampania A1/); // kody i nazwa kampanii (wielkość liter: e-maile testowe zawierają "failed")
     });
   });
 

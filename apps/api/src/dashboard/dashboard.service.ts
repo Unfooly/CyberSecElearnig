@@ -3,6 +3,7 @@ import { AssignmentStatus, Role } from '@prisma/client';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { ConfigService } from '@nestjs/config';
 import { PhishingResultsService } from '../phishing/results/phishing-results.service';
+import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import { resolveResultsCacheTtlMs } from '../phishing/results/results-snapshot-cache';
 import { DashboardOverviewDto } from './dto/dashboard-overview.dto';
 import { DepartmentCompletionDto } from './dto/department-completion.dto';
@@ -27,6 +28,8 @@ import {
 } from './dashboard-summary';
 
 const NO_DEPARTMENT_LABEL = 'Brak działu';
+/** Zakres w dzienniku wglądów dla Statusu pracowników i jego CSV (D-279). */
+export const USERS_STATUS_AUDIT_SCOPE = 'USERS_STATUS' as const;
 /** Górny limit odbiorców symulacji w podsumowaniu (jak MAX_RECIPIENT_ROWS w wynikach symulacji). */
 const SUMMARY_MAX_RECIPIENT_ROWS = 100_000;
 /** Górny limit przypisań z postępem (JSON) czytanych do najtrudniejszego pytania - najnowsze z 12 miesięcy. */
@@ -296,16 +299,19 @@ export class DashboardService {
    * świadomy kompromis na skalę MVP (patrz README).
    */
   async getUsersStatus(
-    organizationId: string,
+    user: AuthenticatedUser,
     query: UsersStatusQueryDto,
     now: Date = new Date(),
   ): Promise<UsersStatusResponseDto> {
+    const organizationId = user.organizationId;
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? USERS_STATUS_DEFAULT_PAGE_SIZE;
     const search = query.search?.trim();
 
-    const users = await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
-      tx.user.findMany({
+    // Imiona, nazwiska, e-maile i postęp każdej osoby (D-279): na tych samych zasadach co „Pokaż osoby” (D-230) - tylko przy włączonych
+    // wynikach osobowych, każda strona tabeli w dzienniku wglądów (zakres USERS_STATUS, liczba pokazanych osób).
+    return this.phishingResults.readPersonalAuditedResult(user, USERS_STATUS_AUDIT_SCOPE, 'VIEWED', async (tx) => {
+      const users = await tx.user.findMany({
         where: {
           organizationId,
           ...(query.departmentId ? { departmentId: query.departmentId } : {}),
@@ -338,44 +344,48 @@ export class DashboardService {
             },
           },
         },
-      }),
-    );
+      });
 
-    const rows: UserStatusRowDto[] = users.map((user) => {
-      const summary = summarizeUser(
-        user.courseAssignments.map((assignment) => ({
-          status: assignment.status,
-          dueDate: assignment.dueDate,
-          completedAt: assignment.completedAt,
-          updatedAt: assignment.updatedAt,
-          mandatory: assignment.mandatory,
-        })),
-        now,
-      );
-      return {
-        id: user.id,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        email: user.email,
-        departmentId: user.department?.id ?? null,
-        departmentName: user.department?.name ?? null,
-        ...summary,
-      };
+      const rows: UserStatusRowDto[] = users.map((person) => {
+        const summary = summarizeUser(
+          person.courseAssignments.map((assignment) => ({
+            status: assignment.status,
+            dueDate: assignment.dueDate,
+            completedAt: assignment.completedAt,
+            updatedAt: assignment.updatedAt,
+            mandatory: assignment.mandatory,
+          })),
+          now,
+        );
+        return {
+          id: person.id,
+          firstName: person.firstName,
+          lastName: person.lastName,
+          email: person.email,
+          departmentId: person.department?.id ?? null,
+          departmentName: person.department?.name ?? null,
+          ...summary,
+        };
+      });
+
+      const sorted = sortRows(rows, query.sortBy ?? 'name', query.sortDir ?? 'asc');
+      const start = (page - 1) * pageSize;
+      const items = sorted.slice(start, start + pageSize);
+      return { result: { items, total: sorted.length, page, pageSize }, rowCount: items.length };
     });
-
-    const sorted = sortRows(rows, query.sortBy ?? 'name', query.sortDir ?? 'asc');
-    const start = (page - 1) * pageSize;
-    return { items: sorted.slice(start, start + pageSize), total: sorted.length, page, pageSize };
   }
 
-  async exportCsv(organizationId: string, format: 'csv' = 'csv'): Promise<string> {
+  async exportCsv(user: AuthenticatedUser, format: 'csv' = 'csv'): Promise<string> {
     // ExportQueryDto/ValidationPipe już odrzuca (400) każdy format poza
     // "csv" na wejściu do kontrolera - to dodatkowa, jawna asercja na
     // poziomie serwisu, żeby nie polegać wyłącznie na warstwie HTTP.
     if (format !== 'csv') {
       throw new BadRequestException('Nieobsługiwany format eksportu');
     }
-    return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+    const organizationId = user.organizationId;
+    // Te same dane co Status pracowników (e-mail i postęp każdej osoby) - ta sama ochrona (D-279): bez włączonych wyników osobowych 403,
+    // każdy eksport w dzienniku (EXPORTED, zakres USERS_STATUS, liczba osób w pliku).
+    return this.phishingResults.readPersonalAuditedResult(user, USERS_STATUS_AUDIT_SCOPE, 'EXPORTED', async (tx) => {
       const users = await tx.user.findMany({
         where: { organizationId },
         select: {
@@ -394,7 +404,7 @@ export class DashboardService {
       });
 
       const header = ['Email', 'Dział', 'Ukończone/Wszystkie obowiązkowe', 'Ostatnie ukończenie kursu'];
-      const rows = users.map((user) => {
+      const rows = users.map((person) => {
         // "Ukończone/Wszystkie obowiązkowe" celowo liczy się TYLKO z kursów
         // obowiązkowych (compliance) i tylko AKTYWNYCH przypisań (D-069 - to
         // bieżący stan, przypisanie zarchiwizowane restartem już się nie liczy) -
@@ -402,25 +412,25 @@ export class DashboardService {
         // CAŁEJ historii (też opcjonalne, też zarchiwizowane restartem - to
         // ukończenie naprawdę się zdarzyło i restart go nie unieważnia). To ta
         // sama definicja, co w getOrganizationsOverview - patrz komentarz tam.
-        const mandatoryAssignments = user.courseAssignments.filter((a) => a.mandatory && a.archivedAt === null);
+        const mandatoryAssignments = person.courseAssignments.filter((a) => a.mandatory && a.archivedAt === null);
         const mandatoryCompleted = mandatoryAssignments.filter(
           (a) => a.status === AssignmentStatus.COMPLETED,
         ).length;
 
-        const completionDates = user.courseAssignments
+        const completionDates = person.courseAssignments
           .map((a) => a.completedAt)
           .filter((date): date is Date => date !== null);
         const lastCourseCompletionAt = latestDate(completionDates)?.toISOString() ?? '';
 
         return [
-          user.email,
-          user.department?.name ?? NO_DEPARTMENT_LABEL,
+          person.email,
+          person.department?.name ?? NO_DEPARTMENT_LABEL,
           `${mandatoryCompleted}/${mandatoryAssignments.length}`,
           lastCourseCompletionAt,
         ];
       });
 
-      return toCsv([header, ...rows]);
+      return { result: toCsv([header, ...rows]), rowCount: rows.length };
     });
   }
 

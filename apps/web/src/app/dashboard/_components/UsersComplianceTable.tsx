@@ -5,7 +5,8 @@ import type { ComplianceStatus, UsersStatusResponse, UsersStatusSortField } from
 import { formatDateTime } from '@/lib/datetime';
 import { Users } from 'lucide-react';
 import { SearchInput, SelectField } from '@/components/ui/Fields';
-import Button from '@/components/ui/Button';
+import Link from 'next/link';
+import Button, { FOCUS_RING } from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import InitialsAvatar, { initialsFrom } from '@/components/ui/InitialsAvatar';
 import Pill, { type PillTone } from '@/components/ui/Pill';
@@ -41,7 +42,13 @@ const COLUMNS: { label: string; field: UsersStatusSortField | null }[] = [
   { label: 'Status', field: null },
 ];
 
+// Status pracowników (D-279): imiona, e-maile i postęp każdej osoby - na tych samych zasadach co „Pokaż osoby” (RiskPeople, D-230).
+// Dane pobieramy DOPIERO na wyraźne kliknięcie, bo każde otwarcie (i każda strona tabeli) zapisuje się w dzienniku wyników osobowych;
+// bez włączonych wyników osobowych API zwraca 403 PERSONAL_RESULTS_DISABLED - pokazujemy, gdzie je włączyć.
 export default function UsersComplianceTable({ departments }: { departments: DepartmentFilterOption[] }) {
+  const [opened, setOpened] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [personalDisabled, setPersonalDisabled] = useState(false);
   const [data, setData] = useState<UsersStatusResponse | null>(null);
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
@@ -49,7 +56,7 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
   const [departmentId, setDepartmentId] = useState('');
   const [sortBy, setSortBy] = useState<UsersStatusSortField>('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   // Odpowiedź starszego, wolniejszego żądania nie może nadpisać nowszej.
   const latestRequestId = useRef(0);
@@ -85,6 +92,16 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
         return;
       }
       if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { code?: string } | null;
+        if (requestId !== latestRequestId.current) {
+          return;
+        }
+        if (body?.code === 'PERSONAL_RESULTS_DISABLED') {
+          setData(null);
+          setPersonalDisabled(true);
+          setOpened(false);
+          return;
+        }
         setLoadError('Nie udało się załadować statusu pracowników.');
         return;
       }
@@ -105,8 +122,8 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
   }, [page, search, departmentId, sortBy, sortDir]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (opened) void load();
+  }, [load, opened]);
 
   function toggleSort(field: UsersStatusSortField) {
     if (field === sortBy) {
@@ -129,11 +146,48 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
       aria-labelledby="compliance-heading"
     >
       <div className="border-b border-border px-5 py-[18px]">
-        <h2 id="compliance-heading" className="text-lg font-bold tracking-[-0.01em]">
+        {/* tabIndex=-1: po „Pokaż osoby” przycisk znika, fokus przechodzi na nagłówek sekcji (nie na <body>). */}
+        <h2 ref={headingRef} tabIndex={-1} id="compliance-heading" className="text-lg font-bold tracking-[-0.01em] focus:outline-none">
           Status pracowników
         </h2>
       </div>
 
+      {/* Region stały (nie montowany razem z treścią) - czytnik ogłasza komunikat o wyłączonych wynikach osobowych po kliknięciu. */}
+      <p aria-live="polite" className="sr-only">
+        {personalDisabled ? 'Wyniki osobowe są wyłączone, więc nie pokazujemy listy osób.' : ''}
+      </p>
+
+      {!opened && (
+        <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
+          {personalDisabled ? (
+            <p className="text-sm">
+              Wyniki osobowe są wyłączone, więc nie pokazujemy listy osób.{' '}
+              <Link href="/dashboard/settings" className={`rounded font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}>
+                Włącz je w ustawieniach
+              </Link>{' '}
+              (wymaga uzasadnienia).
+            </p>
+          ) : (
+            <>
+              <p className="text-sm text-muted">Imiona, e-maile i postęp każdej osoby. Wymaga włączonych wyników osobowych, każde otwarcie zapisuje się w dzienniku.</p>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setIsLoading(true); // bez mignięcia pustego stanu w pierwszej klatce
+                  setOpened(true);
+                  headingRef.current?.focus();
+                }}
+                className="self-start sm:self-auto"
+              >
+                Pokaż osoby
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+
+      {opened && (
+      <>
       <div className="flex flex-wrap gap-3 px-5 pt-4 print:hidden">
         <SearchInput
           value={searchInput}
@@ -288,6 +342,8 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
           </Button>
         </div>
       </div>
+      </>
+      )}
     </section>
   );
 }

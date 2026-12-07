@@ -336,6 +336,29 @@ export class PhishingResultsService {
     // Dłuższy limit transakcji dla odczytów z kilkoma większymi zapytaniami (osoby w grupach ryzyka, D-239).
     txOptions?: { maxWait?: number; timeout?: number },
   ): Promise<T[]> {
+    return this.readPersonalAuditedResult(
+      user,
+      scope,
+      'VIEWED',
+      async (tx) => {
+        const rows = await read(tx);
+        return { result: rows, rowCount: rows.length };
+      },
+      txOptions,
+    );
+  }
+
+  /**
+   * Jak readPersonalAudited, ale dla odczytu, który nie jest prostą listą (strona tabeli z sumą, plik CSV): `read` zwraca wynik i liczbę
+   * pokazanych osób do dziennika; `action` - VIEWED (wgląd) albo EXPORTED (eksport). Status pracowników i jego CSV (D-279).
+   */
+  async readPersonalAuditedResult<T>(
+    user: AuthenticatedUser,
+    scope: 'RISK_PEOPLE' | 'RISK_GROUPS' | 'USERS_STATUS',
+    action: 'VIEWED' | 'EXPORTED',
+    read: (tx: Prisma.TransactionClient) => Promise<{ result: T; rowCount: number }>,
+    txOptions?: { maxWait?: number; timeout?: number },
+  ): Promise<T> {
     const run = async (tx: Prisma.TransactionClient) => {
       const actor = await this.loadActor(tx, user);
       if (actor.role !== Role.ORG_ADMIN) {
@@ -346,11 +369,11 @@ export class PhishingResultsService {
       if (!settings[0]?.personalResultsEnabled) {
         throw new ForbiddenException(PERSONAL_RESULTS_DISABLED);
       }
-      const rows = await read(tx);
+      const { result, rowCount } = await read(tx);
       await tx.phishingResultVisibilityAudit.create({
-        data: { organizationId: user.organizationId, action: 'VIEWED', campaignId: null, filter: scope, rowCount: rows.length, actorUserId: user.userId, actorEmail: actor.email },
+        data: { organizationId: user.organizationId, action, campaignId: null, filter: scope, rowCount, actorUserId: user.userId, actorEmail: actor.email },
       });
-      return rows;
+      return result;
     };
     return txOptions ? this.tenantPrisma.runInOrgContext(user.organizationId, run, txOptions) : this.tenantPrisma.runInOrgContext(user.organizationId, run);
   }
@@ -440,14 +463,25 @@ export class PhishingResultsService {
     return this.getSettings(user.organizationId);
   }
 
-  async audit(organizationId: string, limit = 200): Promise<VisibilityAuditView[]> {
-    return this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
-      tx.phishingResultVisibilityAudit.findMany({
-        where: { organizationId },
-        orderBy: { createdAt: 'desc' },
-        take: limit,
-        select: { id: true, action: true, justification: true, campaignId: true, filter: true, rowCount: true, actorEmail: true, createdAt: true },
-      }),
+  /**
+   * Dziennik dla ustawień: ostatnie `limit` wpisów + zmiany flagi (ENABLED/DISABLED z uzasadnieniem, najwyżej `flagLimit`) niezależnie od
+   * limitu - wglądy w Status pracowników (każda strona tabeli, D-279) nie mogą wypchnąć z widoku, kto i dlaczego włączył wyniki osobowe
+   * (decyzja właściciela 2026-12-07). Bez duplikatów, od najnowszych.
+   */
+  async audit(organizationId: string, limit = 200, flagLimit = 100): Promise<VisibilityAuditView[]> {
+    const select = { id: true, action: true, justification: true, campaignId: true, filter: true, rowCount: true, actorEmail: true, createdAt: true } as const;
+    const [latest, flagChanges] = await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
+      Promise.all([
+        tx.phishingResultVisibilityAudit.findMany({ where: { organizationId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: limit, select }),
+        tx.phishingResultVisibilityAudit.findMany({
+          where: { organizationId, action: { in: ['ENABLED', 'DISABLED'] } },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: flagLimit,
+          select,
+        }),
+      ]),
     );
+    const byId = new Map([...latest, ...flagChanges].map((entry) => [entry.id, entry]));
+    return [...byId.values()].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.id.localeCompare(a.id));
   }
 }

@@ -8,6 +8,23 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { TenantPrismaService } from '../src/prisma/tenant-prisma.service';
 import { registerVerified } from './helpers/auth';
 
+// Status pracowników i CSV (D-279) wymagają włączonych wyników osobowych - jak „Pokaż osoby”.
+const JUSTIFICATION = 'Weryfikacja zaległych szkoleń obowiązkowych w organizacji testowej.';
+function setPersonalResults(tenantPrisma: TenantPrismaService, organizationId: string, enabled: boolean) {
+  return tenantPrisma.runInOrgContext(organizationId, (tx) =>
+    tx.phishingResultSettings.upsert({
+      where: { organizationId },
+      create: { organizationId, personalResultsEnabled: enabled, justification: enabled ? JUSTIFICATION : null, changedByEmail: 'test@test.pl' },
+      update: { personalResultsEnabled: enabled, justification: enabled ? JUSTIFICATION : null },
+    }),
+  );
+}
+function usersStatusAudits(tenantPrisma: TenantPrismaService, organizationId: string) {
+  return tenantPrisma.runInOrgContext(organizationId, (tx) =>
+    tx.phishingResultVisibilityAudit.findMany({ where: { organizationId, filter: 'USERS_STATUS' }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
+  );
+}
+
 describe('Dashboard i raporty (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
@@ -80,6 +97,8 @@ describe('Dashboard i raporty (e2e)', () => {
     const orgBAdmin = await tenantPrisma.runAuthLookup({ email: orgBEmail });
     orgAId = orgAAdmin!.organizationId;
     orgBId = orgBAdmin!.organizationId;
+    await setPersonalResults(tenantPrisma, orgAId, true);
+    await setPersonalResults(tenantPrisma, orgBId, true);
 
     // Katalog kursów jest globalny (Course nie ma organizationId).
     const [courseMandatory1, courseMandatory2, courseOptional] = await Promise.all([
@@ -420,6 +439,31 @@ describe('Dashboard i raporty (e2e)', () => {
       expect(response.text).not.toContain(orgBEmail);
     });
 
+    it('D-279: bez wyników osobowych 403 PERSONAL_RESULTS_DISABLED (bez wpisu); z nimi - wpis EXPORTED w dzienniku z liczbą osób', async () => {
+      const before = (await usersStatusAudits(tenantPrisma, orgAId)).length;
+      await setPersonalResults(tenantPrisma, orgAId, false);
+      try {
+        const denied = await request(app.getHttpServer())
+          .get('/dashboard/export?format=csv')
+          .set('Authorization', `Bearer ${orgAAdminToken}`)
+          .expect(403);
+        // Błąd w JSON-ie, nie jako pobieralny plik .csv (nagłówki pliku tylko przy sukcesie).
+        expect(denied.headers['content-type']).toMatch(/json/);
+        expect(denied.headers['content-disposition']).toBeUndefined();
+        expect(denied.body.code).toBe('PERSONAL_RESULTS_DISABLED');
+        expect(denied.text).not.toContain(orgAEmail);
+        expect(await usersStatusAudits(tenantPrisma, orgAId)).toHaveLength(before);
+      } finally {
+        await setPersonalResults(tenantPrisma, orgAId, true);
+      }
+      await request(app.getHttpServer()).get('/dashboard/export?format=csv').set('Authorization', `Bearer ${orgAAdminToken}`).expect(200);
+      const audits = await usersStatusAudits(tenantPrisma, orgAId);
+      expect(audits).toHaveLength(before + 1);
+      expect(audits[audits.length - 1]).toMatchObject({ action: 'EXPORTED', rowCount: 4, actorEmail: orgAEmail });
+      // Izolacja: wgląd A nie trafia do dziennika B.
+      expect((await usersStatusAudits(tenantPrisma, orgBId)).some((entry) => entry.actorEmail === orgAEmail)).toBe(false);
+    });
+
     it('odrzuca nieobsługiwany format (PDF poza zakresem)', async () => {
       await request(app.getHttpServer())
         .get('/dashboard/export?format=pdf')
@@ -661,6 +705,42 @@ describe('Dashboard i raporty (e2e)', () => {
         .expect(403);
       await request(app.getHttpServer()).get('/dashboard/users-status').expect(401);
     });
+
+    it('D-279: bez wyników osobowych 403 PERSONAL_RESULTS_DISABLED bez danych i bez wpisu; każda strona - wpis VIEWED z liczbą pokazanych osób', async () => {
+      const before = (await usersStatusAudits(tenantPrisma, orgAId)).length;
+      await setPersonalResults(tenantPrisma, orgAId, false);
+      try {
+        const denied = await request(app.getHttpServer())
+          .get('/dashboard/users-status')
+          .set('Authorization', `Bearer ${orgAAdminToken}`)
+          .expect(403);
+        expect(denied.body.code).toBe('PERSONAL_RESULTS_DISABLED');
+        expect(JSON.stringify(denied.body)).not.toContain('@');
+        expect(await usersStatusAudits(tenantPrisma, orgAId)).toHaveLength(before);
+      } finally {
+        await setPersonalResults(tenantPrisma, orgAId, true);
+      }
+
+      await request(app.getHttpServer())
+        .get('/dashboard/users-status')
+        .query({ pageSize: 3, page: 1 })
+        .set('Authorization', `Bearer ${orgAAdminToken}`)
+        .expect(200);
+      const audits = await usersStatusAudits(tenantPrisma, orgAId);
+      expect(audits).toHaveLength(before + 1);
+      expect(audits[audits.length - 1]).toMatchObject({ action: 'VIEWED', rowCount: 3, actorEmail: orgAEmail, campaignId: null });
+      expect(audits[audits.length - 1].justification).toBeNull();
+    });
+
+    it('D-279: wyłączone wyniki osobowe w B nie blokują A (flaga per organizacja)', async () => {
+      await setPersonalResults(tenantPrisma, orgBId, false);
+      try {
+        await request(app.getHttpServer()).get('/dashboard/users-status').set('Authorization', `Bearer ${orgBAdminToken}`).expect(403);
+        await request(app.getHttpServer()).get('/dashboard/users-status').set('Authorization', `Bearer ${orgAAdminToken}`).expect(200);
+      } finally {
+        await setPersonalResults(tenantPrisma, orgBId, true);
+      }
+    });
   });
 });
 
@@ -703,6 +783,7 @@ describe('Dashboard po "Rozpocznij od nowa" (D-069): aktywne vs. historia per en
     adminToken = orgResponse.body.accessToken;
     const admin = await tenantPrisma.runAuthLookup({ email: orgEmail });
     orgId = admin!.organizationId;
+    await setPersonalResults(tenantPrisma, orgId, true); // Status pracowników i CSV (D-279)
 
     const course = await prisma.course.create({
       data: {

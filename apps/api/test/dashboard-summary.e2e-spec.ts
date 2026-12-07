@@ -246,7 +246,7 @@ describe('Podsumowanie dashboardu /dashboard/summary (e2e)', () => {
     expect(kpis.mandatoryCompletion.series).toHaveLength(6);
     expect(kpis.mandatoryCompletion.series[5]).toBe(60);
     expect(kpis.activeUsers).toMatchObject({ value: 4, previous: 0, total: 6 });
-    expect(kpis.overdue).toMatchObject({ value: 1, oldestDays: 3 });
+    expect(kpis.overdue).toMatchObject({ value: 1, oldestDays: 3, mandatory: { count: 1, people: 1, oldestDays: 3 } });
     expect(kpis.clickRate).toMatchObject({ value: 25, previous: null, submitRate: 0 });
     expect(kpis.reportRate).toMatchObject({ value: 75, previous: null, target: 50 });
     expect(kpis.medianReportMinutes).toMatchObject({ value: 7, previous: null });
@@ -300,7 +300,7 @@ describe('Podsumowanie dashboardu /dashboard/summary (e2e)', () => {
     expect(body).toMatchObject({ people: 3, departmentsCount: 1 });
     expect(body.kpis.mandatoryCompletion).toMatchObject({ value: null, previous: null });
     expect(body.kpis.activeUsers).toMatchObject({ value: 0, total: 3 });
-    expect(body.kpis.overdue).toMatchObject({ value: 0, oldestDays: null });
+    expect(body.kpis.overdue).toMatchObject({ value: 0, oldestDays: null, mandatory: { count: 0, people: 0, oldestDays: null } });
     expect(body.kpis.clickRate).toMatchObject({ value: null, submitRate: null });
     expect(body.kpis.clickRate.series.every((point: number | null) => point === null)).toBe(true);
     expect(body.kpis.reportRate.value).toBeNull();

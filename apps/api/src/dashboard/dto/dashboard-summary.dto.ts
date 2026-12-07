@@ -74,8 +74,12 @@ export class DashboardSummaryDto {
     mandatoryCompletion: KpiSeries;
     /** Osoby, które rozpoczęły albo ukończyły jakiekolwiek szkolenie; `total` = wszystkie konta. */
     activeUsers: KpiSeries & { total: number };
-    /** Nieukończone przypisania po terminie; `oldestDays` = ile dni po terminie jest najstarsze. */
-    overdue: KpiSeries & { oldestDays: number | null };
+    /**
+     * Nieukończone przypisania po terminie; `oldestDays` = ile dni po terminie jest najstarsze. `mandatory` - stan teraz tylko dla
+     * OBOWIĄZKOWYCH (kafelek „Osoby z zaległym szkoleniem obowiązkowym”, D-280): liczba przypisań, osób (każda raz) i najstarsze - liczby
+     * dla całej organizacji, jak `value`, ta sama populacja co rekomendacja OVERDUE.
+     */
+    overdue: KpiSeries & { oldestDays: number | null; mandatory: { count: number; people: number; oldestDays: number | null } };
     /** % dostarczonych symulacji z kliknięciem w okresie; `submitRate` - % z wpisanymi danymi. */
     clickRate: KpiSeries & { submitRate: number | null };
     /** % dostarczonych symulacji zgłoszonych; `target` - cel organizacji. */

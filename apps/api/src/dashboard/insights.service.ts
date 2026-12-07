@@ -17,6 +17,8 @@ import {
   managementStatus,
   RECENT_REPORTS,
   recentReports,
+  toRecentReport,
+  WAITING_REPORTS,
   RISK_GROUP_ORDER,
   RISK_GROUP_PEOPLE_LIMIT,
   RISK_GROUPS_AUDIT_SCOPE,
@@ -98,7 +100,10 @@ export class InsightsService {
         // Zgłoszenia z okresu i sprzed opóźnienia widoczności: liczby w bazie (wszystkie rodzaje), do listy tylko PRAWDZIWE - temat, czas,
         // status (symulacja z tematem i czasem wskazałaby odbiorcę małej kampanii; dział - zgłaszającego w małym dziale).
         const period = { organizationId, createdAt: { gte: reportsSince, lte: visibleUntil } };
-        const [total, realThreats, awaitingReview, latest] = await Promise.all([
+        // „Czeka teraz” (D-280): bez okresu - nieocenione zgłoszenie sprzed 40 dni czeka tak samo przy okresie 30 dni. Opóźnienie
+        // widoczności zostaje (to samo, co dla listy i liczb okresu).
+        const toReview = { organizationId, kind: 'REAL' as const, status: { in: ['NEW' as const, 'IN_REVIEW' as const] }, createdAt: { lte: visibleUntil } };
+        const [total, realThreats, awaitingReview, latest, toReviewCount, toReviewOldest] = await Promise.all([
           tx.threatReport.count({ where: period }),
           tx.threatReport.count({ where: { ...period, kind: 'REAL', status: 'THREAT' } }),
           tx.threatReport.count({ where: { ...period, kind: 'REAL', status: { in: ['NEW', 'IN_REVIEW'] } } }),
@@ -107,6 +112,13 @@ export class InsightsService {
             select: { id: true, status: true, subject: true, contentPurgedAt: true, createdAt: true },
             orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
             take: RECENT_REPORTS,
+          }),
+          tx.threatReport.count({ where: toReview }),
+          tx.threatReport.findMany({
+            where: toReview,
+            select: { id: true, status: true, subject: true, contentPurgedAt: true, createdAt: true },
+            orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+            take: WAITING_REPORTS,
           }),
         ]);
 
@@ -124,7 +136,13 @@ export class InsightsService {
             campaigns,
             recipients,
           }),
-          reports: { total, realThreats, awaitingReview, recent: recentReports(latest) },
+          reports: {
+            total,
+            realThreats,
+            awaitingReview,
+            recent: recentReports(latest),
+            toReviewNow: { count: toReviewCount, oldest: toReviewOldest.map(toRecentReport) },
+          },
         };
       },
       INSIGHTS_TX_OPTIONS,

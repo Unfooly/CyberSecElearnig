@@ -27,6 +27,16 @@ function stubFetch(body: Page<AdminInboxItem>) {
 describe('AdminInbox (makieta 08, D-263)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it('zgłoszenie z przycisku w Outlooku ma oznaczenie „z Outlooka”; z formularza w panelu - bez (D-285)', async () => {
+    stubFetch(page([item({ id: 'r1', source: 'OUTLOOK_ADDIN' }), item({ id: 'r2', source: 'WEB' }), item({ id: 'r3' })]));
+    render(<AdminInbox />);
+
+    const rows = await screen.findAllByTestId('report-row');
+    expect(rows[0]).toHaveTextContent('z Outlooka');
+    expect(rows[1]).not.toHaveTextContent('z Outlooka');
+    expect(rows[2]).not.toHaveTextContent('z Outlooka');
+  });
+
   it('wiersz: temat jako link na cały wiersz, pod nim nadawca i data, status obok; długi temat przycięty, nadawca w jednej linii', async () => {
     stubFetch(page([item()]));
     render(<AdminInbox />);

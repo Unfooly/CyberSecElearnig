@@ -11,6 +11,7 @@ import PageHeader from '@/components/ui/PageHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import PhishingResultsSettings from './PhishingResultsSettings';
 import TrainingReminderSettings from './TrainingReminderSettings';
+import OutlookAddinSettings from './OutlookAddinSettings';
 import SettingsClient from './SettingsClient';
 import SettingsHistory from './SettingsHistory';
 import { isSettingsHistoryPage, type SettingsHistoryPage } from '@/lib/settings-history';
@@ -57,6 +58,8 @@ export default async function SettingsPage() {
             {resultsSettings?.ok && (
               <PhishingResultsSettings initial={resultsSettings.data} initialAudit={resultsAudit?.ok ? resultsAudit.data : []} />
             )}
+            {/* Dodatek Outlook (D-285): po weryfikacji domeny (API nie wydaje tokenów organizacji PENDING). */}
+            {!isPending && <OutlookAddinSettings />}
           </SettingsClient>
           {settingsHistory?.ok && isSettingsHistoryPage(settingsHistory.data) && (
             // key = najnowszy wpis: po zapisie ustawienia (router.refresh) nowa pierwsza strona zastępuje stan karty (także dociągnięte starsze).

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import LoginPage from './page';
 
@@ -17,6 +17,8 @@ describe('LoginPage', () => {
     refreshMock.mockClear();
     searchParams = new URLSearchParams();
   });
+  // Podmienione location/fetch nie przeciekają do kolejnych testów, także gdy asercja się wywali.
+  afterEach(() => vi.unstubAllGlobals());
 
   it('blokuje wysyłkę przy pustych polach i nie woła API', async () => {
     const fetchMock = vi.fn();
@@ -28,6 +30,33 @@ describe('LoginPage', () => {
     expect(await screen.findByText('Podaj adres e-mail.')).toBeInTheDocument();
     expect(screen.getByText('Podaj hasło.')).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('logowanie z okienka dodatku Outlook (?po=outlook): powrót na STAŁĄ stronę łączenia, nie na redirectTo z odpowiedzi (D-285)', async () => {
+    searchParams = new URLSearchParams({ po: 'outlook' });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true, redirectTo: '/dashboard' }) }));
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign });
+    render(<LoginPage />);
+
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'a@firma.example' } });
+    fireEvent.change(screen.getByLabelText('Hasło'), { target: { value: 'SuperSecret123!' } });
+    fireEvent.click(screen.getByRole('button', { name: /zaloguj się/i }));
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/outlook/connect.html'));
+    expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  it('inna wartość parametru po= nie zmienia przekierowania', async () => {
+    searchParams = new URLSearchParams({ po: 'https://zla-strona.example' });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true, redirectTo: '/dashboard' }) }));
+    render(<LoginPage />);
+
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'a@firma.example' } });
+    fireEvent.change(screen.getByLabelText('Hasło'), { target: { value: 'SuperSecret123!' } });
+    fireEvent.click(screen.getByRole('button', { name: /zaloguj się/i }));
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard'));
   });
 
   it('blokuje wysyłkę przy niepoprawnym formacie e-mail', async () => {

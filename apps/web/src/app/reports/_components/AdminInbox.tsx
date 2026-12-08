@@ -107,6 +107,8 @@ export default function AdminInbox() {
                   <span className="whitespace-nowrap" data-testid="report-date">
                     {formatDateTime(item.createdAt)}
                   </span>
+                  {/* Źródło zgłoszenia (D-285): przycisk w Outlooku; formularz w panelu bez oznaczenia. */}
+                  {item.source === 'OUTLOOK_ADDIN' && <span className="whitespace-nowrap font-semibold text-ink">· z Outlooka</span>}
                 </div>
               </div>
               <div className="shrink-0">

@@ -8,6 +8,9 @@ import Button from '@/components/ui/Button';
 import { EMAIL_REGEX } from '@/lib/email';
 import { resolveHomePath } from '@/lib/home-path';
 
+/** Okienko łączenia dodatku „Zgłoś phishing” w Outlooku (apps/web/public/outlook/connect.html). */
+const OUTLOOK_CONNECT_PATH = '/outlook/connect.html';
+
 
 interface FieldErrors {
   email?: string;
@@ -18,6 +21,7 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const showResetSuccess = searchParams.get('reset') === 'success';
+  const returnToOutlook = searchParams.get('po') === 'outlook';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -93,6 +97,12 @@ function LoginForm() {
       }
 
       const result = await response.json().catch(() => null);
+      // Logowanie z okienka dodatku Outlook (D-285): powrót do okienka łączenia. Stała ścieżka, nie adres z parametru (bez open redirect);
+      // pełna nawigacja, bo to plik statyczny poza routerem Next.js.
+      if (returnToOutlook) {
+        window.location.assign(OUTLOOK_CONNECT_PATH);
+        return;
+      }
       // Strona startowa zależy od roli (patrz lib/home-path.ts); z odpowiedzi
       // BFF przyjmujemy wyłącznie wartość z allowlisty (ochrona przed open redirect).
       const target = resolveHomePath(result?.redirectTo);

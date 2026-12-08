@@ -34,6 +34,8 @@ export interface AdminInboxItem {
   senderDomain: string | null;
   // false = treść zgłoszenia została usunięta (retencja 90 dni).
   hasContent: boolean;
+  /** Skąd przyszło zgłoszenie (D-285): formularz w panelu albo przycisk w Outlooku. Opcjonalne - starsze API go nie zwracało. */
+  source?: 'WEB' | 'OUTLOOK_ADDIN';
 }
 
 export interface ReportEvent {

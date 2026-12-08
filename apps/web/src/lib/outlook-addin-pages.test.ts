@@ -29,11 +29,11 @@ function installOffice({ host = 'Outlook', item = mailItem() }: { host?: string;
   const office = {
     HostType: { Outlook: 'Outlook' },
     AsyncResultStatus: { Succeeded: 'succeeded', Failed: 'failed' },
-    CoercionType: { Text: 'text' },
+    CoercionType: { Text: 'text', Html: 'html' },
     EventType: { DialogMessageReceived: 'message', DialogEventReceived: 'event' },
     onReady: (cb: (info: { host: string }) => void) => cb({ host }),
     context: {
-      mailbox: { item },
+      mailbox: { item, userProfile: { emailAddress: 'anna@firma.pl' } },
       requirements: { isSetSupported: (name: string) => name === 'DialogOrigin' },
       ui: {
         displayDialogAsync: vi.fn((_url: string, _options: unknown, cb: (result: unknown) => void) => cb({ status: 'succeeded', value: dialog })),
@@ -72,6 +72,7 @@ beforeEach(() => window.localStorage.clear());
 afterEach(() => {
   vi.unstubAllGlobals();
   document.body.innerHTML = '';
+  document.body.removeAttribute('data-ready');
 });
 
 describe('taskpane.js', () => {
@@ -188,6 +189,133 @@ describe('taskpane.js', () => {
 
     expect($('loading').textContent).toBe('Ten dodatek działa w Outlooku.');
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('check.js („Sprawdź maila”, D-288)', () => {
+  function suspiciousItem() {
+    const bodies: Record<string, string> = {
+      html: '<p>Twoje konto zostanie zablokowane.</p><a href="https://evil.example/x">https://www.mbank.pl</a>',
+      text: 'Twoje konto zostanie zablokowane. Zaloguj się pilnie.',
+    };
+    return {
+      from: { displayName: 'mBank <bezpieczenstwo@mbank.pl>', emailAddress: 'alert@evil.example' },
+      subject: '<img src=x onerror="alert(1)">',
+      attachments: [{ name: 'skan.pdf.html', isInline: false }],
+      body: { getAsync: (type: string, cb: (result: unknown) => void) => cb({ status: 'succeeded', value: bodies[type] }) },
+      getAllInternetHeadersAsync: (cb: (result: unknown) => void) => cb({ status: 'succeeded', value: 'Authentication-Results: dmarc=fail' }),
+    };
+  }
+
+  it('podejrzana wiadomość: „Wysokie ryzyko”, powody jako tekst, bez żadnego żądania sieciowego', async () => {
+    installOffice({ item: suspiciousItem() });
+    const fetchMock = stubFetch({});
+    mountPage('check.html');
+    await runScript('check.js');
+
+    await waitFor(() => expect($('result').hidden).toBe(false));
+    expect($('verdict').textContent).toBe('Wysokie ryzyko');
+    expect($('verdict').dataset.level).toBe('high');
+    const reasons = [...document.querySelectorAll('#reasons li')].map((entry) => entry.textContent);
+    expect(reasons.join('\n')).toMatch(/DMARC/);
+    expect(reasons.join('\n')).toMatch(/skan\.pdf\.html/);
+    expect($('partial').hidden).toBe(true);
+    expect($('report-link').getAttribute('href')).toBe('/outlook/taskpane.html');
+    expect(document.querySelector('img[src="x"]')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('zwykła wiadomość bez nagłówków (starszy Outlook): „Nie znalazłem typowych sygnałów” i informacja o niepełnym sprawdzeniu', async () => {
+    installOffice({
+      item: {
+        from: { displayName: 'Jan', emailAddress: 'jan@firma.pl' },
+        subject: 'Notatka',
+        attachments: [],
+        body: { getAsync: (_type: string, cb: (result: unknown) => void) => cb({ status: 'succeeded', value: 'Notatka ze spotkania' }) },
+      },
+    });
+    stubFetch({});
+    mountPage('check.html');
+    await runScript('check.js');
+
+    await waitFor(() => expect($('result').hidden).toBe(false));
+    expect($('verdict').textContent).toBe('Nie znalazłem typowych sygnałów');
+    expect($('reasons-title').hidden).toBe(true);
+    expect($('partial').hidden).toBe(false);
+  });
+
+  it('nazwa załącznika z HTML trafia do powodu jako tekst, nie jako element', async () => {
+    const item = { ...suspiciousItem(), attachments: [{ name: '<img src=y onerror="alert(1)">.exe', isInline: false }] };
+    installOffice({ item });
+    stubFetch({});
+    mountPage('check.html');
+    await runScript('check.js');
+
+    await waitFor(() => expect($('result').hidden).toBe(false));
+    expect($('reasons').textContent).toContain('<img src=y onerror="alert(1)">.exe');
+    expect(document.querySelector('img[src="y"]')).toBeNull();
+  });
+
+  it('treści nie udało się odczytać (błąd albo wyjątek Office.js): komunikat zamiast oceny, przycisk zgłoszenia zostaje', async () => {
+    for (const getAsync of [
+      (_type: string, cb: (result: unknown) => void) => cb({ status: 'failed', error: { code: 9020 } }),
+      () => {
+        throw new Error('boom');
+      },
+    ]) {
+      installOffice({ item: { ...suspiciousItem(), body: { getAsync } } });
+      mountPage('check.html');
+      await runScript('check.js');
+
+      await waitFor(() => expect($('result').hidden).toBe(false));
+      expect($('error').textContent).toMatch(/Nie udało się odczytać treści/);
+      expect($('verdict').hidden).toBe(true);
+      expect($('report-link').hidden).toBe(false);
+    }
+  });
+
+  it('błąd odczytu nagłówków (API jest): dopisek o nieudanym odczycie, nie o „tej wersji Outlooka”', async () => {
+    const item = { ...suspiciousItem(), getAllInternetHeadersAsync: (cb: (result: unknown) => void) => cb({ status: 'failed' }) };
+    installOffice({ item });
+    mountPage('check.html');
+    await runScript('check.js');
+
+    await waitFor(() => expect($('result').hidden).toBe(false));
+    expect($('partial').textContent).toMatch(/Nie udało się odczytać nagłówków/);
+  });
+
+  it('check-timeout.js: bez gotowego wyniku po 20 s komunikat i przycisk zgłoszenia; po zakończeniu pracy nic nie zmienia', async () => {
+    vi.useFakeTimers();
+    try {
+      mountPage('check.html');
+      document.body.removeAttribute('data-ready');
+      await runScript('check-timeout.js');
+      vi.advanceTimersByTime(20_000);
+      expect($('loading').textContent).toMatch(/Nie udało się sprawdzić/);
+      expect($('report-fallback').hidden).toBe(false);
+
+      mountPage('check.html');
+      document.body.dataset.ready = 'true';
+      await runScript('check-timeout.js');
+      vi.advanceTimersByTime(20_000);
+      expect($('loading').textContent).toBe('Wczytywanie…');
+    } finally {
+      vi.useRealTimers();
+      document.body.removeAttribute('data-ready');
+    }
+  });
+
+  it('bez otwartej wiadomości i poza Outlookiem: tylko komunikat', async () => {
+    installOffice({ item: null });
+    mountPage('check.html');
+    await runScript('check.js');
+    expect($('loading').textContent).toMatch(/Otwórz wiadomość/);
+    expect($('result').hidden).toBe(true);
+
+    installOffice({ host: 'Excel' });
+    mountPage('check.html');
+    await runScript('check.js');
+    expect($('loading').textContent).toBe('Ten dodatek działa w Outlooku.');
   });
 });
 

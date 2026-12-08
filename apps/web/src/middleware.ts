@@ -167,6 +167,6 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
 // Outlook; CSP z nonce z frame-ancestors 'none' by je blokowała), bez sesji panelu. Inne adresy pod /outlook/ idą przez middleware.
 export const config = {
   matcher: [
-    '/((?!api/|_next/|outlook/(?:taskpane\\.html|connect\\.html|[a-z0-9-]+\\.(?:js|css|png)|manifest\\.xml)$|favicon\\.ico|icon\\.svg|manifest\\.webmanifest).*)',
+    '/((?!api/|_next/|outlook/(?:taskpane\\.html|connect\\.html|check\\.html|[a-z0-9-]+\\.(?:js|css|png)|manifest\\.xml)$|favicon\\.ico|icon\\.svg|manifest\\.webmanifest).*)',
   ],
 };

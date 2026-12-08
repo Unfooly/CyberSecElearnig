@@ -30,7 +30,7 @@ const escapeXml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 
 /** Wersja manifestu - podbij przy zmianie przycisku, uprawnień albo adresów (Microsoft 365 aktualizuje dodatek po wersji). */
-export const ADDIN_VERSION = '1.0.0.0';
+export const ADDIN_VERSION = '1.1.0.0'; // 1.1: przycisk „Sprawdź maila” (D-288)
 
 export function buildOutlookManifest(origin: string): string {
   const o = escapeXml(origin);
@@ -41,8 +41,8 @@ export function buildOutlookManifest(origin: string): string {
   <Version>${ADDIN_VERSION}</Version>
   <ProviderName>Unfooly</ProviderName>
   <DefaultLocale>pl-PL</DefaultLocale>
-  <DisplayName DefaultValue="Unfooly - Zgłoś phishing"/>
-  <Description DefaultValue="Zgłoś podejrzaną wiadomość do osób odpowiedzialnych za bezpieczeństwo w Twojej firmie."/>
+  <DisplayName DefaultValue="Unfooly - Sprawdź i zgłoś phishing"/>
+  <Description DefaultValue="Sprawdź, czy wiadomość ma cechy phishingu, i zgłoś podejrzaną do osób odpowiedzialnych za bezpieczeństwo w Twojej firmie."/>
   <IconUrl DefaultValue="${icon(64)}"/>
   <HighResolutionIconUrl DefaultValue="${icon(128)}"/>
   <SupportUrl DefaultValue="${o}/"/>
@@ -83,6 +83,21 @@ export function buildOutlookManifest(origin: string): string {
             <OfficeTab id="TabDefault">
               <Group id="unfoolyReportGroup">
                 <Label resid="Group.Label"/>
+                <Control xsi:type="Button" id="unfoolyCheckButton">
+                  <Label resid="CheckButton.Label"/>
+                  <Supertip>
+                    <Title resid="CheckButton.Label"/>
+                    <Description resid="CheckButton.Tooltip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.16"/>
+                    <bt:Image size="32" resid="Icon.32"/>
+                    <bt:Image size="80" resid="Icon.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <SourceLocation resid="Check.Url"/>
+                  </Action>
+                </Control>
                 <Control xsi:type="Button" id="unfoolyReportButton">
                   <Label resid="Button.Label"/>
                   <Supertip>
@@ -112,12 +127,15 @@ export function buildOutlookManifest(origin: string): string {
       </bt:Images>
       <bt:Urls>
         <bt:Url id="Taskpane.Url" DefaultValue="${o}/outlook/taskpane.html"/>
+        <bt:Url id="Check.Url" DefaultValue="${o}/outlook/check.html"/>
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="Group.Label" DefaultValue="Unfooly"/>
+        <bt:String id="CheckButton.Label" DefaultValue="Sprawdź maila"/>
         <bt:String id="Button.Label" DefaultValue="Zgłoś phishing"/>
       </bt:ShortStrings>
       <bt:LongStrings>
+        <bt:String id="CheckButton.Tooltip" DefaultValue="Sprawdź, czy ta wiadomość ma typowe cechy phishingu. Sprawdzenie odbywa się w Outlooku."/>
         <bt:String id="Button.Tooltip" DefaultValue="Zgłoś tę wiadomość jako podejrzaną do osób odpowiedzialnych za bezpieczeństwo w Twojej firmie."/>
       </bt:LongStrings>
     </Resources>

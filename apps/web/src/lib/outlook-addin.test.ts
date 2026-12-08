@@ -108,7 +108,7 @@ describe('dodatek Outlook: nagłówki i pliki stron (D-285)', () => {
 
   it('middleware (CSP z frame-ancestors none) pomija /outlook/*, a nie pomija innych stron', () => {
     const matcher = new RegExp(`^${middlewareConfig.matcher[0]}$`);
-    for (const file of ['taskpane.html', 'connect.html', 'taskpane.js', 'report-payload.js', 'addin.css', 'icon-16.png', 'manifest.xml']) {
+    for (const file of ['taskpane.html', 'connect.html', 'check.html', 'check.js', 'mail-analysis.js', 'taskpane.js', 'report-payload.js', 'addin.css', 'icon-16.png', 'manifest.xml']) {
       expect(matcher.test(`/outlook/${file}`), file).toBe(false);
     }
     // Tylko jawna lista plików: inne adresy pod /outlook/ (np. przyszła strona) przechodzą przez middleware.

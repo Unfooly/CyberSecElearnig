@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Sprawdź maila - Unfooly</title>
+  <!-- Office.js musi być w <head> (dokumentacja Microsoft). Adres CDN i nagłówki CSP: next.config.mjs (/outlook/*). -->
+  <script src="https://officeapis.public.onecdn.static.microsoft/1/office.js"></script>
+  <link rel="stylesheet" href="/outlook/addin.css">
+  <script type="module" src="/outlook/check.js"></script>
+  <script nomodule defer src="/outlook/unsupported.js"></script>
+  <script defer src="/outlook/check-timeout.js"></script>
+</head>
+<body>
+  <header class="brand"><img src="/outlook/icon-32.png" alt="" width="20" height="20"><span>Unfooly</span></header>
+
+  <main>
+    <p id="loading" class="muted">Wczytywanie…</p>
+    <a id="report-fallback" class="primary button" href="/outlook/taskpane.html" hidden>Zgłoś phishing</a>
+
+    <section id="result" hidden>
+      <p id="error" role="alert" class="error" hidden></p>
+      <p id="verdict" class="verdict"></p>
+      <p id="verdict-text"></p>
+      <h2 id="reasons-title">Co zauważyłem</h2>
+      <ul id="reasons" class="reasons"></ul>
+      <p id="partial" class="muted" hidden></p>
+      <a id="report-link" class="primary button" href="/outlook/taskpane.html">Zgłoś phishing</a>
+      <p class="muted small">Sprawdzam typowe oznaki phishingu bezpośrednio w Outlooku - treść wiadomości nie jest nigdzie wysyłana.</p>
+    </section>
+  </main>
+</body>
+</html>

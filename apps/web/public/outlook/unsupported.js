@@ -4,4 +4,6 @@
   var text = 'Ta wersja Outlooka nie obsługuje dodatku Unfooly. Zgłoś wiadomość w Outlooku w przeglądarce albo przez formularz w panelu Unfooly.';
   var target = document.getElementById('loading') || document.getElementById('status');
   if (target) target.textContent = text;
+  // Komunikat ostateczny - zabezpieczenie czasowe „Sprawdź maila” (check-timeout.js) go nie nadpisuje.
+  document.body.setAttribute('data-ready', 'true');
 })();

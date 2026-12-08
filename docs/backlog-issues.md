@@ -1112,6 +1112,20 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   decyzja: zostawić czy `accent-fill` jak w panelu; okna bloków są portalem do `<body>` (poza ramką) - motyw nadać im osobno.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
+### B-219 Dodatek „Zgłoś phishing” - sprzątanie tokenów i odłożone uwagi z review (D-285)
+- Etykiety: `P3`, `mod:zgloszenia`, `rodo` · Źródło: code i security review PR 1 dodatku Outlook (D-285), 2026-12-08.
+- Opis:
+  - Wygasłe i odwołane tokeny osoby znikają tylko przy wydaniu jej nowego tokenu albo z kontem/organizacją - u osoby, która nie połączy
+    dodatku ponownie, wiersz (hash, znaczniki czasu) zostaje bezterminowo. Job cykliczny per organizacja przez `runInOrgContext` (generyczny
+    bypass tej tabeli celowo nie widzi), wzorzec `PendingOrganizationCleanupService`; po wdrożeniu uzupełnić checklistę prywatności.
+  - Limity żądań: trasy dodatku mają podniesione limity per IP (firma za jednym NAT); właściwe limity są per osoba w bazie. Rozważyć
+    osobny tracker per token/osoba dla `GET /threat-reports/addin/me` i `POST /report-tokens`, jeśli pojawi się nadużycie. Formularz w panelu
+    (`POST /threat-reports`, 10/min per IP) ma ten sam problem za NAT - podnieść albo przenieść na limit per osoba.
+  - Dla PR 2 (panel i dodatek): BFF przekazuje `X-Report-Token` i go nie loguje (API nie ma CORS); dodatek przycina treść i nagłówki do
+    limitów DTO (20 000 znaków - nagłówki prawdziwych maili z ARC/DKIM bywają dłuższe) albo podnosimy limit dla trasy dodatku; podgląd i
+    potwierdzenie przed wysłaniem egzekwuje UI (API go nie wymaga); skrzynka zgłoszeń pokazuje `source`.
+- Akceptacja: job z testem e2e (zamrożony zegar, izolacja A/B) albo świadoma decyzja w `docs/decisions.md`; punkty PR 2 odhaczone w jego opisie.
+
 ### B-218 Limit rozmiaru ciała żądania przed `formData()` w trasach uploadu BFF
 - Etykiety: `P3`, `security`, `tech-debt` · Źródło: security review PR 2 generatora szablonu ze zrzutu (D-284), 2026-12-07.
 - Opis: trasy BFF z plikiem (`/api/phishing/templates/generate`, `lib/avatar-image-routes.ts`, `lib/import-routes.ts`) wołają

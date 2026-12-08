@@ -400,8 +400,8 @@ describe('Tokeny dodatku „Zgłoś phishing” (e2e)', () => {
       await request(server()).delete(`/report-tokens/${idB}`).set('Authorization', `Bearer ${orgA.admin.token}`).expect(404);
       await request(server()).delete(`/report-tokens/${idB}`).set('Authorization', `Bearer ${orgA.users.e1.token}`).expect(404);
 
-      await me(tokenB).expect(200).expect({ email: orgB.users.b1.email });
-      await me(tokenA).expect(200).expect({ email: orgA.users.e1.email });
+      await me(tokenB).expect(200).expect({ email: orgB.users.b1.email, aiAnalysis: false });
+      await me(tokenA).expect(200).expect({ email: orgA.users.e1.email, aiAnalysis: false });
     });
 
     it('sentinel lookupu obejmuje tylko SELECT report_addin_tokens: pod nim nie da się zmienić ani usunąć tokenu, inne tabele niewidoczne', async () => {

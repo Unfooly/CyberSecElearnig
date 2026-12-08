@@ -162,7 +162,11 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
 
 // Middleware działa dla WSZYSTKICH stron (CSP z nonce jest potrzebne każdej stronie HTML), poza trasami BFF (`/api/*`: same odpowiedzi
 // JSON), zasobami statycznymi Next.js i plikami ikon/manifestu. O ochronie tras decyduje PROTECTED_ROUTES (prefiks), nie matcher:
-// nowa chroniona ścieżka wymaga wpisu w PROTECTED_ROUTES, a matcher obejmie ją automatycznie.
+// nowa chroniona ścieżka wymaga wpisu w PROTECTED_ROUTES, a matcher obejmie ją automatycznie. Wyjątek: JAWNA lista plików dodatku
+// „Zgłoś phishing” w Outlooku (D-286; statyczne pliki z public/outlook i manifest) - mają własną CSP z next.config.mjs (osadza je
+// Outlook; CSP z nonce z frame-ancestors 'none' by je blokowała), bez sesji panelu. Inne adresy pod /outlook/ idą przez middleware.
 export const config = {
-  matcher: ['/((?!api/|_next/|favicon\\.ico|icon\\.svg|manifest\\.webmanifest).*)'],
+  matcher: [
+    '/((?!api/|_next/|outlook/(?:taskpane\\.html|connect\\.html|[a-z0-9-]+\\.(?:js|css|png)|manifest\\.xml)$|favicon\\.ico|icon\\.svg|manifest\\.webmanifest).*)',
+  ],
 };

@@ -6,13 +6,15 @@ type Rule = { source: string; headers: { key: string; value: string }[] };
 
 // Wyjątek od globalnego X-Frame-Options: DENY jest JEDYNY i dotyczy wyłącznie dokumentu EMBEDDED_HTML (osadzanego przez naszą stronę).
 // Test pilnuje, że nikt go nie poszerza (np. do /api/:path*) ani nie przestawia kolejności (reguła wyjątku musi być po globalnej).
+// Globalna reguła DENY pomija tylko /outlook/* (strony dodatku Outlook osadza Outlook; ich ramkę ogranicza frame-ancestors w CSP,
+// D-286 - test w outlook-addin.test.ts).
 describe('next.config.mjs: nagłówki X-Frame-Options', () => {
-  it('globalnie DENY; dokładnie jeden wyjątek SAMEORIGIN, tylko dla trasy embed, po regule globalnej', async () => {
+  it('globalnie DENY (poza /outlook/*); dokładnie jeden wyjątek SAMEORIGIN, tylko dla trasy embed, po regule globalnej', async () => {
     const rules = (await nextConfig.headers()) as Rule[];
     const xfo = (rule: Rule) => rule.headers.find((header) => header.key === 'X-Frame-Options')?.value;
 
     const withXfo = rules.filter((rule) => xfo(rule) !== undefined);
-    const global = withXfo.filter((rule) => rule.source === '/:path*');
+    const global = withXfo.filter((rule) => rule.source === '/:path((?!outlook/).*)');
     expect(global).toHaveLength(1);
     expect(xfo(global[0])).toBe('DENY');
 

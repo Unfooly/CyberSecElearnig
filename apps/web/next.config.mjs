@@ -3,6 +3,21 @@ import path from 'node:path';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// CSP stron dodatku Outlook (D-285), test: src/lib/outlook-addin.test.ts.
+const OFFICE_JS_HOSTS = 'https://officeapis.public.onecdn.static.microsoft https://appsforoffice.microsoft.com';
+const OUTLOOK_ADDIN_CSP = [
+  `default-src 'none'`,
+  `script-src 'self' ${OFFICE_JS_HOSTS}`,
+  `style-src 'self'`,
+  `img-src 'self' data:`,
+  `font-src 'self'`,
+  `connect-src 'self' ${OFFICE_JS_HOSTS}`,
+  `base-uri 'none'`,
+  `form-action 'none'`,
+  `object-src 'none'`,
+  `frame-ancestors 'self' https://*.office.com https://*.office365.com https://*.cloud.microsoft https://*.officeapps.live.com https://*.outlook.com https://outlook.live.com`,
+].join('; ');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -37,14 +52,31 @@ const nextConfig = {
         headers: [
           { key: 'Referrer-Policy', value: 'no-referrer' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
-          { key: 'X-Frame-Options', value: 'DENY' },
         ],
+      },
+      // Zakaz osadzania w ramce wszędzie poza stronami dodatku Outlook (/outlook/*, D-285): te osadza Outlook, a ich ochronę przed
+      // obcą ramką daje frame-ancestors w ich CSP (X-Frame-Options nie umie wymienić dozwolonych domen).
+      {
+        source: '/:path((?!outlook/).*)',
+        headers: [{ key: 'X-Frame-Options', value: 'DENY' }],
       },
       // Dokument bloku EMBEDDED_HTML jest osadzany przez NASZĄ stronę (iframe): jedyny wyjątek od DENY, tylko SAMEORIGIN (frame-ancestors
       // 'self' ustawia sama trasa). Reguła po globalnej, więc jej wartość wygrywa.
       {
         source: '/api/courses/:courseId/blocks/:blockId/embed',
         headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }],
+      },
+      // Dodatek „Zgłoś phishing” w Outlooku (D-285): statyczne strony z public/outlook i manifest. Middleware je pomija (matcher), więc
+      // CSP jest tutaj: tylko własne pliki i Office.js z CDN Microsoftu, bez inline, bez eval. frame-ancestors zastępuje X-Frame-Options
+      // (przeglądarki ignorują XFO, gdy jest frame-ancestors): Outlook w przeglądarce i nowy Outlook osadzają okienko w ramce.
+      // Domeny Microsoftu - patrz docs/outlook-addin.md (sprawdzone na prawdziwym Outlooku przed włączeniem u klientów).
+      {
+        source: '/outlook/:path*',
+        headers: [
+          { key: 'Content-Security-Policy', value: OUTLOOK_ADDIN_CSP },
+          { key: 'Cache-Control', value: 'no-cache' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
       },
       // Strona lądowania symulacji: token w adresie i licznik kliknięć - nigdy w cache przeglądarki/pośredników.
       {

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Zgłoś phishing - Unfooly</title>
+  <!-- Office.js musi być w <head> (dokumentacja Microsoft). Adres CDN i nagłówki CSP: next.config.mjs (/outlook/*). -->
+  <script src="https://officeapis.public.onecdn.static.microsoft/1/office.js"></script>
+  <link rel="stylesheet" href="/outlook/addin.css">
+  <script type="module" src="/outlook/taskpane.js"></script>
+  <script nomodule defer src="/outlook/unsupported.js"></script>
+</head>
+<body>
+  <header class="brand"><img src="/outlook/icon-32.png" alt="" width="20" height="20"><span>Unfooly</span></header>
+
+  <main>
+    <p id="loading" class="muted">Wczytywanie…</p>
+    <button type="button" id="retry-button" class="primary" hidden>Spróbuj ponownie</button>
+
+    <section id="connect" hidden>
+      <h1>Zgłoś podejrzaną wiadomość</h1>
+      <p>Połącz dodatek ze swoim kontem Unfooly. Zalogujesz się tylko raz, a połączenie pozwala wyłącznie zgłaszać wiadomości.</p>
+      <button type="button" id="connect-button" class="primary">Połącz z Unfooly</button>
+    </section>
+
+    <section id="preview" hidden>
+      <h1>Zgłoś tę wiadomość</h1>
+      <p class="muted">Sprawdź, co wyślemy do osób odpowiedzialnych za bezpieczeństwo w Twojej firmie.</p>
+      <dl>
+        <dt>Nadawca</dt><dd id="preview-sender"></dd>
+        <dt>Temat</dt><dd id="preview-subject"></dd>
+        <dt>Treść (początek)</dt><dd id="preview-body" class="excerpt"></dd>
+      </dl>
+      <p id="preview-headers" class="muted"></p>
+      <p id="preview-clipped" class="muted" hidden></p>
+      <label for="comment">Komentarz (opcjonalnie)</label>
+      <textarea id="comment" rows="3" maxlength="1000" placeholder="Np. dlaczego wiadomość wydaje Ci się podejrzana"></textarea>
+      <button type="button" id="send-button" class="primary">Wyślij zgłoszenie</button>
+    </section>
+
+    <section id="done" hidden>
+      <h1 id="done-title"></h1>
+      <p id="done-text"></p>
+    </section>
+
+    <p id="error" role="alert" class="error" hidden></p>
+  </main>
+
+  <footer id="account" hidden>
+    <span id="account-email"></span>
+    <button type="button" id="disconnect-button" class="link">Rozłącz</button>
+  </footer>
+</body>
+</html>

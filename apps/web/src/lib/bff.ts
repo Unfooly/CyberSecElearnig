@@ -91,6 +91,52 @@ export async function proxyAuthenticated(
   return NextResponse.json(data, { status: backendResponse.status });
 }
 
+/** Nagłówek z tokenem dodatku „Zgłoś phishing” (D-285) - ta sama nazwa w okienku dodatku, BFF i apps/api. */
+export const REPORT_TOKEN_HEADER = 'x-report-token';
+const REPORT_TOKEN_FORMAT = /^[A-Za-z0-9_-]{43}$/;
+
+/**
+ * Proxy tras dodatku pocztowego (D-285): uwierzytelnia WYŁĄCZNIE token dodatku z nagłówka X-Report-Token (nie ciasteczka sesji -
+ * w ramce Outlooka i tak by nie doszły), ścieżka STAŁA po stronie serwera, ciało z allowlisty wywołującego. Token nie trafia do
+ * logów ani do odpowiedzi. Zły kształt tokenu = ta sama odpowiedź 401 co nieznany token w API (bez wołania API). Trasy zmieniające
+ * stan - tylko z naszej strony (okienko dodatku ma nasz origin), jak w proxyAuthenticated.
+ */
+export async function proxyReportAddin(
+  request: Request,
+  method: 'GET' | 'POST' | 'DELETE',
+  apiPath: string,
+  body?: Record<string, unknown>,
+): Promise<NextResponse> {
+  if (method !== 'GET' && !isSameOriginRequest()) {
+    return NextResponse.json({ message: 'Niedozwolone żądanie.' }, { status: 403 });
+  }
+  const token = request.headers.get(REPORT_TOKEN_HEADER);
+  if (!token || !REPORT_TOKEN_FORMAT.test(token)) {
+    return NextResponse.json(
+      { statusCode: 401, code: 'REPORT_TOKEN_INVALID', message: 'Połączenie z Unfooly wygasło. Połącz dodatek ponownie.' },
+      { status: 401, headers: { 'Cache-Control': 'no-store' } },
+    );
+  }
+  let backendResponse: Response;
+  try {
+    backendResponse = await apiFetch(`${API_URL}${apiPath}`, {
+      method,
+      headers: { 'X-Report-Token': token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      cache: 'no-store',
+    });
+  } catch (error) {
+    // Bez tokenu w logu: tylko metoda, stała ścieżka i komunikat błędu sieci.
+    console.error(`Nie udało się połączyć z apps/api (${method} ${apiPath}):`, (error as Error).message);
+    return NextResponse.json({ message: 'Nie udało się połączyć z serwerem. Spróbuj ponownie później.' }, { status: 502 });
+  }
+  if (backendResponse.status === 204) {
+    return new NextResponse(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+  }
+  const data = await backendResponse.json().catch(() => null);
+  return NextResponse.json(data, { status: backendResponse.status, headers: { 'Cache-Control': 'no-store' } });
+}
+
 /**
  * Nagłówki dokumentu EMBEDDED_HTML (treść niezaufana, wykonuje dowolny JS): CSP odcina sieć, formularze i cokolwiek poza samym dokumentem
  * (default-src 'none'; skrypty i style tylko inline; obrazy tylko data:), dyrektywa `sandbox allow-scripts` (bez allow-same-origin,

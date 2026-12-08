@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Połącz z Unfooly</title>
+  <!-- Okienko logowania dodatku (Office Dialog API): messageParent wymaga Office.js w tej stronie. -->
+  <script src="https://officeapis.public.onecdn.static.microsoft/1/office.js"></script>
+  <link rel="stylesheet" href="/outlook/addin.css">
+  <script type="module" src="/outlook/connect.js"></script>
+  <script nomodule defer src="/outlook/unsupported.js"></script>
+</head>
+<body>
+  <header class="brand"><img src="/outlook/icon-32.png" alt="" width="20" height="20"><span>Unfooly</span></header>
+  <main>
+    <h1>Połącz dodatek z Unfooly</h1>
+    <p id="status" role="status">Wczytywanie…</p>
+    <button type="button" id="connect-button" class="primary" hidden>Połącz dodatek</button>
+    <a id="login-link" class="button primary" href="/login?po=outlook" hidden>Zaloguj się</a>
+  </main>
+</body>
+</html>

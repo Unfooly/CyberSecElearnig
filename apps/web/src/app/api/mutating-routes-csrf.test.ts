@@ -29,7 +29,11 @@ interface Row {
   file?: boolean;
   /** Trasa może zakończyć się sukcesem bez wołania API (np. wylogowanie bez refresh tokena). */
   optionalFetch?: boolean;
+  /** Dodatkowe nagłówki żądania (token dodatku Outlook, D-285). */
+  headers?: Record<string, string>;
 }
+
+const REPORT_TOKEN = { 'X-Report-Token': 'A'.repeat(43) };
 
 const PROTECTED: Row[] = [
   // Kursy (PR 2)
@@ -86,6 +90,12 @@ const PROTECTED: Row[] = [
   { route: './threat-reports/route.ts', method: 'POST', body: { sender: 'a@b.pl', subject: 'Temat' } },
   { route: './threat-reports/inbox/[id]/notes/route.ts', method: 'POST', params: { id: 'r1' }, body: { note: 'x' } },
   { route: './threat-reports/inbox/[id]/status/route.ts', method: 'POST', params: { id: 'r1' }, body: { status: 'SAFE' } },
+  // Dodatek „Zgłoś phishing” w Outlooku (D-285): trasy z tokenem dodatku (nagłówek) i zarządzanie połączeniami (sesja).
+  { route: './outlook/report/route.ts', method: 'POST', body: { sender: 'a@b.pl', subject: 'Temat' }, headers: REPORT_TOKEN },
+  { route: './outlook/session/route.ts', method: 'DELETE', headers: REPORT_TOKEN },
+  { route: './report-tokens/route.ts', method: 'POST' },
+  { route: './report-tokens/[id]/route.ts', method: 'DELETE', params: { id: 't1' } },
+  { route: './report-tokens/revoke-organization/route.ts', method: 'POST' },
   // Organizacja
   { route: './organization/domain/check/route.ts', method: 'POST', body: {} },
   { route: './organization/settings/route.ts', method: 'PATCH', body: { selfJoinEnabled: true } },
@@ -146,8 +156,8 @@ function buildRequest(row: Row): NextRequest {
     form.append('file', csv());
     return new NextRequest(url, { method: row.method, body: form });
   }
-  if (row.body === undefined) return new NextRequest(url, { method: row.method });
-  return new NextRequest(url, { method: row.method, body: JSON.stringify(row.body), headers: { 'Content-Type': 'application/json' } });
+  if (row.body === undefined) return new NextRequest(url, { method: row.method, headers: row.headers });
+  return new NextRequest(url, { method: row.method, body: JSON.stringify(row.body), headers: { 'Content-Type': 'application/json', ...row.headers } });
 }
 
 async function call(row: Row): Promise<Response> {

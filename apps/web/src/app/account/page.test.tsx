@@ -63,6 +63,42 @@ describe('AccountPage', () => {
     expect(screen.getByRole('switch', { name: /Bez limitów czasu/ })).toBeChecked();
   });
 
+  describe('połączenia dodatku Outlook (D-285)', () => {
+    const jwt = (role: string) =>
+      `x.${btoa(JSON.stringify({ sub: 'u1', organizationId: 'o1', role, email: 'a@firma.example', exp: 4102444800 })).replace(/=+$/, '')}.y`;
+    const fetchByUrl = () =>
+      vi.fn(async (url: string) => ({
+        ok: true,
+        json: async () =>
+          String(url).endsWith('/report-tokens')
+            ? [{ id: 't1', createdAt: '2027-01-01T10:00:00.000Z', expiresAt: '2027-04-01T10:00:00.000Z', lastUsedAt: null }]
+            : { avatarUrl: null },
+      }));
+
+    it('pracownik widzi listę swoich połączeń z odłączaniem', async () => {
+      mockCookieValue(jwt('EMPLOYEE'));
+      const fetchMock = fetchByUrl();
+      vi.stubGlobal('fetch', fetchMock);
+
+      render(await AccountPage());
+
+      expect(screen.getByRole('heading', { name: 'Dodatek „Zgłoś phishing” w Outlooku', level: 2 })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Odłącz' })).toBeInTheDocument();
+      expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/report-tokens'))).toBe(true);
+    });
+
+    it('SUPER_ADMIN: bez karty i bez zapytania o połączenia (API i tak odmawia)', async () => {
+      mockCookieValue(jwt('SUPER_ADMIN'));
+      const fetchMock = fetchByUrl();
+      vi.stubGlobal('fetch', fetchMock);
+
+      render(await AccountPage());
+
+      expect(screen.queryByRole('heading', { name: 'Dodatek „Zgłoś phishing” w Outlooku' })).not.toBeInTheDocument();
+      expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/report-tokens'))).toBe(false);
+    });
+  });
+
   it('przekierowuje do /login, gdy API odrzuca token (401)', async () => {
     mockCookieValue('some-token');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({}) }));

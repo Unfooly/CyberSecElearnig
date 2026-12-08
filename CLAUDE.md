@@ -41,7 +41,7 @@ To jest najważniejsza reguła w całym projekcie. Złamanie jej = wyciek danych
 
 ### Wyjątki od Zasady nr 1 (omijanie RLS): pełna lista
 
-Wyjątki 1-7 i 9 idą przez `TenantPrismaService` (sentinel `app.bypass_tenant_rls` albo własny sentinel wyjątku, w politykach RLS
+Wyjątki 1-7, 9 i 11 idą przez `TenantPrismaService` (sentinel `app.bypass_tenant_rls` albo własny sentinel wyjątku, w politykach RLS
 wyłącznie w `USING` odczytu, nigdy w `WITH CHECK`); wyjątek 8 to rola bazodanowa poza aplikacją; wyjątek 10 to skrypty seed poza aplikacją
 (ten sam sentinel, tylko odczyt). Nowy wyjątek wymaga decyzji, opisu w kodzie i wpisu tutaj.
 Zapisy zawsze przez `runInOrgContext(organizationId)` po odczycie.
@@ -81,6 +81,17 @@ Zapisy zawsze przez `runInOrgContext(organizationId)` po odczycie.
    zwracają tylko `organizationId`/`role`/`status`/`id` albo liczbę. Dlaczego bezpieczne: wejściem jest zmienna środowiskowa operatora, nie
    żądanie klienta; nic z odczytu nie trafia do API ani do klienta; zapisy wyłącznie w transakcji z `app.current_org_id` jednej organizacji;
    na `NODE_ENV=production` skrypty odmawiają bez jawnego potwierdzenia środowiska testowego. Nowy skrypt z bypassem wymaga wpisu tutaj.
+11. `runReportTokenLookup` (D-285) - token dodatku „Zgłoś phishing” w Outlooku po `tokenHash`, zanim znamy organizację; woła go WYŁĄCZNIE
+   `ReportAddinTokensService.authenticate` (guard `ReportAddinTokenGuard` na `GET /threat-reports/addin/me` - zwraca tylko e-mail właściciela
+   tokenu, `POST /threat-reports/addin` i `DELETE /threat-reports/addin/session` - odłączenie samego siebie).
+   WŁASNY sentinel `app.bypass_report_token_lookup`, honorowany wyłącznie w polityce SELECT tabeli `report_addin_tokens` (generyczny
+   `runCrossOrgQuery` tokenów NIE widzi, inne tabele nie znają tego sentinela). Sztywny `findUnique` po hashu i wąski `select` (identyfikatory i
+   znaczniki czasu). Dlaczego bezpieczne: token ma 256 bitów, w bazie tylko SHA-256; pozwala WYŁĄCZNIE zgłosić wiadomość (żadna inna trasa go nie
+   przyjmuje, a `RolesGuard` odrzuca użytkownika z `via: 'report-addin'`); każda porażka daje tę samą odpowiedź 401; dalej wszystko idzie przez
+   `runInOrgContext(organizationId tokenu)`, gdzie serwis ponownie sprawdza token (odwołanie, wygaśnięcie), aktywną organizację (trasa nie ma
+   Bearer, więc `ActiveOrganizationGuard` jej nie obejmuje), aktywne konto, rolę klienta i brak „wyloguj wszędzie”/resetu hasła po wydaniu
+   tokenu. Wydanie tokenu (`POST /report-tokens`, sesja JWT) też decyduje z bazy: odmawia, gdy `sessionsRevokedAt` jest późniejsze niż wydanie
+   JWT (nie polega tylko na Redisie).
 
 Nie jest wyjątkiem, ale wymaga tu wzmianki: `TenantPrismaService.runInOrgContextsSequence` (jedna transakcja, w której kolejne
 kroki idą pod RLS RÓŻNYCH organizacji; bez sentinela bypass, polityki bez zmian) służy **wyłącznie do przejęcia adresu**
@@ -108,7 +119,8 @@ Firmy zakładają konta same, bez udziału operatora. Przepływ (kod: `apps/api/
 4. **Guard PENDING (fail-closed).** Globalny `ActiveOrganizationGuard` zwraca 403 dla organizacji niezweryfikowanej na
    **każdym** endpoincie, chyba że oznaczono go `@AllowPendingOrganization()` (dziś: auth, `/organization/*`, avatar oraz publiczne `/t/*`
    - śledzenie symulacji - i `/certificates/verify/:code` - weryfikacja certyfikatu, D-234: trasy bez sesji i bez kontekstu organizacji
-   wywołującego, oznaczone też `@SkipSessionCheck()`).
+   wywołującego, oznaczone też `@SkipSessionCheck()`). Trasy dodatku pocztowego `/threat-reports/addin*` (D-285) nie mają Bearer, więc ten
+   guard ich nie obejmuje - status organizacji sprawdza `ReportAddinTokensService.authenticate` (organizacja PENDING = 401).
    Nowy endpoint jest więc domyślnie zablokowany dla PENDING - dodaj dekorator tylko, jeśli endpoint ma działać przed
    weryfikacją (i uzasadnij to). Przekierowania na `/onboarding` w `apps/web` to wyłącznie UX, ochrona jest w API.
 5. **Po weryfikacji:** organizacja `ACTIVE`, w ustawieniach można włączyć `selfJoinEnabled`.

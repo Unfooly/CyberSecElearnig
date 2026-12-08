@@ -28,6 +28,13 @@ describe('RolesGuard', () => {
     );
   });
 
+  it('odrzuca użytkownika z tokenu dodatku „Zgłoś phishing”, nawet z rolą ORG_ADMIN (D-285)', () => {
+    const reflector = { getAllAndOverride: () => [Role.ORG_ADMIN] } as unknown as Reflector;
+    const guard = new RolesGuard(reflector);
+
+    expect(() => guard.canActivate(createContext({ role: Role.ORG_ADMIN, via: 'report-addin' } as { role: Role }))).toThrow(ForbiddenException);
+  });
+
   it('przepuszcza każdego, gdy endpoint nie deklaruje wymaganych ról', () => {
     const reflector = { getAllAndOverride: () => undefined } as unknown as Reflector;
     const guard = new RolesGuard(reflector);

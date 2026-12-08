@@ -27,6 +27,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       organizationId: payload.organizationId,
       role: payload.role,
       email: payload.email,
+      issuedAtMs: payload.iatMs ?? (payload.iat ?? 0) * 1000,
     };
   }
 }

@@ -21,4 +21,13 @@ export interface AuthenticatedUser {
   organizationId: string;
   role: Role;
   email: string;
+  /** Chwila wydania access tokenu (ms) - tylko z JWT; porównywana z users.sessionsRevokedAt tam, gdzie decyzja idzie do bazy (D-285). */
+  issuedAtMs?: number;
+  /**
+   * Użytkownik uwierzytelniony tokenem dodatku „Zgłoś phishing” (D-285), nie sesją. RolesGuard takiego użytkownika NIGDY nie
+   * przepuszcza - token z roli ORG_ADMIN nie może otworzyć tras admina, nawet gdyby ktoś dopisał je do kontrolera dodatku.
+   */
+  via?: 'report-addin';
+  /** Id tokenu dodatku (tylko gdy via = 'report-addin') - do odłączenia własnego połączenia. */
+  reportTokenId?: string;
 }

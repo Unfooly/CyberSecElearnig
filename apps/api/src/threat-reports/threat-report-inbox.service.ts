@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Prisma } from '@prisma/client';
+import { Prisma, ThreatReportSource } from '@prisma/client';
 import { Role } from '@cyberszkolo/shared';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import { MIN_GROUP_SIZE } from '../phishing/results/results-aggregation';
@@ -42,6 +42,8 @@ export interface AdminInboxItem {
   senderDomain: string | null;
   /** false = treść zgłoszenia została już usunięta (retencja 90 dni). */
   hasContent: boolean;
+  /** Skąd przyszło zgłoszenie: formularz w panelu albo dodatek w Outlooku (D-285). */
+  source: ThreatReportSource;
 }
 
 export interface ReportEventView {
@@ -124,6 +126,7 @@ const LIST_SELECT = {
   reporterUserId: true,
   reporterDepartmentId: true,
   contentPurgedAt: true,
+  source: true,
 } as const;
 
 // Szczegóły: pełny zestaw (treść, nagłówki, komentarz).
@@ -397,7 +400,16 @@ export class ThreatReportInboxService {
     return new Map(users.map((entry) => [entry.id, entry]));
   }
 
-  private adminItem(row: { id: string; createdAt: Date; status: ReportStatus; subject: string | null; senderText: string | null; senderDomain: string | null; contentPurgedAt: Date | null }): AdminInboxItem {
+  private adminItem(row: {
+    id: string;
+    createdAt: Date;
+    status: ReportStatus;
+    subject: string | null;
+    senderText: string | null;
+    senderDomain: string | null;
+    contentPurgedAt: Date | null;
+    source: ThreatReportSource;
+  }): AdminInboxItem {
     return {
       id: row.id,
       createdAt: row.createdAt,
@@ -406,6 +418,7 @@ export class ThreatReportInboxService {
       senderText: row.senderText,
       senderDomain: row.senderDomain,
       hasContent: row.contentPurgedAt === null,
+      source: row.source,
     };
   }
 }

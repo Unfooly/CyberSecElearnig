@@ -83,11 +83,13 @@ Zapisy zawsze przez `runInOrgContext(organizationId)` po odczycie.
    na `NODE_ENV=production` skrypty odmawiają bez jawnego potwierdzenia środowiska testowego. Nowy skrypt z bypassem wymaga wpisu tutaj.
 11. `runReportTokenLookup` (D-285) - token dodatku „Zgłoś phishing” w Outlooku po `tokenHash`, zanim znamy organizację; woła go WYŁĄCZNIE
    `ReportAddinTokensService.authenticate` (guard `ReportAddinTokenGuard` na `GET /threat-reports/addin/me` - zwraca tylko e-mail właściciela
-   tokenu, `POST /threat-reports/addin` i `DELETE /threat-reports/addin/session` - odłączenie samego siebie).
+   tokenu i przełącznik oceny AI organizacji, `POST /threat-reports/addin`, `POST /threat-reports/addin/analyze` - ocena maila przez AI (D-288;
+   z danych organizacji odczytuje wyłącznie przełącznik i liczniki limitu - osoby i całej organizacji, same liczby; nie zapisuje treści) i `DELETE /threat-reports/addin/session`
+   - odłączenie samego siebie).
    WŁASNY sentinel `app.bypass_report_token_lookup`, honorowany wyłącznie w polityce SELECT tabeli `report_addin_tokens` (generyczny
    `runCrossOrgQuery` tokenów NIE widzi, inne tabele nie znają tego sentinela). Sztywny `findUnique` po hashu i wąski `select` (identyfikatory i
-   znaczniki czasu). Dlaczego bezpieczne: token ma 256 bitów, w bazie tylko SHA-256; pozwala WYŁĄCZNIE zgłosić wiadomość (żadna inna trasa go nie
-   przyjmuje, a `RolesGuard` odrzuca użytkownika z `via: 'report-addin'`); każda porażka daje tę samą odpowiedź 401; dalej wszystko idzie przez
+   znaczniki czasu). Dlaczego bezpieczne: token ma 256 bitów, w bazie tylko SHA-256; pozwala WYŁĄCZNIE zgłosić wiadomość albo poprosić o jej ocenę
+   przez AI, gdy organizacja ją włączyła (żadna inna trasa go nie przyjmuje, a `RolesGuard` odrzuca użytkownika z `via: 'report-addin'`); każda porażka daje tę samą odpowiedź 401; dalej wszystko idzie przez
    `runInOrgContext(organizationId tokenu)`, gdzie serwis ponownie sprawdza token (odwołanie, wygaśnięcie), aktywną organizację (trasa nie ma
    Bearer, więc `ActiveOrganizationGuard` jej nie obejmuje), aktywne konto, rolę klienta i brak „wyloguj wszędzie”/resetu hasła po wydaniu
    tokenu. Wydanie tokenu (`POST /report-tokens`, sesja JWT) też decyduje z bazy: odmawia, gdy `sessionsRevokedAt` jest późniejsze niż wydanie

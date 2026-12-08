@@ -1122,6 +1122,10 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
     końcówka” - dopisywać do `BRANDS` po zgłoszeniach fałszywych alarmów.
   - Ograniczenia z `docs/outlook-addin.md` (gołe adresy w mailach tekstowych, QR, przekierowania przez domeny marek, linki `//`, bramki
     Proofpoint/Mimecast/Barracuda) - rozważyć przy ocenie AI (D-288, PR 2).
+  - Z review PR 2 (ocena AI): jedna osoba może w ok. 10 h wyczerpać dzienny limit organizacji (200) - DoS wyłącznie własnej firmy,
+    akceptowalne; brak globalnego dziennego limitu kosztów ponad organizacjami (każda wymaga zweryfikowanej domeny). PR 3: okienko
+    przycina sumarycznie do limitu ciała 100 kB liczonego w bajtach UTF-8 (polskie litery to 2 bajty; `@MaxLength` liczy znaki), panel zna rodzaj `MAIL_ANALYSIS_AI` w historii ustawień, powody AI oznaczone
+    „ocena AI, może się mylić”.
 - Akceptacja: decyzja właściciela o liście domen organizacji; testy w `src/lib/outlook-mail-analysis.test.ts` dla każdego nowego wyjątku.
 
 ### B-219 Dodatek „Zgłoś phishing” - sprzątanie tokenów i odłożone uwagi z review (D-285)

@@ -33,6 +33,16 @@ export interface CertificatePublicView {
   invalidatedAt: Date | null;
 }
 
+/** Wynik runReportTokenLookup: identyfikatory i znaczniki czasu tokenu dodatku pocztowego (bez danych osobowych). */
+export interface ReportAddinTokenRef {
+  id: string;
+  organizationId: string;
+  userId: string;
+  createdAt: Date;
+  expiresAt: Date;
+  revokedAt: Date | null;
+}
+
 @Injectable()
 export class TenantPrismaService {
   constructor(private readonly prisma: PrismaService) {}
@@ -204,6 +214,24 @@ export class TenantPrismaService {
           timeZone: true,
           invalidatedAt: true,
         },
+      });
+    });
+  }
+
+  /**
+   * JEDENASTY wąski wyjątek od Zasady nr 1 (D-285, CLAUDE.md) - WYŁĄCZNIE ReportAddinTokenGuard (przycisk „Zgłoś phishing” w
+   * Outlooku: `POST /threat-reports/addin`, `GET .../addin/me`, `DELETE .../addin/session`). Token dodatku odnajdywany po globalnie unikalnym SHA-256, zanim znamy organizację.
+   * WŁASNY sentinel `app.bypass_report_token_lookup`, honorowany wyłącznie w polityce SELECT tabeli `report_addin_tokens` (inne
+   * tabele go nie znają; generyczny runCrossOrgQuery tej tabeli nie widzi). Sztywny `findUnique` po hashu i wąski `select`
+   * (identyfikatory i znaczniki czasu). Wszystko dalej (użytkownik, zgłoszenie, lastUsedAt) idzie przez
+   * runInOrgContext(organizationId odczytanego wiersza).
+   */
+  async runReportTokenLookup(tokenHash: string): Promise<ReportAddinTokenRef | null> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT set_config('app.bypass_report_token_lookup', 'on', true)`;
+      return tx.reportAddinToken.findUnique({
+        where: { tokenHash },
+        select: { id: true, organizationId: true, userId: true, createdAt: true, expiresAt: true, revokedAt: true },
       });
     });
   }

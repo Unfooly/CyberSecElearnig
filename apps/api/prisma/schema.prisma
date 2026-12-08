@@ -117,6 +117,7 @@ model Organization {
   billingDetails             OrganizationBillingDetails?
   legalAcceptances           LegalAcceptance[]
   refreshTokens              RefreshToken[]
+  reportAddinTokens          ReportAddinToken[]
   phishingTemplates          PhishingTemplate[]
   phishingTemplateEdits      PhishingTemplateEdit[]
   phishingCampaigns          PhishingCampaign[]
@@ -457,6 +458,13 @@ enum ThreatReportStatus {
   SAFE
 }
 
+enum ThreatReportSource {
+  // Formularz „Zgłoś podejrzany mail” w panelu.
+  WEB
+  // Przycisk „Zgłoś phishing” w Outlooku (dodatek, token tylko do zgłaszania - D-285).
+  OUTLOOK_ADDIN
+}
+
 enum ThreatReportMatchMethod {
   // W wklejonym tekście był link śledzący należący do WŁASNEGO wiersza odbiorcy zgłaszającego (jednoznaczne).
   TOKEN
@@ -494,6 +502,8 @@ model ThreatReport {
   // Kiedy zgłoszenie zostało ujęte w powiadomieniu mailowym dla adminów (zbiorczym, max 1 mail / 15 min na organizację);
   // null = jeszcze nie powiadomiono. Zajmowane atomowo przez ThreatReportNotificationService.
   notifiedAt           DateTime?
+  // Skąd przyszło zgłoszenie (D-285): formularz w panelu albo dodatek pocztowy.
+  source               ThreatReportSource       @default(WEB)
   createdAt            DateTime                 @default(now())
 
   organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -507,6 +517,28 @@ model ThreatReport {
   @@index([organizationId, kind, status])
   @@index([organizationId, kind, notifiedAt])
   @@map("threat_reports")
+}
+
+// Token dodatku pocztowego (D-285): pozwala WYŁĄCZNIE zgłosić wiadomość (POST /threat-reports/addin). W bazie tylko SHA-256; ważny
+// 90 dni, odwoływalny. Odczyt po hashu bez kontekstu organizacji wyłącznie przez TenantPrismaService.runReportTokenLookup (WŁASNY
+// sentinel, tylko SELECT - wyjątek 11 w CLAUDE.md). Token wydany przed users.sessionsRevokedAt („wyloguj wszędzie”, reset hasła)
+// jest nieważny.
+model ReportAddinToken {
+  id             String    @id @default(cuid())
+  organizationId String
+  userId         String
+  tokenHash      String    @unique @db.Char(64)
+  createdAt      DateTime  @default(now())
+  expiresAt      DateTime
+  lastUsedAt     DateTime?
+  revokedAt      DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  // Złożony FK: użytkownik musi należeć do TEJ SAMEJ organizacji (patrz migracja).
+  user         User         @relation(fields: [organizationId, userId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([organizationId, userId])
+  @@map("report_addin_tokens")
 }
 
 enum ThreatReportEventType {
@@ -857,6 +889,7 @@ model User {
   unlockedBadges          UserBadge[]
   legalAcceptances        LegalAcceptance[]
   refreshTokens           RefreshToken[]
+  reportAddinTokens       ReportAddinToken[]
   avatarImage             UserAvatarImage?
   riskGroupReactionRuns   RiskGroupReactionRun[]
 

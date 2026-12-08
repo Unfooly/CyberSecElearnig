@@ -20,7 +20,8 @@ export class RolesGuard implements CanActivate {
 
     const { user } = context.switchToHttp().getRequest<{ user: AuthenticatedUser }>();
 
-    if (!user || !requiredRoles.includes(user.role)) {
+    // Token dodatku „Zgłoś phishing” (D-285) nie jest sesją: żadna trasa z wymaganą rolą go nie przyjmuje.
+    if (!user || user.via === 'report-addin' || !requiredRoles.includes(user.role)) {
       throw new ForbiddenException('Brak uprawnień do tego zasobu');
     }
 

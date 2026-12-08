@@ -239,6 +239,8 @@ export class SessionsService {
     const at = new Date();
     await tx.user.updateMany({ where: { id: userId, organizationId }, data: { sessionsRevokedAt: at } });
     await tx.refreshToken.updateMany({ where: { organizationId, userId, revokedAt: null }, data: { revokedAt: at } });
+    // Tokeny dodatku „Zgłoś phishing” (D-285) też - guard i tak odrzuca token sprzed sessionsRevokedAt, to porządek w danych.
+    await tx.reportAddinToken.updateMany({ where: { organizationId, userId, revokedAt: null }, data: { revokedAt: at } });
     return at;
   }
 

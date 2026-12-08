@@ -1,5 +1,5 @@
 import { BadRequestException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
-import { Prisma, ThreatReportMatchMethod } from '@prisma/client';
+import { Prisma, ThreatReportMatchMethod, ThreatReportSource } from '@prisma/client';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import { KeyedMutex } from '../common/keyed-mutex';
 import { PhishingConfigService } from '../phishing/phishing-config.service';
@@ -66,7 +66,12 @@ export class ThreatReportsService {
     private readonly phishingConfig: PhishingConfigService,
   ) {}
 
-  async submit(user: AuthenticatedUser, dto: CreateThreatReportDto, now: Date = new Date()): Promise<SubmitResult> {
+  async submit(
+    user: AuthenticatedUser,
+    dto: CreateThreatReportDto,
+    now: Date = new Date(),
+    source: ThreatReportSource = 'WEB',
+  ): Promise<SubmitResult> {
     // Sanityzacja do czystego tekstu, potem maskowanie linków śledzących w KAŻDYM polu (token można wkleić w dowolnym).
     const rawTexts = {
       sender: sanitizePlainText(dto.sender, { multiline: false }),
@@ -122,6 +127,7 @@ export class ThreatReportsService {
             comment: match ? null : masked.comment || null,
             matchedRecipientId: match?.recipientId ?? null,
             matchMethod: match?.method ?? null,
+            source,
           },
           select: { id: true },
         });

@@ -1123,8 +1123,18 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
     (`POST /threat-reports`, 10/min per IP) ma ten sam problem za NAT - podnieść albo przenieść na limit per osoba.
   - Dla PR 2 (panel i dodatek): BFF przekazuje `X-Report-Token` i go nie loguje (API nie ma CORS); dodatek przycina treść i nagłówki do
     limitów DTO (20 000 znaków - nagłówki prawdziwych maili z ARC/DKIM bywają dłuższe) albo podnosimy limit dla trasy dodatku; podgląd i
-    potwierdzenie przed wysłaniem egzekwuje UI (API go nie wymaga); skrzynka zgłoszeń pokazuje `source`.
-- Akceptacja: job z testem e2e (zamrożony zegar, izolacja A/B) albo świadoma decyzja w `docs/decisions.md`; punkty PR 2 odhaczone w jego opisie.
+    potwierdzenie przed wysłaniem egzekwuje UI (API go nie wymaga); skrzynka zgłoszeń pokazuje `source`. **Zrobione w PR 2 (D-286)**:
+    `proxyReportAddin` bez logowania tokenu, przycinanie w `public/outlook/report-payload.js` (test zgodności z limitami DTO), podgląd
+    przed „Wyślij zgłoszenie”, oznaczenie „z Outlooka” w skrzynce. Szczegół zgłoszenia (`/reports/[id]`) źródła jeszcze nie pokazuje.
+  - Sprawdzenie na prawdziwym Outlooku (web, nowy Outlook dla Windows, klasyczny, Mac) przed włączeniem u klientów: lista domen
+    `frame-ancestors` (zawęzić do domen faktycznie widzianych, rozważyć usunięcie `'self'` i `*.officeapps.live.com`), działanie Office.js
+    pod CSP i test podrobionego hosta w oknie łączenia - checklista w `docs/outlook-addin.md`.
+  - Z security review PR 2 (do decyzji właściciela): limit 5 aktywnych tokenów odwołuje najstarszy - rozważyć odmowę ponad limit albo
+    usuwanie tylko nieużywanych (`lastUsedAt = null`), żeby nadmiarowe wydania nie odłączały używanego Outlooka. Okno łączenia nie odświeża
+    sesji panelu (15 min ciasteczka `access_token`) - rozważyć stronę pośrednią pod middleware.
+  - Logowanie z `?po=outlook`: linki „Nie pamiętasz hasła” i rejestracja gubią parametr (po resecie hasła pracownik wraca do okna łączenia
+    ręcznie).
+- Akceptacja: job z testem e2e (zamrożony zegar, izolacja A/B) albo świadoma decyzja w `docs/decisions.md`; checklista z `docs/outlook-addin.md` odhaczona.
 
 ### B-218 Limit rozmiaru ciała żądania przed `formData()` w trasach uploadu BFF
 - Etykiety: `P3`, `security`, `tech-debt` · Źródło: security review PR 2 generatora szablonu ze zrzutu (D-284), 2026-12-07.

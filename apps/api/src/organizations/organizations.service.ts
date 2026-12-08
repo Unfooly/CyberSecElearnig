@@ -17,6 +17,8 @@ export interface OrganizationOverview {
   selfJoinEnabled: boolean;
   // Ranking pracowników organizacji włączony (D-112).
   leaderboardEnabled: boolean;
+  // Ocena maila przez AI w dodatku Outlooka (D-288).
+  mailAnalysisAiEnabled: boolean;
   // Strefa czasowa organizacji (IANA) - wg niej UI formatuje daty.
   timezone: string;
   // Dane firmy z rejestracji (tylko do odczytu w ustawieniach); null dla organizacji sprzed modelu samoobsługowego.
@@ -47,7 +49,7 @@ export class OrganizationsService {
     return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
       const organization = await tx.organization.findUniqueOrThrow({
         where: { id: organizationId },
-        select: { id: true, name: true, status: true, selfJoinEnabled: true, leaderboardEnabled: true, timezone: true },
+        select: { id: true, name: true, status: true, selfJoinEnabled: true, leaderboardEnabled: true, mailAnalysisAiEnabled: true, timezone: true },
       });
       const domain = await tx.organizationDomain.findFirst({
         where: { organizationId },
@@ -83,8 +85,8 @@ export class OrganizationsService {
       // Blokada wiersza organizacji: równoległe zapisy ustawień idą po kolei, więc pary „przed/po” w dzienniku są spójne. FOR NO KEY UPDATE
       // (jak zwykły UPDATE), nie FOR UPDATE: nie koliduje z FOR KEY SHARE, które trzymają na organizacji długie transakcje z kluczami obcymi
       // (import CSV, przypisanie ścieżki) - inaczej zmiana ustawień czekałaby na nie do przekroczenia czasu (500).
-      const [before] = await tx.$queryRaw<{ selfJoinEnabled: boolean; leaderboardEnabled: boolean; timezone: string }[]>`
-        SELECT "selfJoinEnabled", "leaderboardEnabled", "timezone" FROM "organizations" WHERE "id" = ${organizationId} FOR NO KEY UPDATE`;
+      const [before] = await tx.$queryRaw<{ selfJoinEnabled: boolean; leaderboardEnabled: boolean; mailAnalysisAiEnabled: boolean; timezone: string }[]>`
+        SELECT "selfJoinEnabled", "leaderboardEnabled", "mailAnalysisAiEnabled", "timezone" FROM "organizations" WHERE "id" = ${organizationId} FOR NO KEY UPDATE`;
       if (dto.selfJoinEnabled === true) {
         // Włączenie tylko przy zweryfikowanej domenie (status ACTIVE i wiersz z verifiedAt).
         const verified = await tx.organizationDomain.findFirst({
@@ -102,10 +104,11 @@ export class OrganizationsService {
           ...(dto.name !== undefined ? { name: dto.name } : {}),
           ...(dto.selfJoinEnabled !== undefined ? { selfJoinEnabled: dto.selfJoinEnabled } : {}),
           ...(dto.leaderboardEnabled !== undefined ? { leaderboardEnabled: dto.leaderboardEnabled } : {}),
+          ...(dto.mailAnalysisAiEnabled !== undefined ? { mailAnalysisAiEnabled: dto.mailAnalysisAiEnabled } : {}),
           // Nazwa kanoniczna (walidator już potwierdził, że strefa istnieje).
           ...(dto.timezone !== undefined ? { timezone: canonicalTimeZone(dto.timezone) ?? undefined } : {}),
         },
-        select: { selfJoinEnabled: true, leaderboardEnabled: true, timezone: true },
+        select: { selfJoinEnabled: true, leaderboardEnabled: true, mailAnalysisAiEnabled: true, timezone: true },
       });
       if (before) {
         const auditActor = { userId: actor.userId, email: actor.email };
@@ -118,6 +121,11 @@ export class OrganizationsService {
           kind: 'LEADERBOARD',
           oldValue: { enabled: before.leaderboardEnabled },
           newValue: { enabled: after.leaderboardEnabled },
+        });
+        await recordSettingChange(tx, organizationId, auditActor, {
+          kind: 'MAIL_ANALYSIS_AI',
+          oldValue: { enabled: before.mailAnalysisAiEnabled },
+          newValue: { enabled: after.mailAnalysisAiEnabled },
         });
         await recordSettingChange(tx, organizationId, auditActor, {
           kind: 'TIMEZONE',

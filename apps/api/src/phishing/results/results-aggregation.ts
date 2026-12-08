@@ -27,6 +27,8 @@ export interface RecipientFacts {
   submittedAt: Date | null;
   /** Pierwsze zgłoszenie wiadomości jako podejrzanej (moduł zgłoszeń). */
   reportedAt: Date | null;
+  /** Pierwsze zgłoszenie przyszło z okienka „Sprawdź maila” (D-288); brak pola = nie (odczyty, które go nie pobierają). */
+  reportedAfterAnalysis?: boolean;
 }
 
 export interface GroupStats {
@@ -37,6 +39,8 @@ export interface GroupStats {
   reported: number;
   /** W tym: zgłosiło PO kliknięciu (kliknęło, a potem zgłosiło) - podzbiór `reported` i `clicked`. */
   reportedAfterClick: number;
+  /** W tym: zgłosiło z okienka „Sprawdź maila”, po ocenie wiadomości (D-288) - podzbiór `reported`. */
+  reportedAfterAnalysis: number;
 }
 
 export type ResultRowKind = 'DEPARTMENT' | 'NO_DEPARTMENT' | 'OTHER' | 'ALL';
@@ -52,6 +56,7 @@ export interface ResultRow {
   submitted: number | null;
   reported: number | null;
   reportedAfterClick: number | null;
+  reportedAfterAnalysis: number | null;
   clickRate: number | null;
   submitRate: number | null;
   reportRate: number | null;
@@ -68,7 +73,7 @@ export const isDelivered = (recipient: Pick<RecipientFacts, 'sentAt' | 'clickedA
 export const isReportedAfterClick = (recipient: Pick<RecipientFacts, 'clickedAt' | 'reportedAt'>) =>
   recipient.clickedAt !== null && recipient.reportedAt !== null && recipient.reportedAt.getTime() > recipient.clickedAt.getTime();
 
-const emptyStats = (): GroupStats => ({ delivered: 0, clicked: 0, submitted: 0, reported: 0, reportedAfterClick: 0 });
+const emptyStats = (): GroupStats => ({ delivered: 0, clicked: 0, submitted: 0, reported: 0, reportedAfterClick: 0, reportedAfterAnalysis: 0 });
 
 function add(target: GroupStats, source: GroupStats): void {
   target.delivered += source.delivered;
@@ -76,6 +81,7 @@ function add(target: GroupStats, source: GroupStats): void {
   target.submitted += source.submitted;
   target.reported += source.reported;
   target.reportedAfterClick += source.reportedAfterClick;
+  target.reportedAfterAnalysis += source.reportedAfterAnalysis;
 }
 
 /** Procent z jednym miejscem po przecinku; null, gdy mianownik 0. */
@@ -92,6 +98,7 @@ export function statsOf(recipients: readonly RecipientFacts[]): GroupStats {
     if (recipient.submittedAt !== null) stats.submitted += 1;
     if (recipient.reportedAt !== null) stats.reported += 1;
     if (isReportedAfterClick(recipient)) stats.reportedAfterClick += 1;
+    if (recipient.reportedAt !== null && recipient.reportedAfterAnalysis === true) stats.reportedAfterAnalysis += 1;
   }
   return stats;
 }
@@ -106,6 +113,7 @@ const visibleRow = (kind: ResultRowKind, departmentId: string | null, name: stri
   submitted: stats.submitted,
   reported: stats.reported,
   reportedAfterClick: stats.reportedAfterClick,
+  reportedAfterAnalysis: stats.reportedAfterAnalysis,
   clickRate: rate(stats.clicked, stats.delivered),
   submitRate: rate(stats.submitted, stats.delivered),
   reportRate: rate(stats.reported, stats.delivered),
@@ -121,6 +129,7 @@ const hiddenRow = (kind: ResultRowKind, departmentId: string | null, name: strin
   submitted: null,
   reported: null,
   reportedAfterClick: null,
+  reportedAfterAnalysis: null,
   clickRate: null,
   submitRate: null,
   reportRate: null,

@@ -33,7 +33,7 @@ const ADMIN = { userId: 'u-a', organizationId: 'org-a', role: 'ORG_ADMIN', email
 
 const people = (departmentId: string | null, count: number) => Array.from({ length: count }, () => ({ departmentId }));
 const assignment = (departmentId: string | null, status: AssignmentStatus, dueDate: Date | null = null) => ({ status, dueDate, user: { departmentId } });
-const stats = (delivered: number, clicked: number, submitted: number, reported: number) => ({ delivered, clicked, submitted, reported, reportedAfterClick: 0 });
+const stats = (delivered: number, clicked: number, submitted: number, reported: number) => ({ delivered, clicked, submitted, reported, reportedAfterClick: 0, reportedAfterAnalysis: 0 });
 
 describe('RiskService.overview (D-228)', () => {
   it('pyta bazę wyłącznie w kontekście organizacji z JWT i filtruje po organizationId', async () => {

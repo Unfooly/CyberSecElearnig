@@ -7,7 +7,7 @@ const HOUR = 3_600_000;
 const START = new Date('2027-01-01T10:00:00Z');
 const at = (ms: number) => new Date(START.getTime() + ms);
 
-const group = (delivered: number): Group => ({ key: 'd1', departmentId: 'd1', name: 'Dział', stats: { delivered, clicked: 0, submitted: 0, reported: 0, reportedAfterClick: 0 } });
+const group = (delivered: number): Group => ({ key: 'd1', departmentId: 'd1', name: 'Dział', stats: { delivered, clicked: 0, submitted: 0, reported: 0, reportedAfterClick: 0, reportedAfterAnalysis: 0 } });
 
 /** Redis niedostępny (client null) => rezerwa w pamięci procesu. */
 const noRedis = { client: null, isAvailable: () => false, key: (...parts: string[]) => parts.join(':'), reportFailure: jest.fn(), reportSuccess: jest.fn() } as unknown as RedisService;

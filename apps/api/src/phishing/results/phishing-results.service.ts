@@ -60,6 +60,8 @@ export interface PersonResult {
   reportedAt: Date | null;
   /** Kliknął(ęła), a potem zgłosił(a). */
   reportedAfterClick: boolean;
+  /** Zgłosił(a) z okienka „Sprawdź maila”, po ocenie wiadomości (D-288). */
+  reportedAfterAnalysis: boolean;
 }
 
 export interface PersonalResultsSettingsView {
@@ -89,7 +91,15 @@ interface Actor {
   department: { name: string } | null;
 }
 
-const FACT_SELECT = { departmentId: true, departmentName: true, sentAt: true, clickedAt: true, submittedAt: true, reportedAt: true } as const;
+const FACT_SELECT = {
+  departmentId: true,
+  departmentName: true,
+  sentAt: true,
+  clickedAt: true,
+  submittedAt: true,
+  reportedAt: true,
+  reportedAfterAnalysis: true,
+} as const;
 
 /**
  * Wyniki symulacji. Trzy poziomy dostępu, egzekwowane W SERWISIE (nie tylko w kontrolerze/UI):
@@ -198,13 +208,14 @@ export class PhishingResultsService {
       row.submitted,
       row.reported,
       row.reportedAfterClick,
+      row.reportedAfterAnalysis,
       row.clickRate,
       row.submitRate,
       row.reportRate,
       row.insufficientData ? `Za mało danych (mniej niż ${view.minGroupSize} osoby)` : '',
     ]);
     return toCsv(
-      ['Dział', 'Dostarczono', 'Kliknęło', 'Wysłało formularz', 'Zgłosiło', 'W tym zgłosiło po kliknięciu', '% kliknęło', '% wysłało formularz', '% zgłosiło', 'Uwagi'],
+      ['Dział', 'Dostarczono', 'Kliknęło', 'Wysłało formularz', 'Zgłosiło', 'W tym zgłosiło po kliknięciu', 'W tym zgłosiło po sprawdzeniu maila', '% kliknęło', '% wysłało formularz', '% zgłosiło', 'Uwagi'],
       rows,
     );
   }
@@ -287,7 +298,17 @@ export class PhishingResultsService {
 
       const recipients = await tx.phishingCampaignRecipient.findMany({
         where: { organizationId: user.organizationId, campaignId },
-        select: { userId: true, departmentName: true, sentAt: true, failedAt: true, failureCode: true, clickedAt: true, submittedAt: true, reportedAt: true },
+        select: {
+          userId: true,
+          departmentName: true,
+          sentAt: true,
+          failedAt: true,
+          failureCode: true,
+          clickedAt: true,
+          submittedAt: true,
+          reportedAt: true,
+          reportedAfterAnalysis: true,
+        },
         take: MAX_PEOPLE_ROWS,
       });
       const userIds = recipients.map((recipient) => recipient.userId).filter((id): id is string => id !== null);
@@ -309,6 +330,7 @@ export class PhishingResultsService {
           submittedAt: recipient.submittedAt,
           reportedAt: recipient.reportedAt,
           reportedAfterClick: isReportedAfterClick(recipient),
+          reportedAfterAnalysis: recipient.reportedAt !== null && recipient.reportedAfterAnalysis,
         };
       });
       const shown = results
@@ -382,7 +404,7 @@ export class PhishingResultsService {
   async peopleCsv(user: AuthenticatedUser, campaignId: string, filter: PeopleFilter = 'ALL'): Promise<string> {
     const results = await this.people(user, campaignId, filter, 'EXPORTED');
     return toCsv(
-      ['Imię i nazwisko', 'E-mail', 'Dział', 'Dostarczenie', 'Kod', 'Wysłano', 'Kliknięcie', 'Wysłanie formularza', 'Zgłoszenie', 'Zgłoszenie po kliknięciu'],
+      ['Imię i nazwisko', 'E-mail', 'Dział', 'Dostarczenie', 'Kod', 'Wysłano', 'Kliknięcie', 'Wysłanie formularza', 'Zgłoszenie', 'Zgłoszenie po kliknięciu', 'Zgłoszenie po sprawdzeniu maila'],
       results.map((result) => [
         result.name ?? '',
         result.email ?? '(usunięty pracownik)',
@@ -394,6 +416,7 @@ export class PhishingResultsService {
         result.submittedAt?.toISOString() ?? '',
         result.reportedAt?.toISOString() ?? '',
         result.reportedAfterClick ? 'tak' : '',
+        result.reportedAfterAnalysis ? 'tak' : '',
       ]),
     );
   }

@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common';
 import { EmailModule } from '../email/email.module';
+import { AnthropicMailAnalyzer } from './analysis/anthropic-mail-analyzer';
+import { MailAnalysisService } from './analysis/mail-analysis.service';
+import { MailAnalyzer } from './analysis/mail-analyzer';
 import { JobsModule } from '../jobs/jobs.module';
 import { PhishingModule } from '../phishing/phishing.module';
 import { ThreatReportInboxController } from './threat-report-inbox.controller';
@@ -25,6 +28,9 @@ import { ThreatReportsService } from './threat-reports.service';
     ThreatReportRetentionService,
     ReportAddinTokensService,
     ReportAddinTokenGuard,
+    MailAnalysisService,
+    // Ocena maila przez AI (D-288) za portem: Claude API w aplikacji, atrapa w testach. Bez ANTHROPIC_API_KEY wyłączona.
+    { provide: MailAnalyzer, useClass: AnthropicMailAnalyzer },
   ],
 })
 export class ThreatReportsModule {}

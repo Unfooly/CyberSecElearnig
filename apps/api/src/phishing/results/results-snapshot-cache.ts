@@ -28,7 +28,8 @@ export interface ResultsSnapshot {
  *
  * RESULTS_CACHE_TTL_SECONDS: domyślnie 3600; 0 = wyłączony (domyślnie w NODE_ENV=test, jak BACKGROUND_JOBS_ENABLED).
  */
-const STAT_KEYS = ['delivered', 'clicked', 'submitted', 'reported', 'reportedAfterClick'] as const;
+// reportedAfterAnalysis (D-288): migawki sprzed wdrożenia nie mają pola - odrzucone jako niepełne i przeliczone.
+const STAT_KEYS = ['delivered', 'clicked', 'submitted', 'reported', 'reportedAfterClick', 'reportedAfterAnalysis'] as const;
 
 /** Kształt grupy z Redisa: wartość uszkodzona albo podsunięta (np. po kompromitacji Redisa) jest odrzucana, a migawka przeliczana. */
 function isValidGroup(group: unknown): group is Group {

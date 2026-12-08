@@ -83,6 +83,8 @@ export class ThreatReportsService {
     if (!rawTexts.sender || !rawTexts.subject) {
       throw new BadRequestException(REPORT_INVALID);
     }
+    // „Po analizie” (D-288) tylko z dodatku - formularz w panelu nie ma okienka sprawdzenia.
+    const afterAnalysis = source === 'OUTLOOK_ADDIN' && dto.afterAnalysis === true;
     // Tokeny wyciągamy PRZED maskowaniem; do bazy trafia wyłącznie tekst po maskowaniu.
     const tokens = extractTrackingTokens(rawTexts.sender, rawTexts.subject, rawTexts.body, rawTexts.headers, rawTexts.comment);
     const masked = {
@@ -128,15 +130,17 @@ export class ThreatReportsService {
             matchedRecipientId: match?.recipientId ?? null,
             matchMethod: match?.method ?? null,
             source,
+            afterAnalysis,
           },
           select: { id: true },
         });
 
         if (match) {
-          // reportedAt ustawiane RAZ: atomowy warunek IS NULL (drugie zgłoszenie tej samej wiadomości nic nie zmienia).
+          // reportedAt ustawiane RAZ: atomowy warunek IS NULL (drugie zgłoszenie tej samej wiadomości nic nie zmienia). Znacznik
+          // „po analizie” razem z nim - pierwsze zgłoszenie decyduje.
           await tx.phishingCampaignRecipient.updateMany({
             where: { id: match.recipientId, organizationId: user.organizationId, userId: user.userId, reportedAt: null },
-            data: { reportedAt: now },
+            data: { reportedAt: now, reportedAfterAnalysis: afterAnalysis },
           });
         }
         return { id: report.id, isSimulation: match !== null };

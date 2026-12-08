@@ -250,8 +250,10 @@ describe('Wyniki symulacji: zgłoszenia (e2e)', () => {
       const response = await get(orgA.adminToken, `/phishing/results/campaigns/${orgA.campaignId}/departments.csv`).expect(200);
 
       const lines = withoutBom(response.text).trim().split('\r\n');
-      expect(lines[0]).toBe('Dział,Dostarczono,Kliknęło,Wysłało formularz,Zgłosiło,W tym zgłosiło po kliknięciu,% kliknęło,% wysłało formularz,% zgłosiło,Uwagi');
-      expect(lines.find((line) => line.startsWith('Sales,'))).toBe('Sales,5,2,0,2,1,40,0,40,');
+      expect(lines[0]).toBe(
+        'Dział,Dostarczono,Kliknęło,Wysłało formularz,Zgłosiło,W tym zgłosiło po kliknięciu,W tym zgłosiło po sprawdzeniu maila,% kliknęło,% wysłało formularz,% zgłosiło,Uwagi',
+      );
+      expect(lines.find((line) => line.startsWith('Sales,'))).toBe('Sales,5,2,0,2,1,0,40,0,40,');
       expect(response.text).not.toContain('Tiny');
     });
   });

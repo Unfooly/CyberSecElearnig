@@ -245,8 +245,10 @@ describe('Wyniki symulacji: agregaty, wyniki osobowe, audyt (e2e)', () => {
       expect(response.headers['cache-control']).toBe('no-store');
       const text = response.text;
       expect(text.startsWith(BOM)).toBe(true);
-      expect(text).toContain('Dział,Dostarczono,Kliknęło,Wysłało formularz,Zgłosiło,W tym zgłosiło po kliknięciu,% kliknęło,% wysłało formularz,% zgłosiło,Uwagi');
-      expect(text).toContain('Sales,5,2,1,0,0,40,20,0'); // dostarczono, kliknęło, formularz, zgłosiło, po kliknięciu, %kl, %form, %zgł
+      expect(text).toContain(
+        'Dział,Dostarczono,Kliknęło,Wysłało formularz,Zgłosiło,W tym zgłosiło po kliknięciu,W tym zgłosiło po sprawdzeniu maila,% kliknęło,% wysłało formularz,% zgłosiło,Uwagi',
+      );
+      expect(text).toContain('Sales,5,2,1,0,0,0,40,20,0'); // dostarczono, kliknęło, formularz, zgłosiło, po kliknięciu, po sprawdzeniu, %kl, %form, %zgł
       expect(text).not.toMatch(/Tiny|@|Imię-|HYPERLINK/);
     });
 

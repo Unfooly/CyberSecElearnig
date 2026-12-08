@@ -163,7 +163,8 @@ describe('Tokeny dodatku „Zgłoś phishing” (e2e)', () => {
       expect(Math.round(days)).toBe(90);
 
       const who = await me(response.body.token).expect(200);
-      expect(who.body).toEqual({ email: orgA.users.e1.email });
+      // aiAnalysis: ocena AI wyłączona domyślnie (D-288) - test: test/mail-analysis.e2e-spec.ts.
+      expect(who.body).toEqual({ email: orgA.users.e1.email, aiAnalysis: false });
     });
 
     it('zgłoszenie prawdziwego maila z dodatku trafia do skrzynki admina ze źródłem OUTLOOK_ADDIN; formularz w panelu ma WEB', async () => {

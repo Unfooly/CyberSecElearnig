@@ -7,7 +7,8 @@ export const REPORT_TOKEN_HEADER = 'x-report-token';
 
 /**
  * Uwierzytelnienie tokenem dodatku „Zgłoś phishing” (D-285). Używany WYŁĄCZNIE na ThreatReportsAddinController - token
- * pozwala tylko zgłosić wiadomość i sprawdzić, czyje to połączenie. Ustawia `request.user` jak JwtStrategy (organizacja, id
+ * pozwala tylko zgłosić wiadomość, poprosić o jej ocenę przez AI (D-288, gdy organizacja ją włączyła), sprawdzić, czyje to
+ * połączenie, i odłączyć samego siebie. Ustawia `request.user` jak JwtStrategy (organizacja, id
  * i rola z bazy, nie z żądania). Globalny ActiveOrganizationGuard tu nie działa (brak Bearer) - status organizacji, konta i
  * unieważnienie sesji sprawdza ReportAddinTokensService.authenticate.
  */

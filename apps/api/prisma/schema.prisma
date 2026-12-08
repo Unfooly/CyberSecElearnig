@@ -105,6 +105,9 @@ model Organization {
   // Strefa czasowa organizacji (IANA, np. "Europe/Warsaw") - wg niej UI formatuje daty i godziny (jeden helper w apps/web,
   // niezależnie od strefy serwera i przeglądarki). Na teraz wszyscy mają domyślną wartość; edycja w ustawieniach.
   timezone                String             @default("Europe/Warsaw") @db.VarChar(64)
+  // Ocena maila przez AI w dodatku Outlooka („Sprawdź maila” → „Oceń dokładniej”, D-288): treść maila trafia do dostawcy AI
+  // (Anthropic), więc włącza ją świadomie ORG_ADMIN - domyślnie wyłączona.
+  mailAnalysisAiEnabled   Boolean            @default(false)
   createdAt               DateTime           @default(now())
 
   users                      User[]
@@ -144,6 +147,7 @@ model Organization {
   riskGroupReactionRuns      RiskGroupReactionRun[]
   settingsAudit              OrganizationSettingsAudit[]
   templateGenerations        PhishingTemplateGeneration[]
+  mailAnalysisRequests       MailAnalysisRequest[]
 
   // Job sprzątania szuka organizacji PENDING starszych niż N dni.
   @@index([status, createdAt])
@@ -297,6 +301,24 @@ model PhishingTemplateGeneration {
   @@map("phishing_template_generations")
 }
 
+// Ocena maila przez AI w dodatku Outlooka (D-288): jedno wywołanie = jeden wiersz, wyłącznie do limitów (osoba: 20 na godzinę,
+// organizacja: 200 na dobę). Bez treści maila i wyniku oceny. Rezerwowany przed wywołaniem dostawcy, usuwany przy jego awarii;
+// wiersze starsze niż doba usuwa kolejna rezerwacja w organizacji (nic już nie liczą). Usunięcie konta usuwa jego wiersze:
+// złożone FK do users ON DELETE CASCADE (jak report_addin_tokens).
+model MailAnalysisRequest {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [organizationId, userId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, userId, createdAt])
+  @@map("mail_analysis_requests")
+}
+
 enum PhishingCampaignStatus {
   // Zaplanowana: zadania wysyłki są w kolejce, żadna wiadomość jeszcze nie wyszła.
   SCHEDULED
@@ -377,6 +399,9 @@ model PhishingCampaignRecipient {
   // Pierwsze zgłoszenie tej wiadomości jako podejrzanej przez adresata (moduł zgłoszeń); ustawiane RAZ (atomowo,
   // warunek reportedAt IS NULL). Raport po kliknięciu = clickedAt < reportedAt.
   reportedAt        DateTime?
+  // Pierwsze zgłoszenie przyszło z okienka „Sprawdź maila” (po ocenie wiadomości, D-288) - ustawiane razem z reportedAt. Wyniki
+  // kampanii pokazują takie zgłoszenia osobno; w wyniku ryzyka liczą się jak każde inne (decyzja właściciela 2026-12-08).
+  reportedAfterAnalysis Boolean @default(false)
   providerMessageId String?   @db.VarChar(200)
   // SHA-256 tokenu z linku (sam token istnieje tylko w mailu); ustawiany przy zajęciu.
   tokenHash         String?   @unique
@@ -504,6 +529,8 @@ model ThreatReport {
   notifiedAt           DateTime?
   // Skąd przyszło zgłoszenie (D-285): formularz w panelu albo dodatek pocztowy.
   source               ThreatReportSource       @default(WEB)
+  // Zgłoszenie wysłane z okienka „Sprawdź maila” (po ocenie wiadomości, D-288) - tylko dodatek; wyniki kampanii pokazują je osobno.
+  afterAnalysis        Boolean                  @default(false)
   createdAt            DateTime                 @default(now())
 
   organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -890,6 +917,7 @@ model User {
   legalAcceptances        LegalAcceptance[]
   refreshTokens           RefreshToken[]
   reportAddinTokens       ReportAddinToken[]
+  mailAnalysisRequests    MailAnalysisRequest[]
   avatarImage             UserAvatarImage?
   riskGroupReactionRuns   RiskGroupReactionRun[]
 

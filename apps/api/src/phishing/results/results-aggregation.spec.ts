@@ -121,6 +121,21 @@ describe('progi minimalnej liczebności (agregaty per dział)', () => {
   });
 });
 
+describe('zgłoszenia „po sprawdzeniu maila” (D-288)', () => {
+  it('liczy tylko zgłoszonych ze znacznikiem; znacznik bez zgłoszenia i brak pola (stare odczyty) się nie liczą', () => {
+    const base = dept('a', 4, { reported: 3 });
+    const recipients: RecipientFacts[] = [
+      { ...base[0], reportedAfterAnalysis: true },
+      { ...base[1], reportedAfterAnalysis: false },
+      base[2],
+      { ...base[3], reportedAfterAnalysis: true },
+    ];
+    const stats = statsOf(recipients);
+    expect(stats.reported).toBe(3);
+    expect(stats.reportedAfterAnalysis).toBe(1);
+  });
+});
+
 describe('metryki zgłoszeń ("zgłosiło", "w tym po kliknięciu")', () => {
   it('liczy zgłoszenia i zgłoszenia po kliknięciu (podzbiór) oraz procent zgłaszalności z dostarczonych', () => {
     // 10 osób: 4 kliknęło, 6 zgłosiło; zgłoszenia pierwszych 4 (kliknęli) są PO kliknięciu, kolejne 2 bez kliknięcia.

@@ -1,4 +1,4 @@
-import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { Trim } from '../../common/transforms/trim';
 
 // Limity zgłoszenia (kod sprawdza je jeszcze raz po sanityzacji). Wszystko jest czystym tekstem.
@@ -38,4 +38,9 @@ export class CreateThreatReportDto {
   @IsString()
   @MaxLength(COMMENT_MAX_LENGTH)
   comment?: string;
+
+  // Zgłoszenie z okienka „Sprawdź maila” (po ocenie wiadomości, D-288). Serwis bierze je pod uwagę WYŁĄCZNIE dla zgłoszeń z dodatku.
+  @IsOptional()
+  @IsBoolean()
+  afterAnalysis?: boolean;
 }

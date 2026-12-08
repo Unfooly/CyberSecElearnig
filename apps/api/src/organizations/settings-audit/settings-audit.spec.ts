@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { Prisma } from '@prisma/client';
 import { recordSettingChange, sameAuditValue, SETTINGS_AUDIT_KINDS } from './settings-audit';
@@ -35,9 +35,16 @@ describe('settings-audit', () => {
     });
   });
 
-  it('lista rodzajów zgadza się z CHECK w migracji (inaczej zapis nowego rodzaju wywali się dopiero w bazie)', () => {
-    const sql = readFileSync(join(__dirname, '../../../prisma/migrations/20261202180000_settings_audit_kinds/migration.sql'), 'utf8');
-    const check = sql.slice(sql.indexOf('ADD CONSTRAINT'));
+  it('lista rodzajów zgadza się z CHECK w NAJNOWSZEJ migracji, która go ustawia (inaczej zapis nowego rodzaju wywali się dopiero w bazie)', () => {
+    const migrations = join(__dirname, '../../../prisma/migrations');
+    const marker = 'ADD CONSTRAINT "organization_settings_audit_kind_check"';
+    const latest = readdirSync(migrations)
+      .filter((name) => /^\d{14}_/.test(name))
+      .sort()
+      .map((name) => readFileSync(join(migrations, name, 'migration.sql'), 'utf8'))
+      .filter((sql) => sql.includes(marker))
+      .pop()!;
+    const check = latest.slice(latest.indexOf(marker));
     const kinds = [...check.matchAll(/'([A-Z_]+)'/g)].map((match) => match[1]);
     expect(kinds).toEqual([...SETTINGS_AUDIT_KINDS]);
   });

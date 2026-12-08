@@ -27,6 +27,11 @@ export class UpdateOrganizationSettingsDto {
   @IsBoolean()
   leaderboardEnabled?: boolean;
 
+  // Ocena maila przez AI w dodatku Outlooka (D-288) - treść maila trafia do dostawcy AI; domyślnie wyłączona.
+  @IsOptional()
+  @IsBoolean()
+  mailAnalysisAiEnabled?: boolean;
+
   // Strefa czasowa organizacji (IANA); serwis zapisuje nazwę kanoniczną.
   @IsOptional()
   @IsIanaTimeZone()

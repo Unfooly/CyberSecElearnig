@@ -6,7 +6,7 @@
 
 import { Prisma } from '@prisma/client';
 
-/** Zamknięty zbiór rodzajów - musi się zgadzać z CHECK `organization_settings_audit_kind_check` (migracja 20261202180000). */
+/** Zamknięty zbiór rodzajów - musi się zgadzać z CHECK `organization_settings_audit_kind_check` (najnowsza migracja, która go ustawia). */
 export const SETTINGS_AUDIT_KINDS = [
   'RISK_GROUP_REACTION',
   'MANAGEMENT_FLAG',
@@ -16,6 +16,8 @@ export const SETTINGS_AUDIT_KINDS = [
   'TRAINING_REMINDERS',
   'TIMEZONE',
   'DEPARTMENT_DIFFICULTY',
+  // Ocena maila przez AI w dodatku Outlooka (D-288).
+  'MAIL_ANALYSIS_AI',
 ] as const;
 export type SettingsAuditKind = (typeof SETTINGS_AUDIT_KINDS)[number];
 

@@ -1112,6 +1112,18 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   decyzja: zostawić czy `accent-fill` jak w panelu; okna bloków są portalem do `<body>` (poza ramką) - motyw nadać im osobno.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
+### B-220 „Sprawdź maila” - dodatkowe domeny organizacji i strojenie reguł (D-288)
+- Etykiety: `P3`, `mod:zgloszenia` · Źródło: code i security review PR 1 „Sprawdź maila” (D-288), 2026-12-08.
+- Opis:
+  - Druga domena własnej firmy w innej końcówce (`firma.com.pl` przy skrzynce `firma.pl`) daje „Średnie ryzyko” na zwykłej poczcie
+    wewnętrznej - świadomie (nie da się odróżnić od podszycia „na prezesa”). Rozwiązanie: lista dodatkowych domen organizacji ustawiana
+    przez admina (najlepiej zweryfikowanych DNS) i przekazywana do okienka (wymaga połączenia dodatku albo pliku dodatku per organizacja).
+  - Marki spoza list w rzadkich końcówkach (`mbank.cz`, `inpost.it`, `inpost.co.uk`, `docusign.eu`) dają średni „ta sama nazwa, inna
+    końcówka” - dopisywać do `BRANDS` po zgłoszeniach fałszywych alarmów.
+  - Ograniczenia z `docs/outlook-addin.md` (gołe adresy w mailach tekstowych, QR, przekierowania przez domeny marek, linki `//`, bramki
+    Proofpoint/Mimecast/Barracuda) - rozważyć przy ocenie AI (D-288, PR 2).
+- Akceptacja: decyzja właściciela o liście domen organizacji; testy w `src/lib/outlook-mail-analysis.test.ts` dla każdego nowego wyjątku.
+
 ### B-219 Dodatek „Zgłoś phishing” - sprzątanie tokenów i odłożone uwagi z review (D-285)
 - Etykiety: `P3`, `mod:zgloszenia`, `rodo` · Źródło: code i security review PR 1 dodatku Outlook (D-285), 2026-12-08.
 - Opis:

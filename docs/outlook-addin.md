@@ -1,6 +1,6 @@
 # Dodatek „Zgłoś phishing” w Outlooku
 
-Decyzje: D-285 (API, token tylko do zgłaszania), D-286 (okienko, plik dodatku, panel). Wyjątek 11 od Zasady nr 1: `CLAUDE.md`.
+Decyzje: D-285 (API, token tylko do zgłaszania), D-286 (okienko, plik dodatku, panel), D-288 („Sprawdź maila”). Wyjątek 11 od Zasady nr 1: `CLAUDE.md`.
 
 ## Jak to działa
 
@@ -14,6 +14,42 @@ Decyzje: D-285 (API, token tylko do zgłaszania), D-286 (okienko, plik dodatku, 
 3. Okienko (`/outlook/taskpane.html`) pokazuje podgląd (nadawca, temat, początek treści, informacja o nagłówkach), pracownik może dopisać
    komentarz i wysyła zgłoszenie. Wynik jak w formularzu w panelu („Brawo - to była symulacja!” albo „Dziękujemy za zgłoszenie”).
 4. Zgłoszenie trafia do skrzynki zgłoszeń z oznaczeniem „z Outlooka”.
+
+**Sprawdź maila** (D-288, od wersji dodatku 1.1): drugi przycisk otwiera `/outlook/check.html`, które ocenia otwartą wiadomość regułami
+**w okienku** (`public/outlook/mail-analysis.js`) - bez połączenia z Unfooly i bez wysyłania treści. Wynik: wysokie / średnie ryzyko albo
+„Nie znalazłem typowych sygnałów” (nigdy „bezpieczny”) z listą powodów i przyciskiem „Zgłoś phishing”. Reguły:
+
+- nagłówki - tylko PIERWSZY `Authentication-Results` (dopisuje go serwer odbiorcy; niższe mógł wpisać nadawca), bez komentarzy
+  w nawiasach: `compauth=fail` albo `dmarc=fail` z wymuszeniem przy braku `compauth` (wysokie); `compauth=softfail`, `dmarc=fail` przy
+  domenie bez wymuszania, SPF/DKIM fail (średnie); `Reply-To` do innej firmy (średnie; druga domena tej samej nazwy, np. firma.com
+  i firma.pl, to ta sama firma);
+- nadawca: domena łudząco podobna do marki albo domeny firmy użytkownika (cyfry/litery udające inne, jedna litera różnicy od 7 znaków,
+  cyrylica/greka udające łacinkę - polskie znaki nie), oficjalna domena wklejona na początek obcej (`firma.pl.helpdesk.top`) - wysokie;
+  ta sama nazwa w innej końcówce (`paypal.ws`, `firma.eu` przy `firma.pl` - typowe oszustwo „na prezesa”) i nazwa marki jako człon albo
+  fragment obcej domeny (średnie); nazwa nadawcy z innym adresem (wysokie) albo z nazwą marki przy obcej domenie lub darmowej skrzynce
+  („Microsoft Support <x@outlook.com>” - średnie). Oficjalne są wyłącznie domeny z listy marki i ich subdomeny, `.microsoft`, a dla
+  dużych marek (`regional`) ta sama nazwa w końcówce kraju z listy UE/G7 (`google.de`, `amazon.co.uk`). Domena firmy użytkownika: tylko
+  dokładnie ona. Druga domena kontrahenta w zwykłej końcówce (dostawca.pl i dostawca.com) to ta sama firma;
+- linki (`<a>`, `<area>`, względem `<base href>`, po rozwinięciu Safe Links; linki przez Proofpoint/Mimecast/Barracuda pomijane, bo nie
+  znamy celu): publiczny adres IP, `javascript:`, podobna domena (wysokie); skracacz, nazwa marki w obcej domenie (średnie); tekst linku
+  z innym adresem niż cel (niskie - newslettery też tak robią). Adresy z sieci prywatnej (drukarka, intranet) bez sygnału;
+- załączniki: pliki wykonywalne, HTML/SVG, podwójne rozszerzenie, znak odwracający kierunek tekstu (wysokie), makra (średnie), archiwa
+  (niskie); jako „w treści” pomijane są tylko obrazki;
+- treść (bez znaków niewidocznych): zmiana numeru konta do przelewów (średnie), pośpiech, groźba blokady, prośba o logowanie,
+  pieniądze (niskie).
+
+Poziom: wysokie przy sygnale wysokim albo dwóch średnich; średnie przy jednym średnim albo dwóch „punktach” niskich - niskie sygnały
+treści liczą się razem jako jeden punkt, a dopiero trzy różne jako dwa (pojedyncze słowa są częste w stopkach, fakturach i newsletterach).
+Gdy treści nie da się odczytać, okienko nie pokazuje oceny; po 20 s bez wyniku (`check-timeout.js`) pokazuje komunikat i „Zgłoś phishing”.
+Maile z symulacji oceniane są jak każde inne (sprawdzenie nie zdradza testu). Przykłady, w tym zwykła poczta bez fałszywych alarmów:
+`src/lib/outlook-mail-analysis.test.ts`. Lista marek i ich domen: `BRANDS` w `mail-analysis.js` - fałszywy alarm na prawdziwej domenie
+marki = dopisz domenę tam i w teście.
+
+Ograniczenia (reguły widzą typowe oznaki, nie wszystko): gołe adresy w mailach tekstowych bez `<a>`, kody QR w obrazkach, przekierowania
+przez domeny marek (`google.com/url?q=`), linki bez schematu (`//adres`) i linki przez Proofpoint/Mimecast/Barracuda (w organizacjach
+z tymi filtrami ocena linków praktycznie nie działa); druga domena własnej firmy w innej końcówce daje sygnał średni (dopisanie domen
+firmy przez admina - B-220; odpowiedź do dokładnie domeny firmy użytkownika nie jest sygnałem); przy bramce pocztowej przed Exchange (bez Enhanced
+Filtering) pierwszy `Authentication-Results` opisuje bramkę. Stąd w okienku nigdy „bezpieczny”.
 
 Obsługiwane klienty: Outlook w przeglądarce, nowy Outlook dla Windows, Outlook z Microsoft 365 (Windows, Mac). Stare wersje uruchamiające
 dodatki w silniku IE11 (Outlook 2016/2019 bez Microsoft 365) pokazują komunikat, że ta wersja nie jest obsługiwana (`unsupported.js`).
@@ -48,6 +84,9 @@ z kontem Microsoft 365 (wgranie pliku dla siebie: Outlook → Pobierz dodatki �
 - [ ] Połączenie: okno logowania, logowanie, powrót, „Połączono jako …”.
 - [ ] Zgłoszenie prawdziwej wiadomości (z nagłówkami) i maila z symulacji (komunikat „Brawo”).
 - [ ] „Rozłącz” i ponowne połączenie.
+- [ ] „Sprawdź maila” (wersja 1.1): zwykły mail od współpracownika („Nie znalazłem typowych sygnałów”), newsletter znanej marki, mail
+      z symulacji, mail ze spamu; nagłówki dostępne (brak dopisku o niepełnym sprawdzeniu); „Zgłoś phishing” z okienka sprawdzenia
+      przechodzi do zgłoszenia.
 - [ ] Podrobiony host: z obcej strony `window.open('https://<adres>/outlook/connect.html?_host_Info=Outlook$Web$16.01$pl-PL$$$$0')`
       (zalogowany w panelu) - okno nie może przekazać tokenu obcej stronie (przycisk „Połącz dodatek” nie pojawia się albo wiadomość nie
       dociera; sprawdź w konsoli obcej strony nasłuch `message`).

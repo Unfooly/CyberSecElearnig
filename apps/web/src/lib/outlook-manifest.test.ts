@@ -34,6 +34,13 @@ describe('manifest dodatku Outlook (D-285)', () => {
     expect(xml).toContain('<AppDomain>https://app.unfooly.com</AppDomain>');
     expect(xml).toContain('<Permissions>ReadItem</Permissions>');
     expect(xml).toContain('xsi:type="MessageReadCommandSurface"');
+    // Dwa przyciski (D-288): „Sprawdź maila” -> check.html, „Zgłoś phishing” -> taskpane.html; strony istnieją w public/outlook.
+    expect([...xml.matchAll(/<Control xsi:type="Button" id="(\w+)">/g)].map((match) => match[1])).toEqual(['unfoolyCheckButton', 'unfoolyReportButton']);
+    expect(xml).toContain('<bt:Url id="Check.Url" DefaultValue="https://app.unfooly.com/outlook/check.html"/>');
+    expect(xml).toContain('<bt:String id="CheckButton.Label" DefaultValue="Sprawdź maila"/>');
+    for (const page of xml.matchAll(/\/outlook\/([a-z]+\.html)/g)) {
+      expect(existsSync(path.join(__dirname, '../../public/outlook', page[1])), page[1]).toBe(true);
+    }
     const urls = [...xml.matchAll(/="(https?:\/\/[^"]+)"/g)].map((match) => match[1]).filter((url) => !url.includes('schemas.microsoft.com') && !url.includes('w3.org'));
     for (const url of urls) expect(url.startsWith('https://app.unfooly.com/'), url).toBe(true);
     for (const icon of xml.matchAll(/\/outlook\/(icon-\d+\.png)/g)) {

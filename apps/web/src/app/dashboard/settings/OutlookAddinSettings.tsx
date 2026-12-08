@@ -42,7 +42,12 @@ export default function OutlookAddinSettings() {
       <div className="space-y-4 p-5 text-sm">
         <p className="text-muted">
           Pracownicy zgłaszają podejrzaną wiadomość jednym przyciskiem w Outlooku, bez kopiowania jej treści. Zgłoszenie trafia do skrzynki
-          zgłoszeń z oznaczeniem „z Outlooka”.
+          zgłoszeń z oznaczeniem „z Outlooka”. Drugi przycisk, „Sprawdź maila”, pokazuje typowe oznaki phishingu w otwartej wiadomości -
+          sprawdzenie odbywa się w Outlooku, treść nie jest nigdzie wysyłana.
+        </p>
+        <p className="text-muted">
+          Jeśli wgraliście dodatek przed pojawieniem się przycisku „Sprawdź maila”, pobierz plik ponownie i zaktualizuj dodatek w centrum
+          administracyjnym.
         </p>
         <ol className="list-decimal space-y-1 pl-5">
           <li>Pobierz plik dodatku.</li>

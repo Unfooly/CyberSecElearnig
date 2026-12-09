@@ -193,7 +193,8 @@ try {
   step('brak rekordu w DNS: komunikat porażki, ekran bez zmian', pathOf() === '/onboarding');
 
   // 8. Ustawienia PRZED weryfikacją: przełącznik zablokowany.
-  await page.goto(`${WEB}/dashboard/settings`);
+  // Ustawienia v3 (D-291): przełącznik jest w sekcji „Pracownicy” (?sekcja=), pozostałe sekcje są ukryte.
+  await page.goto(`${WEB}/dashboard/settings?sekcja=pracownicy`);
   // Po nazwie: ustawienia mają też przełącznik rankingu organizacji.
   const selfJoinSwitch = () => page.getByRole('switch', { name: 'Pozwól pracownikom dołączać' });
   step('ustawienia: przełącznik selfJoin zablokowany do weryfikacji', await selfJoinSwitch().isDisabled());
@@ -210,13 +211,14 @@ try {
   // 10. Po weryfikacji: onboarding odsyła do panelu, ustawienia pozwalają włączyć selfJoin.
   await page.goto(`${WEB}/onboarding`);
   step('/onboarding dla organizacji ACTIVE odsyła do /dashboard', pathOf() === '/dashboard', pathOf());
-  await page.goto(`${WEB}/dashboard/settings`);
-  await page.getByText(COMPANY, { exact: false }).first().waitFor();
+  await page.goto(`${WEB}/dashboard/settings?sekcja=pracownicy`);
+  await page.getByRole('heading', { level: 2, name: 'Pracownicy' }).waitFor();
   const toggle = selfJoinSwitch();
   step('ustawienia: przełącznik aktywny po weryfikacji', await toggle.isEnabled());
-  // Przełącznik zmienia stan dopiero po potwierdzeniu z API (nie optymistycznie) - stąd click, nie check.
+  // Zmiana zostaje lokalna do „Zapisz” (D-291); zapis = PATCH /organization/settings.
   await toggle.click();
-  await page.getByText('Ustawienie zapisane.').waitFor();
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await page.getByText('Zapisano', { exact: true }).waitFor();
   step('przełącznik włączony po odpowiedzi API', await toggle.isChecked());
   step('selfJoinEnabled zapisane', true);
 

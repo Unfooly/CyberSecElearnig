@@ -1,0 +1,99 @@
+import { notFound } from 'next/navigation';
+import AppShell from '@/components/shell/AppShell';
+import PageContainer from '@/components/ui/PageContainer';
+import type { OrganizationOverview } from '@/lib/organization';
+import SettingsClient from '../../dashboard/settings/SettingsClient';
+import { parseSection } from '../../dashboard/settings/sections';
+
+// Podgląd ustawień organizacji v3 (D-291) bez backendu i logowania - WYŁĄCZNIE do zrzutów, axe i ręcznego przeglądu (plik `.dev.tsx` istnieje
+// tylko z NEXT_PUBLIC_DEV_HARNESS=1, notFound() to druga linia obrony). `?sekcja=` jak na prawdziwej stronie; `?dane=brak` - organizacja bez
+// danych firmy; `?domena=dluga` - domena 60+ znaków; `?stan=pending` - organizacja przed weryfikacją domeny. Zapisy idą do /api i bez
+// backendu kończą się błędem (widać komunikaty przy polach).
+export default function SettingsHarnessPage({
+  searchParams = {},
+}: {
+  searchParams?: { sekcja?: string; dane?: string; domena?: string; stan?: string };
+}) {
+  if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
+  const pending = searchParams.stan === 'pending';
+  const domainName = searchParams.domena === 'dluga' ? 'bardzo-dluga-nazwa-domeny-firmy-z-oddzialami-w-calej-polsce.przyklad.com.pl' : 'aries-it.pl';
+  const organization: OrganizationOverview = {
+    id: 'o1',
+    name: 'Aries IT',
+    status: pending ? 'PENDING_DOMAIN_VERIFICATION' : 'ACTIVE',
+    selfJoinEnabled: false,
+    leaderboardEnabled: true,
+    mailAnalysisAiEnabled: false,
+    timezone: 'Europe/Warsaw',
+    billing:
+      searchParams.dane === 'brak'
+        ? null
+        : { legalName: 'Aries IT Spółka z ograniczoną odpowiedzialnością', taxId: '5260250274', addressLine: 'ul. Długa 5', postalCode: '80-001', city: 'Gdańsk', country: 'PL' },
+    domain: {
+      name: domainName,
+      verified: !pending,
+      verifiedAt: pending ? null : '2026-11-02T09:00:00.000Z',
+      lastCheckedAt: null,
+      txtRecord: { type: 'TXT', host: `_unfooly-verify.${domainName}`, value: 'unfooly-verify=abc' },
+    },
+  };
+  return (
+    <AppShell userEmail="anna.kowalska@firma.pl">
+      <PageContainer size={1280}>
+        <SettingsClient
+          organization={organization}
+          initialSection={parseSection(searchParams.sekcja)}
+          remindersEnabled={pending ? null : true}
+          personalResults={
+            pending
+              ? null
+              : {
+                  settings: { personalResultsEnabled: false, justification: null, changedByEmail: null, updatedAt: null },
+                  audit: [
+                    {
+                      id: 'a1',
+                      action: 'DISABLED',
+                      justification: null,
+                      campaignId: null,
+                      filter: null,
+                      rowCount: null,
+                      actorEmail: 'anna.kowalska@firma.pl',
+                      createdAt: '2026-11-20T13:05:00.000Z',
+                    },
+                  ],
+                }
+          }
+          history={
+            pending
+              ? null
+              : {
+                  items: [
+                    {
+                      id: 'h1',
+                      createdAt: '2026-12-01T09:30:00.000Z',
+                      actorEmail: 'anna.kowalska@firma.pl',
+                      kind: 'LEADERBOARD',
+                      objectId: null,
+                      objectLabel: null,
+                      oldValue: { enabled: false },
+                      newValue: { enabled: true },
+                    },
+                    {
+                      id: 'h2',
+                      createdAt: '2026-11-28T15:12:00.000Z',
+                      actorEmail: 'anna.kowalska@firma.pl',
+                      kind: 'TIMEZONE',
+                      objectId: null,
+                      objectLabel: null,
+                      oldValue: { timezone: 'UTC' },
+                      newValue: { timezone: 'Europe/Warsaw' },
+                    },
+                  ],
+                  nextCursor: null,
+                }
+          }
+        />
+      </PageContainer>
+    </AppShell>
+  );
+}

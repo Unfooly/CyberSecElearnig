@@ -12,7 +12,7 @@
 6. „Sprawdź teraz” bez rekordu -> jeden komunikat porażki,
 7. ustawienia przed weryfikacją: przełącznik `selfJoinEnabled` zablokowany,
 8. rekord „wpisany w DNS” -> „Sprawdź teraz” -> organizacja odblokowana, `/dashboard`,
-9. `/onboarding` dla organizacji ACTIVE odsyła do panelu; przełącznik `selfJoinEnabled` działa i zapisuje się w bazie.
+9. `/onboarding` dla organizacji ACTIVE odsyła do panelu; przełącznik `selfJoinEnabled` (sekcja „Pracownicy”, „Zapisz”) działa i zapisuje się w bazie.
 
 Uruchomienie (lokalny Postgres i Redis z `docker compose up -d`, migracje zastosowane):
 
@@ -52,6 +52,6 @@ Wymaga prawdziwej domeny, do której masz dostęp do panelu DNS, i skrzynki w te
 4. Skopiuj rekord (przyciski „Kopiuj”) i dodaj w DNS: typ `TXT`, nazwa `_unfooly-verify.<domena>`,
    wartość `unfooly-verify=<token>`.
 5. Kliknij „Sprawdź teraz”: przed propagacją komunikat porażki; ponowne kliknięcie w ciągu 10 s -> „zbyt często”.
-6. Po propagacji „Sprawdź teraz” odblokowuje panel. Sprawdź `/dashboard/settings` (dane firmy, przełącznik).
+6. Po propagacji „Sprawdź teraz” odblokowuje panel. Sprawdź `/dashboard/settings` (sekcja „Organizacja”: dane firmy; `?sekcja=pracownicy`: przełącznik, zapis przyciskiem „Zapisz”).
 7. Sprzątanie: zarejestruj drugą organizację, nie weryfikuj domeny - po 7 dniach mail z przypomnieniem, po 14 dniach
    organizacja znika (do szybkiego sprawdzenia przesuń `createdAt` w bazie i uruchom job).

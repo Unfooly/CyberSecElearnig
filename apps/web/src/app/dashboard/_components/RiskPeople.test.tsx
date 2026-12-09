@@ -54,7 +54,7 @@ describe('RiskPeople (D-230)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Pokaż osoby' }));
 
-    expect(await screen.findByRole('link', { name: 'Włącz je w ustawieniach' })).toHaveAttribute('href', '/dashboard/settings');
+    expect(await screen.findByRole('link', { name: 'Włącz je w ustawieniach' })).toHaveAttribute('href', '/dashboard/settings?sekcja=prywatnosc');
   });
 
   it('inny błąd: komunikat z rolą alert', async () => {

@@ -95,7 +95,7 @@ describe('Grupy ryzyka (D-239)', () => {
     expect(fetchMock).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Pokaż osoby' }));
-    expect(await screen.findByRole('link', { name: 'Włącz je w ustawieniach' })).toHaveAttribute('href', '/dashboard/settings');
+    expect(await screen.findByRole('link', { name: 'Włącz je w ustawieniach' })).toHaveAttribute('href', '/dashboard/settings?sekcja=prywatnosc');
     expect(fetchMock).toHaveBeenCalledWith('/api/dashboard/risk-groups/people');
   });
 

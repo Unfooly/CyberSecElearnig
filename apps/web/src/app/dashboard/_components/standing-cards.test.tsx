@@ -66,7 +66,7 @@ describe('Liga działów (D-240)', () => {
   it('ranking wyłączony w Ustawieniach: notka z linkiem, bez rankingu', () => {
     render(<DepartmentLeagueCard league={league({ enabled: false, departments: [] })} />);
     expect(screen.getByText(/Ranking wyłączony w Ustawieniach/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Przejdź do Ustawień' })).toHaveAttribute('href', '/dashboard/settings');
+    expect(screen.getByRole('link', { name: 'Przejdź do Ustawień' })).toHaveAttribute('href', '/dashboard/settings?sekcja=pracownicy');
     expect(screen.queryByRole('list', { name: /Ranking działów/ })).not.toBeInTheDocument();
   });
 

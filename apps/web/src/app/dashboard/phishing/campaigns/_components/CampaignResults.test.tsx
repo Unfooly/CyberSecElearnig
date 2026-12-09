@@ -139,7 +139,7 @@ describe('CampaignResults', () => {
     render(<CampaignResults campaignId="c1" view={view} personalResultsEnabled={false} />);
 
     expect(screen.getByText(/domyślnie wyłączone/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'ustawieniach' })).toHaveAttribute('href', '/dashboard/settings#wyniki-osobowe');
+    expect(screen.getByRole('link', { name: 'ustawieniach' })).toHaveAttribute('href', '/dashboard/settings?sekcja=prywatnosc');
     expect(screen.queryByRole('button', { name: 'Pokaż wyniki osobowe' })).not.toBeInTheDocument();
     expect(screen.queryByText(/people\.csv/)).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();

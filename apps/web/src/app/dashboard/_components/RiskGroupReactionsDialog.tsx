@@ -260,7 +260,7 @@ export default function RiskGroupReactionsDialog({
                       {group === 'OVERDUE_TRAINING' && !data.remindersEnabled && (
                         <p className="mt-1 text-xs font-semibold text-warning-ink">
                           Przypomnienia są wyłączone w całej organizacji - ta reakcja nic nie wyśle.{' '}
-                          <Link href="/dashboard/settings#przypomnienia" className={`rounded underline hover:no-underline ${FOCUS_RING}`}>
+                          <Link href="/dashboard/settings?sekcja=powiadomienia" className={`rounded underline hover:no-underline ${FOCUS_RING}`}>
                             Ustawienia przypomnień
                           </Link>
                         </p>

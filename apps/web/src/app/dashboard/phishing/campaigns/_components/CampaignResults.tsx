@@ -140,7 +140,7 @@ export default function CampaignResults({ campaignId, view, personalResultsEnabl
         {!personalResultsEnabled ? (
           <p className="px-5 py-4 text-sm text-muted">
             Wyniki osobowe (kto kliknął) są <strong>domyślnie wyłączone</strong>. Administrator organizacji może je włączyć w{' '}
-            <Link href="/dashboard/settings#wyniki-osobowe" className="font-bold text-accent-ink hover:underline">
+            <Link href="/dashboard/settings?sekcja=prywatnosc" className="font-bold text-accent-ink hover:underline">
               ustawieniach
             </Link>{' '}
             - wymaga to podania uzasadnienia, a każdy wgląd i eksport jest zapisywany w dzienniku.

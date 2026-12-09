@@ -39,7 +39,7 @@ export interface RiskGroupReactions {
 export const isClickGroup = (group: ReactionGroup): boolean => group === 'FIRST_CLICK' || group === 'REPEAT_CLICK';
 
 /** Ustawienia wyników osobowych (bramka reakcji na kliknięcia). */
-export const PERSONAL_RESULTS_SETTINGS_HREF = '/dashboard/settings#wyniki-osobowe';
+export const PERSONAL_RESULTS_SETTINGS_HREF = '/dashboard/settings?sekcja=prywatnosc';
 
 export interface ReactionValue {
   enabled: boolean;

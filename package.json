@@ -29,5 +29,8 @@
     "prisma@5.22.0": true,
     "esbuild@0.21.5": true,
     "unrs-resolver@1.12.2": true
+  },
+  "devDependencies": {
+    "axe-core": "4.13.0"
   }
 }

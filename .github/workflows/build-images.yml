@@ -277,6 +277,58 @@ jobs:
       - name: Rejestracja w przeglądarce
         run: node scripts/e2e-registration.mjs
 
+  # Kontrast WCAG 2.1 AA (axe, reguła color-contrast) na stronach publicznych i podglądach /dev/* w obu motywach, 1440 i 390 px (D-290).
+  # Na start NIEBLOKUJĄCE: continue-on-error na KROKU axe, więc job kończy się na zielono także przy naruszeniach (safe-merge odrzuca PR
+  # z każdym czerwonym sprawdzeniem). Wynik w podsumowaniu joba i w artefakcie. Docelowo blokujące: zdejmujemy continue-on-error z kroku.
+  # Nie wymaga bazy ani API: podglądy /dev/* biorą dane z fikstur i packages/content. Tylko na pull requestach.
+  a11y-contrast:
+    name: kontrast WCAG (axe)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      # npm ci buduje packages/shared i packages/content (postinstall).
+      - run: npm ci
+
+      - name: Przeglądarka Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Serwer web z podglądami /dev/*
+        id: server
+        continue-on-error: true
+        working-directory: apps/web
+        env:
+          NEXT_PUBLIC_DEV_HARNESS: '1'
+        run: |
+          nohup npx next dev -p 3123 > /tmp/next-dev.log 2>&1 &
+          for i in $(seq 1 90); do curl -sf --max-time 60 -o /dev/null http://localhost:3123/login && exit 0; sleep 2; done
+          cat /tmp/next-dev.log; exit 1
+
+      - name: axe color-contrast
+        if: steps.server.outcome == 'success'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          status=0
+          node scripts/a11y-contrast.mjs http://localhost:3123 --out /tmp/a11y-contrast.json --strict | tee /tmp/a11y-contrast.txt || status=$?
+          { echo '### Kontrast WCAG (axe)'; echo '```'; grep -E 'naruszeń|BŁĄD|Razem' /tmp/a11y-contrast.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+
+      - name: Wynik axe (artefakt)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a11y-contrast
+          path: /tmp/a11y-contrast.json
+          if-no-files-found: ignore
+
   images:
     name: obraz ${{ matrix.app }}
     needs: [test, e2e]

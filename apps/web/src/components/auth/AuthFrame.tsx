@@ -6,7 +6,7 @@ import Logo from '@/components/Logo';
 
 /** Pole formularza: 48 px wysokości (cel dotyku), tło strony w karcie, obrys akcentu przy fokusie. */
 export const AUTH_INPUT =
-  'h-12 w-full rounded-btn border border-border bg-paper px-4 text-[15px] font-medium text-ink placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 aria-[invalid=true]:border-danger';
+  'h-12 w-full rounded-btn border border-border-strong bg-paper px-4 text-[15px] font-medium text-ink placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 aria-[invalid=true]:border-danger';
 
 /** Etykieta nad polem: 13 px, kolor wyciszony (makieta 10). */
 export const AUTH_LABEL = 'mb-1.5 block text-[13px] font-medium text-muted';

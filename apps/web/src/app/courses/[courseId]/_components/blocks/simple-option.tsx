@@ -19,7 +19,7 @@ export function optionTone(state: 'good' | 'bad' | null, locked: boolean, select
 
 /** Przycisk „Sprawdź” karty quizu - przycisk główny (fiolet z poświatą, pigułka), jak „Dalej” w pasku. */
 export const CHECK_BUTTON =
-  'inline-flex min-h-[44px] items-center rounded-pill bg-accent-fill px-6 text-base font-bold text-white shadow-glow hover:bg-accent-hover disabled:cursor-default disabled:opacity-40 disabled:shadow-none disabled:hover:bg-accent-fill aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:shadow-none aria-disabled:hover:bg-accent-fill';
+  'inline-flex min-h-[44px] items-center rounded-pill bg-accent-solid px-6 text-base font-bold text-white shadow-glow hover:bg-accent-hover disabled:cursor-default disabled:opacity-40 disabled:shadow-none disabled:hover:bg-accent-solid aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:shadow-none aria-disabled:hover:bg-accent-solid';
 
 export function OptionMark({ index, state, selected = false }: { index: number; state: 'good' | 'bad' | null; selected?: boolean }) {
   // Biel/ciemny tekst na kolorze wyniku: `text-surface` - biały w jasnym motywie, prawie czarny na mięcie i koralu w ciemnym.
@@ -29,7 +29,7 @@ export function OptionMark({ index, state, selected = false }: { index: number; 
       : state === 'bad'
         ? 'bg-danger text-surface'
         : selected
-          ? 'bg-accent-fill text-white'
+          ? 'bg-accent-solid text-white'
           : 'bg-raised text-accent-ink';
   // Makieta `kursy layout` (D-277): litera zostaje także po ocenie (w kolorze wyniku), znak wyniku - kółko po prawej (OptionResultIcon).
   return (

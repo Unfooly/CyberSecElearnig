@@ -8,7 +8,7 @@ import { plural } from '@/lib/plural';
 import type { CourseAssignmentOverview, LearningPath } from '@/lib/assignment-types';
 
 const FIELD =
-  'h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40';
+  'h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40';
 const MAX_COURSES = 20;
 
 interface Row {
@@ -184,7 +184,7 @@ export default function LearningPathEditor({
                     max={365}
                     value={row.dueInDays}
                     onChange={(event) => update(row.key, { dueInDays: Number(event.target.value) })}
-                    className="h-10 w-20 rounded-btn border border-border bg-surface px-2 text-sm"
+                    className="h-10 w-20 rounded-btn border border-border-strong bg-surface px-2 text-sm"
                   />
                   <span aria-hidden="true">{plural(row.dueInDays, 'dzień', 'dni', 'dni')}</span>
                 </span>

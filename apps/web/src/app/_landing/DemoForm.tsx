@@ -10,7 +10,7 @@ interface FieldErrors {
 }
 
 const INPUT =
-  'h-[46px] w-full rounded-[10px] border border-border bg-surface px-3.5 text-[15px] font-medium placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft';
+  'h-[46px] w-full rounded-[10px] border border-border-strong bg-surface px-3.5 text-[15px] font-medium placeholder:text-muted-2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft';
 
 export default function DemoForm() {
   const [email, setEmail] = useState('');

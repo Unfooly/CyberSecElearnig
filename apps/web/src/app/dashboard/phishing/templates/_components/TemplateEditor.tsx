@@ -9,9 +9,9 @@ import { formatDateTime } from '@/lib/datetime';
 import { TEMPLATE_EDITABLE_FIELDS, type PhishingTemplate, type PhishingTemplateEdit, type TemplatePreview } from '@/lib/phishing-types';
 
 const INPUT =
-  'h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:bg-paper disabled:text-muted';
+  'h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:bg-paper disabled:text-muted';
 const TEXTAREA =
-  'w-full rounded-btn border border-border bg-surface p-3 font-mono text-[13px] focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:bg-paper disabled:text-muted';
+  'w-full rounded-btn border border-border-strong bg-surface p-3 font-mono text-[13px] focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:bg-paper disabled:text-muted';
 
 // Nazwy pól w historii zmian jak etykiety formularza (B-190: historia pokazywała klucze API, np. „bodyHtml, senderLocalPart”).
 const FIELD_LABELS: Record<string, string> = {

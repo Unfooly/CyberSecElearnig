@@ -142,7 +142,7 @@ export function DossierDocuments({
               onClick={() => select(document.id)}
               onKeyDown={(event) => onTabKeyDown(event, index)}
               className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-btn border px-3 py-2 text-left text-sm font-semibold sm:whitespace-normal ${
-                selected ? 'border-accent bg-accent text-white' : 'border-border bg-surface text-ink hover:bg-paper'
+                selected ? 'border-accent bg-accent-solid text-white' : 'border-border bg-surface text-ink hover:bg-paper'
               }`}
             >
               {document.tab}

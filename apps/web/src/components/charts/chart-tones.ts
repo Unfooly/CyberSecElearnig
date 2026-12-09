@@ -6,7 +6,9 @@
 export type ChartTone = 'accent' | 'bad' | 'good';
 
 export const CHART_TONE: Record<ChartTone, { stroke: string; text: string; fill: string; color: string }> = {
-  accent: { stroke: 'stroke-accent', text: 'text-accent', fill: 'fill-accent', color: 'rgb(var(--c-accent))' },
+  // `text` = kolor serii przez currentColor (gradient, próbka w podpowiedzi) - wprost token `accent`, bo klasa `text-accent` daje odcień
+  // TEKSTOWY `accent-ink` (D-290), a seria ma mieć kolor linii.
+  accent: { stroke: 'stroke-accent', text: 'text-[rgb(var(--c-accent))]', fill: 'fill-accent', color: 'rgb(var(--c-accent))' },
   bad: {
     stroke: 'stroke-[rgb(var(--c-series-bad))]',
     text: 'text-[rgb(var(--c-series-bad))]',

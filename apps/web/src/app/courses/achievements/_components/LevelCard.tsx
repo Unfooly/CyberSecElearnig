@@ -14,7 +14,7 @@ export default function LevelCard({ overview }: { overview: LevelOverview }) {
     <Card className="mb-6 flex flex-wrap items-center gap-4 p-5 sm:flex-nowrap sm:gap-6 sm:px-6" data-testid="level-card">
       <div
         aria-hidden="true"
-        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent-fill text-[28px] font-extrabold text-white sm:h-20 sm:w-20 sm:text-[32px]"
+        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent-solid text-[28px] font-extrabold text-white sm:h-20 sm:w-20 sm:text-[32px]"
       >
         {overview.level}
       </div>

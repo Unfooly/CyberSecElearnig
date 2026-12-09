@@ -80,7 +80,7 @@ export default function EditUserModal({
               id="edit-firstName"
               value={firstName}
               onChange={(event) => setFirstName(event.target.value)}
-              className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+              className="h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
           </div>
 
@@ -92,7 +92,7 @@ export default function EditUserModal({
               id="edit-lastName"
               value={lastName}
               onChange={(event) => setLastName(event.target.value)}
-              className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+              className="h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
           </div>
 
@@ -104,7 +104,7 @@ export default function EditUserModal({
               id="edit-department"
               value={departmentId}
               onChange={(event) => setDepartmentId(event.target.value)}
-              className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+              className="h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             >
               <option value="">Bez działu</option>
               {departments.map((department) => (
@@ -123,7 +123,7 @@ export default function EditUserModal({
               id="edit-role"
               value={role}
               onChange={(event) => setRole(event.target.value as AssignableRole)}
-              className="h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+              className="h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             >
               {ASSIGNABLE_ROLES.map((value) => (
                 <option key={value} value={value}>
@@ -170,7 +170,7 @@ export default function EditUserModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="h-10 rounded-btn bg-accent-fill px-4 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-50"
+              className="h-10 rounded-btn bg-accent-solid px-4 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-50"
             >
               {isSubmitting ? 'Zapisywanie…' : 'Zapisz'}
             </button>

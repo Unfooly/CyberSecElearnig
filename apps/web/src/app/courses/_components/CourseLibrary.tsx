@@ -72,7 +72,7 @@ export default function CourseLibrary({ courses, contentBase }: { courses: Cours
             aria-pressed={tab === t.key}
             onClick={() => setTab(t.key)}
             className={`min-h-11 shrink-0 rounded-pill border px-4 py-2 font-semibold transition-colors ${FOCUS_RING} ${
-              tab === t.key ? 'border-accent-fill bg-accent-fill text-white' : 'border-border text-muted hover:border-border-strong hover:text-ink'
+              tab === t.key ? 'border-accent-solid bg-accent-solid text-white' : 'border-border text-muted hover:border-border-strong hover:text-ink'
             }`}
           >
             {t.label} ({counts[t.key]})

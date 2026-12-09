@@ -971,7 +971,7 @@ function NewspaperPage({ media, flush = false }: { media: HotspotMedia | InnerHo
       // Z dowodem (pasek „W notatniku” pod stroną) - jak dotąd: strona najwyżej na wysokość zbliżenia, zaokrąglona z każdej strony.
       className={`zoom-shadow flex min-h-0 w-[min(96%,920px)] flex-col overflow-y-auto bg-surface px-5 py-4 font-serif text-ink outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent sm:px-8 sm:py-5 ${flush ? 'flex-1 rounded-t-card' : 'max-h-full rounded-card'}`}
     >
-      <header className="-mx-5 -mt-4 shrink-0 rounded-t-card bg-accent px-5 pb-2 pt-3 text-center text-white sm:-mx-8 sm:-mt-5 sm:px-8">
+      <header className="-mx-5 -mt-4 shrink-0 rounded-t-card bg-accent-solid px-5 pb-2 pt-3 text-center text-white sm:-mx-8 sm:-mt-5 sm:px-8">
         <p className="text-[28px] font-black uppercase leading-none tracking-[0.06em] sm:text-[36px]">{media.masthead ?? 'Gazeta'}</p>
         {media.date && <p className="mt-1.5 border-t border-white/50 pt-1 text-xs uppercase tracking-[0.12em] text-white/90">{media.date}</p>}
       </header>

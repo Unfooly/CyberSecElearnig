@@ -214,14 +214,14 @@ describe('PlayerStage: układ komputera (D-273)', () => {
     expect(next).toHaveClass('stage:disabled:opacity-100');
     expect(screen.getByTestId('forward-label')).toHaveClass('stage:sr-only');
     expect(next.querySelector('.pbar-circle')).toHaveClass('stage:border', 'stage:text-muted');
-    expect(next.querySelector('.pbar-circle')).not.toHaveClass('stage:bg-accent-fill');
+    expect(next.querySelector('.pbar-circle')).not.toHaveClass('stage:bg-accent-solid');
     const hint = document.getElementById(next.getAttribute('aria-describedby') as string);
     expect(hint).toHaveTextContent('Zaznacz odpowiedź.');
     expect(hint).toHaveClass('stage:sr-only');
     // Po zaznaczeniu (aktywny) - fioletowe kółko z podpisem jak dotąd.
     rerender(<QuizStage canForward quizStep={{ number: 1, total: 4, done: 0 }} />);
     expect(screen.getByTestId('forward-label')).not.toHaveClass('stage:sr-only');
-    expect(screen.getByRole('button', { name: 'Dalej' }).querySelector('.pbar-circle')).toHaveClass('stage:bg-accent-fill');
+    expect(screen.getByRole('button', { name: 'Dalej' }).querySelector('.pbar-circle')).toHaveClass('stage:bg-accent-solid');
     // Poza quizem bez zmian: podpisy widoczne, plakietka bloku.
     rerender(<QuizStage canForward={false} />);
     expect(screen.getByRole('button', { name: 'Wstecz' }).querySelector('.pbar-label')).not.toHaveClass('stage:sr-only');

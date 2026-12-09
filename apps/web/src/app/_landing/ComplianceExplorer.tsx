@@ -107,7 +107,7 @@ export default function ComplianceExplorer() {
                 selected ? 'border-accent bg-accent/15' : `${DARK.border} ${DARK.surface} hover:border-white/30`
               }`}
             >
-              <span className={`self-start rounded-md px-2 py-0.5 text-[11px] font-bold ${selected ? 'bg-accent text-white' : 'bg-white/10 text-muted'}`}>
+              <span className={`self-start rounded-md px-2 py-0.5 text-[12px] font-bold ${selected ? 'bg-accent-solid text-white' : 'bg-white/10 text-muted'}`}>
                 {framework.scope}
               </span>
               <span>

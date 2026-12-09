@@ -208,7 +208,7 @@ export default function SettingsClient({ organization, children }: { organizatio
               value={timezone}
               disabled={isSaving}
               onChange={(event) => handleTimezone(event.target.value)}
-              className="mt-1 block h-11 w-full max-w-sm rounded-btn border border-border bg-surface px-3 font-medium"
+              className="mt-1 block h-11 w-full max-w-sm rounded-btn border border-border-strong bg-surface px-3 font-medium"
             >
               {timezoneOptions.map((zone) => (
                 <option key={zone} value={zone}>

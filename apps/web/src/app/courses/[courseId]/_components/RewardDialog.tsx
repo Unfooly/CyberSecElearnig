@@ -135,7 +135,7 @@ export default function RewardDialog({
           ref={closeRef}
           type="button"
           onClick={onClose}
-          className="mt-5 min-h-[44px] w-full rounded-btn bg-accent-fill px-5 font-bold text-white hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="mt-5 min-h-[44px] w-full rounded-btn bg-accent-solid px-5 font-bold text-white hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           Super!
         </button>

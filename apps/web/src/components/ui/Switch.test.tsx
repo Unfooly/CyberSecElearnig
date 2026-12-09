@@ -26,7 +26,7 @@ describe('Switch (D-263)', () => {
     expect(input).toBeChecked();
     const [track, knob] = Array.from(input.parentElement!.querySelectorAll('span[aria-hidden="true"]'));
     expect(track.className).toContain('peer-focus-visible:outline-accent');
-    expect(track.className).toContain('peer-checked:bg-accent-fill');
+    expect(track.className).toContain('peer-checked:bg-accent-solid');
     expect(knob.className).toContain('peer-checked:translate-x-5');
     expect(input.className).toContain('opacity-0');
   });

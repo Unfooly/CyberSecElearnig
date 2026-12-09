@@ -66,7 +66,7 @@ export default function AdminInbox() {
                   setPage(1);
                 }}
                 className={`min-h-11 shrink-0 rounded-pill border px-4 py-2 text-sm font-semibold transition-colors ${FOCUS_RING} ${
-                  active ? 'border-accent-fill bg-accent-fill text-white' : 'border-border text-muted hover:border-border-strong hover:text-ink'
+                  active ? 'border-accent-solid bg-accent-solid text-white' : 'border-border text-muted hover:border-border-strong hover:text-ink'
                 }`}
               >
                 {value ? STATUS_LABELS[value] : 'Wszystkie'}

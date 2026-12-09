@@ -69,7 +69,7 @@ export default function EmbeddedHtmlBlock({
         disabled={disabled}
         aria-pressed={finished}
         onClick={toggleFinished}
-        className={`min-h-[44px] rounded px-4 py-2 text-sm font-medium text-white disabled:opacity-50 ${finished ? 'bg-accent' : 'bg-slate-900'}`}
+        className={`min-h-[44px] rounded px-4 py-2 text-sm font-medium text-white disabled:opacity-50 ${finished ? 'bg-accent-solid' : 'bg-slate-900'}`}
       >
         {/* Stała nazwa przełącznika (stan mówi aria-pressed); znacznik tylko wizualny. */}
         Ukończyłem

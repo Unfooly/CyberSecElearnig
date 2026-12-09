@@ -17,7 +17,7 @@ describe('Button', () => {
     const button = screen.getByRole('button', { name: 'Zapisz' });
     expect(button).toHaveAttribute('type', 'button');
     // h-btn = 40 px w jasnym motywie, pigułka 44 px w ciemnym panelu (D-257); poświata tylko w ciemnym panelu (shadow-glow).
-    expect(button).toHaveClass('bg-accent-fill', 'h-btn', 'shadow-glow');
+    expect(button).toHaveClass('bg-accent-solid', 'h-btn', 'shadow-glow');
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalled();
   });

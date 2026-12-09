@@ -227,7 +227,7 @@ export default function EmailAnalysisBlock({
       <div data-testid="mail-client" className="email-split-mail overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm">
         {inMonitor ? (
           <div data-testid="mail-app-bar" className="flex items-center gap-2 bg-[#26305C] px-3 py-2 text-white" aria-hidden="true">
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#6C5CE7] text-[11px] font-extrabold">@</span>
+            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#6C5CE7] text-[12px] font-extrabold">@</span>
             <span className="text-sm font-bold">Poczta</span>
             <span className="text-xs text-white/70">· Skrzynka odbiorcza</span>
           </div>
@@ -236,7 +236,7 @@ export default function EmailAnalysisBlock({
             <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
             <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
             <span className="h-2.5 w-2.5 rounded-full bg-green-400" />
-            <span className="ml-2 text-xs text-slate-500">Skrzynka odbiorcza</span>
+            <span className="ml-2 text-xs text-slate-600">Skrzynka odbiorcza</span>
           </div>
         )}
 
@@ -303,7 +303,7 @@ export default function EmailAnalysisBlock({
                 >
                   <Paperclip aria-hidden="true" className="h-4 w-4 text-slate-600" />
                   <span>Załącznik: {email.attachment.name}</span>
-                  {email.attachment.size && <span className="text-xs text-slate-500">({email.attachment.size})</span>}
+                  {email.attachment.size && <span className="text-xs text-slate-600">({email.attachment.size})</span>}
                   {readOnly && VERDICT_LABEL[verdict] && <span className="sr-only"> ({VERDICT_LABEL[verdict]})</span>}
                 </button>
               );

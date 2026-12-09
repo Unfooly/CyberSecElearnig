@@ -107,7 +107,7 @@ export default function Recommendations({
               <li key={`${item.kind}-${index}`} className="flex flex-col gap-3 py-3.5 first:pt-1 last:pb-0 sm:flex-row sm:items-center">
                 <span
                   aria-hidden="true"
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${done ? 'bg-accent-fill text-white' : PRIORITY_STYLE[item.priority]}`}
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${done ? 'bg-accent-solid text-white' : PRIORITY_STYLE[item.priority]}`}
                 >
                   {done ? <Check size={16} strokeWidth={2.6} /> : item.priority}
                 </span>

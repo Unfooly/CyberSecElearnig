@@ -1123,9 +1123,15 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   - Ograniczenia z `docs/outlook-addin.md` (gołe adresy w mailach tekstowych, QR, przekierowania przez domeny marek, linki `//`, bramki
     Proofpoint/Mimecast/Barracuda) - rozważyć przy ocenie AI (D-288, PR 2).
   - Z review PR 2 (ocena AI): jedna osoba może w ok. 10 h wyczerpać dzienny limit organizacji (200) - DoS wyłącznie własnej firmy,
-    akceptowalne; brak globalnego dziennego limitu kosztów ponad organizacjami (każda wymaga zweryfikowanej domeny). PR 3: okienko
-    przycina sumarycznie do limitu ciała 100 kB liczonego w bajtach UTF-8 (polskie litery to 2 bajty; `@MaxLength` liczy znaki), panel zna rodzaj `MAIL_ANALYSIS_AI` w historii ustawień, powody AI oznaczone
-    „ocena AI, może się mylić”.
+    akceptowalne; brak globalnego dziennego limitu kosztów ponad organizacjami (każda wymaga zweryfikowanej domeny). Zrobione w PR 3:
+    przycinanie sumaryczne do budżetu w bajtach UTF-8, rodzaj `MAIL_ANALYSIS_AI` w historii ustawień, oznaczenie „może się mylić”.
+  - Z PR 3: flaga „po sprawdzeniu” pochodzi z parametru adresu okienka zgłoszenia (`?po-sprawdzeniu=1`) - pracownik może ją ustawić
+    sam, ale wpływa wyłącznie na podział własnego zgłoszenia w wynikach (w ocenie ryzyka liczy się zwyczajnie). Zgłoszenie po
+    sprawdzeniu, gdy okienko „Sprawdź maila” nie zdążyło pokazać oceny (awaryjny przycisk po 20 s), nie jest oznaczane.
+  - Z review PR 3: linki do oceny AI idą z pełnymi parametrami (bywają sygnałem, np. `redirect=`, ale mogą nieść jednorazowe tokeny -
+    reset hasła, link logowania, token naszej symulacji `/t/...`) - decyzja właściciela: wycinać wartości parametrów czy zostawić
+    (dziś opisane w okienku, panelu i checkliście prywatności). BFF tras dodatku (`/api/outlook/report`, `/analyze`) parsuje ciało bez limitu rozmiaru,
+    zanim sprawdzi token i origin (API odrzuca > 100 kB) - rozważyć sprawdzenie `Content-Length` przed `request.json()`.
 - Akceptacja: decyzja właściciela o liście domen organizacji; testy w `src/lib/outlook-mail-analysis.test.ts` dla każdego nowego wyjątku.
 
 ### B-219 Dodatek „Zgłoś phishing” - sprzątanie tokenów i odłożone uwagi z review (D-285)

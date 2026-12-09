@@ -17,7 +17,7 @@ export default function Switch({ className = '', ...rest }: Omit<InputHTMLAttrib
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none h-6 w-11 rounded-full border border-border-strong bg-raised transition-colors peer-checked:border-accent-solid peer-checked:bg-accent-solid peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent peer-disabled:opacity-50 peer-aria-disabled:opacity-60"
+        className="pointer-events-none h-6 w-11 rounded-full border border-border-strong bg-raised transition-colors motion-reduce:transition-none peer-checked:border-accent-solid peer-checked:bg-accent-solid peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent peer-disabled:opacity-50 peer-aria-disabled:opacity-60"
       />
       <span
         aria-hidden="true"

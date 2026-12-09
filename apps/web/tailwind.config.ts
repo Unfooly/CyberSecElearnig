@@ -25,6 +25,10 @@ const config: Config = {
         raised: channel('raised'),
         // Tło pod kursorem (przycisk drugorzędny, pozycja menu): jasny = paper, ciemny = raised.
         hover: channel('hover'),
+        // Ustawienia v3: kolumna nawigacji, tło pól formularza, niebieski sygnałowy (kropki sekcji).
+        'nav-panel': channel('nav-panel'),
+        field: channel('field'),
+        info: channel('info'),
         border: { DEFAULT: channel('border'), strong: channel('border-strong') },
         muted: { DEFAULT: channel('muted'), 2: channel('muted-2') },
         // `accent` - elementy bez tekstu (paski, kropki, obrysy, fokus); `accent-solid` - JEDYNE tło akcentu pod białym tekstem (D-290).

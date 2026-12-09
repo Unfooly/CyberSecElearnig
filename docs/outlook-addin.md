@@ -16,7 +16,7 @@ Decyzje: D-285 (API, token tylko do zgłaszania), D-286 (okienko, plik dodatku, 
 4. Zgłoszenie trafia do skrzynki zgłoszeń z oznaczeniem „z Outlooka”.
 
 **Sprawdź maila** (D-288, od wersji dodatku 1.1): drugi przycisk otwiera `/outlook/check.html`, które ocenia otwartą wiadomość regułami
-**w okienku** (`public/outlook/mail-analysis.js`) - bez połączenia z Unfooly i bez wysyłania treści. Wynik: wysokie / średnie ryzyko albo
+**w okienku** (`public/outlook/mail-analysis.js`) - bez wysyłania treści (poza oceną AI na żądanie, niżej). Wynik: wysokie / średnie ryzyko albo
 „Nie znalazłem typowych sygnałów” (nigdy „bezpieczny”) z listą powodów i przyciskiem „Zgłoś phishing”. Reguły:
 
 - nagłówki - tylko PIERWSZY `Authentication-Results` (dopisuje go serwer odbiorcy; niższe mógł wpisać nadawca), bez komentarzy
@@ -44,6 +44,18 @@ Gdy treści nie da się odczytać, okienko nie pokazuje oceny; po 20 s bez wynik
 Maile z symulacji oceniane są jak każde inne (sprawdzenie nie zdradza testu). Przykłady, w tym zwykła poczta bez fałszywych alarmów:
 `src/lib/outlook-mail-analysis.test.ts`. Lista marek i ich domen: `BRANDS` w `mail-analysis.js` - fałszywy alarm na prawdziwej domenie
 marki = dopisz domenę tam i w teście.
+
+**Ocena AI** (D-288, PR 2 i 3; domyślnie wyłączona): admin włącza ją w **Ustawieniach organizacji → Przycisk „Zgłoś phishing” w
+Outlooku → Ocena AI w „Sprawdź maila”**. Okienko pokazuje wtedy przycisk **Oceń dokładniej (AI)** - tylko gdy dodatek jest połączony
+(token z „Zgłoś phishing”) i `GET /api/outlook/me` zwraca `aiAnalysis: true`; samo otwarcie okienka nie wysyła treści. Po kliknięciu
+okienko wysyła (`POST /api/outlook/analyze`) nadawcę, temat, treść tekstową (bez wersji tekstowej - tekst z HTML), nagłówki nadawcy
+i uwierzytelnienia (ta sama lista co `pickAnalysisHeaders` w API, wybierana już w okienku - adresaci i trasy nie wychodzą) i do 30 linków
+(pełny adres docelowy po Safe Links i `<base href>`, tekst do 200 znaków); całość przycięta do 90 kB JSON (limit ciała API to 100 kB,
+liczony w bajtach). Poziom końcowy
+to wyższy z reguł i AI (AI nie obniża), powody AI są osobno z oznaczeniem „może się mylić”. Limity (20 na osobę na godzinę, 200 na
+organizację na dobę) i przełącznik egzekwuje API; komunikat z API trafia do okienka. „Zgłoś phishing” z okienka sprawdzenia otwiera
+`taskpane.html?po-sprawdzeniu=1` i zgłoszenie idzie z `afterAnalysis: true` - w wynikach kampanii kolumna „W tym po sprawdzeniu
+maila” i oznaczenie przy osobie; w ocenie ryzyka zgłoszenie liczy się zwyczajnie.
 
 Ograniczenia (reguły widzą typowe oznaki, nie wszystko): gołe adresy w mailach tekstowych bez `<a>`, kody QR w obrazkach, przekierowania
 przez domeny marek (`google.com/url?q=`), linki bez schematu (`//adres`) i linki przez Proofpoint/Mimecast/Barracuda (w organizacjach
@@ -87,6 +99,9 @@ z kontem Microsoft 365 (wgranie pliku dla siebie: Outlook → Pobierz dodatki �
 - [ ] „Sprawdź maila” (wersja 1.1): zwykły mail od współpracownika („Nie znalazłem typowych sygnałów”), newsletter znanej marki, mail
       z symulacji, mail ze spamu; nagłówki dostępne (brak dopisku o niepełnym sprawdzeniu); „Zgłoś phishing” z okienka sprawdzenia
       przechodzi do zgłoszenia.
+- [ ] Ocena AI (po umowie powierzenia z Anthropic): włączona w ustawieniach - przycisk „Oceń dokładniej (AI)” widoczny po połączeniu
+      dodatku, wynik w kilkanaście sekund; wyłączona - przycisku nie ma; zgłoszenie maila z symulacji z okienka sprawdzenia widać w
+      wynikach kampanii jako „po sprawdzeniu maila”.
 - [ ] Podrobiony host: z obcej strony `window.open('https://<adres>/outlook/connect.html?_host_Info=Outlook$Web$16.01$pl-PL$$$$0')`
       (zalogowany w panelu) - okno nie może przekazać tokenu obcej stronie (przycisk „Połącz dodatek” nie pojawia się albo wiadomość nie
       dociera; sprawdź w konsoli obcej strony nasłuch `message`).

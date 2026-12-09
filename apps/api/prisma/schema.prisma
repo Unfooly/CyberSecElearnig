@@ -301,7 +301,7 @@ model PhishingTemplateGeneration {
   @@map("phishing_template_generations")
 }
 
-// Ocena maila przez AI w dodatku Outlooka (D-288): jedno wywołanie = jeden wiersz, wyłącznie do limitów (osoba: 20 na godzinę,
+// Ocena maila przez AI w dodatku Outlooka (D-288): jedno wywołanie = jeden wiersz, wyłącznie do limitów (osoba: 5 na dobę,
 // organizacja: 200 na dobę). Bez treści maila i wyniku oceny. Rezerwowany przed wywołaniem dostawcy, usuwany przy jego awarii;
 // wiersze starsze niż doba usuwa kolejna rezerwacja w organizacji (nic już nie liczą). Usunięcie konta usuwa jego wiersze:
 // złożone FK do users ON DELETE CASCADE (jak report_addin_tokens).

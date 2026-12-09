@@ -404,7 +404,7 @@ describe('check.js („Sprawdź maila”, D-288)', () => {
       installOffice({ item: plainItem() });
       stubFetch({
         '/api/outlook/me': [{ status: 200, body: { email: 'a@firma.example', aiAnalysis: true } }],
-        '/api/outlook/analyze': [{ status: 503, body: { message: 'Ocena AI jest chwilowo niedostępna.' } }, { status: 429, body: { code: 'MAIL_ANALYSIS_LIMIT', message: 'Limit ocen na godzinę.' } }],
+        '/api/outlook/analyze': [{ status: 503, body: { message: 'Ocena AI jest chwilowo niedostępna.' } }, { status: 429, body: { code: 'MAIL_ANALYSIS_LIMIT', message: 'Wykorzystano dzienny limit 5 ocen AI. Spróbuj jutro.' } }],
       });
       mountPage('check.html');
       await runScript('check.js');
@@ -415,7 +415,7 @@ describe('check.js („Sprawdź maila”, D-288)', () => {
       expect(($('ai-button') as HTMLButtonElement).disabled).toBe(false);
 
       $('ai-button').click();
-      await waitFor(() => expect($('ai-status').textContent).toBe('Limit ocen na godzinę.'));
+      await waitFor(() => expect($('ai-status').textContent).toBe('Wykorzystano dzienny limit 5 ocen AI. Spróbuj jutro.'));
       expect(($('ai-button') as HTMLButtonElement).disabled).toBe(true);
       expect($('ai-result').hidden).toBe(true);
     });

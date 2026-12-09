@@ -1122,8 +1122,8 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
     końcówka” - dopisywać do `BRANDS` po zgłoszeniach fałszywych alarmów.
   - Ograniczenia z `docs/outlook-addin.md` (gołe adresy w mailach tekstowych, QR, przekierowania przez domeny marek, linki `//`, bramki
     Proofpoint/Mimecast/Barracuda) - rozważyć przy ocenie AI (D-288, PR 2).
-  - Z review PR 2 (ocena AI): jedna osoba może w ok. 10 h wyczerpać dzienny limit organizacji (200) - DoS wyłącznie własnej firmy,
-    akceptowalne; brak globalnego dziennego limitu kosztów ponad organizacjami (każda wymaga zweryfikowanej domeny). Zrobione w PR 3:
+  - Z review PR 2 (ocena AI): jedna osoba mogła w ok. 10 h wyczerpać dzienny limit organizacji (200) - nieaktualne od D-289 (osoba:
+    5 na dobę); brak globalnego dziennego limitu kosztów ponad organizacjami (każda wymaga zweryfikowanej domeny). Zrobione w PR 3:
     przycinanie sumaryczne do budżetu w bajtach UTF-8, rodzaj `MAIL_ANALYSIS_AI` w historii ustawień, oznaczenie „może się mylić”.
   - Z PR 3: flaga „po sprawdzeniu” pochodzi z parametru adresu okienka zgłoszenia (`?po-sprawdzeniu=1`) - pracownik może ją ustawić
     sam, ale wpływa wyłącznie na podział własnego zgłoszenia w wynikach (w ocenie ryzyka liczy się zwyczajnie). Zgłoszenie po

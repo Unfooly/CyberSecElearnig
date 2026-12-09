@@ -52,8 +52,8 @@ okienko wysyła (`POST /api/outlook/analyze`) nadawcę, temat, treść tekstową
 i uwierzytelnienia (ta sama lista co `pickAnalysisHeaders` w API, wybierana już w okienku - adresaci i trasy nie wychodzą) i do 30 linków
 (pełny adres docelowy po Safe Links i `<base href>`, tekst do 200 znaków); całość przycięta do 90 kB JSON (limit ciała API to 100 kB,
 liczony w bajtach). Poziom końcowy
-to wyższy z reguł i AI (AI nie obniża), powody AI są osobno z oznaczeniem „może się mylić”. Limity (20 na osobę na godzinę, 200 na
-organizację na dobę) i przełącznik egzekwuje API; komunikat z API trafia do okienka. „Zgłoś phishing” z okienka sprawdzenia otwiera
+to wyższy z reguł i AI (AI nie obniża), powody AI są osobno z oznaczeniem „może się mylić”. Limity (5 na osobę i 200 na
+organizację na dobę, okna kroczące 24 h) i przełącznik egzekwuje API; komunikat z API trafia do okienka. „Zgłoś phishing” z okienka sprawdzenia otwiera
 `taskpane.html?po-sprawdzeniu=1` i zgłoszenie idzie z `afterAnalysis: true` - w wynikach kampanii kolumna „W tym po sprawdzeniu
 maila” i oznaczenie przy osobie; w ocenie ryzyka zgłoszenie liczy się zwyczajnie.
 
@@ -99,7 +99,7 @@ z kontem Microsoft 365 (wgranie pliku dla siebie: Outlook → Pobierz dodatki �
 - [ ] „Sprawdź maila” (wersja 1.1): zwykły mail od współpracownika („Nie znalazłem typowych sygnałów”), newsletter znanej marki, mail
       z symulacji, mail ze spamu; nagłówki dostępne (brak dopisku o niepełnym sprawdzeniu); „Zgłoś phishing” z okienka sprawdzenia
       przechodzi do zgłoszenia.
-- [ ] Ocena AI (po umowie powierzenia z Anthropic): włączona w ustawieniach - przycisk „Oceń dokładniej (AI)” widoczny po połączeniu
+- [ ] Ocena AI (umowa powierzenia z Anthropic zawarta, D-289): włączona w ustawieniach - przycisk „Oceń dokładniej (AI)” widoczny po połączeniu
       dodatku, wynik w kilkanaście sekund; wyłączona - przycisku nie ma; zgłoszenie maila z symulacji z okienka sprawdzenia widać w
       wynikach kampanii jako „po sprawdzeniu maila”.
 - [ ] Podrobiony host: z obcej strony `window.open('https://<adres>/outlook/connect.html?_host_Info=Outlook$Web$16.01$pl-PL$$$$0')`

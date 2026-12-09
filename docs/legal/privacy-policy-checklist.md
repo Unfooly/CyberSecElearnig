@@ -71,7 +71,8 @@ i `/bezpieczenstwo` nie mogą mieć placeholderów `[DO UZUPEŁNIENIA]` ani `noi
 - [ ] **Cloudflare** (Tunnel, TLS, ruch przechodzi przez ich sieć) - podmiot przetwarzający, transfer poza EOG.
 - [ ] **Anthropic** (Claude API - generator szablonu phishingu ze zrzutu maila, D-284; ocena maila w dodatku Outlooka, gdy organizacja
   ją włączy, D-288) - podmiot przetwarzający (dalszy
-  podmiot przetwarzający wobec klienta); przetwarzanie w USA: zawrzeć DPA Anthropic (z SCC), sprawdzić okres retencji
+  podmiot przetwarzający wobec klienta); przetwarzanie w USA: DPA z Anthropic zawarta (informacja właściciela 2026-12-09, D-289) -
+  potwierdzić w niej SCC, sprawdzić okres retencji
   danych żądań po stronie dostawcy i brak trenowania na danych API; dopisać do listy podprocesorów dla klientów. Funkcja
   działa tylko, gdy na serwerze ustawiono `ANTHROPIC_API_KEY`. Alternatywa z przetwarzaniem w UE (np. Amazon Bedrock we
   Frankfurcie) odłożona - decyzja właściciela 2026-12-07.

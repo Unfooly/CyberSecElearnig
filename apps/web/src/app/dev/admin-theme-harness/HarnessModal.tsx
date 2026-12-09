@@ -17,7 +17,7 @@ export default function HarnessModal() {
       <label className="mb-1 block text-sm font-semibold" htmlFor="harness-email">
         E-mail
       </label>
-      <input id="harness-email" className="mb-4 h-10 w-full rounded-btn border border-border bg-surface px-3 text-ink" defaultValue="jan.nowak@firma.pl" />
+      <input id="harness-email" className="mb-4 h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-ink" defaultValue="jan.nowak@firma.pl" />
       <div className="flex justify-end gap-2">
         <Button variant="secondary" onClick={() => setOpen(false)}>
           Anuluj

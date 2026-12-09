@@ -101,7 +101,7 @@ export default function FilmSection() {
             <button
               type="button"
               onClick={start}
-              className="absolute inset-0 m-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent-fill text-white shadow-glow transition-colors duration-base hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="absolute inset-0 m-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent-solid text-white shadow-glow transition-colors duration-base hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               aria-label="Odtwórz film"
             >
               <Play size={28} strokeWidth={2.4} aria-hidden="true" />

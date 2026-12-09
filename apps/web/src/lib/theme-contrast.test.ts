@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join } from 'path';
+import resolveConfig from 'tailwindcss/resolveConfig';
+import tailwindConfig from '../../tailwind.config';
 
 // Motywy kolorów (D-237, WCAG AA): wartości czytane wprost z globals.css (kanały --c-* i warianty --*-soft-c), więc zmiana tokenu bez
 // sprawdzenia kontrastu wywala CI. Tekst zwykły >= 4.5:1 (także na tłach „soft” pigułek i komunikatów); biały na przyciskach >= 4.5:1;
@@ -69,8 +71,9 @@ describe.each([
   ['jasny', light, lightSoft],
   ['ciemny', dark, darkSoft],
 ])('motyw %s - kontrast tekstu AA', (_name, t, soft) => {
-  const texts = ['ink', 'ink-2', 'muted', 'accent-ink', 'success-ink', 'warning-ink', 'danger-ink'];
-  const backgrounds = ['paper', 'surface', 'raised', 'hover'];
+  // Tekst zwykły (także pomocniczy i placeholder: muted, muted-2) >= 4,5:1 na każdym tle panelu (D-290). `lilac` - tekst akcentu.
+  const texts = ['ink', 'ink-2', 'muted', 'muted-2', 'accent-ink', 'lilac', 'success-ink', 'warning-ink', 'danger-ink'];
+  const backgrounds = ['paper', 'frame', 'surface', 'raised', 'hover'];
 
   it.each(texts.flatMap((text) => backgrounds.map((bg) => [text, bg] as const)))('%s na %s >= 4.5:1', (text, bg) => {
     expect(contrast(t[text], t[bg])).toBeGreaterThanOrEqual(4.5);
@@ -86,9 +89,75 @@ describe.each([
   });
 
   it('biały tekst na przycisku głównym i niebezpiecznym (także pod kursorem) >= 4.5:1', () => {
-    for (const fill of ['accent-fill', 'accent-hover', 'danger-fill', 'danger-fill-hover']) {
-      expect(contrast(WHITE, t[fill])).toBeGreaterThanOrEqual(4.5);
+    for (const fill of ['accent-solid', 'accent-hover', 'danger-fill', 'danger-fill-hover']) {
+      expect({ fill, ok: contrast(WHITE, t[fill]) >= 4.5 }).toEqual({ fill, ok: true });
     }
+  });
+
+  it('tekst pomocniczy na tle „soft” akcentu (zaznaczony wiersz tabeli, aktywna zakładka) >= 4.5:1', () => {
+    for (const text of ['muted', 'muted-2', 'ink']) {
+      expect({ text, ok: contrast(t[text], soft.accent) >= 4.5 }).toEqual({ text, ok: true });
+    }
+  });
+
+  // Elementy interfejsu (WCAG 1.4.11) >= 3:1: obwódki pól i przełącznika w stanie wyłączonym (`border-strong`), pierścień fokusu i
+  // paski postępu (`accent`), serie wykresów, kolory statusów jako kropki i tła sygnałów (`success|warning|danger`).
+  it.each(['border-strong', 'accent', 'series-bad', 'series-good', 'success', 'warning', 'danger'])('element UI %s >= 3:1 na każdym tle', (element) => {
+    for (const bg of backgrounds) {
+      expect({ element, bg, ok: contrast(t[element], t[bg]) >= 3 }).toEqual({ element, bg, ok: true });
+    }
+  });
+
+  it('przycisk główny pod kursorem jest ciemniejszy niż w spoczynku (nie jaśniejszy)', () => {
+    expect(luminance(t['accent-hover'])).toBeLessThan(luminance(t['accent-solid']));
+  });
+});
+
+describe('lustrzane zmienne hex (--muted, --accent-ink...) = kanały --c-* (SVG czyta hex, D-290)', () => {
+  const hexOf = (source: string, name: string) => {
+    const match = new RegExp(`\\n\\s*--${name}:\\s*#([0-9a-f]{6});`, 'i').exec(source);
+    return match ? [0, 2, 4].map((i) => parseInt(match[1].slice(i, i + 2), 16)) : undefined;
+  };
+  const sources: Array<[string, string]> = [
+    ['jasny', block(":root,\n[data-theme='light']")],
+    ['ciemny', block("[data-theme='dark']")],
+    ['wydruk', printBlock],
+  ];
+  it.each(sources)('motyw %s', (_name, source) => {
+    const ch = channels(source);
+    let checked = 0;
+    for (const name of ['ink', 'muted', 'muted-2', 'accent', 'accent-hover', 'accent-ink']) {
+      const hex = hexOf(source, name);
+      if (hex && ch[name]) {
+        expect({ name, hex }).toEqual({ name, hex: ch[name] });
+        checked += 1;
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('klasy tekstu statusów i akcentu (tailwind.config.ts, D-290)', () => {
+  // `text-success|warning|danger|accent` muszą dawać odcień tekstowy (*-ink); jasne odcienie zostają dla teł i kropek.
+  // Wynik scalenia konfiguracji (resolveConfig), nie tekst źródła.
+  const theme = resolveConfig(tailwindConfig).theme as unknown as Record<string, Record<string, Record<string, string>>>;
+  const channel = (name: string) => `rgb(var(--c-${name}) / <alpha-value>)`;
+  it.each([
+    ['accent', 'accent-ink'],
+    ['success', 'success-ink'],
+    ['warning', 'warning-ink'],
+    ['danger', 'danger-ink'],
+  ])('text-%s = %s, tło bg-%s bez zmian', (name, token) => {
+    expect(theme.textColor[name].DEFAULT).toBe(channel(token));
+    expect(theme.backgroundColor[name].DEFAULT).toBe(channel(name));
+    expect(theme.borderColor[name].DEFAULT).toBe(channel(name));
+  });
+  it('głębokie scalanie zachowuje pozostałe odcienie w klasach tekstu', () => {
+    expect(theme.textColor.accent.solid).toBe(channel('accent-solid'));
+    expect(theme.textColor.accent.ink).toBe(channel('accent-ink'));
+    expect(theme.textColor.accent.soft).toBe('var(--accent-soft-c)');
+    expect(theme.textColor.success.soft).toBe('var(--success-soft-c)');
+    expect(theme.textColor.danger.ink).toBe(channel('danger-ink'));
   });
 });
 
@@ -108,10 +177,11 @@ describe('ciemny motyw - paleta „fiolet” z decyzji właściciela (D-257)', (
     expect(dark.danger).toEqual([240, 112, 95]); // #F0705F
   });
 
-  it('biały na samym akcencie #8B5CF6 nie spełnia AA - dlatego tło przycisku głównego jest przyciemnione (#7C4DEE)', () => {
+  it('biały na samym akcencie #8B5CF6 nie spełnia AA - dlatego tło pod białym tekstem to --accent-solid #7C3AED (D-290)', () => {
     expect(contrast(WHITE, dark.accent)).toBeLessThan(4.5);
-    expect(dark['accent-fill']).toEqual([124, 77, 238]);
-    expect(contrast(WHITE, dark['accent-fill'])).toBeGreaterThanOrEqual(4.5);
+    expect(dark['accent-solid']).toEqual([124, 58, 237]);
+    expect(contrast(WHITE, dark['accent-solid'])).toBeGreaterThanOrEqual(5.69); // 5,70:1
+    expect(dark['accent-hover']).toEqual([109, 40, 217]); // #6D28D9
   });
 
   it('linie = biały 9% na karcie (kolor nieprzezroczysty, dopuszczalna różnica zaokrąglenia 1)', () => {

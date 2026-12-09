@@ -164,7 +164,7 @@ export default function Topbar({
           if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
           main.focus();
         }}
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-btn focus:bg-accent-fill focus:px-4 focus:py-2.5 focus:font-bold focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-btn focus:bg-accent-solid focus:px-4 focus:py-2.5 focus:font-bold focus:text-white"
       >
         Przejdź do treści
       </a>
@@ -194,7 +194,7 @@ export default function Topbar({
                     className="hidden h-full cursor-default items-center gap-2 border-b-2 border-transparent px-3 font-semibold text-muted-2 md:flex"
                   >
                     {item.label}
-                    <span className="rounded-full border border-border bg-paper px-[7px] py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-muted">
+                    <span className="rounded-full border border-border bg-paper px-[7px] py-0.5 text-[12px] font-bold uppercase tracking-[0.06em] text-muted">
                       Wkrótce
                     </span>
                   </span>
@@ -297,7 +297,7 @@ export default function Topbar({
               return (
                 <span key={item.label} className="flex items-center gap-2 rounded-btn px-3 py-2 font-semibold text-muted-2">
                   {item.label}
-                  <span className="rounded-full border border-border bg-paper px-[7px] py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-muted">
+                  <span className="rounded-full border border-border bg-paper px-[7px] py-0.5 text-[12px] font-bold uppercase tracking-[0.06em] text-muted">
                     Wkrótce
                   </span>
                 </span>

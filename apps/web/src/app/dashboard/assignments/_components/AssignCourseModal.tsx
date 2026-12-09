@@ -11,7 +11,7 @@ import AudiencePicker, { EMPTY_AUDIENCE, audienceError, audiencePayload, type Au
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const FIELD =
-  'h-10 w-full rounded-btn border border-border bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40';
+  'h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40';
 
 /** Podsumowanie wyniku przypisania (komunikat po zamknięciu okna). */
 export function assignSummary(result: AssignCourseResult): string {

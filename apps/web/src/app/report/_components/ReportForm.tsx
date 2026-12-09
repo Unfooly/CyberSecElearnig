@@ -8,7 +8,7 @@ const LIMITS = { sender: 320, subject: 300, body: 20_000, headers: 20_000, comme
 
 type Outcome = { isSimulation: boolean } | null;
 
-const FIELD = 'mt-1 w-full rounded-btn border border-border bg-surface px-3 py-2 font-medium';
+const FIELD = 'mt-1 w-full rounded-btn border border-border-strong bg-surface px-3 py-2 font-medium';
 
 /**
  * Formularz zgłoszenia podejrzanej wiadomości. Wszystko jest czystym tekstem. Dopasowanie do symulacji i limity

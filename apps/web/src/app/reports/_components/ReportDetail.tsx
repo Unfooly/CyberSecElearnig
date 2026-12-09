@@ -216,7 +216,7 @@ export default function ReportDetail({ id }: { id: string }) {
                 onChange={(event) => setNote(event.target.value)}
                 maxLength={NOTE_MAX}
                 rows={3}
-                className="mt-1 w-full rounded-btn border border-border bg-surface px-3 py-2 font-medium"
+                className="mt-1 w-full rounded-btn border border-border-strong bg-surface px-3 py-2 font-medium"
               />
             </label>
             <Button type="submit" size="sm" disabled={busy || note.trim().length === 0}>

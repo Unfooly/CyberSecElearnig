@@ -279,7 +279,7 @@ function Popup({
           counter ? 'flex min-h-0 flex-col' : ''
         }`}
       >
-        <div className={`flex items-center gap-2 rounded-t-[13px] bg-accent py-1 pl-3 pr-1 text-white ${counter ? 'shrink-0' : ''}`}>
+        <div className={`flex items-center gap-2 rounded-t-[13px] bg-accent-solid py-1 pl-3 pr-1 text-white ${counter ? 'shrink-0' : ''}`}>
           <h2 id={titleId} className="min-w-0 flex-1 text-[17px] font-extrabold leading-tight">
             {item.title}
           </h2>
@@ -298,7 +298,7 @@ function Popup({
             data-popup-close
             aria-label={`Zamknij okienko: ${spokenTitle(item.title)}`}
             onClick={onClose}
-            className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-white bg-danger text-white hover:brightness-110 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-1 focus-visible:outline-white"
+            className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-white bg-danger-fill text-white hover:bg-danger-fill-hover focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-1 focus-visible:outline-white"
           >
             {/* Pole trafienia min. 44 px także po zmniejszeniu okienka na ekranie monitora (--fit < 1, D-116): niewidoczne, wokół krzyżyka. */}
             <span

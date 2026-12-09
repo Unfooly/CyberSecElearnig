@@ -42,7 +42,7 @@ export function flyEvidence(from: Element | null | undefined, label: string): vo
   const chars = Array.from(label);
   chip.textContent = chars.length > 28 ? `${chars.slice(0, 27).join('')}…` : label;
   chip.className =
-    'pointer-events-none fixed left-0 top-0 z-[100] max-w-[14rem] truncate rounded-btn bg-accent px-2 py-1 text-xs font-bold text-white shadow-card';
+    'pointer-events-none fixed left-0 top-0 z-[100] max-w-[14rem] truncate rounded-btn bg-accent-solid px-2 py-1 text-xs font-bold text-white shadow-card';
   host.appendChild(chip);
   if (!canAnimate(chip)) {
     chip.remove();

@@ -143,7 +143,7 @@ export default function AvatarSettings({ initialAvatarUrl }: { initialAvatarUrl:
               // Hover przez przezroczystość: `accent-soft` to var() z gotowym kolorem (D-237) i nie przyjmuje /alpha; /account jest ciemne (D-257).
               className={`flex h-14 w-14 items-center justify-center rounded-full transition ${
                 selected === slug
-                  ? 'bg-accent text-white ring-2 ring-accent ring-offset-2 ring-offset-surface'
+                  ? 'bg-accent-solid text-white ring-2 ring-accent ring-offset-2 ring-offset-surface'
                   : 'bg-accent-soft text-accent-ink hover:opacity-80'
               }`}
             >

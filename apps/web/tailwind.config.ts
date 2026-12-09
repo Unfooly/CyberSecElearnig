@@ -27,11 +27,11 @@ const config: Config = {
         hover: channel('hover'),
         border: { DEFAULT: channel('border'), strong: channel('border-strong') },
         muted: { DEFAULT: channel('muted'), 2: channel('muted-2') },
-        // `accent` - akcent tekstu i wykresów; `accent-fill` - tło przycisku głównego (w ciemnym motywie ciemniejsze niż akcent, biały tekst AA).
-        // `deep` - ciemny akcent (#5B2FB5, D-257) dla elementów nietekstowych (segmenty wykresów).
+        // `accent` - elementy bez tekstu (paski, kropki, obrysy, fokus); `accent-solid` - JEDYNE tło akcentu pod białym tekstem (D-290).
+        // Jako tekst `text-accent` daje `accent-ink` (textColor niżej). `deep` - ciemny akcent (#5B2FB5, D-257) dla segmentów wykresów.
         accent: {
           DEFAULT: channel('accent'),
-          fill: channel('accent-fill'),
+          solid: channel('accent-solid'),
           hover: channel('accent-hover'),
           soft: 'var(--accent-soft-c)',
           ink: channel('accent-ink'),
@@ -51,6 +51,15 @@ const config: Config = {
         // (kontrast z białym ~8.9:1); `rare-accent` to kolor trofeum, wyłącznie dla elementów NIETEKSTOWYCH (biały tekst na nim ma
         // 4.39:1, poniżej 4.5:1). Test: src/lib/rank-colors.test.ts.
         rank: { secret: '#7A2150', legendary: '#7A5A14', milestone: '#261D7A', rare: '#0E4E75', 'rare-accent': '#1F7FB8' },
+      },
+      // Kolor TEKSTU (D-290): `text-accent` i `text-success|warning|danger` dają odcienie tekstowe (`*-ink`, >= 4,5:1 na tłach panelu
+      // w obu motywach - theme-contrast.test.ts). Jasne odcienie statusów i #8B5CF6 zostają dla teł, kropek, obrysów i wykresów
+      // (`bg-*`, `border-*`, `fill-*`). Głębokie scalanie z `colors` - `text-success-soft` itd. działają jak dotąd.
+      textColor: {
+        accent: { DEFAULT: channel('accent-ink') },
+        success: { DEFAULT: channel('success-ink') },
+        warning: { DEFAULT: channel('warning-ink') },
+        danger: { DEFAULT: channel('danger-ink') },
       },
       fontFamily: {
         sans: ['var(--font-jakarta)', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],

@@ -32,7 +32,7 @@ export default function AdminThemeHarnessPage({ searchParams = {} }: { searchPar
               <option value="all">Wszystkie działy</option>
               <option value="f">Finanse</option>
             </SelectField>
-            <input type="date" aria-label="Termin" className="h-10 rounded-btn border border-border bg-surface px-3 text-ink" defaultValue="2026-12-15" />
+            <input type="date" aria-label="Termin" className="h-10 rounded-btn border border-border-strong bg-surface px-3 text-ink" defaultValue="2026-12-15" />
           </div>
           <div className="mb-4 flex flex-wrap gap-2">
             <Button>Przypisz kurs</Button>

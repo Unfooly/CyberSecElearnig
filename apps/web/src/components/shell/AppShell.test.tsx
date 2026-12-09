@@ -48,7 +48,7 @@ describe('AppShell (D-257)', () => {
 
     const active = within(sidebar()).getByRole('link', { name: 'Zespół' });
     expect(active).toHaveAttribute('aria-current', 'page');
-    expect(active).toHaveClass('bg-accent-fill', 'shadow-glow', 'h-11', 'w-11', 'rounded-full');
+    expect(active).toHaveClass('bg-accent-solid', 'shadow-glow', 'h-11', 'w-11', 'rounded-full');
     expect(within(sidebar()).getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current');
   });
 

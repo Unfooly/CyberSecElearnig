@@ -53,7 +53,7 @@ export function groupThousands(value: number): string {
   return String(Math.trunc(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
 
-const PRIMARY = `inline-flex h-[50px] items-center justify-center gap-2 rounded-btn bg-accent-fill px-[22px] text-base font-bold text-white shadow-glow hover:bg-accent-hover ${FOCUS_RING}`;
+const PRIMARY = `inline-flex h-[50px] items-center justify-center gap-2 rounded-btn bg-accent-solid px-[22px] text-base font-bold text-white shadow-glow hover:bg-accent-hover ${FOCUS_RING}`;
 
 export default function ModuleEndScreen({
   moduleTitle,

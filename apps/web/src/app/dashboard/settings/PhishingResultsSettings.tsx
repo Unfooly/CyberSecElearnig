@@ -100,7 +100,7 @@ export default function PhishingResultsSettings({ initial, initialAudit }: { ini
                 onChange={(event) => setJustification(event.target.value)}
                 maxLength={500}
                 rows={3}
-                className="mt-1 w-full rounded-btn border border-border bg-surface px-3 py-2 font-medium"
+                className="mt-1 w-full rounded-btn border border-border-strong bg-surface px-3 py-2 font-medium"
               />
             </label>
             <Button onClick={() => change(true)} disabled={busy || justificationTooShort}>

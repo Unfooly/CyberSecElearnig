@@ -179,7 +179,7 @@ export default function OsintBlock({
                     {/* Pole trafienia min. 44 px wokół środka drobnego obszaru (jak przedmioty sceny w pionie, D-116). */}
                     <span aria-hidden="true" data-hit className="absolute left-1/2 top-1/2 h-full min-h-[44px] w-full min-w-[44px] -translate-x-1/2 -translate-y-1/2" />
                     {isMarked && !result && (
-                      <span aria-hidden="true" className="absolute -right-2 -top-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-accent-fill text-white">
+                      <span aria-hidden="true" className="absolute -right-2 -top-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-accent-solid text-white">
                         <Check className="h-4 w-4" />
                       </span>
                     )}
@@ -390,7 +390,7 @@ function MediaPlayer({
               data-testid="osint-player-toggle"
               onClick={togglePlay}
               aria-label={playing ? 'Wstrzymaj nagranie' : 'Odtwórz nagranie'}
-              className={`flex h-11 w-11 items-center justify-center rounded-full bg-accent-fill text-white shadow-card hover:bg-accent/90 ${FOCUS_RING}`}
+              className={`flex h-11 w-11 items-center justify-center rounded-full bg-accent-solid text-white shadow-card hover:bg-accent-hover ${FOCUS_RING}`}
             >
               {playing ? <Pause aria-hidden="true" className="h-5 w-5" /> : <Play aria-hidden="true" className="h-5 w-5 translate-x-0.5" />}
             </button>

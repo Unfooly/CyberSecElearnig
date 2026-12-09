@@ -349,7 +349,7 @@ export default function RiskGroupReactionsDialog({
             <button
               type="submit"
               disabled={saving}
-              className={`h-10 rounded-btn bg-accent-fill px-4 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-50 ${FOCUS_RING}`}
+              className={`h-10 rounded-btn bg-accent-solid px-4 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-50 ${FOCUS_RING}`}
             >
               {saving ? 'Zapisywanie…' : 'Zapisz'}
             </button>

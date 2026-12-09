@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 /** Krok zaznaczania domeny w adresie (D-181): 0 - szukamy „/”, 1 - szukamy „.”, 2 - domena zaznaczona. */
 export type MarkStep = 0 | 1 | 2;
 
-const MARKED = 'rounded bg-accent-fill px-0.5 font-bold text-white';
+const MARKED = 'rounded bg-accent-solid px-0.5 font-bold text-white';
 
 /**
  * Adres w pasku przeglądarki do rozłożenia na części (TEXT_INPUT_GUIDED `markUrl`, D-181). Dopóki domena nie jest zaznaczona, klikalne są
@@ -68,7 +68,7 @@ export default function AddressMarker({
         data-index={index}
         onClick={() => onPick(index)}
         className={`mx-px inline-flex min-h-[32px] min-w-[20px] items-center justify-center rounded px-0.5 font-bold outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-          marked ? 'bg-accent-fill text-white' : 'bg-accent-soft text-accent-ink hover:bg-accent/25'
+          marked ? 'bg-accent-solid text-white' : 'bg-accent-soft text-accent-ink hover:bg-accent/25'
         }`}
       >
         {ch}

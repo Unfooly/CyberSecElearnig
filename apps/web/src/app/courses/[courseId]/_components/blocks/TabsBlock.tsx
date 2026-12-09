@@ -82,7 +82,7 @@ export default function TabsBlock({
       ? // Kolory Unfooly (D-186, uwaga właściciela 2026-11-20): fioletowa teczka, wybrana przekładka biała jak kartka. Telefon (uwaga
         // właściciela 2026-11-22): przekładki w kolumnie - każda to pełny wiersz, kliknięcie przełącza kartkę pod spodem.
         `min-h-[44px] px-4 py-2 text-left text-sm font-bold max-sm:flex max-sm:w-full max-sm:items-center max-sm:justify-between max-sm:rounded-xl sm:rounded-t-xl sm:text-center ${
-          selected ? 'bg-surface text-ink' : 'bg-accent-ink text-white hover:bg-accent-hover'
+          selected ? 'bg-surface text-ink' : 'bg-accent-solid text-white hover:bg-accent-hover'
         }`
       : `min-h-[44px] rounded-t border-b-2 px-3 py-2 text-sm font-medium ${
           selected ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'
@@ -184,7 +184,7 @@ export default function TabsBlock({
           data-testid="folder"
           // Teczka z przekładkami i kartką to papier - jasna wyspa także w ciemnym odtwarzaczu (D-271).
           data-theme="light"
-          className={`relative rounded-2xl bg-accent p-3 sm:p-5 ${desk ? 'flex min-h-0 flex-1 flex-col shadow-[0_18px_40px_rgba(0,0,0,0.55)]' : 'shadow-card'}`}
+          className={`relative rounded-2xl bg-accent-solid p-3 sm:p-5 ${desk ? 'flex min-h-0 flex-1 flex-col shadow-[0_18px_40px_rgba(0,0,0,0.55)]' : 'shadow-card'}`}
         >
           {block.stamp && (
             <p

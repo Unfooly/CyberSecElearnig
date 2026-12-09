@@ -113,7 +113,7 @@ export default function AdminShell({
                 aria-current={isActive ? 'page' : undefined}
                 className={`group relative flex h-11 shrink-0 items-center rounded-full border font-semibold transition-colors ${FOCUS_RING} ${
                   expanded ? 'w-full gap-3 px-3' : 'w-11 justify-center'
-                } ${isActive ? 'border-accent-fill bg-accent-fill text-white shadow-glow' : 'border-border text-ink hover:bg-hover'}`}
+                } ${isActive ? 'border-accent-solid bg-accent-solid text-white shadow-glow' : 'border-border text-ink hover:bg-hover'}`}
               >
                 <Icon aria-hidden="true" size={19} strokeWidth={2} className="shrink-0" />
                 {expanded ? (

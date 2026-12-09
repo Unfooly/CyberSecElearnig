@@ -30,11 +30,11 @@ import Hint from './Hint';
     bocznej). Tło, obrys i poświata przechodzą z przycisku na kółko; cały przycisk (kółko + etykieta) jest celem kliknięcia. */
 const SIDE_BUTTON =
   'stage:pointer-events-auto stage:min-h-0 stage:max-w-[calc(var(--stage-side)-16px)] stage:flex-col stage:justify-self-center stage:gap-2 stage:rounded-btn stage:border-0 stage:bg-transparent stage:px-0 stage:py-0 stage:text-center stage:leading-tight stage:shadow-none stage:hover:bg-transparent';
-const NEXT_CLASSES = `inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-pill bg-accent-fill px-3 py-2 text-sm font-bold text-white shadow-glow hover:bg-accent-hover sm:px-5 ${SIDE_BUTTON} ${FOCUS_RING}`;
+const NEXT_CLASSES = `inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-pill bg-accent-solid px-3 py-2 text-sm font-bold text-white shadow-glow hover:bg-accent-hover sm:px-5 ${SIDE_BUTTON} ${FOCUS_RING}`;
 /** Kółko z ikoną - na telefonie bez pudełka (display: contents), ikona zostaje elementem przycisku jak dotąd. */
 const CIRCLE = 'pbar-circle contents stage:order-first stage:flex stage:h-16 stage:w-16 stage:shrink-0 stage:items-center stage:justify-center stage:rounded-full';
 /** Nieaktywny „Dalej”: kółko bez poświaty i bez zmiany koloru pod myszą (przycisk przygasza `disabled:opacity-40`). */
-const NEXT_CIRCLE = 'stage:bg-accent-fill stage:shadow-glow stage:group-hover:bg-accent-hover stage:group-disabled:bg-accent-fill stage:group-disabled:shadow-none';
+const NEXT_CIRCLE = 'stage:bg-accent-solid stage:shadow-glow stage:group-hover:bg-accent-hover stage:group-disabled:bg-accent-solid stage:group-disabled:shadow-none';
 /** Quiz przed odpowiedzią (D-277, makieta): puste kółko z obrysem, jak „Wstecz”, z przygaszoną strzałką. */
 const QUIZ_IDLE_CIRCLE = 'stage:border stage:border-border stage:bg-surface/60 stage:text-muted';
 
@@ -567,7 +567,7 @@ function PlayerStageInner({
                     title={!canForward ? forwardHint : forwardShortcut ? `${forwardLabel} (Enter lub →)` : forwardLabel}
                     data-pulse={pulsing ? 'true' : undefined}
                     onAnimationEnd={() => setPulsing(false)}
-                    className={`pbar-next group ${NEXT_CLASSES} disabled:opacity-40 disabled:shadow-none disabled:hover:bg-accent-fill stage:disabled:hover:bg-transparent ${quizIdle ? 'stage:disabled:opacity-100' : ''} ${pulsing ? 'pbar-pulse' : ''}`}
+                    className={`pbar-next group ${NEXT_CLASSES} disabled:opacity-40 disabled:shadow-none disabled:hover:bg-accent-solid stage:disabled:hover:bg-transparent ${quizIdle ? 'stage:disabled:opacity-100' : ''} ${pulsing ? 'pbar-pulse' : ''}`}
                   >
                     <span data-testid="forward-label" className={quizIdle ? 'stage:sr-only' : undefined}>
                       {forwardLabel}

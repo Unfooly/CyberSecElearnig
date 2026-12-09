@@ -129,7 +129,7 @@ export default function CourseAssignmentsPanel({ courseId, onChanged }: { course
             id={`source-filter-${courseId}`}
             value={activeFilter}
             onChange={(event) => setSourceFilter(event.target.value as AssignmentSource | 'NONE' | 'ALL')}
-            className="h-9 rounded-btn border border-border bg-surface px-2 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+            className="h-9 rounded-btn border border-border-strong bg-surface px-2 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
           >
             <option value="ALL">Wszystkie ({rows.length})</option>
             {presentSources.map((key) => (
@@ -185,7 +185,7 @@ export default function CourseAssignmentsPanel({ courseId, onChanged }: { course
                         min={isoToZonedInput(new Date()).slice(0, 10)}
                         max={isoToZonedInput(new Date(now + MAX_DUE_DAYS * 24 * 60 * 60 * 1000)).slice(0, 10)}
                         onChange={(event) => setEditing({ id: row.assignmentId, date: event.target.value })}
-                        className="h-8 rounded-btn border border-border bg-surface px-2 text-sm"
+                        className="h-8 rounded-btn border border-border-strong bg-surface px-2 text-sm"
                       />
                     ) : done && row.completedAt ? (
                       `ukończony ${formatDateShort(row.completedAt)}`

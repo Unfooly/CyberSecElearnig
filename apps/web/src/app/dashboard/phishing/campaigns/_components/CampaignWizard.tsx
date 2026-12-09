@@ -213,7 +213,7 @@ export default function CampaignWizard({
           <li
             key={label}
             aria-current={index === step ? 'step' : undefined}
-            className={`rounded-full px-3 py-1 font-bold ${index === step ? 'bg-accent-fill text-white' : index < step ? 'bg-accent-soft text-accent-ink' : 'bg-surface text-muted'}`}
+            className={`rounded-full px-3 py-1 font-bold ${index === step ? 'bg-accent-solid text-white' : index < step ? 'bg-accent-soft text-accent-ink' : 'bg-surface text-muted'}`}
           >
             {index + 1}. {label}
           </li>
@@ -254,7 +254,7 @@ export default function CampaignWizard({
                 maxLength={120}
                 aria-invalid={attempted && !nameValid}
                 aria-describedby={attempted && !nameValid ? 'campaign-name-error' : undefined}
-                className="mt-1 h-10 w-full rounded-btn border border-border bg-surface px-3 font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+                className="mt-1 h-10 w-full rounded-btn border border-border-strong bg-surface px-3 font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
               {attempted && !nameValid && (
                 <p id="campaign-name-error" className="mt-1 text-sm font-semibold text-danger">
@@ -408,11 +408,11 @@ export default function CampaignWizard({
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-sm font-bold">
                 Początek okna
-                <input type="datetime-local" value={windowStart} onChange={(event) => setWindowStart(event.target.value)} className="mt-1 h-10 w-full rounded-btn border border-border px-3 font-medium" />
+                <input type="datetime-local" value={windowStart} onChange={(event) => setWindowStart(event.target.value)} className="mt-1 h-10 w-full rounded-btn border border-border-strong px-3 font-medium" />
               </label>
               <label className="block text-sm font-bold">
                 Koniec okna
-                <input type="datetime-local" value={windowEnd} onChange={(event) => setWindowEnd(event.target.value)} className="mt-1 h-10 w-full rounded-btn border border-border px-3 font-medium" />
+                <input type="datetime-local" value={windowEnd} onChange={(event) => setWindowEnd(event.target.value)} className="mt-1 h-10 w-full rounded-btn border border-border-strong px-3 font-medium" />
               </label>
             </div>
             {!windowValid && <p className="text-sm text-danger">Okno musi trwać od 10 minut do 30 dni i kończyć się w przyszłości.</p>}

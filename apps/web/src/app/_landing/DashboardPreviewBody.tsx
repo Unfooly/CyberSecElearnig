@@ -22,7 +22,7 @@ export default function DashboardPreviewBody() {
             <span
               key={item.href}
               className={`flex h-9 w-9 items-center justify-center rounded-full ${
-                index === 0 ? 'bg-accent-fill text-white' : 'border border-border text-muted'
+                index === 0 ? 'bg-accent-solid text-white' : 'border border-border text-muted'
               }`}
             >
               <Icon size={16} strokeWidth={2} />

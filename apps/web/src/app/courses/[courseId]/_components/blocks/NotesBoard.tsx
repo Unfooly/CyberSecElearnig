@@ -399,7 +399,7 @@ export default function NotesBoard({
           type="button"
           disabled={disabled}
           onClick={() => onSubmit?.({ order: placements as string[] })}
-          className="min-h-[44px] self-center rounded-btn bg-accent-fill px-6 font-bold text-white hover:bg-accent-hover disabled:opacity-50"
+          className="min-h-[44px] self-center rounded-btn bg-accent-solid px-6 font-bold text-white hover:bg-accent-hover disabled:opacity-50"
         >
           Sprawdź trop
         </button>

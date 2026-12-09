@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// Strażnik po review D-271: zamiana `bg-accent ` → `bg-accent-fill ` zgubiła spację i skleiła klasy (`bg-accent-fillpx-3`) - element tracił
+// Strażnik po review D-271: zamiana `bg-accent ` → `bg-accent-solid ` zgubiła spację i skleiła klasy (`bg-accent-solidpx-3`) - element tracił
 // tło, a biały tekst lądował na tle bloku. Tailwind nie zgłasza nieznanej klasy, testy klas jej nie widzą - pilnujemy tu kolorów `-fill`.
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

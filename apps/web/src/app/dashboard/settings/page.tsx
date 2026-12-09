@@ -59,7 +59,7 @@ export default async function SettingsPage() {
               <PhishingResultsSettings initial={resultsSettings.data} initialAudit={resultsAudit?.ok ? resultsAudit.data : []} />
             )}
             {/* Dodatek Outlook (D-285): po weryfikacji domeny (API nie wydaje tokenów organizacji PENDING). */}
-            {!isPending && <OutlookAddinSettings />}
+            {!isPending && <OutlookAddinSettings initialAiEnabled={result.data.mailAnalysisAiEnabled === true} />}
           </SettingsClient>
           {settingsHistory?.ok && isSettingsHistoryPage(settingsHistory.data) && (
             // key = najnowszy wpis: po zapisie ustawienia (router.refresh) nowa pierwsza strona zastępuje stan karty (także dociągnięte starsze).

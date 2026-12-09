@@ -10,6 +10,7 @@ export type SettingsHistoryKind =
   | 'BOARD_PATH'
   | 'SELF_JOIN'
   | 'LEADERBOARD'
+  | 'MAIL_ANALYSIS_AI'
   | 'TRAINING_REMINDERS'
   | 'TIMEZONE'
   | 'DEPARTMENT_DIFFICULTY';
@@ -52,6 +53,8 @@ export function describeSettingsChange(entry: SettingsHistoryEntry): { subject: 
       return { subject: 'Samodzielne dołączanie pracowników', change: onOff(after) };
     case 'LEADERBOARD':
       return { subject: 'Ranking pracowników', change: onOff(after) };
+    case 'MAIL_ANALYSIS_AI':
+      return { subject: 'Ocena maila przez AI w dodatku Outlooka', change: onOff(after) };
     case 'TRAINING_REMINDERS':
       return { subject: 'Przypomnienia o terminach szkoleń', change: onOff(after) };
     case 'TIMEZONE': {

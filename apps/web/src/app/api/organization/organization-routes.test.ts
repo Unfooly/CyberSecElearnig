@@ -197,6 +197,18 @@ describe('BFF /api/organization/*', () => {
       expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ selfJoinEnabled: true });
     });
 
+    it('mailAnalysisAiEnabled (D-288): przekazywany tylko jako boolean, obce pola odrzucane; napis zamiast boolean = 400', async () => {
+      mockCookie('tok');
+      const fetchMock = vi.fn().mockResolvedValue({ status: 200, json: async () => ({ mailAnalysisAiEnabled: true }) });
+      vi.stubGlobal('fetch', fetchMock);
+
+      await patchSettings(patchRequest({ mailAnalysisAiEnabled: true, status: 'ACTIVE' }));
+      expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ mailAnalysisAiEnabled: true });
+
+      expect((await patchSettings(patchRequest({ mailAnalysisAiEnabled: 'true' }))).status).toBe(400);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
     it('timezone: przekazywana (samodzielnie albo z selfJoinEnabled), obce pola nadal odrzucane', async () => {
       mockCookie('tok');
       const fetchMock = vi.fn().mockResolvedValue({ status: 200, json: async () => ({ timezone: 'Asia/Tokyo' }) });

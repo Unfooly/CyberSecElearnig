@@ -26,7 +26,7 @@ function DepartmentRow({ row, minGroupSize }: { row: ResultRow; minGroupSize: nu
     <tr className="border-b border-border last:border-0">
       <td className="px-5 py-3 font-semibold">{row.name}</td>
       {row.insufficientData ? (
-        <td colSpan={8} className="px-5 py-3 text-muted">
+        <td colSpan={9} className="px-5 py-3 text-muted">
           <Pill tone="off">Za mało danych</Pill> <span className="ml-2 text-xs">Wynik grupy poniżej {minGroupSize} osób nie jest pokazywany.</span>
         </td>
       ) : (
@@ -39,6 +39,7 @@ function DepartmentRow({ row, minGroupSize }: { row: ResultRow; minGroupSize: nu
           <td className="px-5 py-3 text-right">{row.reported}</td>
           <td className="px-5 py-3 text-right">{percent(row.reportRate)}</td>
           <td className="px-5 py-3 text-right">{row.reportedAfterClick}</td>
+          <td className="px-5 py-3 text-right">{row.reportedAfterAnalysis ?? '-'}</td>
         </>
       )}
     </tr>
@@ -96,7 +97,8 @@ export default function CampaignResults({ campaignId, view, personalResultsEnabl
         )}
         <p className="px-5 pt-3 text-xs text-muted">
           Podatność = odsetek osób z dostarczoną wiadomością, które kliknęły / wysłały formularz. Zgłaszalność = odsetek osób, które zgłosiły wiadomość jako
-          podejrzaną (w tym: zgłosiły dopiero po kliknięciu). Grupy mniejsze niż {view.minGroupSize} {plural(view.minGroupSize, 'osoba', 'osoby', 'osób')} są łączone w „Pozostałe działy” albo ukrywane,
+          podejrzaną (w tym: zgłosiły dopiero po kliknięciu; zgłosiły z okienka „Sprawdź maila” w Outlooku, czyli po zobaczeniu oceny
+          wiadomości - takie zgłoszenie liczy się w ocenie ryzyka jak każde inne). Grupy mniejsze niż {view.minGroupSize} {plural(view.minGroupSize, 'osoba', 'osoby', 'osób')} są łączone w „Pozostałe działy” albo ukrywane,
           żeby nie identyfikować pojedynczych osób.
         </p>
         <div className="overflow-x-auto">
@@ -112,6 +114,7 @@ export default function CampaignResults({ campaignId, view, personalResultsEnabl
                 <th className="px-5 py-3 text-right">Zgłosiło</th>
                 <th className="px-5 py-3 text-right">% zgłosiło</th>
                 <th className="px-5 py-3 text-right">W tym po kliknięciu</th>
+                <th className="px-5 py-3 text-right">W tym po sprawdzeniu maila</th>
               </tr>
             </thead>
             <tbody>
@@ -121,7 +124,7 @@ export default function CampaignResults({ campaignId, view, personalResultsEnabl
               ))}
               {view.departments.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="px-5 py-4 text-muted">
+                  <td colSpan={10} className="px-5 py-4 text-muted">
                     Brak danych do pokazania.
                   </td>
                 </tr>
@@ -211,6 +214,11 @@ export default function CampaignResults({ campaignId, view, personalResultsEnabl
                           {person.reportedAfterClick && (
                             <div className="mt-1">
                               <Pill tone="warn">Po kliknięciu</Pill>
+                            </div>
+                          )}
+                          {person.reportedAt && person.reportedAfterAnalysis && (
+                            <div className="mt-1">
+                              <Pill tone="off">Po sprawdzeniu maila</Pill>
                             </div>
                           )}
                         </td>

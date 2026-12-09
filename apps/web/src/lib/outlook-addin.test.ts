@@ -15,10 +15,29 @@ interface PayloadModule {
   formatSender(from: unknown): string;
   buildReportPayload(fields: Record<string, string>): { payload: Record<string, string>; clippedFields: string[] };
   parseConnectMessage(raw: string): string | null;
+  ANALYSIS_BYTE_BUDGET: number;
+  buildAnalysisPayload(fields: Record<string, unknown>): { payload: Record<string, unknown>; clipped: boolean } | null;
+  pickAnalysisHeaders(raw: string): string;
+  ANALYSIS_HEADER_NAMES: string[];
+  parseAnalysisResult(data: unknown): { level: string; reasons: string[] } | null;
+  combinedLevel(rules: string, ai: string): string;
 }
 type HeaderRule = { source: string; headers: Array<{ key: string; value: string }> };
 const load = (file: string) => import(/* @vite-ignore */ pathToFileURL(file).href as string);
-const { LIMITS, TOKEN_FORMAT, CONNECT_MESSAGE_TYPE, formatSender, buildReportPayload, parseConnectMessage } = (await load(
+const {
+  LIMITS,
+  TOKEN_FORMAT,
+  CONNECT_MESSAGE_TYPE,
+  formatSender,
+  buildReportPayload,
+  parseConnectMessage,
+  ANALYSIS_BYTE_BUDGET,
+  buildAnalysisPayload,
+  parseAnalysisResult,
+  combinedLevel,
+  pickAnalysisHeaders,
+  ANALYSIS_HEADER_NAMES,
+} = (await load(
   path.join(ADDIN_DIR, 'report-payload.js'),
 )) as PayloadModule;
 const nextConfig = (await load(path.join(__dirname, '../../next.config.mjs'))).default as { headers(): Promise<HeaderRule[]> };
@@ -62,6 +81,75 @@ describe('dodatek Outlook: dane zgłoszenia (report-payload.js, D-285)', () => {
     expect(parseConnectMessage(JSON.stringify({ type: 'inny', token }))).toBeNull();
     expect(parseConnectMessage(JSON.stringify({ type: CONNECT_MESSAGE_TYPE, token: 'krótki' }))).toBeNull();
     expect(parseConnectMessage('nie-json')).toBeNull();
+  });
+});
+
+describe('dodatek Outlook: ocena AI (report-payload.js, D-288)', () => {
+  const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
+  const links = Array.from({ length: 30 }, (_, index) => ({ href: `https://x.example/${index}/${'a'.repeat(900)}`, text: 'ł'.repeat(200) }));
+
+  it('krótka wiadomość: pola jak przy zgłoszeniu (bez komentarza) i linki, bez skracania; brak nadawcy/tematu = pusty napis', () => {
+    const { payload, clipped } = buildAnalysisPayload({ sender: 'a@b.example', subject: 'T', body: 'treść', headers: '', links: [{ href: 'https://x.example', text: 'x' }] })!;
+    expect(payload).toEqual({ sender: 'a@b.example', subject: 'T', body: 'treść', links: [{ href: 'https://x.example', text: 'x' }] });
+    expect(clipped).toBe(false);
+    expect(buildAnalysisPayload({ sender: ' ', subject: '', body: 'x' })!.payload).toEqual({ sender: '', subject: '', body: 'x' });
+  });
+
+  it('nagłówki: tylko nadawcy i uwierzytelnienia (bez To/Cc/Received), zawinięte linie rozwinięte, pierwszy Authentication-Results', () => {
+    const raw = [
+      'Received: from mx.example',
+      'To: anna@firma.pl',
+      'Cc: zarzad@firma.pl',
+      'Authentication-Results: spf=pass;',
+      '\tdmarc=fail',
+      'Authentication-Results: dmarc=pass (wpisane przez nadawcę)',
+      'Reply-To: zwrot@evil.example',
+      'X-MS-Exchange-Organization: x',
+    ].join('\r\n');
+    expect(pickAnalysisHeaders(raw)).toBe('Authentication-Results: spf=pass; dmarc=fail\nReply-To: zwrot@evil.example');
+  });
+
+  it('lista nagłówków zgodna z pickAnalysisHeaders w apps/api', () => {
+    const service = readFileSync(path.join(__dirname, '../../../api/src/threat-reports/analysis/mail-analysis.service.ts'), 'utf8');
+    const list = /ANALYSIS_HEADER_NAMES = new Set\(\[([^\]]+)\]\)/.exec(service)?.[1] ?? '';
+    expect([...list.matchAll(/'([^']+)'/g)].map((match) => match[1])).toEqual(ANALYSIS_HEADER_NAMES);
+  });
+
+  it('maksymalne pola z polskimi znakami i cudzysłowami: ciało JSON mieści się w budżecie (< 100 kB limitu API), z informacją o skróceniu', () => {
+    const { payload, clipped } = buildAnalysisPayload({
+      sender: 'ś'.repeat(LIMITS.sender),
+      subject: '"'.repeat(LIMITS.subject),
+      body: 'ąę"\n'.repeat(LIMITS.body),
+      headers: Array.from({ length: 50 }, () => `From: ${'Ż\u0001'.repeat(400)}`).join('\r\n'),
+      links,
+    })!;
+    expect(bytes(payload)).toBeLessThanOrEqual(ANALYSIS_BYTE_BUDGET);
+    expect(ANALYSIS_BYTE_BUDGET).toBeLessThan(100 * 1024);
+    expect(clipped).toBe(true);
+    expect(payload.sender).toBe('ś'.repeat(LIMITS.sender));
+    expect(String(payload.body).length).toBeGreaterThan(1000);
+  });
+
+  it('wynik z API: tylko znany poziom i powody-napisy (najwyżej 4); inaczej null', () => {
+    expect(parseAnalysisResult({ level: 'medium', reasons: ['a', 1, ' ', 'b', 'c', 'd', 'e'] })).toEqual({ level: 'medium', reasons: ['a', 'b', 'c', 'd'] });
+    expect(parseAnalysisResult({ level: 'critical', reasons: [] })).toBeNull();
+    expect(parseAnalysisResult({ level: 'low' })).toBeNull();
+    expect(parseAnalysisResult(null)).toBeNull();
+  });
+
+  it('poziom końcowy = wyższy z reguł i AI (AI nie obniża)', () => {
+    expect(combinedLevel('low', 'high')).toBe('high');
+    expect(combinedLevel('high', 'low')).toBe('high');
+    expect(combinedLevel('medium', 'low')).toBe('medium');
+    expect(combinedLevel('low', 'medium')).toBe('medium');
+  });
+
+  it('limit linków zgodny z DTO oceny w apps/api', () => {
+    const dto = readFileSync(path.join(__dirname, '../../../api/src/threat-reports/dto/analyze-mail.dto.ts'), 'utf8');
+    expect(Number(/MAX_ANALYSIS_LINKS = (\d+)/.exec(dto)?.[1])).toBe(30);
+    expect(Number(/LINK_HREF_MAX_LENGTH = (\d+)/.exec(dto)?.[1])).toBeGreaterThanOrEqual(1000);
+    const body = readFileSync(path.join(__dirname, '../../../api/src/common/body-parsing.ts'), 'utf8');
+    expect(/BODY_LIMIT = '(\d+)kb'/.exec(body)?.[1]).toBe('100');
   });
 });
 

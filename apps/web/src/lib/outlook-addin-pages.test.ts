@@ -114,6 +114,27 @@ describe('taskpane.js', () => {
     });
   });
 
+  it('otwarte z „Sprawdź maila” (?po-sprawdzeniu=1): zgłoszenie z afterAnalysis; bez parametru pola nie ma', async () => {
+    for (const [search, expected] of [['?po-sprawdzeniu=1', true], ['', undefined]] as const) {
+      window.history.replaceState({}, '', `/outlook/taskpane.html${search}`);
+      window.localStorage.setItem(STORAGE_KEY, TOKEN);
+      installOffice();
+      const fetchMock = stubFetch({
+        '/api/outlook/me': [{ status: 200, body: { email: 'a@firma.example' } }],
+        '/api/outlook/report': [{ status: 201, body: { id: 'r1', isSimulation: false } }],
+      });
+      mountPage('taskpane.html');
+      await runScript('taskpane.js');
+
+      await waitFor(() => expect($('preview').hidden).toBe(false));
+      $('send-button').click();
+      await waitFor(() => expect($('done').hidden).toBe(false));
+      const reportCall = fetchMock.mock.calls.find(([url]) => url === '/api/outlook/report')!;
+      expect(JSON.parse((reportCall[1] as RequestInit).body as string).afterAnalysis).toBe(expected);
+    }
+    window.history.replaceState({}, '', '/');
+  });
+
   it('treść wiadomości trafia na stronę jako tekst (HTML w temacie nie tworzy elementów)', async () => {
     window.localStorage.setItem(STORAGE_KEY, TOKEN);
     installOffice({ item: mailItem({ subject: '<img src=x onerror="alert(1)">' }) });
@@ -220,9 +241,196 @@ describe('check.js („Sprawdź maila”, D-288)', () => {
     expect(reasons.join('\n')).toMatch(/DMARC/);
     expect(reasons.join('\n')).toMatch(/skan\.pdf\.html/);
     expect($('partial').hidden).toBe(true);
-    expect($('report-link').getAttribute('href')).toBe('/outlook/taskpane.html');
+    expect($('report-link').getAttribute('href')).toBe('/outlook/taskpane.html?po-sprawdzeniu=1');
     expect(document.querySelector('img[src="x"]')).toBeNull();
+    // Bez połączonego dodatku: żadnego żądania i bez przycisku AI.
     expect(fetchMock).not.toHaveBeenCalled();
+    expect($('ai').hidden).toBe(true);
+  });
+
+  describe('ocena AI', () => {
+    function plainItem() {
+      const bodies: Record<string, string> = {
+        html: '<p>Faktura</p><a href="https://nam01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fpay.evil.example%2Fx">Zapłać</a>',
+        text: 'Faktura do zapłaty "pilnie" - ąęś',
+      };
+      return {
+        from: { displayName: 'Księgowość', emailAddress: 'faktury@dostawca.example' },
+        subject: 'Faktura',
+        attachments: [],
+        body: { getAsync: (type: string, cb: (result: unknown) => void) => cb({ status: 'succeeded', value: bodies[type] }) },
+        getAllInternetHeadersAsync: (cb: (result: unknown) => void) =>
+          cb({ status: 'succeeded', value: 'Received: from x\r\nTo: anna@firma.pl\r\nReply-To: zwrot@evil.example\r\nCc: zarzad@firma.pl' }),
+      };
+    }
+
+    async function openAi(item: unknown, analyzeResponses: Array<{ status: number; body?: unknown }>) {
+      window.localStorage.setItem(STORAGE_KEY, TOKEN);
+      installOffice({ item });
+      const fetchMock = stubFetch({
+        '/api/outlook/me': [{ status: 200, body: { email: 'a@firma.example', aiAnalysis: true } }],
+        '/api/outlook/analyze': analyzeResponses,
+      });
+      mountPage('check.html');
+      await runScript('check.js');
+      await waitFor(() => expect($('ai').hidden).toBe(false));
+      return fetchMock;
+    }
+
+    it('organizacja z wyłączoną oceną AI: tylko /me, bez przycisku i bez wysyłania treści', async () => {
+      window.localStorage.setItem(STORAGE_KEY, TOKEN);
+      installOffice({ item: plainItem() });
+      const fetchMock = stubFetch({ '/api/outlook/me': [{ status: 200, body: { email: 'a@firma.example', aiAnalysis: false } }] });
+      mountPage('check.html');
+      await runScript('check.js');
+
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+      expect(fetchMock.mock.calls[0][0]).toBe('/api/outlook/me');
+      expect(fetchMock.mock.calls[0][1]?.body).toBeUndefined();
+      expect($('ai').hidden).toBe(true);
+    });
+
+    it('włączona: treść idzie dopiero po kliknięciu; wynik AI podnosi ocenę, powody jako tekst z oznaczeniem „może się mylić”', async () => {
+      window.localStorage.setItem(STORAGE_KEY, TOKEN);
+      installOffice({ item: plainItem() });
+      const fetchMock = stubFetch({
+        '/api/outlook/me': [{ status: 200, body: { email: 'a@firma.example', aiAnalysis: true } }],
+        '/api/outlook/analyze': [{ status: 200, body: { level: 'high', reasons: ['Nietypowa prośba o płatność <img src=z onerror="alert(1)">', 7] } }],
+      });
+      mountPage('check.html');
+      await runScript('check.js');
+
+      await waitFor(() => expect($('ai').hidden).toBe(false));
+      expect($('verdict').dataset.level).not.toBe('high');
+      expect(fetchMock.mock.calls.some(([url]) => url === '/api/outlook/analyze')).toBe(false);
+
+      $('ai-button').click();
+      await waitFor(() => expect($('ai-result').hidden).toBe(false));
+      const call = fetchMock.mock.calls.find(([url]) => url === '/api/outlook/analyze')!;
+      const init = call[1] as RequestInit;
+      expect((init.headers as Record<string, string>)['X-Report-Token']).toBe(TOKEN);
+      expect(JSON.parse(init.body as string)).toEqual({
+        sender: 'Księgowość <faktury@dostawca.example>',
+        subject: 'Faktura',
+        body: 'Faktura do zapłaty "pilnie" - ąęś',
+        // Tylko nagłówki nadawcy - adresaci (To, Cc) i trasy (Received) nie wychodzą z Outlooka.
+        headers: 'Reply-To: zwrot@evil.example',
+        // Safe Links rozpakowane do adresu docelowego.
+        links: [{ href: 'https://pay.evil.example/x', text: 'Zapłać' }],
+      });
+      expect($('verdict').dataset.level).toBe('high');
+      expect($('ai-result').textContent).toMatch(/może się mylić/);
+      expect([...document.querySelectorAll('#ai-reasons li')].map((entry) => entry.textContent)).toEqual(['Nietypowa prośba o płatność <img src=z onerror="alert(1)">']);
+      expect(document.querySelector('img[src="z"]')).toBeNull();
+      expect($('ai-button').hidden).toBe(true);
+      // Czytnik ekranu: wynik w regionie statusu, fokus na nagłówku wyniku (przycisk z fokusem zniknął).
+      expect($('ai-status').textContent).toMatch(/^Ocena AI gotowa\. AI ocenia ryzyko jako wysokie\.$/);
+      expect(document.activeElement).toBe($('ai-title'));
+    });
+
+    it('401 z oceny: token usunięty, komunikat o ponownym połączeniu', async () => {
+      await openAi(plainItem(), [{ status: 401, body: { code: 'REPORT_TOKEN_INVALID' } }]);
+      $('ai-button').click();
+      await waitFor(() => expect($('ai-status').textContent).toMatch(/wygasło/));
+      expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+      expect($('ai-result').hidden).toBe(true);
+    });
+
+    it('403 (wyłączone w międzyczasie): komunikat API, przycisk zablokowany; 429 globalnego limitu żądań: polski tekst i można ponowić', async () => {
+      await openAi(plainItem(), [
+        { status: 429, body: { statusCode: 429, message: 'ThrottlerException: Too Many Requests' } },
+        { status: 403, body: { code: 'MAIL_ANALYSIS_DISABLED', message: 'Ocena przez AI nie jest włączona w Twojej organizacji.' } },
+      ]);
+      $('ai-button').click();
+      await waitFor(() => expect($('ai-status').textContent).toBe('Za dużo ocen w krótkim czasie. Spróbuj później.'));
+      expect(($('ai-button') as HTMLButtonElement).disabled).toBe(false);
+
+      $('ai-button').click();
+      await waitFor(() => expect($('ai-status').textContent).toBe('Ocena przez AI nie jest włączona w Twojej organizacji.'));
+      expect(($('ai-button') as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('nieoczekiwany kształt odpowiedzi 200: komunikat ogólny, bez wyniku; błąd sieci: komunikat i można ponowić', async () => {
+      const fetchMock = await openAi(plainItem(), [{ status: 200, body: { level: 'safe', reasons: [] } }]);
+      $('ai-button').click();
+      await waitFor(() => expect($('ai-status').textContent).toMatch(/Nie udało się ocenić/));
+      expect($('ai-result').hidden).toBe(true);
+      expect(($('ai-button') as HTMLButtonElement).disabled).toBe(false);
+
+      fetchMock.mockRejectedValueOnce(new Error('offline'));
+      $('ai-button').click();
+      await waitFor(() => expect($('ai-status').textContent).toMatch(/Nie udało się połączyć/));
+      expect(($('ai-button') as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it('długa wiadomość: wynik z informacją o ocenie początku; bez wersji tekstowej treść z HTML', async () => {
+      const long = 'ąę"'.repeat(20000);
+      const item = {
+        ...plainItem(),
+        body: {
+          getAsync: (type: string, cb: (result: unknown) => void) =>
+            cb(type === 'html' ? { status: 'succeeded', value: `<p>${long}</p>` } : { status: 'failed' }),
+        },
+      };
+      const fetchMock = await openAi(item, [{ status: 200, body: { level: 'medium', reasons: ['Pośpiech.'] } }]);
+      $('ai-button').click();
+      await waitFor(() => expect($('ai-result').hidden).toBe(false));
+      expect($('ai-status').textContent).toMatch(/AI oceniło jej początek/);
+      const call = fetchMock.mock.calls.find(([url]) => url === '/api/outlook/analyze')!;
+      const sent = JSON.parse((call[1] as RequestInit).body as string);
+      expect(sent.body.startsWith('ąę"ąę"')).toBe(true);
+      expect(new TextEncoder().encode((call[1] as RequestInit).body as string).length).toBeLessThanOrEqual(90000);
+    });
+
+    it('AI nie obniża oceny reguł: „low” z AI przy „high” z reguł zostawia „Wysokie ryzyko”', async () => {
+      window.localStorage.setItem(STORAGE_KEY, TOKEN);
+      installOffice({ item: suspiciousItem() });
+      stubFetch({
+        '/api/outlook/me': [{ status: 200, body: { email: 'a@firma.example', aiAnalysis: true } }],
+        '/api/outlook/analyze': [{ status: 200, body: { level: 'low', reasons: ['Nie znalazłem w tej wiadomości typowych oznak phishingu.'] } }],
+      });
+      mountPage('check.html');
+      await runScript('check.js');
+
+      await waitFor(() => expect($('ai').hidden).toBe(false));
+      $('ai-button').click();
+      await waitFor(() => expect($('ai-result').hidden).toBe(false));
+      expect($('verdict').textContent).toBe('Wysokie ryzyko');
+      expect($('ai-level').textContent).toMatch(/to nie gwarancja/);
+    });
+
+    it('limit (429): komunikat z API, przycisk zablokowany; błąd dostawcy (503): można ponowić', async () => {
+      window.localStorage.setItem(STORAGE_KEY, TOKEN);
+      installOffice({ item: plainItem() });
+      stubFetch({
+        '/api/outlook/me': [{ status: 200, body: { email: 'a@firma.example', aiAnalysis: true } }],
+        '/api/outlook/analyze': [{ status: 503, body: { message: 'Ocena AI jest chwilowo niedostępna.' } }, { status: 429, body: { code: 'MAIL_ANALYSIS_LIMIT', message: 'Limit ocen na godzinę.' } }],
+      });
+      mountPage('check.html');
+      await runScript('check.js');
+      await waitFor(() => expect($('ai').hidden).toBe(false));
+
+      $('ai-button').click();
+      await waitFor(() => expect($('ai-status').textContent).toBe('Ocena AI jest chwilowo niedostępna.'));
+      expect(($('ai-button') as HTMLButtonElement).disabled).toBe(false);
+
+      $('ai-button').click();
+      await waitFor(() => expect($('ai-status').textContent).toBe('Limit ocen na godzinę.'));
+      expect(($('ai-button') as HTMLButtonElement).disabled).toBe(true);
+      expect($('ai-result').hidden).toBe(true);
+    });
+
+    it('token wygasły (401 z /me): usunięty, bez przycisku AI; ocena regułami zostaje', async () => {
+      window.localStorage.setItem(STORAGE_KEY, TOKEN);
+      installOffice({ item: plainItem() });
+      stubFetch({ '/api/outlook/me': [{ status: 401, body: { code: 'REPORT_TOKEN_INVALID' } }] });
+      mountPage('check.html');
+      await runScript('check.js');
+
+      await waitFor(() => expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull());
+      expect($('ai').hidden).toBe(true);
+      expect($('verdict').hidden).toBe(false);
+    });
   });
 
   it('zwykła wiadomość bez nagłówków (starszy Outlook): „Nie znalazłem typowych sygnałów” i informacja o niepełnym sprawdzeniu', async () => {
@@ -271,6 +479,8 @@ describe('check.js („Sprawdź maila”, D-288)', () => {
       expect($('error').textContent).toMatch(/Nie udało się odczytać treści/);
       expect($('verdict').hidden).toBe(true);
       expect($('report-link').hidden).toBe(false);
+      // Bez oceny to nie jest zgłoszenie „po sprawdzeniu”.
+      expect($('report-link').getAttribute('href')).toBe('/outlook/taskpane.html');
     }
   });
 

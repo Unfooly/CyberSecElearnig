@@ -78,17 +78,24 @@ describe('CampaignResults', () => {
     render(
       <CampaignResults
         campaignId="c1"
-        view={{ ...view, departments: [row({ reported: 3, reportRate: 60, reportedAfterClick: 2 }), row({ name: 'IT', insufficientData: true, delivered: null, reported: null, reportedAfterClick: null, reportRate: null })] }}
+        view={{
+          ...view,
+          departments: [
+            row({ reported: 3, reportRate: 60, reportedAfterClick: 2, reportedAfterAnalysis: 1 }),
+            row({ name: 'IT', insufficientData: true, delivered: null, reported: null, reportedAfterClick: null, reportedAfterAnalysis: null, reportRate: null }),
+          ],
+        }}
         personalResultsEnabled={false}
       />,
     );
 
-    for (const header of ['Zgłosiło', '% zgłosiło', 'W tym po kliknięciu']) {
+    for (const header of ['Zgłosiło', '% zgłosiło', 'W tym po kliknięciu', 'W tym po sprawdzeniu maila']) {
       expect(screen.getByRole('columnheader', { name: header })).toBeInTheDocument();
     }
     const sales = screen.getByText('Sprzedaż', { selector: 'td' }).closest('tr') as HTMLElement;
     expect(sales).toHaveTextContent('60%');
-    expect(sales.querySelectorAll('td')).toHaveLength(9);
+    expect(sales.querySelectorAll('td')).toHaveLength(10);
+    expect(sales.querySelectorAll('td')[9]).toHaveTextContent('1');
     const it = screen.getByText('IT').closest('tr') as HTMLElement;
     expect(it).toHaveTextContent('Za mało danych');
     expect(it).not.toHaveTextContent('%');
@@ -100,7 +107,7 @@ describe('CampaignResults', () => {
       ok: true,
       json: async () => [
         person({ reportedAt: '2027-01-01T10:00:00Z', reportedAfterClick: true }),
-        person({ userId: 'u2', name: 'Jan Kowalski', email: 'jan@firma.pl', clickedAt: null, reportedAt: '2027-01-01T10:30:00Z', reportedAfterClick: false }),
+        person({ userId: 'u2', name: 'Jan Kowalski', email: 'jan@firma.pl', clickedAt: null, reportedAt: '2027-01-01T10:30:00Z', reportedAfterClick: false, reportedAfterAnalysis: true }),
         person({ userId: 'u3', name: 'Ewa Nowa', email: 'ewa@firma.pl', reportedAt: null }),
       ],
     });
@@ -116,6 +123,9 @@ describe('CampaignResults', () => {
     expect(screen.getAllByText('Po kliknięciu')).toHaveLength(1); // tylko Anna zgłosiła PO kliknięciu
     expect(screen.getByText('Anna Nowak').closest('tr')).toHaveTextContent('Po kliknięciu');
     expect(screen.getByText('Jan Kowalski').closest('tr')).not.toHaveTextContent('Po kliknięciu');
+    // Zgłoszenie z „Sprawdź maila” (D-288) - osobne oznaczenie.
+    expect(screen.getAllByText('Po sprawdzeniu maila')).toHaveLength(1);
+    expect(screen.getByText('Jan Kowalski').closest('tr')).toHaveTextContent('Po sprawdzeniu maila');
     expect(screen.getByText('Ewa Nowa').closest('tr')).toHaveTextContent('-');
 
     const peopleTable = screen.getByText('Anna Nowak').closest('table') as HTMLElement;

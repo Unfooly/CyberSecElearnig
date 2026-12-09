@@ -1109,7 +1109,7 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   rozmowa na żywo, OSINT, zbliżenia na scenie `bg-ink/80`, easter egg, koniec modułu) - przypiąć do stałego ciemnego koloru, inaczej po
   przełączeniu biel na bieli; LiveCall `bg-white … text-ink` (przycisk na konsoli) - to samo; notatki amber (`player/notes.tsx`, „Najważniejsze
   wnioski” w SummaryBlock) i `BrowserWindow` - `data-theme="light"`; przyciski `bg-ink text-paper` w blokach staną się białymi pigułkami -
-  decyzja: zostawić czy `accent-fill` jak w panelu; okna bloków są portalem do `<body>` (poza ramką) - motyw nadać im osobno.
+  decyzja: zostawić czy `accent-solid` (dawniej `accent-fill`, D-290) jak w panelu; okna bloków są portalem do `<body>` (poza ramką) - motyw nadać im osobno.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
 ### B-220 „Sprawdź maila” - dodatkowe domeny organizacji i strojenie reguł (D-288)

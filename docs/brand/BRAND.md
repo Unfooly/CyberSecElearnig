@@ -35,13 +35,13 @@ Zasady:
   --paper: #F6F6F4;        /* tło strony */
   --surface: #FFFFFF;      /* karty, nav, inputy */
   --border: #E6E6E2;       /* obramowania, separatory */
-  --muted: #6F6F6B;        /* tekst drugorzędny, nagłówki tabel */
-  --muted-2: #9A9A96;      /* tekst wyłączony, "wkrótce" */
+  --muted: #666662;        /* tekst drugorzędny, nagłówki tabel (>= 4,5:1 także na accent-soft, D-290) */
+  --muted-2: #686864;      /* placeholder, "wkrótce" (>= 4,5:1, D-290) */
 
-  --accent: #6C5CE7;       /* primary: przyciski, aktywna zakładka, progres, kropka w logo */
+  --accent: #6C5CE7;       /* primary: przyciski (tło `accent-solid` = ta sama wartość), aktywna zakładka, progres, kropka w logo */
   --accent-hover: #5B4BD6;
   --accent-soft: #EEEBFF;  /* tła pilli i wyróżnień */
-  --accent-ink: #3F32B5;   /* tekst na accent-soft, linki (kontrast AA na białym) */
+  --accent-ink: #6D28D9;   /* tekst w kolorze akcentu, linki, lilac (D-290) */
 
   --success: #1E9E6A;  --success-soft: #E6F6EE;
   --warning: #C77C0F;  --warning-soft: #FFF3DF;
@@ -61,18 +61,27 @@ pracownika.** Zastępuje wartości ciemnego motywu z D-237 i gradienty z D-243. 
 | `frame` | #0E0A14 | rama treści panelu administratora |
 | `surface` | #16111E | karta, menu, okno, podpowiedź (zawsze nieprzezroczyste) |
 | `raised` / `hover` | #1E1828 | element pod kursorem, kafelek w karcie |
-| `border` | #2B2632 (= biel 9% na karcie) | linie |
+| `border` | #2B2632 (= biel 9% na karcie) | linie dekoracyjne (karty, podziały) |
+| `border-strong` | #70697C | obwódki kontrolek: pola, select, przełącznik i checkbox w stanie wyłączonym (>= 3:1, D-290) |
 | obrys wyróżniony | `lilac` 35% (`border-lilac/35`) | karta wyróżniona |
-| `accent` | #8B5CF6 | akcent marki, wykresy, aktywna zakładka |
-| `accent-fill` / `accent-hover` | #7C4DEE / #6D3FE0 | tło przycisku głównego (biały na #8B5CF6 ma 4,23:1 < AA; na #7C4DEE 5,06:1) |
-| `accent-ink` | #A78BFA | tekst w kolorze akcentu |
+| `accent` | #8B5CF6 | akcent marki BEZ tekstu: wykresy, paski postępu, kropki, obrysy, pierścień fokusu |
+| `accent-solid` / `accent-hover` | #7C3AED / #6D28D9 | JEDYNE tło akcentu pod białym tekstem: przycisk główny, aktywna pozycja menu/zakładki/pigułki, plakietka (5,70:1; pod kursorem ciemniej, 7,10:1) |
+| `accent-ink` | #A78BFA | tekst w kolorze akcentu (`text-accent` daje ten sam kolor) |
 | `lilac` | #CDB9F7 | liliowy (drugi wiersz nagłówka, wyróżnienia) |
 | `accent-deep` | #5B2FB5 | ciemny akcent (segmenty wykresów, rewers karty bez rangi) |
 | `ink` / `muted` | #FFFFFF / #A7A1B2 | tekst / tekst drugorzędny |
 | `success` / `warning` / `danger` | #7FE0C3 / #F2B04A / #F0705F | dobrze / uwaga / źle |
 
-Tekst w kolorze stanu zawsze przez `success-ink`/`warning-ink`/`danger-ink`, nigdy hex na sztywno. Kontrast AA wszystkich par pilnuje
-`apps/web/src/lib/theme-contrast.test.ts`. Wydruk raportu zawsze jasny (`@media print` przywraca jasne tokeny). Odtwarzacz kursu i strony
+Tekst w kolorze stanu zawsze przez `success-ink`/`warning-ink`/`danger-ink` (klasy `text-success|warning|danger` dają je same -
+`textColor` w `tailwind.config.ts`), nigdy hex na sztywno. Kontrast AA wszystkich par pilnuje `apps/web/src/lib/theme-contrast.test.ts`.
+
+**Kontrast (WCAG 2.1 AA, D-290).** Progi: tekst zwykły, pomocniczy i placeholder >= 4,5:1; tekst duży (>= 24 px albo >= 18,66 px
+pogrubiony) >= 3:1; elementy interfejsu i ich stany (obwódki pól, przełączniki, checkboxy, ikony niosące znaczenie, pierścień fokusu, serie
+wykresów) >= 3:1 do tła. Wyjątki: elementy wyłączone, czysta dekoracja, logo. **Biały tekst tylko na `--accent-solid`** (nigdy na
+`accent` #8B5CF6) albo na `danger-fill`/`success-fill`. Tekst nie mniejszy niż 12 px. Nowa para kolorów (nowy token tła albo tekstu): dopisz
+nazwę tokenu do list `texts`/`backgrounds` albo do testu elementów UI w `theme-contrast.test.ts` - test liczy kontrast wprost z
+`globals.css` w obu motywach i pada przy każdej wartości poniżej progu. Całe strony sprawdza `node scripts/a11y-contrast.mjs <url>` (axe,
+reguła color-contrast, oba motywy, 1440 i 390 px). Wydruk raportu zawsze jasny (`@media print` przywraca jasne tokeny). Odtwarzacz kursu i strony
 prawne zostają w jasnym `:root` do czasu PR odtwarzacza.
 
 **Zasada poświaty (D-257): świecą TYLKO trzy rzeczy.** (1) Jedna radialna plama akcentu u góry strony (`--glow-top`, klasa `page-glow`: na
@@ -82,7 +91,7 @@ Nic więcej nie świeci - bez poświat wokół innych elementów i bez nowych gr
 rogu (`--card-sheen`), pas sekcji dashboardu - biel 2,2% i linie 5% (bez akcentu). Wszystko wyłącznie na ekranie; wydruk płaski.
 
 **Szkielet panelu (D-257, `components/shell/`).** Administrator od 1024 px: pasek boczny 96 px z okrągłymi ikonami 44 px (aktywna
-wypełniona `accent-fill` z poświatą; podpowiedź na kursorze i fokusie, `aria-label` na każdej), przycisk „Rozwiń menu” do 240 px z
+wypełniona `accent-solid` z poświatą; podpowiedź na kursorze i fokusie, `aria-label` na każdej), przycisk „Rozwiń menu” do 240 px z
 nazwami (stan w `localStorage`, klucz `unfooly.sidebar.expanded`), na dole „Wyloguj”; treść w ramie: 14 px od krawędzi okna, promień
 34 px, obrys `border`, tło `frame`, u góry ramy „Zgłoś podejrzany mail” i menu użytkownika. Poniżej 1024 px: górny pasek z burgerem, bez
 ramy. Pracownik i kierownik działu: bez paska bocznego - poziomy pasek 68 px (logo, Kursy, Osiągnięcia, „Zgłoś podejrzany mail”, avatar).

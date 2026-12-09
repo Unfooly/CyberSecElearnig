@@ -92,6 +92,7 @@ const PROTECTED: Row[] = [
   { route: './threat-reports/inbox/[id]/status/route.ts', method: 'POST', params: { id: 'r1' }, body: { status: 'SAFE' } },
   // Dodatek „Zgłoś phishing” w Outlooku (D-285): trasy z tokenem dodatku (nagłówek) i zarządzanie połączeniami (sesja).
   { route: './outlook/report/route.ts', method: 'POST', body: { sender: 'a@b.pl', subject: 'Temat' }, headers: REPORT_TOKEN },
+  { route: './outlook/analyze/route.ts', method: 'POST', body: { sender: 'a@b.pl', subject: 'Temat' }, headers: REPORT_TOKEN },
   { route: './outlook/session/route.ts', method: 'DELETE', headers: REPORT_TOKEN },
   { route: './report-tokens/route.ts', method: 'POST' },
   { route: './report-tokens/[id]/route.ts', method: 'DELETE', params: { id: 't1' } },

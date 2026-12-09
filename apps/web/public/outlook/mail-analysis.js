@@ -419,6 +419,44 @@ export function extractLinks(html) {
     .map((anchor) => ({ href: (anchor.getAttribute('href') ?? '').slice(0, 8000), text: (anchor.textContent ?? '').slice(0, 512), base }));
 }
 
+/**
+ * Linki do oceny AI (D-288, przycisk „Oceń dokładniej”): adres docelowy (po <base href> i rozpakowaniu Safe Links) i tekst linku,
+ * bez powtórzeń, najwyżej `max` (limit API). Linki uruchamiające kod idą jako surowy adres - to też sygnał dla oceny.
+ */
+export function linksForAnalysis(html, max = 30) {
+  const result = [];
+  const seen = new Set();
+  for (const link of extractLinks(String(html ?? '').slice(0, 1000000))) {
+    if (result.length >= max) break;
+    const raw = link.href.trim();
+    let href = null;
+    if (/^(javascript|data|vbscript):/i.test(raw)) {
+      href = raw;
+    } else {
+      try {
+        let baseUrl;
+        try {
+          baseUrl = link.base ? new URL(link.base).href : undefined;
+        } catch {
+          baseUrl = undefined;
+        }
+        const url = unwrap(new URL(raw, baseUrl));
+        if (url.protocol === 'http:' || url.protocol === 'https:') href = url.href;
+      } catch {
+        href = null;
+      }
+    }
+    if (!href) continue;
+    href = href.slice(0, 1000);
+    const text = link.text.replace(/\s+/g, ' ').trim().slice(0, 200);
+    const key = `${href}\n${text}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push({ href, text });
+  }
+  return result;
+}
+
 function isPrivateIp(host) {
   const parts = host.split('.').map(Number);
   if (parts.length !== 4) return false;

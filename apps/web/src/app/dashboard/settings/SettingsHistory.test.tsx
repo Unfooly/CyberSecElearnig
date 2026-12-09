@@ -19,6 +19,7 @@ describe('describeSettingsChange (B-199, D-246)', () => {
   it.each([
     [entry('1', 'SELF_JOIN', { newValue: { enabled: false } }), 'Samodzielne dołączanie pracowników', 'wyłączono'],
     [entry('2', 'LEADERBOARD', { newValue: { enabled: true } }), 'Ranking pracowników', 'włączono'],
+    [entry('2a', 'MAIL_ANALYSIS_AI', { newValue: { enabled: true } }), 'Ocena maila przez AI w dodatku Outlooka', 'włączono'],
     [entry('3', 'TRAINING_REMINDERS', { newValue: { enabled: false } }), 'Przypomnienia o terminach szkoleń', 'wyłączono'],
     [entry('4', 'TIMEZONE', { oldValue: { timezone: 'Europe/Warsaw' }, newValue: { timezone: 'Europe/London' } }), 'Strefa czasowa', 'Europe/Warsaw → Europe/London'],
     [entry('5', 'MANAGEMENT_FLAG', { objectLabel: 'Ala Kot', newValue: { isManagement: true } }), 'Kierownictwo: Ala Kot', 'oznaczono jako kierownictwo'],

@@ -12,6 +12,8 @@ export interface OrganizationOverview {
   selfJoinEnabled: boolean;
   // Ranking pracowników (D-112); opcjonalny w typie dla zgodności ze starszymi odpowiedziami/testami (brak = włączony).
   leaderboardEnabled?: boolean;
+  // Ocena maila przez AI w dodatku Outlooka (D-288); domyślnie wyłączona, brak pola = wyłączona.
+  mailAnalysisAiEnabled?: boolean;
   // Strefa czasowa organizacji (IANA); opcjonalna w typie dla zgodności ze starszymi odpowiedziami/testami.
   timezone?: string;
   billing: {

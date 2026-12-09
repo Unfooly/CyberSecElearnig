@@ -118,6 +118,8 @@ export interface ResultRow {
   // Zgłosiło wiadomość jako podejrzaną i - w tym - zgłosiło PO kliknięciu (ta sama grupa i ten sam próg co pozostałe liczby).
   reported: number | null;
   reportedAfterClick: number | null;
+  // W tym: zgłosiło z okienka „Sprawdź maila” w Outlooku, po zobaczeniu oceny (D-288). Opcjonalne dla starszych odpowiedzi/snapshotów.
+  reportedAfterAnalysis?: number | null;
   clickRate: number | null;
   submitRate: number | null;
   reportRate: number | null;
@@ -161,6 +163,8 @@ export interface PersonResult {
   // Zgłosił(a) wiadomość jako podejrzaną; reportedAfterClick = kliknął(ęła), a potem zgłosił(a).
   reportedAt: string | null;
   reportedAfterClick: boolean;
+  // Zgłosił(a) z okienka „Sprawdź maila”, po zobaczeniu oceny (D-288). Opcjonalne dla starszych odpowiedzi.
+  reportedAfterAnalysis?: boolean;
 }
 
 export interface PersonalResultsSettings {

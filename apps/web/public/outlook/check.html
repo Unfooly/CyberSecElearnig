@@ -26,8 +26,21 @@
       <h2 id="reasons-title">Co zauważyłem</h2>
       <ul id="reasons" class="reasons"></ul>
       <p id="partial" class="muted" hidden></p>
-      <a id="report-link" class="primary button" href="/outlook/taskpane.html">Zgłoś phishing</a>
-      <p class="muted small">Sprawdzam typowe oznaki phishingu bezpośrednio w Outlooku - treść wiadomości nie jest nigdzie wysyłana.</p>
+
+      <!-- Ocena AI (D-288): tylko gdy dodatek jest połączony, a organizacja ją włączyła. Treść idzie do oceny dopiero po kliknięciu. -->
+      <div id="ai" class="ai" hidden>
+        <button id="ai-button" type="button" class="secondary">Oceń dokładniej (AI)</button>
+        <p id="ai-note" class="muted small">Po kliknięciu nadawca, temat, treść, linki (pełne adresy) i nagłówki nadawcy tej wiadomości trafią do Unfooly i do dostawcy AI (Anthropic, USA) do oceny. Nie zapisujemy ich.</p>
+        <p id="ai-status" class="muted" role="status"></p>
+        <div id="ai-result" hidden>
+          <h2 id="ai-title" tabindex="-1">Ocena AI <span class="badge">może się mylić</span></h2>
+          <p id="ai-level"></p>
+          <ul id="ai-reasons" class="reasons"></ul>
+        </div>
+      </div>
+
+      <a id="report-link" class="primary button" href="/outlook/taskpane.html?po-sprawdzeniu=1">Zgłoś phishing</a>
+      <p class="muted small">Sprawdzam typowe oznaki phishingu bezpośrednio w Outlooku - bez Twojej zgody treść wiadomości nie jest nigdzie wysyłana.</p>
     </section>
   </main>
 </body>

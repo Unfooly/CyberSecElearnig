@@ -31,9 +31,10 @@ interface AnalysisModule {
   registrableDomain(host: string): string;
   unicodeHost(host: string): string;
   extractLinks(html: string): Array<{ href: string; text: string }>;
+  linksForAnalysis(html: string, max?: number): Array<{ href: string; text: string }>;
 }
 
-const { analyzeMail, levelFor, registrableDomain, unicodeHost, extractLinks } = (await import(
+const { analyzeMail, levelFor, registrableDomain, unicodeHost, extractLinks, linksForAnalysis } = (await import(
   /* @vite-ignore */ pathToFileURL(path.join(__dirname, '../../public/outlook/mail-analysis.js')).href
 )) as AnalysisModule;
 
@@ -406,5 +407,30 @@ describe('mail-analysis.js: treść i poziom', () => {
   it('skrzynka na darmowej poczcie: bez „domeny firmy” do ochrony', () => {
     const analysis = check({ userAddress: 'ktos@gmail.com', fromAddress: 'a@gmali.com', fromName: 'A' });
     expect(texts(analysis).join()).not.toMatch(/Twojej firmy/);
+  });
+});
+
+describe('mail-analysis.js: linki do oceny AI (D-288)', () => {
+  it('adres docelowy po <base href> i Safe Links, link z kodem jako surowy adres; mailto i powtórzenia pominięte; tekst skrócony', () => {
+    const html =
+      '<base href="https://sklep.example/a/">' +
+      '<a href="koszyk">  Twój\n koszyk </a>' +
+      '<a href="koszyk">  Twój\n koszyk </a>' +
+      '<a href="https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fevil.example%2Flogin">Zaloguj</a>' +
+      '<a href="javascript:alert(1)">kliknij</a>' +
+      '<a href="mailto:a@b.example">napisz</a>' +
+      `<a href="https://x.example/">${'t'.repeat(300)}</a>`;
+    expect(linksForAnalysis(html)).toEqual([
+      { href: 'https://sklep.example/a/koszyk', text: 'Twój koszyk' },
+      { href: 'https://evil.example/login', text: 'Zaloguj' },
+      { href: 'javascript:alert(1)', text: 'kliknij' },
+      { href: 'https://x.example/', text: 't'.repeat(200) },
+    ]);
+  });
+
+  it('najwyżej tyle linków, ile przyjmuje API', () => {
+    const html = Array.from({ length: 50 }, (_, index) => `<a href="https://x.example/${index}">${index}</a>`).join('');
+    expect(linksForAnalysis(html)).toHaveLength(30);
+    expect(linksForAnalysis('')).toEqual([]);
   });
 });

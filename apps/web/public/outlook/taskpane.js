@@ -3,12 +3,14 @@
 //
 // Przepływ: brak tokenu -> „Połącz z Unfooly” (okienko logowania /outlook/connect.html, Dialog API) -> token w localStorage
 // -> GET /api/outlook/me -> podgląd tego, co wyślemy -> „Wyślij zgłoszenie” -> POST /api/outlook/report. Token idzie w nagłówku
-// X-Report-Token do BFF (ciasteczka sesji w ramce Outlooka i tak by nie przeszły), a pozwala wyłącznie zgłaszać.
-import { TOKEN_STORAGE_KEY, TOKEN_FORMAT, buildReportPayload, formatSender, parseConnectMessage } from './report-payload.js';
+// X-Report-Token do BFF (ciasteczka sesji w ramce Outlooka i tak by nie przeszły), a pozwala wyłącznie zgłaszać i prosić o ocenę AI (D-288).
+import { AFTER_ANALYSIS_PARAM, TOKEN_STORAGE_KEY, TOKEN_FORMAT, buildReportPayload, formatSender, parseConnectMessage } from './report-payload.js';
 
 const $ = (id) => document.getElementById(id);
 const SECTIONS = ['loading', 'connect', 'preview', 'done'];
 let pending = null;
+// Otwarte z „Sprawdź maila” (D-288): zgłoszenie po zobaczeniu oceny - w wynikach kampanii osobno, w ocenie ryzyka liczy się zwyczajnie.
+const afterAnalysis = new URLSearchParams(window.location.search).get(AFTER_ANALYSIS_PARAM) === '1';
 
 function show(section) {
   for (const id of SECTIONS) $(id).hidden = id !== section;
@@ -149,7 +151,7 @@ async function send() {
   showError(null);
   try {
     const { payload } = buildReportPayload({ ...pending, comment: $('comment').value });
-    const { status, data } = await api('POST', '/api/outlook/report', payload);
+    const { status, data } = await api('POST', '/api/outlook/report', afterAnalysis ? { ...payload, afterAnalysis: true } : payload);
     if (status === 201) {
       const simulation = data?.isSimulation === true;
       $('done-title').textContent = simulation ? 'Brawo - to była symulacja!' : 'Dziękujemy za zgłoszenie';

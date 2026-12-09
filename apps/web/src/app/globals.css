@@ -42,6 +42,11 @@
      checkbox): >= 3:1 do tła, na którym leżą (WCAG 1.4.11, D-290). */
   --c-border: 230 230 226;
   --c-border-strong: 134 134 129;
+  /* Kolumna nawigacji ustawień (ciemniejsza od panelu treści) i tło pól formularza w panelu ustawień (makieta ustawień v3). */
+  --c-nav-panel: 246 246 244;
+  --c-field: 246 246 244;
+  /* Czwarty kolor sygnałowy (niebieski) - kropki sekcji ustawień, elementy bez tekstu. */
+  --c-info: 37 99 235;
   /* Tekst pomocniczy i placeholder (>= 4,5:1 także na tłach „soft”, D-290). */
   --c-muted: 102 102 98;
   --c-muted-2: 104 104 100;
@@ -107,6 +112,10 @@
   --c-border: 43 38 50;
   /* Obwódki kontrolek #70697C: >= 3:1 do tła strony, ramy, karty i podniesionej powierzchni (D-290). */
   --c-border-strong: 112 105 124;
+  /* Ustawienia v3: kolumna nawigacji #120E19, pole formularza #221C2C, niebieski sygnałowy #8FB8FF. */
+  --c-nav-panel: 18 14 25;
+  --c-field: 34 28 44;
+  --c-info: 143 184 255;
   --c-muted: 167 161 178;
   --c-muted-2: 142 136 154;
   --c-accent: 139 92 246;
@@ -207,6 +216,17 @@ body:has([data-theme='dark']) {
   }
 }
 
+/* Ustawienia v3 (D-291): bez opóźnienia dotyku (podwójne stuknięcie nie powiększa) na kontrolkach strony; na telefonie przyklejona stopka
+   „Anuluj / Zapisz” nie zasłania pola z fokusem (scroll-padding na przewijanym dokumencie). */
+[data-settings-v3] :is(a, button, label, input, select, textarea) {
+  touch-action: manipulation;
+}
+@media (max-width: 767px) {
+  html:has([data-settings-v3]) {
+    scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom));
+  }
+}
+
 /* Raport dla zarządu: "Drukuj raport" -> zapis do PDF z przeglądarki. */
 @media print {
   header,
@@ -230,6 +250,9 @@ body:has([data-theme='dark']) {
     --c-hover: 246 246 244;
     --c-border: 230 230 226;
     --c-border-strong: 134 134 129;
+    --c-nav-panel: 246 246 244;
+    --c-field: 246 246 244;
+    --c-info: 37 99 235;
     --c-muted: 102 102 98;
     --c-muted-2: 104 104 100;
     --c-accent: 108 92 231;

@@ -73,7 +73,7 @@ describe.each([
 ])('motyw %s - kontrast tekstu AA', (_name, t, soft) => {
   // Tekst zwykły (także pomocniczy i placeholder: muted, muted-2) >= 4,5:1 na każdym tle panelu (D-290). `lilac` - tekst akcentu.
   const texts = ['ink', 'ink-2', 'muted', 'muted-2', 'accent-ink', 'lilac', 'success-ink', 'warning-ink', 'danger-ink'];
-  const backgrounds = ['paper', 'frame', 'surface', 'raised', 'hover'];
+  const backgrounds = ['paper', 'frame', 'surface', 'raised', 'hover', 'nav-panel', 'field'];
 
   it.each(texts.flatMap((text) => backgrounds.map((bg) => [text, bg] as const)))('%s na %s >= 4.5:1', (text, bg) => {
     expect(contrast(t[text], t[bg])).toBeGreaterThanOrEqual(4.5);
@@ -102,7 +102,7 @@ describe.each([
 
   // Elementy interfejsu (WCAG 1.4.11) >= 3:1: obwódki pól i przełącznika w stanie wyłączonym (`border-strong`), pierścień fokusu i
   // paski postępu (`accent`), serie wykresów, kolory statusów jako kropki i tła sygnałów (`success|warning|danger`).
-  it.each(['border-strong', 'accent', 'series-bad', 'series-good', 'success', 'warning', 'danger'])('element UI %s >= 3:1 na każdym tle', (element) => {
+  it.each(['border-strong', 'accent', 'series-bad', 'series-good', 'success', 'warning', 'danger', 'info'])('element UI %s >= 3:1 na każdym tle', (element) => {
     for (const bg of backgrounds) {
       expect({ element, bg, ok: contrast(t[element], t[bg]) >= 3 }).toEqual({ element, bg, ok: true });
     }

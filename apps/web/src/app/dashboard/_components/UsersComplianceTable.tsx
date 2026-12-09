@@ -162,7 +162,7 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
           {personalDisabled ? (
             <p className="text-sm">
               Wyniki osobowe są wyłączone, więc nie pokazujemy listy osób.{' '}
-              <Link href="/dashboard/settings" className={`rounded font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}>
+              <Link href="/dashboard/settings?sekcja=prywatnosc" className={`rounded font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}>
                 Włącz je w ustawieniach
               </Link>{' '}
               (wymaga uzasadnienia).

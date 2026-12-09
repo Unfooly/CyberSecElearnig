@@ -65,7 +65,7 @@ export default function ReportActions() {
           {problem === 'disabled' ? (
             <>
               CSV zawiera dane każdej osoby, więc wymaga włączonych wyników osobowych.{' '}
-              <Link href="/dashboard/settings" className={`rounded font-semibold underline ${FOCUS_RING}`}>
+              <Link href="/dashboard/settings?sekcja=prywatnosc" className={`rounded font-semibold underline ${FOCUS_RING}`}>
                 Włącz je w ustawieniach
               </Link>
             </>

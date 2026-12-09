@@ -57,7 +57,7 @@ export default function DepartmentLeagueCard({ league }: { league: DepartmentLea
           {!league.enabled ? (
             <p className="rounded-btn border border-dashed border-border bg-raised p-5 text-sm text-muted">
               Ranking wyłączony w Ustawieniach.{' '}
-              <Link href="/dashboard/settings" className={`rounded font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}>
+              <Link href="/dashboard/settings?sekcja=pracownicy" className={`rounded font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}>
                 Przejdź do Ustawień
               </Link>
             </p>

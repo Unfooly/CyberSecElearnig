@@ -172,7 +172,7 @@ describe('Reakcje automatyczne (D-244) - okno', () => {
     expect(first).toBeDisabled();
     expect(first).toHaveAccessibleDescription(/Działa tylko przy włączonych imiennych wynikach symulacji/);
     expect(document.getElementById('reaction-FIRST_CLICK-target')).toBeDisabled();
-    expect(screen.getAllByRole('link', { name: 'Włącz je w ustawieniach' })[0]).toHaveAttribute('href', '/dashboard/settings#wyniki-osobowe');
+    expect(screen.getAllByRole('link', { name: 'Włącz je w ustawieniach' })[0]).toHaveAttribute('href', '/dashboard/settings?sekcja=prywatnosc');
     // Włączona przed wyłączeniem wyników - przełącznik dostępny (tylko do wyłączenia), kurs zablokowany.
     const repeat = screen.getByRole('switch', { name: 'Powtórne kliknięcie' });
     expect(repeat).toBeEnabled();
@@ -185,7 +185,7 @@ describe('Reakcje automatyczne (D-244) - okno', () => {
   it('przypomnienia wyłączone w organizacji - uwaga przy zaległych szkoleniach', () => {
     render(<RiskGroupReactionsDialog onClose={vi.fn()} onSaved={vi.fn()} initialData={data({ remindersEnabled: false })} initialHistory={[]} />);
     expect(screen.getByText(/Przypomnienia są wyłączone w całej organizacji - ta reakcja nic nie wyśle/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ustawienia przypomnień' })).toHaveAttribute('href', '/dashboard/settings#przypomnienia');
+    expect(screen.getByRole('link', { name: 'Ustawienia przypomnień' })).toHaveAttribute('href', '/dashboard/settings?sekcja=powiadomienia');
   });
 
   it('błąd wczytania historii - osobny komunikat, nie „nikt nie zmieniał”', async () => {

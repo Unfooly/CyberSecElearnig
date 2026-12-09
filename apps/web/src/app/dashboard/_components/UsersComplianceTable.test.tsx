@@ -49,7 +49,7 @@ describe('UsersComplianceTable', () => {
   it('D-279: wyłączone wyniki osobowe (403 PERSONAL_RESULTS_DISABLED) - komunikat z linkiem do ustawień, bez tabeli', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403, json: async () => ({ code: 'PERSONAL_RESULTS_DISABLED' }) }));
     renderOpened();
-    expect(await screen.findByRole('link', { name: 'Włącz je w ustawieniach' })).toHaveAttribute('href', '/dashboard/settings');
+    expect(await screen.findByRole('link', { name: 'Włącz je w ustawieniach' })).toHaveAttribute('href', '/dashboard/settings?sekcja=prywatnosc');
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Pokaż osoby' })).not.toBeInTheDocument();
     // Komunikat w stałym regionie aria-live (ogłaszany po kliknięciu).

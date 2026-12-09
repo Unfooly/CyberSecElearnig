@@ -13,7 +13,7 @@ describe('ReportActions - CSV (D-279)', () => {
     render(<ReportActions />);
     fireEvent.click(screen.getByRole('button', { name: 'CSV' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/wymaga włączonych wyników osobowych/i);
-    expect(screen.getByRole('link', { name: 'Włącz je w ustawieniach' })).toHaveAttribute('href', '/dashboard/settings');
+    expect(screen.getByRole('link', { name: 'Włącz je w ustawieniach' })).toHaveAttribute('href', '/dashboard/settings?sekcja=prywatnosc');
   });
 
   it('inny błąd: ogólny komunikat', async () => {

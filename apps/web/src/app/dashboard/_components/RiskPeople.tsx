@@ -67,7 +67,7 @@ export default function RiskPeople() {
         {state.kind === 'disabled' && (
           <p className="mt-3 rounded-btn border border-border bg-paper p-3 text-sm">
             Wyniki osobowe są wyłączone, więc pokazujemy tylko działy.{' '}
-            <Link href="/dashboard/settings" className={`rounded font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}>
+            <Link href="/dashboard/settings?sekcja=prywatnosc" className={`rounded font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}>
               Włącz je w ustawieniach
             </Link>{' '}
             (wymaga uzasadnienia).

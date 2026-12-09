@@ -106,7 +106,7 @@ export default function OutlookAddinSettings({ initialAiEnabled = false }: { ini
                 Pracownik może poprosić o dokładniejszą ocenę wiadomości przyciskiem „Oceń dokładniej (AI)”. Dopiero wtedy nadawca, temat,
                 treść, linki (pełne adresy) i nagłówki nadawcy tej jednej wiadomości trafiają do Unfooly i do dostawcy AI (Anthropic,
                 przetwarzanie w USA) - nie zapisujemy ich.
-                Wynik jest oznaczony jako ocena AI, która może się mylić. Limit: 20 ocen na osobę na godzinę i 200 na organizację na dobę.
+                Wynik jest oznaczony jako ocena AI, która może się mylić. Limit: 5 ocen na osobę i 200 na organizację na dobę.
               </p>
             </div>
             <Switch

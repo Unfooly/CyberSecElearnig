@@ -10,7 +10,7 @@ import { EmailService } from '../src/email/email.service';
 import { sha256Hex } from '../src/phishing/token-hash';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { TenantPrismaService } from '../src/prisma/tenant-prisma.service';
-import { ORGANIZATION_DAILY_LIMIT, USER_HOURLY_LIMIT } from '../src/threat-reports/analysis/mail-analysis.service';
+import { ORGANIZATION_DAILY_LIMIT, USER_DAILY_LIMIT } from '../src/threat-reports/analysis/mail-analysis.service';
 import { MailAnalysisOutcome, MailAnalyzer, MailAnalyzerUnavailableError, MailForAnalysis } from '../src/threat-reports/analysis/mail-analyzer';
 import { DEFAULT_TEST_PASSWORD, createVerifiedUser } from './helpers/auth';
 
@@ -184,15 +184,19 @@ describe('Ocena maila przez AI w dodatku (e2e)', () => {
     await enableAi(orgA);
     await enableAi(orgB);
     const now = Date.now();
+    // Wiersze innej osoby z B (admina) - pracownik B ma wolny własny limit, blokuje go wyłącznie limit organizacji.
+    const adminB = await owner.user.findFirstOrThrow({ where: { organizationId: orgB.organizationId, role: 'ORG_ADMIN' }, select: { id: true } });
     await owner.mailAnalysisRequest.createMany({
       data: Array.from({ length: ORGANIZATION_DAILY_LIMIT }, (_value, index) => ({
         organizationId: orgB.organizationId,
-        userId: orgB.employeeId,
+        userId: adminB.id,
         createdAt: new Date(now - 2 * 3_600_000 - index * 1000),
       })),
     });
 
-    expect((await analyze(await issueToken(orgB)).expect(429)).body.code).toBe('MAIL_ANALYSIS_LIMIT');
+    const limited = (await analyze(await issueToken(orgB)).expect(429)).body;
+    expect(limited.code).toBe('MAIL_ANALYSIS_LIMIT');
+    expect(limited.message).toContain('organizacja');
     expect(analyzer.calls).toHaveLength(0);
     await analyze(await issueToken(orgA)).expect(200);
   });
@@ -200,7 +204,7 @@ describe('Ocena maila przez AI w dodatku (e2e)', () => {
   it('wiersze limitu starsze niż doba nic nie liczą i są usuwane przy kolejnej ocenie w organizacji', async () => {
     await enableAi(orgA);
     await owner.mailAnalysisRequest.createMany({
-      data: Array.from({ length: USER_HOURLY_LIMIT }, () => ({ organizationId: orgA.organizationId, userId: orgA.employeeId, createdAt: new Date(Date.now() - 2 * DAY) })),
+      data: Array.from({ length: USER_DAILY_LIMIT }, () => ({ organizationId: orgA.organizationId, userId: orgA.employeeId, createdAt: new Date(Date.now() - 2 * DAY) })),
     });
     await analyze(await issueToken(orgA)).expect(200);
     expect(await requestRows(orgA)).toHaveLength(1);
@@ -214,14 +218,30 @@ describe('Ocena maila przez AI w dodatku (e2e)', () => {
     expect(analyzer.calls).toHaveLength(0);
   });
 
-  it('limit osoby (20 na godzinę): kolejna ocena 429 bez wywołania dostawcy; równoległe żądania nie przekraczają limitu', async () => {
+  it('limit osoby (5 na dobę): oceny sprzed kilku godzin liczą się, starsze niż doba nie; kolejna 429 bez wywołania dostawcy', async () => {
+    await enableAi(orgA);
+    const now = Date.now();
+    await owner.mailAnalysisRequest.createMany({
+      data: [
+        ...Array.from({ length: USER_DAILY_LIMIT - 1 }, (_value, index) => ({ organizationId: orgA.organizationId, userId: orgA.employeeId, createdAt: new Date(now - (index + 2) * 3_600_000) })),
+        { organizationId: orgA.organizationId, userId: orgA.employeeId, createdAt: new Date(now - DAY - 60_000) },
+      ],
+    });
+    const token = await issueToken(orgA);
+    await analyze(token).expect(200);
+    const limited = (await analyze(token).expect(429)).body;
+    expect(limited).toMatchObject({ code: 'MAIL_ANALYSIS_LIMIT', message: `Wykorzystano dzienny limit ${USER_DAILY_LIMIT} ocen AI. Spróbuj jutro.` });
+    expect(analyzer.calls).toHaveLength(1);
+  });
+
+  it('limit osoby: równoległe żądania nie przekraczają limitu; wyczerpany limit osoby z A nie dotyczy B', async () => {
     await enableAi(orgA);
     const token = await issueToken(orgA);
-    const results = await Promise.allSettled(Array.from({ length: USER_HOURLY_LIMIT + 5 }, () => analyze(token)));
+    const results = await Promise.allSettled(Array.from({ length: USER_DAILY_LIMIT + 5 }, () => analyze(token)));
     const statuses = results.map((result) => (result.status === 'fulfilled' ? result.value.status : 0));
-    expect(statuses.filter((status) => status === 200)).toHaveLength(USER_HOURLY_LIMIT);
+    expect(statuses.filter((status) => status === 200)).toHaveLength(USER_DAILY_LIMIT);
     expect(statuses.filter((status) => status === 429)).toHaveLength(5);
-    expect(analyzer.calls).toHaveLength(USER_HOURLY_LIMIT);
+    expect(analyzer.calls).toHaveLength(USER_DAILY_LIMIT);
 
     // Izolacja limitu: wyczerpany limit osoby z A nie dotyczy B, a B widzi wyłącznie swoje wiersze.
     await enableAi(orgB);

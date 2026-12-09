@@ -6,11 +6,10 @@ import { AnalyzeMailDto, LINK_TEXT_SENT_LENGTH } from '../dto/analyze-mail.dto';
 import { MailAnalysisResult, parseMailAnalysis } from './analysis-parser';
 import { MailAnalyzer, MailAnalyzerUnavailableError, MailForAnalysis } from './mail-analyzer';
 
-/** Limity (plan D-288): osoba - 20 ocen na godzinę; organizacja - 200 na dobę (okna kroczące). */
-export const USER_HOURLY_LIMIT = 20;
+/** Limity (D-288, osoba - decyzja właściciela 2026-12-09): osoba - 5 ocen na dobę; organizacja - 200 na dobę (okna kroczące 24 h). */
+export const USER_DAILY_LIMIT = 5;
 export const ORGANIZATION_DAILY_LIMIT = 200;
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const MAIL_ANALYSIS_DISABLED = {
   code: 'MAIL_ANALYSIS_DISABLED',
@@ -126,14 +125,15 @@ export class MailAnalysisService {
       // Równoległe żądania organizacji po kolei: liczniki i wstawienie są atomowe.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`mail-analysis:${organizationId}`}))`;
       // Wiersze starsze niż doba nic już nie liczą - sprzątamy je tu (bez osobnego zadania w tle).
-      await tx.mailAnalysisRequest.deleteMany({ where: { organizationId, createdAt: { lte: new Date(now.getTime() - DAY_MS) } } });
-      const [userLastHour, organizationLastDay] = await Promise.all([
-        tx.mailAnalysisRequest.count({ where: { organizationId, userId, createdAt: { gt: new Date(now.getTime() - HOUR_MS) } } }),
-        tx.mailAnalysisRequest.count({ where: { organizationId, createdAt: { gt: new Date(now.getTime() - DAY_MS) } } }),
+      const dayAgo = new Date(now.getTime() - DAY_MS);
+      await tx.mailAnalysisRequest.deleteMany({ where: { organizationId, createdAt: { lte: dayAgo } } });
+      const [userLastDay, organizationLastDay] = await Promise.all([
+        tx.mailAnalysisRequest.count({ where: { organizationId, userId, createdAt: { gt: dayAgo } } }),
+        tx.mailAnalysisRequest.count({ where: { organizationId, createdAt: { gt: dayAgo } } }),
       ]);
-      if (userLastHour >= USER_HOURLY_LIMIT) {
+      if (userLastDay >= USER_DAILY_LIMIT) {
         throw new HttpException(
-          { code: 'MAIL_ANALYSIS_LIMIT', message: `Wykorzystano limit ${USER_HOURLY_LIMIT} ocen AI na godzinę. Spróbuj później.` },
+          { code: 'MAIL_ANALYSIS_LIMIT', message: `Wykorzystano dzienny limit ${USER_DAILY_LIMIT} ocen AI. Spróbuj jutro.` },
           HttpStatus.TOO_MANY_REQUESTS,
         );
       }

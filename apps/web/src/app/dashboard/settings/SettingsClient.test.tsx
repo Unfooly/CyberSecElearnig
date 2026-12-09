@@ -1,11 +1,15 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import SettingsClient from './SettingsClient';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import SettingsClient, { type SettingsClientProps } from './SettingsClient';
 import type { OrganizationOverview } from '@/lib/organization';
 
 const pushMock = vi.fn();
 const refreshMock = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: pushMock, refresh: refreshMock }) }));
+// useSearchParams jak w Next 14.2: odczyt bieżącego adresu (także po natywnym pushState) przy każdym renderze.
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: pushMock, refresh: refreshMock }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 
 const BASE: OrganizationOverview = {
   id: 'o1',
@@ -29,203 +33,484 @@ const BASE: OrganizationOverview = {
   },
 };
 
-describe('SettingsClient: układ dwóch kolumn (makieta 09, D-263)', () => {
-  it('z lewej dane organizacji i sesje, z prawej przełączniki i karty podane przez stronę; przełącznik za opisem w tej samej etykiecie', () => {
-    render(
-      <SettingsClient organization={BASE}>
-        <section data-testid="dodatkowa-karta">Przypomnienia</section>
-      </SettingsClient>,
-    );
-    const [left, right] = Array.from(screen.getByText('Dane firmy').closest('.grid')!.children) as HTMLElement[];
-    for (const title of ['Dane firmy', 'Domena', 'Strefa czasowa', 'Sesje']) expect(left).toHaveTextContent(title);
-    for (const title of ['Dołączanie pracowników', 'Ranking pracowników']) expect(right).toHaveTextContent(title);
-    expect(right).toContainElement(screen.getByTestId('dodatkowa-karta'));
+/** Adres zgodny z sekcją startową (jak przy wejściu na /dashboard/settings?sekcja=...). */
+function atSection(section: string) {
+  window.history.replaceState(null, '', `/dashboard/settings?sekcja=${section}`);
+}
 
-    const toggle = screen.getByRole('switch', { name: /Pokazuj ranking organizacji/ });
-    const label = toggle.closest('label') as HTMLElement;
-    expect(label.lastElementChild).toContainElement(toggle);
+function renderSettings(props: Partial<SettingsClientProps> = {}) {
+  atSection(props.initialSection ?? 'organizacja');
+  return render(
+    <SettingsClient organization={BASE} initialSection="organizacja" remindersEnabled={true} personalResults={null} history={null} {...props} />,
+  );
+}
+
+const ok = (body: unknown) => ({ ok: true, json: async () => body });
+const fail = (body: unknown) => ({ ok: false, json: async () => body });
+const nav = (name: string) => screen.getByRole('link', { name });
+const save = () => fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }));
+
+beforeEach(() => {
+  pushMock.mockClear();
+  refreshMock.mockClear();
+  window.history.replaceState(null, '', '/dashboard/settings');
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe('SettingsClient v3: sekcje w adresie (?sekcja=)', () => {
+  it('nawigacja to linki z href ?sekcja=, aktywna ma aria-current; jedna h1, h2 sekcji', () => {
+    renderSettings({ initialSection: 'pracownicy' });
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(nav('Organizacja')).toHaveAttribute('href', '?sekcja=organizacja');
+    expect(nav('Prywatność wyników')).toHaveAttribute('href', '?sekcja=prywatnosc');
+    expect(nav('Pracownicy')).toHaveAttribute('aria-current', 'page');
+    expect(nav('Organizacja')).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('heading', { level: 2, name: 'Pracownicy' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 2, name: 'Organizacja' })).not.toBeInTheDocument();
+  });
+
+  it('klik w sekcję zmienia widok i adres (pushState); wstecz (popstate) wraca do poprzedniej sekcji', () => {
+    renderSettings();
+    fireEvent.click(nav('Powiadomienia'));
+    expect(window.location.search).toBe('?sekcja=powiadomienia');
+    expect(screen.getByRole('heading', { level: 2, name: 'Powiadomienia' })).toBeInTheDocument();
+    expect(nav('Powiadomienia')).toHaveAttribute('aria-current', 'page');
+
+    act(() => {
+      window.history.replaceState(null, '', '/dashboard/settings?sekcja=organizacja');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(screen.getByRole('heading', { level: 2, name: 'Organizacja' })).toBeInTheDocument();
+  });
+
+  it('Ctrl+klik i środkowy przycisk zostawione przeglądarce (nowa karta) - widok się nie zmienia', () => {
+    renderSettings();
+    // Stan defaultPrevented po obsłudze Reacta (korzeń) - potem blokada domyślnej akcji, bo jsdom nie umie otworzyć nowej karty.
+    const seen: boolean[] = [];
+    const record = (event: Event) => {
+      seen.push(event.defaultPrevented);
+      event.preventDefault();
+    };
+    document.addEventListener('click', record);
+    nav('Pracownicy').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+    nav('Pracownicy').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 1 }));
+    document.removeEventListener('click', record);
+    expect(seen).toEqual([false, false]);
+    expect(screen.getByRole('heading', { level: 2, name: 'Organizacja' })).toBeInTheDocument();
+  });
+
+  it('popstate z nieznaną wartością → organizacja', () => {
+    renderSettings({ initialSection: 'konto' });
+    act(() => {
+      window.history.replaceState(null, '', '/dashboard/settings?sekcja=xyz');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(screen.getByRole('heading', { level: 2, name: 'Organizacja' })).toBeInTheDocument();
   });
 });
 
-describe('SettingsClient: strefa czasowa', () => {
-  it('domyślnie Europe/Warsaw; zmiana wysyła PATCH z samym polem timezone i pokazuje wartość z API', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ...BASE, timezone: 'Europe/London' }) });
+describe('SettingsClient v3: zapis', () => {
+  it('klik „Zapisz” bez zmian nie wysyła żądania i pokazuje komunikat; „Anuluj” ukryte', () => {
+    const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
-    render(<SettingsClient organization={BASE} />);
-
-    const select = screen.getByLabelText('Strefa czasowa organizacji') as HTMLSelectElement;
-    expect(select.value).toBe('Europe/Warsaw');
-    fireEvent.change(select, { target: { value: 'Europe/London' } });
-
-    await waitFor(() => expect(screen.getByText('Strefa czasowa zapisana.')).toBeInTheDocument());
-    // Komunikat w karcie strefy czasowej, nie w karcie dołączania pracowników (B-190).
-    expect(screen.getByText('Strefa czasowa zapisana.').closest('section, div.space-y-2')).toContainElement(select);
-    expect(fetchMock).toHaveBeenCalledWith('/api/organization/settings', expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ timezone: 'Europe/London' }) }));
-    expect((screen.getByLabelText('Strefa czasowa organizacji') as HTMLSelectElement).value).toBe('Europe/London');
+    renderSettings();
+    expect(screen.queryByRole('button', { name: 'Anuluj' })).not.toBeInTheDocument();
+    save();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByText('Brak zmian do zapisania')).toHaveAttribute('aria-live', 'polite');
   });
 
-  it('strefa spoza listy podstawowej z API jest na liście; błąd API pokazany', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({ message: ['Nieprawidłowa strefa czasowa'] }) }));
-    render(<SettingsClient organization={{ ...BASE, timezone: 'Asia/Tokyo' }} />);
+  it('zmiana strefy zostaje lokalna do „Zapisz”; „Anuluj” przywraca; zapis wysyła PATCH z samą strefą i pokazuje „Zapisano”', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(ok({ ...BASE, timezone: 'Europe/London' }));
+    vi.stubGlobal('fetch', fetchMock);
+    renderSettings();
+    const select = screen.getByLabelText('Strefa czasowa') as HTMLSelectElement;
+    expect(select.value).toBe('Europe/Warsaw');
 
-    const select = screen.getByLabelText('Strefa czasowa organizacji') as HTMLSelectElement;
-    expect(select.value).toBe('Asia/Tokyo');
-    fireEvent.change(select, { target: { value: 'UTC' } });
+    fireEvent.change(select, { target: { value: 'Europe/Berlin' } });
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Anuluj' }));
+    expect((screen.getByLabelText('Strefa czasowa') as HTMLSelectElement).value).toBe('Europe/Warsaw');
 
-    await waitFor(() => expect(screen.getByText('Nieprawidłowa strefa czasowa')).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText('Strefa czasowa'), { target: { value: 'Europe/London' } });
+    save();
+    expect(await screen.findByText('Zapisano')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith('/api/organization/settings', expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ timezone: 'Europe/London' }) }));
+    expect(screen.queryByRole('button', { name: 'Anuluj' })).not.toBeInTheDocument();
+    expect(refreshMock).toHaveBeenCalled();
+  });
+
+  it('Pracownicy: przełączniki zapisane jednym PATCH po „Zapisz” (API zapisuje kilka pól naraz)', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(ok({ selfJoinEnabled: true, leaderboardEnabled: false, mailAnalysisAiEnabled: true }));
+    vi.stubGlobal('fetch', fetchMock);
+    renderSettings({ initialSection: 'pracownicy' });
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Pozwól pracownikom dołączać samodzielnie' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Ocena AI w „Sprawdź maila”' }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    save();
+
+    expect(await screen.findByText('Zapisano')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ selfJoinEnabled: true, leaderboardEnabled: false, mailAnalysisAiEnabled: true });
+  });
+
+  it('podczas zapisu „Zapisywanie…”, drugi klik nie wysyła drugiego żądania', async () => {
+    let resolve: (value: unknown) => void = () => undefined;
+    const fetchMock = vi.fn().mockReturnValue(new Promise((r) => (resolve = r)));
+    vi.stubGlobal('fetch', fetchMock);
+    renderSettings({ initialSection: 'pracownicy' });
+    fireEvent.click(screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' }));
+    save();
+    const busy = screen.getByRole('button', { name: /Zapisywanie…/ });
+    fireEvent.click(busy);
+    fireEvent.click(busy);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await act(async () => resolve(ok({ leaderboardEnabled: false })));
+    expect(await screen.findByText('Zapisano')).toBeInTheDocument();
+  });
+
+  it('błąd API: komunikat przy polu, fokus na pierwszym błędnym polu, zmiana zostaje do ponowienia', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(fail({ message: ['Nieprawidłowa strefa czasowa'] })));
+    renderSettings();
+    fireEvent.change(screen.getByLabelText('Strefa czasowa'), { target: { value: 'UTC' } });
+    save();
+
+    const select = screen.getByLabelText('Strefa czasowa');
+    await waitFor(() => expect(select).toHaveFocus());
+    expect(screen.getByText('Nieprawidłowa strefa czasowa')).toHaveAttribute('id', 'ustawienia-strefa-blad');
+    expect(select).toHaveAttribute('aria-invalid', 'true');
+    expect((select as HTMLSelectElement).value).toBe('UTC');
+    expect(screen.getByText(/Nie wszystko zapisano/)).toBeInTheDocument();
+  });
+
+  it('awaria sieci: komunikat mówi, co zrobić', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('net')));
+    renderSettings({ initialSection: 'pracownicy' });
+    fireEvent.click(screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' }));
+    save();
+    expect(await screen.findByText(/Sprawdź połączenie i kliknij „Zapisz” ponownie/)).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' })).not.toBeChecked();
+  });
+
+  it('Powiadomienia: przypomnienia zapisywane PUT dopiero po „Zapisz”', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(ok({ remindersEnabled: false }));
+    vi.stubGlobal('fetch', fetchMock);
+    renderSettings({ initialSection: 'powiadomienia' });
+    fireEvent.click(screen.getByRole('switch', { name: 'Wysyłaj przypomnienia e-mailem' }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    save();
+    expect(await screen.findByText('Zapisano')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith('/api/course-assignments/settings', expect.objectContaining({ method: 'PUT', body: JSON.stringify({ remindersEnabled: false }) }));
+  });
+
+  it('przypomnienia: błąd API (albo ciało bez remindersEnabled) - komunikat przy przełączniku i fokus na nim', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok({})));
+    renderSettings({ initialSection: 'powiadomienia' });
+    const toggle = screen.getByRole('switch', { name: 'Wysyłaj przypomnienia e-mailem' });
+    fireEvent.click(toggle);
+    save();
+    await waitFor(() => expect(toggle).toHaveFocus());
+    expect(screen.getByText('Nie udało się zapisać przypomnień. Spróbuj ponownie za chwilę.')).toHaveAttribute('id', 'ustawienia-przypomnienia-blad');
+    expect(toggle).toHaveAttribute('aria-invalid', 'true');
+    expect(toggle).not.toBeChecked();
+  });
+
+  it('API zwraca inną (kanoniczną) wartość niż wysłana - zapisane i widoczne jest to, co potwierdziło API', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok({ timezone: 'UTC' })));
+    renderSettings();
+    fireEvent.change(screen.getByLabelText('Strefa czasowa'), { target: { value: 'Europe/London' } });
+    save();
+    expect(await screen.findByText('Zapisano')).toBeInTheDocument();
+    expect((screen.getByLabelText('Strefa czasowa') as HTMLSelectElement).value).toBe('UTC');
+    expect(screen.queryByRole('button', { name: 'Anuluj' })).not.toBeInTheDocument();
+  });
+
+  it('zmiana pola w trakcie zapisu nie jest nadpisywana potwierdzoną starą wartością', async () => {
+    let resolve: (value: unknown) => void = () => undefined;
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise((r) => (resolve = r))));
+    renderSettings({ initialSection: 'pracownicy' });
+    const toggle = screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' });
+    fireEvent.click(toggle); // true → false, wysłane
+    save();
+    fireEvent.click(toggle); // z powrotem true w trakcie zapisu
+    await act(async () => resolve(ok({ leaderboardEnabled: false })));
+    expect(await screen.findByText('Zapisano')).toBeInTheDocument();
+    expect(toggle).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Anuluj' })).toBeInTheDocument();
+  });
+
+  it('sukces z nieoczekiwanym ciałem odpowiedzi nie cofa przełącznika', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok({})));
+    renderSettings({ initialSection: 'pracownicy' });
+    fireEvent.click(screen.getByRole('switch', { name: 'Pozwól pracownikom dołączać samodzielnie' }));
+    save();
+    expect(await screen.findByText('Zapisano')).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Pozwól pracownikom dołączać samodzielnie' })).toBeChecked();
   });
 });
 
-describe('SettingsClient', () => {
-  it('pokazuje dane firmy z rejestracji (tylko do odczytu)', () => {
-    render(<SettingsClient organization={BASE} />);
+describe('SettingsClient v3: niezapisane zmiany', () => {
+  it('przejście do innej sekcji pyta; „Zostań” zostawia zmianę, „Odrzuć zmiany” przechodzi i ją cofa', () => {
+    renderSettings({ initialSection: 'pracownicy' });
+    fireEvent.click(screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' }));
+    fireEvent.click(nav('Organizacja'));
 
-    expect(screen.getByText('Acme Sp. z o.o.')).toBeInTheDocument();
-    expect(screen.getByText('5260250274')).toBeInTheDocument();
-    expect(screen.getByText('ul. Długa 5, 80-001 Gdańsk')).toBeInTheDocument();
-    expect(screen.getByText('Polska')).toBeInTheDocument();
-    expect(screen.getByText('zweryfikowana')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Masz niezapisane zmiany' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Zostań' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' })).not.toBeChecked();
+
+    fireEvent.click(nav('Organizacja'));
+    fireEvent.click(screen.getByRole('button', { name: 'Odrzuć zmiany' }));
+    expect(screen.getByRole('heading', { level: 2, name: 'Organizacja' })).toBeInTheDocument();
+    fireEvent.click(nav('Pracownicy'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' })).toBeChecked();
   });
 
-  it('organizacja bez danych firmy (starsza): komunikat zamiast pustki', () => {
-    render(<SettingsClient organization={{ ...BASE, billing: null }} />);
-
-    expect(screen.getByText(/Brak danych firmy/)).toBeInTheDocument();
-  });
-
-  it('domena niezweryfikowana: przełącznik zablokowany, link do weryfikacji, wyjaśnienie', () => {
+  it('link poza ustawieniami pyta przed wyjściem; po potwierdzeniu przechodzi routerem', () => {
+    atSection('pracownicy');
     render(
-      <SettingsClient
-        organization={{ ...BASE, status: 'PENDING_DOMAIN_VERIFICATION', domain: { ...BASE.domain!, verified: false, verifiedAt: null } }}
-      />,
+      <>
+        <a href="/dashboard">Dashboard</a>
+        <SettingsClient organization={BASE} initialSection="pracownicy" remindersEnabled={true} personalResults={null} history={null} />
+      </>,
     );
+    fireEvent.click(screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }));
+    expect(screen.getByRole('dialog', { name: 'Masz niezapisane zmiany' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Odrzuć zmiany' }));
+    expect(pushMock).toHaveBeenCalledWith('/dashboard');
+  });
 
-    expect(screen.getByRole('switch', { name: /dołączać samodzielnie/ })).toBeDisabled();
+  it('wstecz z niezapisanymi zmianami: pytanie; „Zostań” przywraca adres bieżącej sekcji', () => {
+    renderSettings({ initialSection: 'pracownicy' });
+    fireEvent.click(screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' }));
+    act(() => {
+      window.history.replaceState(null, '', '/dashboard/settings?sekcja=organizacja');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(screen.getByRole('dialog', { name: 'Masz niezapisane zmiany' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Pracownicy' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Zostań' }));
+    expect(window.location.search).toBe('?sekcja=pracownicy');
+    expect(screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' })).not.toBeChecked();
+  });
+
+  it('wstecz z niezapisanymi zmianami → „Odrzuć zmiany”: sekcja z adresu, bez nowego wpisu w historii', () => {
+    renderSettings({ initialSection: 'pracownicy' });
+    fireEvent.click(screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' }));
+    act(() => {
+      window.history.replaceState(null, '', '/dashboard/settings?sekcja=organizacja');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    const length = window.history.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Odrzuć zmiany' }));
+    expect(screen.getByRole('heading', { level: 2, name: 'Organizacja' })).toBeInTheDocument();
+    expect(window.location.search).toBe('?sekcja=organizacja');
+    expect(window.history.length).toBe(length);
+  });
+
+  it('Prywatność: wpisane uzasadnienie → inna sekcja pyta; „Odrzuć” czyści pole, a stan ustawienia zostaje aktualny', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(ok({ personalResultsEnabled: false, justification: null, changedByEmail: 'a@firma.pl', updatedAt: '2027-01-02T10:00:00Z' }))
+      .mockResolvedValueOnce(ok([]));
+    vi.stubGlobal('fetch', fetchMock);
+    renderSettings({
+      initialSection: 'prywatnosc',
+      personalResults: {
+        settings: { personalResultsEnabled: true, justification: 'Weryfikacja skuteczności szkoleń.', changedByEmail: 'a@firma.pl', updatedAt: '2027-01-01T10:00:00Z' },
+        audit: [],
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Wyłącz wyniki osobowe' }));
+    expect(await screen.findByText('wyłączone')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Uzasadnienie włączenia/), { target: { value: 'coś wpisanego' } });
+    fireEvent.click(nav('Organizacja'));
+    fireEvent.click(screen.getByRole('button', { name: 'Odrzuć zmiany' }));
+    fireEvent.click(nav('Prywatność wyników'));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('wyłączone')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Uzasadnienie włączenia/)).toHaveValue('');
+  });
+
+  it('strażnik linków: download, target=_blank, inna domena i Ctrl+klik nie są przechwytywane; bez zmian link działa normalnie', () => {
+    atSection('pracownicy');
+    render(
+      <>
+        <a href="/plik.csv" download>
+          Pobierz
+        </a>
+        <a href="/dashboard" target="_blank">
+          Nowa karta
+        </a>
+        <a href="https://example.com/x">Obca</a>
+        <a href="/dashboard">Panel</a>
+        <SettingsClient organization={BASE} initialSection="pracownicy" remindersEnabled={true} personalResults={null} history={null} />
+      </>,
+    );
+    const seen: boolean[] = [];
+    const record = (event: Event) => {
+      seen.push(event.defaultPrevented);
+      event.preventDefault();
+    };
+    document.addEventListener('click', record);
+    // Bez zmian: zwykły link nie jest przechwytywany.
+    fireEvent.click(screen.getByRole('link', { name: 'Panel' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' }));
+    seen.length = 0;
+    fireEvent.click(screen.getByRole('link', { name: 'Pobierz' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Nowa karta' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Obca' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Panel' }), { ctrlKey: true });
+    document.removeEventListener('click', record);
+    expect(seen).toEqual([false, false, false, false]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('nawigacja Next na tę samą trasę bez ?sekcja= (menu „Ustawienia”) po przejściu do innej sekcji → Organizacja', () => {
+    const props = { organization: BASE, initialSection: 'organizacja' as const, remindersEnabled: true, personalResults: null, history: null };
+    const { rerender } = renderSettings(props);
+    fireEvent.click(nav('Pracownicy'));
+    expect(screen.getByRole('heading', { level: 2, name: 'Pracownicy' })).toBeInTheDocument();
+    // Router Next zmienia adres i renderuje stronę ponownie z tym samym initialSection co przy wejściu.
+    window.history.pushState(null, '', '/dashboard/settings');
+    rerender(<SettingsClient {...props} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Organizacja' })).toBeInTheDocument();
+    expect(nav('Organizacja')).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('zmiana adresu z niezapisanymi zmianami nie przełącza widoku po cichu', () => {
+    const props = { organization: BASE, initialSection: 'pracownicy' as const, remindersEnabled: true, personalResults: null, history: null };
+    const { rerender } = renderSettings(props);
+    fireEvent.click(screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' }));
+    window.history.pushState(null, '', '/dashboard/settings?sekcja=konto');
+    rerender(<SettingsClient {...props} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Pracownicy' })).toBeInTheDocument();
+  });
+
+  it('w trakcie zapisu zmiana sekcji czeka (wynik trafia do właściwej sekcji)', async () => {
+    let resolve: (value: unknown) => void = () => undefined;
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise((r) => (resolve = r))));
+    renderSettings({ initialSection: 'pracownicy' });
+    fireEvent.click(screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' }));
+    save();
+    fireEvent.click(nav('Organizacja'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Pracownicy' })).toBeInTheDocument();
+    await act(async () => resolve(ok({ leaderboardEnabled: false })));
+    expect(await screen.findByText('Zapisano')).toBeInTheDocument();
+  });
+
+  it('beforeunload blokowane tylko przy niezapisanych zmianach', () => {
+    renderSettings({ initialSection: 'pracownicy' });
+    const clean = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(clean);
+    expect(clean.defaultPrevented).toBe(false);
+    fireEvent.click(screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' }));
+    const dirty = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(dirty);
+    expect(dirty.defaultPrevented).toBe(true);
+  });
+});
+
+describe('SettingsClient v3: treść sekcji', () => {
+  it('Organizacja: dane firmy tylko do odczytu, domena ze stanem, bez danych - komunikat', () => {
+    const { unmount } = renderSettings();
+    expect(screen.getByLabelText('Pełna nazwa firmy')).toHaveValue('Acme Sp. z o.o.');
+    expect(screen.getByLabelText('NIP')).toHaveValue('5260250274');
+    expect(screen.getByLabelText('Adres')).toHaveValue('ul. Długa 5, 80-001 Gdańsk');
+    expect(screen.getByLabelText('Kraj')).toHaveValue('Polska');
+    expect(screen.getByLabelText('NIP')).toHaveAttribute('readonly');
+    expect(screen.getByLabelText('Domena')).toHaveValue('acme.pl');
+    expect(screen.getByLabelText('Domena')).toHaveAttribute('translate', 'no');
+    expect(screen.getByText('zweryfikowana')).toBeInTheDocument();
+    unmount();
+
+    renderSettings({ organization: { ...BASE, billing: null } });
+    expect(screen.getByText(/Brak danych firmy/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Nazwa wyświetlana')).toHaveValue('Acme');
+  });
+
+  it('domena niezweryfikowana: przełącznik dołączania zablokowany, link do weryfikacji, wyjaśnienie', () => {
+    const organization = { ...BASE, domain: { ...BASE.domain!, verified: false, verifiedAt: null } };
+    const { unmount } = renderSettings({ organization });
     expect(screen.getByRole('link', { name: 'Zweryfikuj domenę' })).toHaveAttribute('href', '/onboarding');
+    unmount();
+    renderSettings({ organization, initialSection: 'pracownicy' });
+    expect(screen.getByRole('switch', { name: 'Pozwól pracownikom dołączać samodzielnie' })).toBeDisabled();
     expect(screen.getByText(/dostępna po zweryfikowaniu domeny/i)).toBeInTheDocument();
   });
 
-  it('włączenie wysyła PATCH tylko z selfJoinEnabled i pokazuje potwierdzenie', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ selfJoinEnabled: true }) });
+  it('organizacja PENDING: przypomnienia i prywatność z wyjaśnieniem zamiast przełączników', () => {
+    const organization: OrganizationOverview = { ...BASE, status: 'PENDING_DOMAIN_VERIFICATION', domain: { ...BASE.domain!, verified: false, verifiedAt: null } };
+    const { unmount } = renderSettings({ organization, initialSection: 'powiadomienia', remindersEnabled: null });
+    expect(screen.getByText('Przypomnienia będą dostępne po zweryfikowaniu domeny.')).toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    unmount();
+    renderSettings({ organization, initialSection: 'prywatnosc', remindersEnabled: null });
+    expect(screen.getByText('Ustawienie będzie dostępne po zweryfikowaniu domeny.')).toBeInTheDocument();
+  });
+
+  it('Prywatność i Twoje konto nie mają stopki „Zapisz”', () => {
+    const { unmount } = renderSettings({ initialSection: 'konto' });
+    expect(screen.queryByRole('button', { name: 'Zapisz' })).not.toBeInTheDocument();
+    unmount();
+    renderSettings({
+      initialSection: 'prywatnosc',
+      personalResults: { settings: { personalResultsEnabled: false, justification: null, changedByEmail: null, updatedAt: null }, audit: [] },
+    });
+    expect(screen.queryByRole('button', { name: 'Zapisz' })).not.toBeInTheDocument();
+  });
+
+  it('długa domena (60+ znaków) zawija się w nagłówku nawigacji, nie rozpycha układu', () => {
+    const long = `${'bardzo-dluga-nazwa-domeny-firmy-'.repeat(2)}przyklad.com.pl`;
+    expect(long.length).toBeGreaterThan(60);
+    renderSettings({ organization: { ...BASE, domain: { ...BASE.domain!, name: long } } });
+    const header = screen.getAllByText(long).find((element) => element.tagName === 'P') as HTMLElement;
+    expect(header.className).toContain('[overflow-wrap:anywhere]');
+    expect(header).toHaveAttribute('translate', 'no');
+  });
+});
+
+describe('SettingsClient v3: „Wyloguj wszędzie”', () => {
+  const open = () => fireEvent.click(screen.getByRole('button', { name: 'Wyloguj wszędzie' }));
+
+  it('pyta w oknie; fokus na bezpiecznej opcji; „Anuluj” bez wołania API', () => {
+    const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
-    render(<SettingsClient organization={BASE} />);
-
-    fireEvent.click(screen.getByRole('switch', { name: /dołączać samodzielnie/ }));
-
-    expect(await screen.findByText('Ustawienie zapisane.')).toBeInTheDocument();
-    expect(screen.getByRole('switch', { name: /dołączać samodzielnie/ })).toBeChecked();
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/organization/settings',
-      expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ selfJoinEnabled: true }) }),
-    );
+    renderSettings({ initialSection: 'konto' });
+    open();
+    const dialog = screen.getByRole('dialog', { name: 'Wylogować ze wszystkich urządzeń?' });
+    expect(dialog).toHaveTextContent('Na pewno? Wylogujesz też tę przeglądarkę.');
+    expect(screen.getByRole('button', { name: 'Anuluj' })).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Anuluj' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('błąd API: komunikat, a przełącznik wraca do stanu z serwera', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({ message: 'Nie można.' }) }));
-    render(<SettingsClient organization={BASE} />);
-
-    fireEvent.click(screen.getByRole('switch', { name: /dołączać samodzielnie/ }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Nie można.');
-    await waitFor(() => expect(screen.getByRole('switch', { name: /dołączać samodzielnie/ })).not.toBeChecked());
-  });
-
-  it('sukces z nieoczekiwanym ciałem odpowiedzi NIE cofa przełącznika', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }));
-    render(<SettingsClient organization={BASE} />);
-
-    fireEvent.click(screen.getByRole('switch', { name: /dołączać samodzielnie/ }));
-
-    expect(await screen.findByText('Ustawienie zapisane.')).toBeInTheDocument();
-    expect(screen.getByRole('switch', { name: /dołączać samodzielnie/ })).toBeChecked();
-  });
-
-  describe('"Wyloguj wszędzie"', () => {
-    // Drugi krok potwierdzenia (B-190): akcja kończy też bieżącą sesję.
-    const logoutAll = () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Wyloguj wszędzie' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Tak, wyloguj wszędzie' }));
-    };
-
-    it('pierwsze kliknięcie tylko pyta o potwierdzenie; „Nie” wraca bez wołania API', () => {
-      const fetchMock = vi.fn();
-      vi.stubGlobal('fetch', fetchMock);
-      render(<SettingsClient organization={BASE} />);
-
-      fireEvent.click(screen.getByRole('button', { name: 'Wyloguj wszędzie' }));
-      expect(screen.getByText('Na pewno? Wylogujesz też tę przeglądarkę.')).toBeInTheDocument();
-      expect(fetchMock).not.toHaveBeenCalled();
-      // Fokus na bezpiecznej opcji, nie na <body> (przycisk z fokusem zniknął).
-      expect(screen.getByRole('button', { name: 'Anuluj' })).toHaveFocus();
-
-      fireEvent.click(screen.getByRole('button', { name: 'Anuluj' }));
-      expect(screen.getByRole('button', { name: 'Wyloguj wszędzie' })).toBeInTheDocument();
-      expect(fetchMock).not.toHaveBeenCalled();
-    });
-
-    it('woła /api/auth/logout-all i po sukcesie przenosi na /login', async () => {
-      pushMock.mockClear();
-      const fetchMock = vi.fn().mockResolvedValue({ ok: true });
-      vi.stubGlobal('fetch', fetchMock);
-      render(<SettingsClient organization={BASE} />);
-
-      logoutAll();
-
-      await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/login'));
-      expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout-all', { method: 'POST' });
-    });
-
-    it('błąd API: komunikat i brak przekierowania (sesja nadal aktywna)', async () => {
-      pushMock.mockClear();
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 }));
-      render(<SettingsClient organization={BASE} />);
-
-      logoutAll();
-
-      expect(await screen.findByRole('alert')).toHaveTextContent(/Nie udało się wylogować/);
-      expect(pushMock).not.toHaveBeenCalled();
-    });
-
-    it('awaria sieci: komunikat, przycisk znów aktywny', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('net')));
-      render(<SettingsClient organization={BASE} />);
-
-      logoutAll();
-
-      expect(await screen.findByRole('alert')).toHaveTextContent(/połączyć z serwerem/);
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Tak, wyloguj wszędzie' })).toBeEnabled());
-    });
-  });
-
-  it('D-112: ranking organizacji - domyślnie włączony; wyłączenie wysyła PATCH tylko z leaderboardEnabled; błąd przywraca stan', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ leaderboardEnabled: false }) })
-      .mockResolvedValueOnce({ ok: false, json: async () => ({ message: 'Brak uprawnień.' }) });
+  it('po potwierdzeniu woła /api/auth/logout-all i przenosi na /login', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
     vi.stubGlobal('fetch', fetchMock);
-    render(<SettingsClient organization={BASE} />);
-
-    const toggle = () => screen.getByRole('switch', { name: /Pokazuj ranking organizacji/ });
-    expect(toggle()).toBeChecked();
-    fireEvent.click(toggle());
-    await waitFor(() => expect(toggle()).not.toBeChecked());
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/organization/settings');
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ leaderboardEnabled: false });
-    expect(await screen.findByText('Ranking wyłączony.')).toBeInTheDocument();
-
-    fireEvent.click(toggle());
-    expect(await screen.findByRole('alert')).toHaveTextContent('Brak uprawnień.');
-    expect(toggle()).not.toBeChecked();
+    renderSettings({ initialSection: 'konto' });
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Tak, wyloguj wszędzie' }));
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/login'));
+    expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout-all', { method: 'POST' });
   });
 
-  it('wyłączenie działa, gdy było włączone', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ selfJoinEnabled: false }) });
-    vi.stubGlobal('fetch', fetchMock);
-    render(<SettingsClient organization={{ ...BASE, selfJoinEnabled: true }} />);
-
-    fireEvent.click(screen.getByRole('switch', { name: /dołączać samodzielnie/ }));
-
-    await waitFor(() => expect(screen.getByRole('switch', { name: /dołączać samodzielnie/ })).not.toBeChecked());
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ selfJoinEnabled: false });
+  it('błąd API: komunikat, bez przekierowania', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 }));
+    renderSettings({ initialSection: 'konto' });
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Tak, wyloguj wszędzie' }));
+    expect(await screen.findByText(/Nie udało się wylogować/)).toBeInTheDocument();
+    expect(pushMock).not.toHaveBeenCalled();
   });
 });

@@ -73,11 +73,16 @@ describe('SettingsHistory (B-199, D-246)', () => {
     expect(screen.queryByRole('button', { name: 'Pokaż starsze zmiany' })).toBeNull();
   });
 
-  it('błąd dociągania: komunikat w regionie alert, lista bez zmian, przycisk zostaje', async () => {
+  it('nagłówek h3 „Historia zmian” (ustawienia v3: h3 w sekcji „Organizacja”)', () => {
+    render(<SettingsHistory initial={{ items: [], nextCursor: null }} />);
+    expect(screen.getByRole('heading', { level: 3, name: 'Historia zmian' })).toBeInTheDocument();
+  });
+
+  it('błąd dociągania: komunikat w regionie aria-live, lista bez zmian, przycisk zostaje', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({ message: 'x' }) }));
     render(<SettingsHistory initial={{ items: [entry('a', 'LEADERBOARD', { newValue: { enabled: true } })], nextCursor: 'a' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Pokaż starsze zmiany' }));
-    expect(await screen.findByText('Nie udało się wczytać starszych zmian. Spróbuj ponownie za chwilę.')).toHaveAttribute('role', 'alert');
+    expect(await screen.findByText('Nie udało się wczytać starszych zmian. Spróbuj ponownie za chwilę.')).toHaveAttribute('aria-live', 'polite');
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Pokaż starsze zmiany' })).toBeInTheDocument();
   });

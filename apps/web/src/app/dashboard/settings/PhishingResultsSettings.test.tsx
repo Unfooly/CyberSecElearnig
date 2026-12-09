@@ -12,24 +12,31 @@ const audit: VisibilityAuditEntry[] = [
   { id: 'a1', action: 'ENABLED', justification: 'Weryfikacja skuteczności szkoleń w dziale sprzedaży.', campaignId: null, filter: null, rowCount: null, actorEmail: 'admin@firma.pl', createdAt: '2027-01-01T10:00:00Z' },
 ];
 
+const field = () => screen.getByLabelText(/Uzasadnienie włączenia/);
+const enable = () => fireEvent.click(screen.getByRole('button', { name: 'Włącz wyniki osobowe' }));
+
 afterEach(() => vi.unstubAllGlobals());
 
-describe('PhishingResultsSettings', () => {
-  it('domyślnie wyłączone: wyjaśnienie, pole uzasadnienia; przycisk zablokowany do 20 znaków (spacje się nie liczą)', () => {
+describe('PhishingResultsSettings (ustawienia v3)', () => {
+  it('za krótkie uzasadnienie: błąd przy polu i fokus na polu, bez żądania; licznik znaków', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
     render(<PhishingResultsSettings initial={off} initialAudit={[]} />);
 
     expect(screen.getByText('wyłączone')).toBeInTheDocument();
-    const button = screen.getByRole('button', { name: 'Włącz wyniki osobowe' });
-    expect(button).toBeDisabled();
-    fireEvent.change(screen.getByLabelText(/Uzasadnienie włączenia/), { target: { value: `${' '.repeat(30)}krótko` } });
-    expect(button).toBeDisabled();
-    fireEvent.change(screen.getByLabelText(/Uzasadnienie włączenia/), { target: { value: JUSTIFICATION } });
-    expect(button).toBeEnabled();
+    fireEvent.change(field(), { target: { value: `${' '.repeat(30)}krótko` } });
+    expect(screen.getByText(/6 \/ 500 znaków - jeszcze 14 do minimum/)).toBeInTheDocument();
+    enable();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByText('Napisz uzasadnienie - co najmniej 20 znaków (teraz: 6).')).toBeInTheDocument();
+    expect(field()).toHaveFocus();
+    expect(field()).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     // Dwie listy (D-279): zmiany ustawienia i wglądy - obie puste.
     expect(screen.getAllByText('Brak wpisów.')).toHaveLength(2);
   });
 
-  it('włączenie: POST z uzasadnieniem, stan i dziennik odświeżone z API', async () => {
+  it('włączenie: okno potwierdzenia, potem POST z uzasadnieniem; stan i dziennik odświeżone z API', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({ ok: true, json: async () => on })
@@ -37,19 +44,33 @@ describe('PhishingResultsSettings', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<PhishingResultsSettings initial={off} initialAudit={[]} />);
 
-    fireEvent.change(screen.getByLabelText(/Uzasadnienie włączenia/), { target: { value: `  ${JUSTIFICATION}  ` } });
-    fireEvent.click(screen.getByRole('button', { name: 'Włącz wyniki osobowe' }));
+    fireEvent.change(field(), { target: { value: `  ${JUSTIFICATION}  ` } });
+    enable();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Włączyć wyniki osobowe?' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tak, włącz' }));
 
     expect(await screen.findByText('włączone')).toBeInTheDocument();
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('/api/phishing/results/settings/personal-results');
     expect(JSON.parse(init.body)).toEqual({ enabled: true, justification: JUSTIFICATION });
     expect(await screen.findByText('Wgląd w wyniki osobowe')).toBeInTheDocument();
-    expect(screen.getByText(/Weryfikacja skuteczności szkoleń w dziale sprzedaży/, { selector: 'p' })).toBeInTheDocument();
+    expect(screen.getByText('Wyniki osobowe włączone.')).toHaveAttribute('aria-live', 'polite');
     expect(screen.getByRole('button', { name: 'Wyłącz wyniki osobowe' })).toBeInTheDocument();
   });
 
-  it('wyłączenie: POST bez uzasadnienia', async () => {
+  it('anulowanie w oknie nic nie wysyła', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<PhishingResultsSettings initial={off} initialAudit={[]} />);
+    fireEvent.change(field(), { target: { value: JUSTIFICATION } });
+    enable();
+    fireEvent.click(screen.getByRole('button', { name: 'Anuluj' }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByText('wyłączone')).toBeInTheDocument();
+  });
+
+  it('wyłączenie: od razu POST bez uzasadnienia', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({ ok: true, json: async () => off })
@@ -63,27 +84,37 @@ describe('PhishingResultsSettings', () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ enabled: false });
   });
 
-  it('błąd API jest pokazany, a stan się nie zmienia', async () => {
+  it('błąd API przy włączaniu: komunikat przy polu uzasadnienia, stan bez zmian', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({ message: ['Uzasadnienie jest za krótkie.'] }) }));
     render(<PhishingResultsSettings initial={off} initialAudit={[]} />);
 
-    fireEvent.change(screen.getByLabelText(/Uzasadnienie włączenia/), { target: { value: JUSTIFICATION } });
-    fireEvent.click(screen.getByRole('button', { name: 'Włącz wyniki osobowe' }));
+    fireEvent.change(field(), { target: { value: JUSTIFICATION } });
+    enable();
+    fireEvent.click(screen.getByRole('button', { name: 'Tak, włącz' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Uzasadnienie jest za krótkie.');
+    expect(await screen.findByText('Uzasadnienie jest za krótkie.')).toHaveAttribute('id', 'ustawienia-uzasadnienie-blad');
     expect(screen.getByText('wyłączone')).toBeInTheDocument();
   });
 
-  it('dziennik dostępu: akcje, aktor, uzasadnienie', () => {
+  it('wpisane uzasadnienie zgłaszane jako niezapisana zmiana', () => {
+    const onDirtyChange = vi.fn();
+    render(<PhishingResultsSettings initial={off} initialAudit={[]} onDirtyChange={onDirtyChange} />);
+    fireEvent.change(field(), { target: { value: 'coś' } });
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+    fireEvent.change(field(), { target: { value: '  ' } });
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('dziennik dostępu: akcje, aktor, uzasadnienie, zakres', () => {
     render(<PhishingResultsSettings initial={on} initialAudit={audit} />);
 
     expect(screen.getByText('Włączono wyniki osobowe')).toBeInTheDocument();
     expect(screen.getByText('Wgląd w wyniki osobowe')).toBeInTheDocument();
     expect(screen.getAllByText(/admin@firma.pl/).length).toBeGreaterThan(0);
-    expect(screen.getByText('Zakres: Nieudane i niepewne, osób: 2')).toBeInTheDocument(); // ślad zakresu i liczby osób
+    expect(screen.getByText('Zakres: Nieudane i niepewne, osób: 2')).toBeInTheDocument();
   });
 
-  it('D-279: zmiany ustawienia osobną listą - 30 wglądów w Status pracowników nie wypycha włączenia z uzasadnieniem', () => {
+  it('D-279: zmiany ustawienia osobną listą - 30 wglądów nie wypycha włączenia z uzasadnieniem', () => {
     const views: VisibilityAuditEntry[] = Array.from({ length: 30 }, (_, index) => ({
       id: `v${index}`,
       action: 'VIEWED',
@@ -96,10 +127,10 @@ describe('PhishingResultsSettings', () => {
     }));
     render(<PhishingResultsSettings initial={on} initialAudit={[...views, audit[1]]} />);
 
-    const changes = screen.getByRole('heading', { name: 'Zmiany ustawienia' }).parentElement as HTMLElement;
+    const changes = screen.getByRole('heading', { level: 3, name: 'Zmiany ustawienia' }).parentElement as HTMLElement;
     expect(changes).toHaveTextContent('Włączono wyniki osobowe');
     expect(changes).toHaveTextContent('Uzasadnienie: Weryfikacja skuteczności szkoleń w dziale sprzedaży.');
-    const views20 = screen.getByRole('heading', { name: 'Wglądy i eksporty' }).parentElement as HTMLElement;
+    const views20 = screen.getByRole('heading', { level: 3, name: 'Wglądy i eksporty' }).parentElement as HTMLElement;
     expect(views20.querySelectorAll('li')).toHaveLength(20);
     expect(views20).toHaveTextContent('Zakres: Status pracowników i CSV (dashboard), osób: 10');
   });

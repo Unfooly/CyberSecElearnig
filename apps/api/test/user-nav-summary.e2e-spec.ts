@@ -103,19 +103,25 @@ describe('Menu boczne: GET /users/me/nav (e2e)', () => {
 
   it('administrator: imię, SAM inicjał nazwiska, poziom i liczba NOWYCH zgłoszeń własnej organizacji - nic więcej', async () => {
     const body = (await get(tokenA).expect(200)).body;
-    expect(body).toEqual({ firstName: 'Anna', lastInitial: 'K', level: 4, newReports: 2 });
+    expect(body).toEqual({ firstName: 'Anna', lastInitial: 'K', level: 4, newReports: 2, rankingEnabled: true });
     expect(JSON.stringify(body)).not.toContain('Kowalska');
     expect(JSON.stringify(body)).not.toContain(emailA);
   });
 
   it('pracownik: bez licznika zgłoszeń (null), inicjał z polską literą', async () => {
-    expect((await get(tokenEmployee).expect(200)).body).toEqual({ firstName: 'Ewa', lastInitial: 'Ł', level: 7, newReports: null });
+    expect((await get(tokenEmployee).expect(200)).body).toEqual({ firstName: 'Ewa', lastInitial: 'Ł', level: 7, newReports: null, rankingEnabled: true });
   });
 
-  it('izolacja A/B: każdy dostaje własne dane i licznik własnej organizacji, także przy równoległych żądaniach', async () => {
-    const [a, b] = await Promise.allSettled([get(tokenA), get(tokenB)]);
-    expect(a.status === 'fulfilled' && a.value.body).toEqual({ firstName: 'Anna', lastInitial: 'K', level: 4, newReports: 2 });
-    expect(b.status === 'fulfilled' && b.value.body).toEqual({ firstName: 'Bartosz', lastInitial: 'N', level: 1, newReports: 5 });
+  it('izolacja A/B: każdy dostaje własne dane, licznik i przełącznik rankingu własnej organizacji, także przy równoległych żądaniach', async () => {
+    // B wyłączył ranking - A nadal ma go włączony.
+    await prisma.organization.update({ where: { id: orgBId }, data: { leaderboardEnabled: false } });
+    try {
+      const [a, b] = await Promise.allSettled([get(tokenA), get(tokenB)]);
+      expect(a.status === 'fulfilled' && a.value.body).toEqual({ firstName: 'Anna', lastInitial: 'K', level: 4, newReports: 2, rankingEnabled: true });
+      expect(b.status === 'fulfilled' && b.value.body).toEqual({ firstName: 'Bartosz', lastInitial: 'N', level: 1, newReports: 5, rankingEnabled: false });
+    } finally {
+      await prisma.organization.update({ where: { id: orgBId }, data: { leaderboardEnabled: true } });
+    }
   });
 
   it('licznik tylko dla AKTYWNEGO administratora wg bazy: kierownik działu i (po zmianie w bazie) administrator nieaktywny (INVITED) - null', async () => {

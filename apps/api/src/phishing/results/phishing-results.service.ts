@@ -44,6 +44,38 @@ export interface ResultsView {
   departments: ResultRow[];
 }
 
+/** Wynik kampanii na liście kampanii: sumy całej kampanii, null poniżej progu (`insufficientData`). */
+export interface CampaignListResult {
+  minGroupSize: number;
+  dataAsOf: Date;
+  insufficientData: boolean;
+  delivered: number | null;
+  clicked: number | null;
+  submitted: number | null;
+  reported: number | null;
+  clickRate: number | null;
+  reportRate: number | null;
+}
+
+/** Brak migawki dla kampanii (jeszcze nic nie dostarczono albo kampania nowsza niż migawka) - jak wynik poniżej progu. */
+export function emptyCampaignListResult(dataAsOf: Date): CampaignListResult {
+  return toCampaignListResult(summaryRowFromStats('ALL', null, '', { delivered: 0, clicked: 0, submitted: 0, reported: 0, reportedAfterClick: 0, reportedAfterAnalysis: 0 }), dataAsOf);
+}
+
+function toCampaignListResult(row: ResultRow, dataAsOf: Date): CampaignListResult {
+  return {
+    minGroupSize: MIN_GROUP_SIZE,
+    dataAsOf,
+    insufficientData: row.insufficientData,
+    delivered: row.delivered,
+    clicked: row.clicked,
+    submitted: row.submitted,
+    reported: row.reported,
+    clickRate: row.clickRate,
+    reportRate: row.reportRate,
+  };
+}
+
 export type DeliveryStatus = 'SENT' | 'FAILED' | 'UNCERTAIN' | 'PENDING';
 
 export interface PersonResult {
@@ -180,6 +212,47 @@ export class PhishingResultsService {
     });
     const { groups } = await this.overviewSnapshot(user.organizationId, since, now);
     return { total: summaryRowFromStats('ALL', null, 'Cała organizacja', totalStats(groups)), departments: departmentRowsFromGroups(groups) };
+  }
+
+  /**
+   * Wynik każdej kampanii organizacji do listy kampanii (D-293): sumy per kampania (dostarczono, kliknęło, podało dane, zgłosiło),
+   * BEZ działów i osób. Te same ochrony co wynik kampanii na jej stronie: rola ORG_ADMIN i status z bazy przed odczytem, próg
+   * minimalnej liczebności (poniżej - same null), migawka odświeżana nie częściej niż raz na godzinę (jedna na całą listę).
+   * Jedno zapytanie agregujące (GROUP BY kampania) dla wszystkich kampanii organizacji - bez N+1.
+   */
+  async campaignListResults(user: AuthenticatedUser, now: Date = new Date()): Promise<{ dataAsOf: Date; results: Map<string, CampaignListResult> }> {
+    await this.tenantPrisma.runInOrgContext(user.organizationId, async (tx) => {
+      const actor = await this.loadActor(tx, user);
+      if (actor.role !== Role.ORG_ADMIN) throw new ForbiddenException('Brak uprawnień do tego zasobu');
+    });
+    const organizationId = user.organizationId;
+    // W migawce grupa = kampania (key = id kampanii, bez działu i nazwy) - wyłącznie liczby, jak w migawkach per dział.
+    const snapshot = await this.snapshots.get(
+      `${organizationId}:campaign-list`,
+      async () => {
+        const rows = await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
+          tx.phishingCampaignRecipient.groupBy({
+            by: ['campaignId'],
+            // Dostarczona = dostawca przyjął albo odbiorca kliknął lub zgłosił (isDelivered w results-aggregation).
+            where: { organizationId, OR: [{ sentAt: { not: null } }, { clickedAt: { not: null } }, { reportedAt: { not: null } }] },
+            _count: { _all: true, clickedAt: true, submittedAt: true, reportedAt: true },
+          }),
+        );
+        return rows.map((row) => ({
+          key: row.campaignId,
+          departmentId: null,
+          name: '',
+          stats: { delivered: row._count._all, clicked: row._count.clickedAt, submitted: row._count.submittedAt, reported: row._count.reportedAt, reportedAfterClick: 0, reportedAfterAnalysis: 0 },
+        }));
+      },
+      now,
+    );
+    const dataAsOf = new Date(snapshot.computedAt);
+    const results = new Map<string, CampaignListResult>();
+    for (const group of snapshot.groups) {
+      results.set(group.key, toCampaignListResult(summaryRowFromStats('ALL', null, '', group.stats), dataAsOf));
+    }
+    return { dataAsOf, results };
   }
 
   private overviewSnapshot(organizationId: string, since: Date, now: Date): Promise<ResultsSnapshot> {

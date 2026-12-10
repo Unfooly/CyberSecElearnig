@@ -21,7 +21,7 @@ export class PhishingCampaignsController {
 
   @Get()
   list(@CurrentUser() user: AuthenticatedUser) {
-    return this.campaigns.list(user.organizationId);
+    return this.campaigns.list(user);
   }
 
   // Liczba odbiorców dla wybranego grona (krok kreatora); nic nie zapisuje.

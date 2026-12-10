@@ -333,6 +333,63 @@ describe('Wyniki symulacji: agregaty, wyniki osobowe, audyt (e2e)', () => {
     });
   });
 
+  describe('lista kampanii z wynikiem (D-293)', () => {
+    type ListItem = { id: string; name: string; results: Record<string, unknown> };
+    const listOf = async (token: string) => (await get(token, '/phishing/campaigns').expect(200)).body as ListItem[];
+
+    it('każda kampania ma sumy całej kampanii (kliknęło, podało dane, zgłosiło) z progiem; bez osób i działów', async () => {
+      const org = await newOrg('lista');
+      for (const label of ['l1', 'l2', 'l3', 'l4']) await addUser(org, label, 'EMPLOYEE', 'Ops', { firstName: `Imię-${label}`, lastName: 'Lista' });
+      const big = await createCampaign(org, 'Duża');
+      await recipient(org, big, 'l1', 'Ops', { sent: true, clicked: true, submitted: true });
+      await recipient(org, big, 'l2', 'Ops', { sent: true });
+      await recipient(org, big, 'l3', 'Ops', { sent: true });
+      await recipient(org, big, 'l4', 'Ops', { failure: 'HTTP_422' });
+      await tenantPrisma.runInOrgContext(org.organizationId, (tx) =>
+        tx.phishingCampaignRecipient.updateMany({ where: { organizationId: org.organizationId, campaignId: big, userId: org.users.l2 }, data: { reportedAt: new Date() } }),
+      );
+      const tiny = await createCampaign(org, 'Mała');
+      await recipient(org, tiny, 'l1', 'Ops', { sent: true, clicked: true });
+      await recipient(org, tiny, 'l2', 'Ops', { sent: true });
+      const unsent = await createCampaign(org, 'Niewysłana');
+      await recipient(org, unsent, 'l3', 'Ops', { failure: 'WINDOW_EXPIRED' });
+
+      const list = await listOf(org.adminToken);
+      const byId = new Map(list.map((item) => [item.id, item]));
+
+      expect(byId.get(big)?.results).toMatchObject({ minGroupSize: 3, insufficientData: false, delivered: 3, clicked: 1, submitted: 1, reported: 1, clickRate: 33.3, reportRate: 33.3 });
+      expect(byId.get(big)?.results.dataAsOf).toEqual(expect.any(String));
+      // Kampania z 2 dostarczonymi i bez żadnej dostarczonej: same null (jak wynik kampanii na jej stronie).
+      for (const id of [tiny, unsent]) {
+        expect(byId.get(id)?.results).toMatchObject({ insufficientData: true, delivered: null, clicked: null, submitted: null, reported: null, clickRate: null, reportRate: null });
+      }
+      const json = JSON.stringify(list);
+      expect(json).not.toMatch(/Imię-|Ops/);
+      for (const userId of Object.values(org.users)) expect(json).not.toContain(userId);
+    });
+
+    it('izolacja tenantów: lista A nie zawiera kampanii B, a wynik kampanii B liczy tylko odbiorców B', async () => {
+      const listA = await listOf(orgA.adminToken);
+      const listB = await listOf(orgB.adminToken);
+
+      expect(listA.map((item) => item.id)).not.toContain(orgB.campaignId);
+      expect(listB.map((item) => item.id)).toEqual([orgB.campaignId]);
+      expect(listB[0].results).toMatchObject({ delivered: 4, clicked: 1, submitted: 0, reported: 0, insufficientData: false });
+      expect(listA.find((item) => item.id === orgA.campaignId)?.results).toMatchObject({ delivered: 12, clicked: 6, submitted: 2 });
+      expect(JSON.stringify(listB)).not.toMatch(/Kampania A1|Sales/);
+    });
+
+    it('tylko ORG_ADMIN: manager i pracownik 403; zdegradowany admin traci dostęp od razu (rola z bazy, ten sam token)', async () => {
+      await get(managerSales, '/phishing/campaigns').expect(403);
+      await get(employeeToken, '/phishing/campaigns').expect(403);
+
+      const demoted = await loginAs(orgA, 'list-admin', 'ORG_ADMIN', null);
+      await get(demoted, '/phishing/campaigns').expect(200);
+      await tenantPrisma.runInOrgContext(orgA.organizationId, (tx) => tx.user.update({ where: { id: orgA.users['list-admin'] }, data: { role: 'EMPLOYEE' } }));
+      await get(demoted, '/phishing/campaigns').expect(403);
+    });
+  });
+
   describe('wskaźnik ryzyka /dashboard/risk (D-228)', () => {
     it('ORG_ADMIN: dział od 5 osób z phishingiem z wiersza po progu; małe działy razem bez phishingu; bez osób', async () => {
       const response = await get(orgA.adminToken, '/dashboard/risk').expect(200);

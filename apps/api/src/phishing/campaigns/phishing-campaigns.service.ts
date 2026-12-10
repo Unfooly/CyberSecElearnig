@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PhishingAudienceType, PhishingCampaign, Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { AuthenticatedUser } from '../../auth/interfaces/jwt-payload.interface';
@@ -7,6 +7,7 @@ import { TenantPrismaService } from '../../prisma/tenant-prisma.service';
 import { AudienceDto, CAMPAIGN_LIMITS, CreateCampaignDto } from '../dto/campaign.dto';
 import { PhishingConfigService } from '../phishing-config.service';
 import { PhishingTemplatesService } from '../phishing-templates.service';
+import { CampaignListResult, emptyCampaignListResult, PhishingResultsService } from '../results/phishing-results.service';
 import { isUncertainFailureCode } from '../transport/phishing-mail-transport';
 import { PhishingSendQueue } from './phishing-send-queue';
 import { peakInAnyWindow, planSendTimes, shuffled } from './send-planner';
@@ -71,6 +72,14 @@ export interface CampaignView {
   failures: { code: string; count: number; uncertain: boolean }[];
 }
 
+/** Pozycja listy kampanii: widok kampanii + jej wynik (sumy z progiem, D-293). */
+export interface CampaignListView extends CampaignView {
+  results: CampaignListResult;
+}
+
+/** Tyle najnowszych kampanii zwraca lista (kafelki statusów i stronicowanie liczą się po stronie klienta). */
+export const MAX_LISTED_CAMPAIGNS = 500;
+
 interface ResolvedRecipient {
   id: string;
   departmentId: string | null;
@@ -92,6 +101,7 @@ export class PhishingCampaignsService {
     private readonly templates: PhishingTemplatesService,
     private readonly phishingConfig: PhishingConfigService,
     private readonly queue: PhishingSendQueue,
+    private readonly results: PhishingResultsService,
   ) {}
 
   /** Liczba odbiorców dla wybranego grona (krok kreatora, bez zapisu). */
@@ -193,12 +203,29 @@ export class PhishingCampaignsService {
     return this.get(organizationId, campaign.id);
   }
 
-  async list(organizationId: string): Promise<CampaignView[]> {
-    return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
-      const campaigns = await tx.phishingCampaign.findMany({ where: { organizationId }, orderBy: { createdAt: 'desc' }, take: 100 });
+  /**
+   * Lista kampanii z wynikiem każdej z nich (D-293): sumy z progiem i z migawki godzinowej (PhishingResultsService), bez osób i
+   * działów. organizationId wyłącznie z JWT; rola ORG_ADMIN sprawdzana ponownie z bazy przed odczytem wyników.
+   */
+  async list(user: AuthenticatedUser, now: Date = new Date()): Promise<CampaignListView[]> {
+    const organizationId = user.organizationId;
+    // Najpierw wyniki (rola z bazy) - zdegradowany admin dostaje 403, zanim przeczytamy kampanie. Awaria samych wyników (Redis,
+    // zapytanie agregujące) nie zabiera listy: kampanie bez wyników (UI: „Wynik pojawi się…”); odmowa dostępu (HttpException) leci dalej.
+    let listResults: { dataAsOf: Date; results: Map<string, CampaignListResult> };
+    try {
+      listResults = await this.results.campaignListResults(user, now);
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.warn(`Nie policzono wyników listy kampanii: ${(error as Error).message}`);
+      listResults = { dataAsOf: now, results: new Map() };
+    }
+    const { dataAsOf, results } = listResults;
+    const views = await this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+      const campaigns = await tx.phishingCampaign.findMany({ where: { organizationId }, orderBy: { createdAt: 'desc' }, take: MAX_LISTED_CAMPAIGNS });
       const stats = await this.statsFor(tx, organizationId, campaigns.map((campaign) => campaign.id));
       return campaigns.map((campaign) => this.toView(campaign, stats.get(campaign.id)));
     });
+    return views.map((view) => ({ ...view, results: results.get(view.id) ?? emptyCampaignListResult(dataAsOf) }));
   }
 
   async get(organizationId: string, id: string): Promise<CampaignView> {

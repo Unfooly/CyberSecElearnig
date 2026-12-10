@@ -17,6 +17,15 @@ const config: Config = {
         // Stały grafit (#131313 = jasne `ink`) - NIE przełącza się z motywem (D-271): konsole i nakładki na scenach odtwarzacza z białym
         // tekstem (rozmowa na żywo, przyciski na zdjęciu sceny, podpisy zbliżeń) - z `bg-ink` w ciemnym motywie byłaby biel na bieli.
         console: 'rgb(19 19 19 / <alpha-value>)',
+        // Miniatura maila w galerii szablonów (D-295): kartka maila jest jasna w OBU motywach, jak w kliencie poczty - NIE przełącza się
+        // z motywem. Kontrast na `mail` (#F4F1F9): `mail-ink` 16,6:1, `mail-muted` 8,3:1, `mail-avatar-ink` na `mail-avatar` 7,2:1.
+        mail: {
+          DEFAULT: 'rgb(244 241 249 / <alpha-value>)',
+          ink: 'rgb(22 17 30 / <alpha-value>)',
+          muted: 'rgb(74 68 88 / <alpha-value>)',
+          avatar: 'rgb(217 204 245 / <alpha-value>)',
+          'avatar-ink': 'rgb(76 29 149 / <alpha-value>)',
+        },
         paper: channel('paper'),
         // Rama treści panelu administratora (D-257, #0E0A14 w ciemnym motywie).
         frame: channel('frame'),

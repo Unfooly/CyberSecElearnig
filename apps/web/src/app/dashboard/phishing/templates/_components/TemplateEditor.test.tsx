@@ -14,6 +14,7 @@ const OWN: PhishingTemplate = {
   name: 'Moja faktura',
   subject: 'Faktura do zapłaty',
   bodyHtml: '<p>Hej</p><a href="{{trackingLink}}">Kliknij</a>',
+  bodyPreview: 'Hej Kliknij',
   lessonHtml: '<p>Lekcja</p>',
   senderName: 'Rozliczenia',
   senderLocalPart: 'rozliczenia',
@@ -46,7 +47,9 @@ describe('TemplateEditor', () => {
 
     expect(screen.getByText('@symulacje.example.test')).toBeInTheDocument();
     expect(screen.getByLabelText('Adres nadawcy')).toHaveValue('rozliczenia');
-    expect(screen.getByText(/Domena nadawcy jest zawsze nasza/)).toBeInTheDocument();
+    // Zdanie o domenie nadawcy przeniesione z galerii przy pole adresu (D-295) i powiązane z polem.
+    expect(screen.getByLabelText('Adres nadawcy')).toHaveAccessibleDescription(/zawsze należy do naszej domeny symulacji; zmieniasz tylko jego część przed znakiem @/);
+    expect(screen.getByText(/Adres nadawcy zawsze należy do naszej domeny symulacji/)).toBeInTheDocument();
   });
 
   it('szablon globalny: pola zablokowane, tylko "Sklonuj, aby edytować" (bez Zapisz/Usuń i historii)', async () => {

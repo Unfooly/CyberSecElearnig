@@ -191,10 +191,12 @@ export default function TemplateEditor({
             <div>
               <label htmlFor="senderLocalPart" className="mb-1 block text-sm font-semibold">Adres nadawcy</label>
               <div className="flex items-center gap-2">
-                <input id="senderLocalPart" className={INPUT} value={values.senderLocalPart} disabled={readOnly} spellCheck={false} autoComplete="off" onChange={(e) => set('senderLocalPart', e.target.value)} />
+                <input id="senderLocalPart" aria-describedby="senderLocalPart-hint" className={INPUT} value={values.senderLocalPart} disabled={readOnly} spellCheck={false} autoComplete="off" onChange={(e) => set('senderLocalPart', e.target.value)} />
                 <span className="shrink-0 text-sm font-semibold text-muted">@{domain ?? '(domena nieskonfigurowana)'}</span>
               </div>
-              <p className="mt-1 text-xs text-muted">Domena nadawcy jest zawsze nasza i nieedytowalna.</p>
+              <p id="senderLocalPart-hint" className="mt-1 text-xs text-muted">
+                Adres nadawcy zawsze należy do naszej domeny symulacji; zmieniasz tylko jego część przed znakiem @.
+              </p>
             </div>
             <div>
               <label htmlFor="subject" className="mb-1 block text-sm font-semibold">Temat</label>
@@ -264,7 +266,8 @@ export default function TemplateEditor({
       </div>
 
       <div className="space-y-6">
-        <Card>
+        {/* Kotwica „Podgląd” z galerii szablonów (D-295). */}
+        <Card id="podglad" className="scroll-mt-6">
           <CardHeader title="Podgląd maila (po sanityzacji)" />
           <div className="space-y-2 p-5">
             <p className="text-sm text-muted">

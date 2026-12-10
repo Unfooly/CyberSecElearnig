@@ -7,6 +7,8 @@ export interface PhishingTemplate {
   name: string;
   subject: string;
   bodyHtml: string;
+  // Tekst miniatury do galerii (D-295): z serwera, bez HTML, obrazów i linków, obcięty. Wstawiany WYŁĄCZNIE jako tekst.
+  bodyPreview: string;
   lessonHtml: string;
   senderName: string;
   senderLocalPart: string;

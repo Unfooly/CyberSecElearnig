@@ -26,16 +26,21 @@ export default function CampaignWizard({
   departments,
   config,
   timeZone = DEFAULT_TIMEZONE,
+  initialTemplateId = null,
 }: {
   templates: PhishingTemplate[];
   /** Z trudnością symulacji (D-242) - starsze API jej nie zwraca, wtedy linii podpowiedzi nie ma. */
   departments: (DepartmentOption & { simulationDifficulty?: SimulationDifficulty })[];
   config: PhishingConfig;
   timeZone?: string;
+  /** Szablon zaznaczony na starcie („Użyj” w galerii, D-295); identyfikator spoza listy jest ignorowany. */
+  initialTemplateId?: string | null;
 }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
-  const [templateId, setTemplateId] = useState<string | null>(null);
+  const [templateId, setTemplateId] = useState<string | null>(() =>
+    initialTemplateId && templates.some((item) => item.id === initialTemplateId) ? initialTemplateId : null,
+  );
   const [name, setName] = useState('');
   const [audienceType, setAudienceType] = useState<AudienceType>('ALL');
   const [departmentIds, setDepartmentIds] = useState<string[]>([]);

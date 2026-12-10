@@ -12,8 +12,9 @@ import PageHeader from '@/components/ui/PageHeader';
 import { ButtonLink } from '@/components/ui/Button';
 import CampaignWizard from '../_components/CampaignWizard';
 
-// Kreator kampanii: szablon -> odbiorcy -> okno -> podgląd i uruchomienie.
-export default async function NewPhishingCampaignPage() {
+// Kreator kampanii: szablon -> odbiorcy -> okno -> podgląd i uruchomienie. `?szablon=<id>` („Użyj” w galerii szablonów, D-295)
+// zaznacza szablon na starcie - tylko, gdy jest na liście szablonów widocznych dla organizacji (inaczej ignorowany).
+export default async function NewPhishingCampaignPage({ searchParams }: { searchParams: { szablon?: string | string[] } }) {
   const accessToken = cookies().get(ACCESS_TOKEN_COOKIE)?.value;
   if (!accessToken) {
     redirect('/login');
@@ -34,6 +35,8 @@ export default async function NewPhishingCampaignPage() {
   if (!templates.ok && templates.status === 403) {
     await redirectIfPending(accessToken);
   }
+  const requested = typeof searchParams?.szablon === 'string' ? searchParams.szablon : null;
+  const initialTemplateId = templates.ok && requested && templates.data.some((item) => item.id === requested) ? requested : null;
 
   return (
     <AppShell userEmail={userEmail}>
@@ -47,7 +50,7 @@ export default async function NewPhishingCampaignPage() {
           }
         />
         {templates.ok && departments.ok && config.ok ? (
-          <CampaignWizard templates={templates.data} departments={departments.data} config={config.data} />
+          <CampaignWizard templates={templates.data} departments={departments.data} config={config.data} initialTemplateId={initialTemplateId} />
         ) : (
           <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger">
             Nie udało się załadować danych kreatora. Spróbuj odświeżyć stronę za chwilę.

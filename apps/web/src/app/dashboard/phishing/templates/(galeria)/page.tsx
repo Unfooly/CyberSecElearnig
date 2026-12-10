@@ -10,9 +10,9 @@ import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import { buttonClasses } from '@/components/ui/Button';
 import PageHeader from '@/components/ui/PageHeader';
-import TemplatesList from './_components/TemplatesList';
+import TemplatesGallery from '../_components/TemplatesGallery';
 
-// Szablony symulacji phishingowych (ORG_ADMIN - middleware.ts /dashboard + apps/api RolesGuard).
+// Galeria szablonów symulacji phishingowych (D-295; ORG_ADMIN - middleware.ts /dashboard + apps/api RolesGuard).
 export default async function PhishingTemplatesPage() {
   const accessToken = cookies().get(ACCESS_TOKEN_COOKIE)?.value;
   if (!accessToken) {
@@ -23,10 +23,10 @@ export default async function PhishingTemplatesPage() {
   const init = { headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store' as const };
   const [result, generatorResult] = await Promise.all([
     fetchJson<PhishingTemplate[]>(`${API_URL}/phishing/templates`, init),
-    // Przycisk generatora ze zrzutu (D-284) tylko, gdy serwer ma go włączonego; błąd statusu = bez przycisku.
+    // Karta generatora ze zrzutu (D-284) tylko, gdy serwer ma go włączonego - także przy wyczerpanym limicie; błąd statusu = bez karty.
     fetchJson<TemplateGeneratorStatus>(`${API_URL}/phishing/templates/generate/status`, init),
   ]);
-  const generatorEnabled = generatorResult.ok && generatorResult.data.enabled;
+  const generator = generatorResult.ok && generatorResult.data.enabled ? generatorResult.data : null;
   if (!result.ok && result.status === 401) {
     redirect('/login');
   }
@@ -38,26 +38,23 @@ export default async function PhishingTemplatesPage() {
     <AppShell userEmail={userEmail}>
       <PageContainer size={1280}>
         <PageHeader
-          title="Szablony symulacji phishingowych"
+          title="Szablony symulacji"
+          subtitle="Szablony globalne są tylko do odczytu. Sklonuj szablon, żeby zmienić temat, treść i nadawcę."
           actions={
-            <>
-              {generatorEnabled && (
-                <Link href="/dashboard/phishing/templates/generate" className={buttonClasses('primary')}>
-                  Wygeneruj ze zrzutu
-                </Link>
-              )}
-              <Link href="/dashboard/phishing/campaigns" className={buttonClasses('secondary')}>
-                Kampanie
-              </Link>
-            </>
+            <Link href="/dashboard/phishing/campaigns" className={buttonClasses('secondary')}>
+              Kampanie
+            </Link>
           }
         />
         {result.ok ? (
-          <TemplatesList initialTemplates={result.data} />
+          <TemplatesGallery templates={result.data} generator={generator} />
         ) : (
-          <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger">
-            Nie udało się załadować szablonów. Spróbuj odświeżyć stronę za chwilę.
-          </p>
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
+            <span>Nie udało się załadować szablonów. Spróbuj ponownie za chwilę.</span>
+            <a href="/dashboard/phishing/templates" className={buttonClasses('secondary', 'sm')}>
+              Spróbuj ponownie
+            </a>
+          </div>
         )}
       </PageContainer>
     </AppShell>

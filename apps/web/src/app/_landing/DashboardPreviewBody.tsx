@@ -2,7 +2,7 @@ import RiskCard from '../dashboard/_components/RiskCard';
 import Recommendations from '../dashboard/_components/Recommendations';
 import KpiGrid from '../dashboard/_components/KpiGrid';
 import { RISK_ROW_GRID } from '../dashboard/_components/dashboard-grid';
-import { NAV_ITEMS } from '@/components/shell/nav';
+import { ADMIN_NAV as NAV_ITEMS } from '@/components/shell/nav';
 import { DEMO_RISK, DEMO_SUMMARY, DEMO_TODAY } from '@/lib/dashboard-demo-data';
 
 // Treść podglądu dashboardu (D-258): prawdziwe komponenty panelu na danych demo. Ładowana leniwie (DashboardPreviewLazy) - wykres ryzyka

@@ -1,57 +1,59 @@
 import { Role } from '@cyberszkolo/shared';
-import { ClipboardList, Flag, GraduationCap, LayoutGrid, Mail, Settings, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { FileText, Flag, GraduationCap, LayoutGrid, Send, Settings, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
 
-// Pozycje nawigacji wspólne dla paska górnego (Topbar: panel pracownika i telefon) i paska bocznego administratora (AdminSidebar, D-257).
-// Kolejność = kolejność ikon w pasku bocznym z makiety.
+// Menu boczne (D-298, styl „dashboard-saas”): jedno menu 228 px dla administratora i pracownika; na telefonie to samo menu w panelu
+// pod przyciskiem. Kolejność = kolejność w menu. Widoczność po roli to wyłącznie UX - dostęp egzekwują middleware.ts i apps/api.
 export interface NavItem {
   label: string;
   href: string;
   icon: LucideIcon;
-  // Zbudowane ekrany - reszta to nieaktywne placeholdery odzwierciedlające moduły MVP z CLAUDE.md (dziś wszystkie są zbudowane).
-  built: boolean;
-  // Pozycja panelu administratora organizacji - ukrywana dla innych ról (EMPLOYEE nie widzi modułów zarządzania, w tym symulacji
-  // phishingowych). To wyłącznie UX: dostęp egzekwują middleware.ts i apps/api (RolesGuard).
-  adminOnly?: boolean;
-  // Widoczność dla wskazanych ról (np. skrzynka zgłoszeń: ORG_ADMIN i DEPARTMENT_MANAGER); ma pierwszeństwo przed adminOnly.
-  visibleFor?: Role[];
+  /** Licznik przy pozycji (dziś: nowe zgłoszenia u administratora). */
+  badge?: 'newReports';
 }
 
-export const NAV_ITEMS: NavItem[] = [
-  { label: 'Dashboard', href: '/dashboard', icon: LayoutGrid, built: true, adminOnly: true },
-  { label: 'Zespół', href: '/dashboard/users', icon: Users, built: true, adminOnly: true },
-  { label: 'Przypisania', href: '/dashboard/assignments', icon: ClipboardList, built: true, adminOnly: true },
-  { label: 'Kursy', href: '/courses', icon: GraduationCap, built: true },
-  { label: 'Kampanie phishingowe', href: '/dashboard/phishing/campaigns', icon: Mail, built: true, adminOnly: true },
-  { label: 'Zgłoszenia', href: '/reports', icon: Flag, built: true, visibleFor: [Role.ORG_ADMIN, Role.DEPARTMENT_MANAGER] },
-  { label: 'Osiągnięcia', href: '/courses/achievements', icon: Trophy, built: true },
-  { label: 'Ustawienia', href: '/dashboard/settings', icon: Settings, built: true, adminOnly: true },
+// Administrator organizacji (i strony /dashboard/**, które nie przekazują roli - middleware wpuszcza tam tylko ORG_ADMIN).
+export const ADMIN_NAV: NavItem[] = [
+  { label: 'Dashboard', href: '/dashboard', icon: LayoutGrid },
+  { label: 'Zespół', href: '/dashboard/users', icon: Users },
+  { label: 'Przypisania', href: '/dashboard/assignments', icon: GraduationCap },
+  { label: 'Kampanie', href: '/dashboard/phishing/campaigns', icon: Send },
+  { label: 'Szablony', href: '/dashboard/phishing/templates', icon: FileText },
+  { label: 'Zgłoszenia', href: '/reports', icon: Flag, badge: 'newReports' },
+  { label: 'Ustawienia', href: '/dashboard/settings', icon: Settings },
 ];
 
-// Stan paska bocznego (zwinięty 96 px / rozwinięty 240 px z nazwami, D-257): zapamiętany w localStorage i powielony w cookie, żeby
-// serwer od razu wyrenderował właściwą szerokość (szkielet montuje się na każdej stronie - bez tego pasek „przeskakiwałby” przy każdym
-// przejściu). Wartość bez danych osobowych: '1' albo '0'.
-export const SIDEBAR_STORAGE_KEY = 'unfooly.sidebar.expanded';
-export const SIDEBAR_COOKIE = 'unfooly_sidebar';
+// Pracownik (Ranking dojdzie razem ze stroną rankingu - PR 11 przebudowy).
+export const EMPLOYEE_NAV: NavItem[] = [
+  { label: 'Moduły', href: '/courses', icon: LayoutGrid },
+  { label: 'Osiągnięcia', href: '/courses/achievements', icon: ShieldCheck },
+];
+
+// Kierownik działu: menu pracownika + skrzynka zgłoszeń własnego działu (bez licznika - widzi wyłącznie ograniczoną listę).
+const MANAGER_REPORTS: NavItem = { label: 'Zgłoszenia', href: '/reports', icon: Flag };
 
 /**
- * Panel administratora (pasek boczny i rama) - rola nieznana to strony /dashboard/**, do których middleware wpuszcza tylko ORG_ADMIN
- * (nie przekazują roli). Strony pracownika przekazują rolę z tokenu sprawdzonego przez middleware. SUPER_ADMIN (panel operacyjny, nie
- * klient) dostaje szkielet pracownika - pozycje administratora organizacji i tak nie są dla niego.
+ * Menu administratora - rola nieznana to strony /dashboard/**, do których middleware wpuszcza tylko ORG_ADMIN (nie przekazują roli).
+ * SUPER_ADMIN (panel operacyjny, nie klient) dostaje menu pracownika.
  */
 export function isAdminShell(role: Role | undefined): boolean {
   return role === undefined || role === Role.ORG_ADMIN;
 }
 
-// Ta sama logika filtrowania po roli w pasku górnym, panelu mobilnym i pasku bocznym - jedno miejsce prawdy.
 export function visibleNavItems(role: Role | undefined): NavItem[] {
-  return NAV_ITEMS.filter((item) =>
-    item.visibleFor ? role === undefined || item.visibleFor.includes(role) : !item.adminOnly || role === undefined || role === Role.ORG_ADMIN,
-  );
+  if (isAdminShell(role)) return ADMIN_NAV;
+  return role === Role.DEPARTMENT_MANAGER ? [...EMPLOYEE_NAV, MANAGER_REPORTS] : EMPLOYEE_NAV;
 }
 
-// Podświetlenie aktywnej pozycji - najdłuższy pasujący prefiks wygrywa (bez tego /courses/achievements podświetlałoby jednocześnie
-// "Kursy" i "Osiągnięcia", oba są prefiksami).
+// Podświetlenie aktywnej pozycji - najdłuższy pasujący prefiks wygrywa (/courses/achievements to „Osiągnięcia”, nie „Moduły”).
 export function activeNavHref(items: NavItem[], pathname: string): string | undefined {
-  const builtHrefs = items.filter((item) => item.built).map((item) => item.href);
-  return builtHrefs.filter((href) => pathname === href || pathname.startsWith(`${href}/`)).sort((a, b) => b.length - a.length)[0];
+  return items
+    .map((item) => item.href)
+    .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
+    .sort((a, b) => b.length - a.length)[0];
+}
+
+/** Podpis pod imieniem w wierszu użytkownika: rola administratora albo poziom pracownika. */
+export function userRowCaption(role: Role | undefined, level: number | null): string | null {
+  if (isAdminShell(role)) return 'Administrator';
+  return level === null ? null : `Poziom ${new Intl.NumberFormat('pl-PL').format(level)}`;
 }

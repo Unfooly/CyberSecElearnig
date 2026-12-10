@@ -153,14 +153,15 @@ describe('CoursePlayerPage', () => {
     expect(content.closest('[data-theme="light"]')).toBeNull();
   });
 
-  it('błąd ładowania kursu (poza odtwarzaczem) jest w szkielecie panelu z ciemnym motywem (D-257)', async () => {
+  it('błąd ładowania kursu (poza odtwarzaczem) jest w szkielecie panelu z motywem panelu (D-298)', async () => {
     mockCookieValue('token');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({}) }));
 
     const jsx = await CoursePlayerPage({ params: { courseId: 'course-1' } });
     const { container } = render(jsx);
 
-    expect(container.firstElementChild).toHaveAttribute('data-theme', 'dark');
+    expect(container.firstElementChild).toHaveAttribute('data-ui', 'saas');
+    expect(['light', 'dark']).toContain(container.firstElementChild!.getAttribute('data-theme'));
   });
 
   it('D-130: kurs w toku, /courses/my zwraca 5xx - kurs się renderuje (bez błędu wyniku), „Następna sprawa” niedostępna', async () => {

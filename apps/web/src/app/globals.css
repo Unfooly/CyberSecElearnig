@@ -333,6 +333,165 @@ body:has([data-theme='dark']) {
   }
 }
 
+/* Styl „dashboard-saas” (D-298, docs: _incoming/PROMPT-redesign-saas.md): panel po zalogowaniu w TRZECH barwach - fiolet, czerń, biel
+   i ich odcienie; bez zieleni, bursztynu i czerwieni (statusy słowem, nie kolorem). Dwa motywy, jeden układ: `data-ui="saas"` +
+   `data-theme` na kontenerze strony (ThemeScope; domyślnie wg systemu, przełącznik w menu użytkownika). Specyficzność 0,2,0 wygrywa
+   z blokami motywu wyżej (0,1,0) tylko tam, gdzie jest `data-ui` - odtwarzacz, landing, logowanie i jasne wyspy (D-270) bez zmian.
+   Wyłącznie ekran: wydruk wraca do jasnych tokenów (:root i blok @media print). Biały tekst tylko na --accent-solid (#7C3AED).
+   Tokeny sygnałowe: success = akcent, warning i danger = tekst (czerń/biel), *-soft = jasny lila / szarość, danger-fill = accent-solid.
+   Kontrast (AA) sprawdza src/lib/theme-contrast.test.ts. */
+@media screen {
+  [data-ui='saas'][data-theme='light'] {
+    color-scheme: light;
+    --c-ink: 22 17 30;
+    --c-ink-2: 58 52 70;
+    --c-paper: 248 247 251;
+    --c-frame: 248 247 251;
+    --c-surface: 255 255 255;
+    --c-raised: 250 249 252;
+    --c-hover: 243 241 247;
+    --c-border: 238 235 243;
+    --c-border-strong: 138 131 150;
+    --c-nav-panel: 255 255 255;
+    --c-field: 243 241 247;
+    --c-info: 124 58 237;
+    --c-muted: 107 101 119;
+    --c-muted-2: 107 101 119;
+    --c-accent: 124 58 237;
+    --c-accent-solid: 124 58 237;
+    --c-accent-hover: 109 40 217;
+    --c-accent-ink: 124 58 237;
+    --c-accent-deep: 91 33 182;
+    --c-lilac: 124 58 237;
+    --c-success: 124 58 237;
+    --c-success-ink: 124 58 237;
+    --c-warning: 22 17 30;
+    --c-warning-ink: 22 17 30;
+    --c-danger: 22 17 30;
+    --c-danger-ink: 22 17 30;
+    --c-danger-fill: 124 58 237;
+    --c-danger-fill-hover: 109 40 217;
+    --c-series-bad: 124 58 237;
+    --c-series-good: 22 17 30;
+    --accent-soft-c: #f1eafe;
+    --success-soft-c: #f1eafe;
+    --warning-soft-c: #efecf4;
+    --danger-soft-c: #efecf4;
+
+    --ink: #16111e;
+    --paper: #f8f7fb;
+    --surface: #ffffff;
+    --border: #eeebf3;
+    --muted: #6b6577;
+    --muted-2: #6b6577;
+    --accent: #7c3aed;
+    --accent-hover: #6d28d9;
+    --accent-soft: #f1eafe;
+    --accent-ink: #7c3aed;
+    --success: #7c3aed;
+    --success-soft: #f1eafe;
+    --warning: #16111e;
+    --warning-soft: #efecf4;
+    --danger: #16111e;
+    --danger-soft: #efecf4;
+
+    --r-card: 12px;
+    --r-btn: 8px;
+    --r-pill: 8px;
+    --btn-h: 44px;
+    --shadow-card: 0 1px 2px rgba(22, 17, 30, 0.04);
+    --shadow-glow: none;
+    --shadow-glow-card: none;
+    --glow-top: transparent;
+    --band-bg: transparent;
+    --band-line: transparent;
+    --card-sheen: transparent;
+
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  [data-ui='saas'][data-theme='dark'] {
+    color-scheme: dark;
+    --c-ink: 255 255 255;
+    --c-ink-2: 228 224 236;
+    --c-paper: 11 8 16;
+    --c-frame: 11 8 16;
+    --c-surface: 22 17 30;
+    --c-raised: 30 24 40;
+    --c-hover: 30 24 40;
+    --c-border: 41 36 49;
+    --c-border-strong: 112 105 124;
+    --c-nav-panel: 22 17 30;
+    --c-field: 34 28 44;
+    --c-info: 167 139 250;
+    --c-muted: 167 161 178;
+    --c-muted-2: 167 161 178;
+    --c-accent: 139 92 246;
+    --c-accent-solid: 124 58 237;
+    --c-accent-hover: 109 40 217;
+    --c-accent-ink: 167 139 250;
+    --c-accent-deep: 91 47 181;
+    --c-lilac: 205 185 247;
+    --c-success: 167 139 250;
+    --c-success-ink: 167 139 250;
+    --c-warning: 255 255 255;
+    --c-warning-ink: 255 255 255;
+    --c-danger: 255 255 255;
+    --c-danger-ink: 255 255 255;
+    --c-danger-fill: 124 58 237;
+    --c-danger-fill-hover: 109 40 217;
+    --c-series-bad: 139 92 246;
+    --c-series-good: 255 255 255;
+    --accent-soft-c: rgb(139 92 246 / 0.18);
+    --success-soft-c: rgb(139 92 246 / 0.18);
+    --warning-soft-c: rgb(255 255 255 / 0.08);
+    --danger-soft-c: rgb(255 255 255 / 0.08);
+
+    --ink: #ffffff;
+    --paper: #0b0810;
+    --surface: #16111e;
+    --border: #292431;
+    --muted: #a7a1b2;
+    --muted-2: #a7a1b2;
+    --accent: #8b5cf6;
+    --accent-hover: #6d28d9;
+    --accent-soft: rgb(139 92 246 / 0.18);
+    --accent-ink: #a78bfa;
+    --success: #a78bfa;
+    --success-soft: rgb(139 92 246 / 0.18);
+    --warning: #ffffff;
+    --warning-soft: rgb(255 255 255 / 0.08);
+    --danger: #ffffff;
+    --danger-soft: rgb(255 255 255 / 0.08);
+
+    --r-card: 12px;
+    --r-btn: 8px;
+    --r-pill: 8px;
+    --btn-h: 44px;
+    --shadow-card: none;
+    --shadow-glow: none;
+    --shadow-glow-card: none;
+    --glow-top: transparent;
+    --band-bg: transparent;
+    --band-line: transparent;
+    --card-sheen: transparent;
+
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  /* Karty bez obwódek (cień w jasnym motywie z --shadow-card). */
+  [data-ui='saas'] .card-surface {
+    border-color: transparent;
+  }
+
+  /* Tło całej strony pod panelem w jasnym motywie (gumka na iOS, przewinięcie poza treść). */
+  body:has([data-ui='saas'][data-theme='light']) {
+    background: #f8f7fb;
+  }
+}
+
 /* Odtwarzacz kursu (PlayerStage.tsx, feat/player-stage): formuła rozmiaru ramki i dwa tryby dopasowania do ekranu,
    których nie da się wygodnie wyrazić zwykłymi wariantami Tailwind (złożone zapytania max-height/max-width +
    orientation + pointer na wielu właściwościach naraz). CELOWO zwykłe (nie inline) style na .player-frame - dzięki

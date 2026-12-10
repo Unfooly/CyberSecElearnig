@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ACCESS_TOKEN_COOKIE, API_URL } from '@/lib/config';
@@ -38,11 +39,19 @@ export default async function GenerateTemplatePage() {
         <PageHeader title="Szablon ze zrzutu maila" />
         {!statusResult.ok ? (
           <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger">
-            Nie udało się sprawdzić dostępności generatora. Spróbuj odświeżyć stronę za chwilę.
+            Nie udało się sprawdzić dostępności generatora. Spróbuj odświeżyć stronę za chwilę albo{' '}
+            <Link href="/dashboard/phishing/templates" className="font-semibold underline">
+              wróć do szablonów
+            </Link>
+            .
           </p>
         ) : !statusResult.data.enabled ? (
           <p role="note" className="rounded-card border border-border bg-paper p-4 text-sm text-muted">
-            Generator szablonów ze zrzutu nie jest włączony. Możesz sklonować i dostosować jeden z gotowych szablonów.
+            Generator szablonów ze zrzutu nie jest włączony. Możesz sklonować i dostosować jeden z{' '}
+            <Link href="/dashboard/phishing/templates?typ=globalne" className="font-semibold text-accent-ink underline">
+              gotowych szablonów
+            </Link>
+            .
           </p>
         ) : (
           <GenerateTemplateFlow status={statusResult.data} senderDomain={configResult.ok ? configResult.data.senderDomain : null} />

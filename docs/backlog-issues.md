@@ -1125,6 +1125,9 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   - Cookie `unfooly_theme` bez `Secure` (wartość niewrażliwa, serwer czyta przez białą listę).
   - `RolesGuard` nie sprawdza `via: 'report-addin'` na trasach bez `@Roles` - dziś bez skutku (token dodatku przyjmuje tylko jeden kontroler),
     obrona na przyszłość (security review).
+  - (runda 2, 2026-12-11) `/courses/ranking` dziedziczy szkielet `courses/loading.tsx` (karta modułu zamiast tabeli) - własny
+    `ranking/loading.tsx` w PR 11 (Ranking). Dymek „i” (`InfoTip`) liczy przesunięcie raz po otwarciu - obrót telefonu przy otwartym
+    dymku go nie przelicza.
 - Akceptacja: decyzja właściciela per pozycja.
 
 ### B-222 Migawki wyników: wspólna faza przeliczania i alert różnicowania (D-293)

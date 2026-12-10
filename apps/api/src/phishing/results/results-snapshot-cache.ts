@@ -8,16 +8,24 @@ export const DEFAULT_RESULTS_CACHE_TTL_SECONDS = 3600;
 const LOCAL_MAX_ENTRIES = 500;
 
 export interface ResultsSnapshot {
-  /** Chwila policzenia migawki (ms od epoki) - pokazywana w UI jako "dane z godz.". */
+  /**
+   * Stan na chwilę (ms od epoki) - pokazywany w UI jako "dane z godz.". Przy włączonym cache to POCZĄTEK okna (pełna godzina,
+   * `floor(now / TTL) * TTL`), a migawka zawiera wyłącznie zdarzenia do tej chwili (B-222), niezależnie od tego, kiedy w oknie
+   * policzyło ją pierwsze żądanie. Przy wyłączonym cache (TTL 0) - chwila żądania.
+   */
   computedAt: number;
   /** Statystyki per dział: WYŁĄCZNIE liczby (dostarczono, kliknęło, ...) i nazwa działu; żadnych danych o osobach. */
   groups: Group[];
 }
 
 /**
- * Migawka agregatów wyników symulacji odświeżana NIE częściej niż raz na godzinę (TTL stały od chwili policzenia, nie
- * przesuwany odczytami). Cel: wzrost licznika w grupie >= 3 osób ("zgłosiło" +1 zaraz po tym, jak ktoś powiedział, że zgłosił)
- * nie może być obserwowalny w czasie rzeczywistym - to jedno tanie ograniczenie kanału różnicowania w czasie
+ * Migawka agregatów wyników symulacji odświeżana NIE częściej niż raz na godzinę. Okna są WSPÓLNE dla wszystkich kluczy (pełne
+ * godziny UTC: `floor(now / TTL)`), a migawka to stan NA POCZĄTEK okna - funkcja liczenia dostaje tę chwilę i pomija późniejsze
+ * zdarzenia (B-222). Przegląd, strona kampanii i lista kampanii jednej organizacji pokazują więc ten sam stan, a moment
+ * pierwszego żądania w oknie niczego nie zmienia: nie da się zebrać kilku odczytów na godzinę, odpytując różne widoki (z dokładnością
+ * do zapisów zatwierdzonych kilka sekund po granicy ze znacznikiem sprzed niej). Cel: wzrost licznika w grupie >= 3 osób
+ * ("zgłosiło" +1 zaraz po tym, jak ktoś powiedział, że zgłosił) nie może być obserwowalny w czasie rzeczywistym - to jedno tanie
+ * ograniczenie kanału różnicowania w czasie
  * (docs/phishing-simulations.md). Dotyczy WYŁĄCZNIE agregatów (widok per dział, CSV agregatów, KPI); widok osobowy jest
  * audytowany i czytany bez opóźnienia.
  *
@@ -69,31 +77,38 @@ export class ResultsSnapshotCache {
     this.ttlMs = resolveResultsCacheTtlMs(config);
   }
 
-  /** Migawka z klucza, jeśli świeża (młodsza niż TTL względem `now`); w przeciwnym razie przeliczona i zapisana. */
-  async get(key: string, compute: () => Promise<Group[]>, now: Date = new Date()): Promise<ResultsSnapshot> {
+  /** Początek okna migawki dla `now` (wspólny dla wszystkich kluczy): `floor(now / TTL) * TTL`. */
+  windowStart(now: Date): Date {
+    return new Date(Math.floor(now.getTime() / this.ttlMs) * this.ttlMs);
+  }
+
+  /**
+   * Migawka klucza dla okna, w którym leży `now`: z cache, jeśli policzona dla tego samego okna; w przeciwnym razie przeliczona i
+   * zapisana. `compute(asOf)` MUSI pominąć zdarzenia późniejsze niż `asOf` (początek okna); `asOf = null` (cache wyłączony) = bez
+   * filtra czasu - stan na chwilę żądania.
+   */
+  async get(key: string, compute: (asOf: Date | null) => Promise<Group[]>, now: Date = new Date()): Promise<ResultsSnapshot> {
     if (this.ttlMs <= 0) {
-      return { computedAt: now.getTime(), groups: await compute() };
+      return { computedAt: now.getTime(), groups: await compute(null) };
     }
+    const asOf = this.windowStart(now);
     const cached = await this.read(key);
-    if (cached && this.isFresh(cached, now)) {
+    if (cached && cached.computedAt === asOf.getTime()) {
       return cached;
     }
-    const pending = this.inflight.get(key);
+    // Wspólne przeliczenie tylko dla tego samego okna (żądanie z innym zegarem nie dostaje cudzego okna).
+    const inflightKey = `${key}@${asOf.getTime()}`;
+    const pending = this.inflight.get(inflightKey);
     if (pending) {
       return pending;
     }
     const created = (async () => {
-      const snapshot: ResultsSnapshot = { computedAt: now.getTime(), groups: await compute() };
+      const snapshot: ResultsSnapshot = { computedAt: asOf.getTime(), groups: await compute(asOf) };
       await this.write(key, snapshot);
       return snapshot;
-    })().finally(() => this.inflight.delete(key));
-    this.inflight.set(key, created);
+    })().finally(() => this.inflight.delete(inflightKey));
+    this.inflight.set(inflightKey, created);
     return created;
-  }
-
-  private isFresh(snapshot: ResultsSnapshot, now: Date): boolean {
-    const age = now.getTime() - snapshot.computedAt;
-    return age >= 0 && age < this.ttlMs;
   }
 
   private redisKey(key: string): string {

@@ -1,4 +1,4 @@
-import { departmentRows, isDelivered, MIN_GROUP_SIZE, OTHER_DEPARTMENTS_LABEL, rate, RecipientFacts, statsOf, summaryRow } from './results-aggregation';
+import { departmentRows, factsAsOf, isDelivered, MIN_GROUP_SIZE, OTHER_DEPARTMENTS_LABEL, rate, RecipientFacts, statsOf, summaryRow } from './results-aggregation';
 import { escapeCsvField, toCsv } from './results-csv';
 
 const SENT = new Date('2027-01-01T10:00:00Z');
@@ -6,6 +6,27 @@ const CLICK = new Date('2027-01-01T11:00:00Z');
 
 const REPORT_AFTER_CLICK = new Date('2027-01-01T12:00:00Z');
 const REPORT_BEFORE_CLICK = new Date('2027-01-01T10:30:00Z');
+
+describe('factsAsOf: stan odbiorcy na początek okna migawki (B-222)', () => {
+  const full: RecipientFacts = { departmentId: 'd', departmentName: 'D', sentAt: SENT, clickedAt: CLICK, submittedAt: CLICK, reportedAt: REPORT_AFTER_CLICK, reportedAfterAnalysis: true };
+
+  it('zdarzenia po chwili asOf traktuje jak niezaszłe (granica włącznie); null = bez zmian', () => {
+    expect(factsAsOf(full, null)).toBe(full);
+    expect(factsAsOf(full, CLICK)).toEqual({ ...full, reportedAt: null, reportedAfterAnalysis: false });
+    expect(statsOf([factsAsOf(full, CLICK)])).toMatchObject({ delivered: 1, clicked: 1, submitted: 1, reported: 0, reportedAfterClick: 0, reportedAfterAnalysis: 0 });
+  });
+
+  it('przed wysyłką: nic nie zaszło, odbiorca nie jest jeszcze dostarczony', () => {
+    const early = factsAsOf(full, new Date(SENT.getTime() - 1));
+    expect(isDelivered(early)).toBe(false);
+    expect(statsOf([early]).delivered).toBe(0);
+  });
+
+  it('wynik jest ten sam dla każdej chwili liczenia - zależy tylko od asOf', () => {
+    const asOf = new Date('2027-01-01T11:30:00Z');
+    expect(statsOf([full].map((fact) => factsAsOf(fact, asOf)))).toEqual(statsOf([{ ...full, reportedAt: null, reportedAfterAnalysis: false }]));
+  });
+});
 
 /**
  * n odbiorców działu; pierwsi `clicked` kliknęli, pierwsi `submitted` wysłali formularz, `failed` bez dostarczenia.

@@ -561,11 +561,12 @@ export class UsersService {
    * Wiersz użytkownika i licznik w menu bocznym (D-298): imię, inicjał nazwiska, poziom WŁASNEGO konta; dla administratora organizacji
    * (rola i status z bazy, nie z tokenu) liczba nowych zgłoszeń prawdziwych - ta sama pula co skrzynka (`kind: REAL`, bez zgłoszeń
    * symulacji). Inne role: `newReports: null` (kierownik działu widzi tylko listę własnego działu, bez licznika). Sama liczba, bez treści.
+   * `rankingEnabled` - przełącznik rankingu organizacji (pozycja „Ranking” w menu pracownika); `organizations` bez RLS - filtr po `id` z tokena.
    */
   async getNavSummary(
     organizationId: string,
     userId: string,
-  ): Promise<{ firstName: string | null; lastInitial: string | null; level: number; newReports: number | null }> {
+  ): Promise<{ firstName: string | null; lastInitial: string | null; level: number; newReports: number | null; rankingEnabled: boolean }> {
     return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
       const user = await tx.user.findFirst({
         where: { id: userId, organizationId },
@@ -576,7 +577,9 @@ export class UsersService {
       }
       const isAdmin = user.role === Role.ORG_ADMIN && user.status === UserStatus.ACTIVE;
       const newReports = isAdmin ? await tx.threatReport.count({ where: { organizationId, kind: 'REAL', status: 'NEW' } }) : null;
+      const organization = await tx.organization.findUnique({ where: { id: organizationId }, select: { leaderboardEnabled: true } });
       return {
+        rankingEnabled: organization?.leaderboardEnabled === true,
         firstName: user.firstName?.trim() || null,
         // Array.from: pierwszy znak Unicode (nie pół pary zastępczej), jak w rankingu.
         lastInitial: (Array.from(user.lastName?.trim() ?? '')[0] ?? '').toLocaleUpperCase('pl-PL') || null,

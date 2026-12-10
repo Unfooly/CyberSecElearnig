@@ -32,6 +32,28 @@ export function formatDateTimeCompact(iso: string | Date, timeZone: string = DEF
   return new Intl.DateTimeFormat(LOCALE, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', timeZone }).format(new Date(iso));
 }
 
+/**
+ * Zakres w jednej linii (okno wysyłki na liście kampanii, D-293): ten sam dzień w strefie - z godzinami („20 wrz 2026, 21:03–21:13”),
+ * różne dni - same daty („16–19 lis 2026”, „30 lis–2 gru 2026”). Pełne godziny są w szczegółach kampanii.
+ */
+export function formatDateRange(startIso: string | Date, endIso: string | Date, timeZone: string = DEFAULT_TIMEZONE): string {
+  // Składane z części, nie formatRange: separator zakresu z CLDR różni się między wersjami ICU (Node przy SSR vs przeglądarka).
+  const parts = (iso: string | Date) => {
+    const map = Object.fromEntries(
+      new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone })
+        .formatToParts(new Date(iso))
+        .map((part) => [part.type, part.value]),
+    );
+    return { day: map.day, month: map.month, year: map.year, time: `${map.hour}:${map.minute}` };
+  };
+  const a = parts(startIso);
+  const b = parts(endIso);
+  if (a.year !== b.year) return `${a.day} ${a.month} ${a.year}–${b.day} ${b.month} ${b.year}`;
+  if (a.month !== b.month) return `${a.day} ${a.month}–${b.day} ${b.month} ${b.year}`;
+  if (a.day !== b.day) return `${a.day}–${b.day} ${b.month} ${b.year}`;
+  return `${a.day} ${a.month} ${a.year}, ${a.time}–${b.time}`;
+}
+
 /** Rok kalendarzowy w strefie (stopka: przełom roku nie rozjeżdża SSR i klienta). */
 export function formatYear(iso: string | Date = new Date(), timeZone: string = DEFAULT_TIMEZONE): string {
   return new Intl.DateTimeFormat(LOCALE, { year: 'numeric', timeZone }).format(new Date(iso));

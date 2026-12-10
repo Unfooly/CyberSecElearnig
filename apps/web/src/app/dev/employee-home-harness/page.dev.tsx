@@ -9,6 +9,7 @@ import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import EmployeeHome from '../../courses/_components/EmployeeHome';
 import { modulesRoot } from '../harness-module';
+import { HARNESS_EMPLOYEE } from '../harness-org';
 
 // Podgląd strony głównej pracownika (D-222) na prawdziwych metadanych modułów z packages/content/modules, bez backendu i logowania -
 // WYŁĄCZNIE do zrzutów i ręcznego przeglądu (jak courses-harness: plik `.dev.tsx` istnieje tylko z NEXT_PUBLIC_DEV_HARNESS=1,
@@ -53,8 +54,8 @@ export default function EmployeeHomeHarnessPage({ searchParams = {} }: { searchP
   const catalog: CourseCatalogItem[] = [];
   const gamification: GamificationOverview = {
     avatarUrl: 'fox',
-    xp: 340,
-    level: 3,
+    xp: HARNESS_EMPLOYEE.xp,
+    level: HARNESS_EMPLOYEE.level,
     nextLevelXp: 450,
     currentLevelProgressPercent: 62,
     badges: [
@@ -63,7 +64,16 @@ export default function EmployeeHomeHarnessPage({ searchParams = {} }: { searchP
       { code: 'cisza-na-linii', title: 'Cisza na linii', description: '', icon: 'pl/osiagniecie-cisza-na-linii', xpReward: 50, unlockedAt: '2026-11-22T10:00:00.000Z' },
     ],
   };
-  const me = { rank: 4, userId: 'dev-user', firstName: 'Anna', lastInitial: 'K', avatarUrl: 'fox', level: 3, xp: 340, pinned: [] };
+  const me = {
+    rank: 4,
+    userId: 'dev-user',
+    firstName: HARNESS_EMPLOYEE.firstName,
+    lastInitial: HARNESS_EMPLOYEE.lastInitial,
+    avatarUrl: 'fox',
+    level: HARNESS_EMPLOYEE.level,
+    xp: HARNESS_EMPLOYEE.xp,
+    pinned: [],
+  };
   const leaderboard: Leaderboard = {
     enabled: true,
     top: [
@@ -76,8 +86,8 @@ export default function EmployeeHomeHarnessPage({ searchParams = {} }: { searchP
   } as Leaderboard;
 
   return (
-    // Ten sam szkielet co /courses (AppShell z rolą pracownika, D-257) - zrzut pokazuje ciemny panel z paskiem górnym, jak widzi go pracownik.
-    <AppShell userEmail="anna.kowalska@firma.pl" role={Role.EMPLOYEE}>
+    // Ten sam szkielet co /courses (AppShell z rolą pracownika) - ta sama osoba demo w menu i na stronie.
+    <AppShell userEmail={HARNESS_EMPLOYEE.email} role={Role.EMPLOYEE} navPreview={HARNESS_EMPLOYEE.nav} currentPath="/courses">
       <PageContainer size={1280}>
         <EmployeeHome
           courses={courses}
@@ -89,7 +99,7 @@ export default function EmployeeHomeHarnessPage({ searchParams = {} }: { searchP
           ]}
           leaderboard={leaderboard}
           currentUserId="dev-user"
-          firstName="Anna"
+          firstName={HARNESS_EMPLOYEE.firstName}
           contentBase="/dev/module-assets"
         />
       </PageContainer>

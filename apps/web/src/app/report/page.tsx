@@ -20,7 +20,7 @@ export default function ReportPage() {
   return (
     <AppShell userEmail={payload?.email ?? null} role={payload?.role}>
       <PageContainer size={760}>
-        <PageHeader title="Zgłoś podejrzaną wiadomość" subtitle="Dostałeś/-aś e-mail, który wygląda podejrzanie? Zgłoś go - to najlepsze, co możesz zrobić." />
+        <PageHeader title="Zgłoś podejrzaną wiadomość" />
         <ReportForm />
       </PageContainer>
     </AppShell>

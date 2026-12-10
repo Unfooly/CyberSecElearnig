@@ -108,7 +108,7 @@ export default function ReportDetail({ id }: { id: string }) {
         <Link href="/reports" className="text-sm font-semibold text-accent-ink hover:underline">
           ← Wróć do listy
         </Link>
-        <h1 className="mt-2 break-words text-[24px] font-extrabold leading-tight tracking-[-0.02em]">{report.subject ?? '(treść usunięta po 90 dniach)'}</h1>
+        <h1 className="mt-2 break-words text-[25px] font-bold leading-tight tracking-[-0.02em]">{report.subject ?? '(treść usunięta po 90 dniach)'}</h1>
         <p className="mt-1 text-sm text-muted">
           Zgłoszono {formatDateTime(report.createdAt)}
           {report.reporter ? (

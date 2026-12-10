@@ -111,6 +111,69 @@ describe('AppShell - menu boczne „dashboard-saas” (D-298)', () => {
     expect(await within(desktopMenu()).findByText('Poziom 13')).toBeInTheDocument();
   });
 
+  it.each([
+    ['/dashboard/phishing/campaigns/new', 'Kampanie'],
+    ['/dashboard/phishing/campaigns/abc-123', 'Kampanie'],
+    ['/dashboard/phishing/templates/generate', 'Szablony'],
+    ['/dashboard/evidence', 'Dashboard'],
+    ['/reports/r-1', 'Zgłoszenia'],
+  ])('podstrona %s podświetla „%s” (fiolet, kreska, tło, aria-current) - i tylko ją', (path, label) => {
+    usePathnameMock.mockReturnValue(path);
+    renderShell();
+    const nav = within(desktopMenu()).getByRole('navigation', { name: 'Menu główne' });
+    const current = within(nav).getAllByRole('link').filter((link) => link.getAttribute('aria-current') === 'page');
+    expect(current).toHaveLength(1);
+    expect(current[0].textContent).toContain(label);
+    expect(current[0]).toHaveClass('text-accent-ink', 'from-accent-soft');
+    expect(current[0].querySelector('span.bg-accent[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it('menu pokazuje dane zalogowanej osoby z API (imię, inicjały, poziom) - nic z makiet', async () => {
+    usePathnameMock.mockReturnValue('/courses');
+    mockNav({ firstName: 'Zofia', lastInitial: 'Ż', level: 5, newReports: null, rankingEnabled: true });
+    renderShell(Role.EMPLOYEE);
+    expect(await within(desktopMenu()).findByText('Zofia Ż.')).toBeInTheDocument();
+    expect(within(desktopMenu()).getByText('ZŻ')).toBeInTheDocument();
+    expect(within(desktopMenu()).getByText('Poziom 5')).toBeInTheDocument();
+    for (const mock of ['Jakub P.', 'Poziom 13', 'JP']) expect(within(desktopMenu()).queryByText(mock)).not.toBeInTheDocument();
+  });
+
+  it('„Ranking” w menu pracownika tylko przy rankingu włączonym w organizacji', async () => {
+    usePathnameMock.mockReturnValue('/courses/ranking');
+    mockNav({ firstName: 'Ola', lastInitial: 'W', level: 3, newReports: null, rankingEnabled: true });
+    const { unmount } = renderShell(Role.EMPLOYEE);
+    const ranking = await within(desktopMenu()).findByRole('link', { name: 'Ranking' });
+    expect(ranking).toHaveAttribute('href', '/courses/ranking');
+    expect(ranking).toHaveAttribute('aria-current', 'page');
+    unmount();
+
+    resetNavSummaryCache();
+    mockNav({ firstName: 'Ola', lastInitial: 'W', level: 3, newReports: null, rankingEnabled: false });
+    renderShell(Role.EMPLOYEE);
+    await within(desktopMenu()).findByText('Ola W.');
+    expect(within(desktopMenu()).queryByRole('link', { name: 'Ranking' })).not.toBeInTheDocument();
+  });
+
+  it('bez imienia w profilu: część e-maila przed @, pełny adres w podpowiedzi', async () => {
+    mockNav({ firstName: null, lastInitial: null, level: 1, newReports: 0, rankingEnabled: true });
+    renderShell();
+    const name = await within(desktopMenu()).findByText('anna.kowalska');
+    expect(name.closest('[title]')).toHaveAttribute('title', 'anna.kowalska@firma.test');
+  });
+
+  it('podgląd /dev: currentPath i navPreview zamiast adresu i API', () => {
+    usePathnameMock.mockReturnValue('/dev/users-harness');
+    const fetchMock = mockNav(null);
+    render(
+      <AppShell userEmail="ola@firma-demo.test" role={Role.EMPLOYEE} currentPath="/courses/achievements" navPreview={{ firstName: 'Ola', lastInitial: 'W', level: 3, newReports: null, rankingEnabled: true }}>
+        <main>treść</main>
+      </AppShell>,
+    );
+    expect(within(desktopMenu()).getByRole('link', { name: 'Osiągnięcia' })).toHaveAttribute('aria-current', 'page');
+    expect(within(desktopMenu()).getByText('Ola W.')).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('kierownik działu: menu pracownika + skrzynka zgłoszeń działu', () => {
     usePathnameMock.mockReturnValue('/courses');
     renderShell(Role.DEPARTMENT_MANAGER);

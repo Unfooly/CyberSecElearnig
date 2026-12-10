@@ -51,7 +51,7 @@ export default async function AccountPage() {
     <AppShell userEmail={payload?.email ?? null} role={payload?.role}>
       {/* Wspólny kontener (B-190): ten sam margines na telefonie co reszta aplikacji (wcześniej 24 px zamiast 16 px). */}
       <PageContainer size={760}>
-        <PageHeader title="Ustawienia konta" subtitle="Ustawienia Twojego konta w Unfooly." />
+        <PageHeader title="Ustawienia konta" />
         {/* Błąd pobrania (5xx, awaria sieci) nie blokuje ekranu: sekcja startuje bez
             zaznaczonego presetu, a zapis i tak przechodzi przez API. */}
         <AvatarSettings initialAvatarUrl={avatarResult.ok ? avatarResult.data.avatarUrl : null} />

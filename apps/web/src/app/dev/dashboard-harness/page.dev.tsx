@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import AppShell from '@/components/shell/AppShell';
+import { HARNESS_ADMIN } from '../harness-org';
 import PageContainer from '@/components/ui/PageContainer';
 import { parsePeriod } from '@/lib/dashboard-format';
 import type { RiskOverview } from '@/lib/dashboard-types';
@@ -206,7 +207,7 @@ const REACTIONS_PREVIEW: { data: RiskGroupReactions; history: ReactionHistoryEnt
   history: [
     {
       id: 'h2',
-      actorEmail: 'anna.kowalska@firma.pl',
+      actorEmail: HARNESS_ADMIN.email,
       group: 'OVERDUE_TRAINING',
       oldValue: null,
       newValue: { enabled: true, courseId: null, pathId: null },
@@ -214,7 +215,7 @@ const REACTIONS_PREVIEW: { data: RiskGroupReactions; history: ReactionHistoryEnt
     },
     {
       id: 'h1',
-      actorEmail: 'anna.kowalska@firma.pl',
+      actorEmail: HARNESS_ADMIN.email,
       group: 'FIRST_CLICK',
       oldValue: null,
       newValue: { enabled: true, courseId: 'c-links', pathId: null },
@@ -234,7 +235,7 @@ export default function DashboardHarnessPage({
   const small = searchParams.data === 'small';
   const days = parsePeriod(searchParams.days);
   return (
-    <AppShell userEmail="anna.kowalska@firma.pl">
+    <AppShell userEmail={HARNESS_ADMIN.email} navPreview={HARNESS_ADMIN.nav} currentPath="/dashboard">
       <PageContainer size="full">
         <DashboardView
           summary={{ ...(small ? SMALL : DEMO), periodDays: days }}

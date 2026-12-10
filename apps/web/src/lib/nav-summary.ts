@@ -5,9 +5,11 @@ export interface NavSummary {
   level: number | null;
   /** Liczba nowych zgłoszeń - tylko administrator; inne role: null. */
   newReports: number | null;
+  /** Ranking włączony w organizacji (pozycja „Ranking” w menu pracownika); null - nieznane (bez pozycji). */
+  rankingEnabled: boolean | null;
 }
 
-export const EMPTY_NAV_SUMMARY: NavSummary = { firstName: null, lastInitial: null, level: null, newReports: null };
+export const EMPTY_NAV_SUMMARY: NavSummary = { firstName: null, lastInitial: null, level: null, newReports: null, rankingEnabled: null };
 
 /** Biała lista pól odpowiedzi API (BFF i klient) - tekst albo null, liczby całkowite >= 0 albo null. */
 export function sanitizeNavSummary(data: unknown): NavSummary {
@@ -19,5 +21,6 @@ export function sanitizeNavSummary(data: unknown): NavSummary {
     lastInitial: text(source.lastInitial),
     level: count(source.level),
     newReports: count(source.newReports),
+    rankingEnabled: typeof source.rankingEnabled === 'boolean' ? source.rankingEnabled : null,
   };
 }

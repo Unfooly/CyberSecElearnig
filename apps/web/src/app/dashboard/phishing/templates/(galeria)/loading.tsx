@@ -17,7 +17,7 @@ export default function TemplatesLoading() {
           Wczytywanie szablonów…
         </p>
         <div aria-busy="true">
-          <h1 className="mb-6 text-[28px] font-extrabold tracking-[-0.02em]">Szablony symulacji</h1>
+          <h1 className="mb-6 text-[25px] font-bold leading-tight tracking-[-0.02em]">Szablony symulacji</h1>
           <div aria-hidden="true">
             <div className="mb-4 flex gap-2">
               {[0, 1, 2].map((index) => (

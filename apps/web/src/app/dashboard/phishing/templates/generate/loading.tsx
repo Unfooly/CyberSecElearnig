@@ -17,7 +17,7 @@ export default function GenerateTemplateLoading() {
           Wczytywanie generatora szablonów…
         </p>
         <div aria-busy="true">
-          <h1 className="mb-6 text-[28px] font-extrabold tracking-[-0.02em]">Szablon ze zrzutu maila</h1>
+          <h1 className="mb-6 text-[25px] font-bold leading-tight tracking-[-0.02em]">Szablon ze zrzutu maila</h1>
           <div aria-hidden="true" className="space-y-5">
             <div className="h-7 w-80 max-w-full rounded-full bg-surface motion-safe:animate-pulse" />
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">

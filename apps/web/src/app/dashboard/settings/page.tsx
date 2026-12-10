@@ -57,7 +57,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Rec
         />
       ) : (
         <>
-          <h1 className="mb-4 text-[26px] font-extrabold tracking-[-0.02em]">Ustawienia</h1>
+          <h1 className="mb-4 text-[25px] font-bold leading-tight tracking-[-0.02em]">Ustawienia</h1>
           <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger">
             Nie udało się załadować ustawień. Spróbuj odświeżyć stronę za chwilę.
           </p>

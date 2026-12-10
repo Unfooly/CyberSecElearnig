@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import AppShell from '@/components/shell/AppShell';
+import { HARNESS_ADMIN, HARNESS_DOMAIN } from '../harness-org';
 import PageContainer from '@/components/ui/PageContainer';
 import type { OrganizationOverview } from '@/lib/organization';
 import SettingsClient from '../../dashboard/settings/SettingsClient';
@@ -16,10 +17,10 @@ export default function SettingsHarnessPage({
 }) {
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   const pending = searchParams.stan === 'pending';
-  const domainName = searchParams.domena === 'dluga' ? 'bardzo-dluga-nazwa-domeny-firmy-z-oddzialami-w-calej-polsce.przyklad.com.pl' : 'aries-it.pl';
+  const domainName = searchParams.domena === 'dluga' ? 'bardzo-dluga-nazwa-domeny-firmy-z-oddzialami-w-calej-polsce.firma-demo.test' : HARNESS_DOMAIN;
   const organization: OrganizationOverview = {
     id: 'o1',
-    name: 'Aries IT',
+    name: 'Firma Demo',
     status: pending ? 'PENDING_DOMAIN_VERIFICATION' : 'ACTIVE',
     selfJoinEnabled: false,
     leaderboardEnabled: true,
@@ -28,7 +29,7 @@ export default function SettingsHarnessPage({
     billing:
       searchParams.dane === 'brak'
         ? null
-        : { legalName: 'Aries IT Spółka z ograniczoną odpowiedzialnością', taxId: '5260250274', addressLine: 'ul. Długa 5', postalCode: '80-001', city: 'Gdańsk', country: 'PL' },
+        : { legalName: 'Firma Demo Spółka z ograniczoną odpowiedzialnością', taxId: '1234563218', addressLine: 'ul. Przykładowa 1', postalCode: '00-001', city: 'Warszawa', country: 'PL' },
     domain: {
       name: domainName,
       verified: !pending,
@@ -38,7 +39,7 @@ export default function SettingsHarnessPage({
     },
   };
   return (
-    <AppShell userEmail="anna.kowalska@firma.pl">
+    <AppShell userEmail={HARNESS_ADMIN.email} navPreview={HARNESS_ADMIN.nav} currentPath="/dashboard/settings">
       <PageContainer size={1280}>
         <SettingsClient
           organization={organization}
@@ -57,7 +58,7 @@ export default function SettingsHarnessPage({
                       campaignId: null,
                       filter: null,
                       rowCount: null,
-                      actorEmail: 'anna.kowalska@firma.pl',
+                      actorEmail: HARNESS_ADMIN.email,
                       createdAt: '2026-11-20T13:05:00.000Z',
                     },
                   ],
@@ -71,7 +72,7 @@ export default function SettingsHarnessPage({
                     {
                       id: 'h1',
                       createdAt: '2026-12-01T09:30:00.000Z',
-                      actorEmail: 'anna.kowalska@firma.pl',
+                      actorEmail: HARNESS_ADMIN.email,
                       kind: 'LEADERBOARD',
                       objectId: null,
                       objectLabel: null,
@@ -81,7 +82,7 @@ export default function SettingsHarnessPage({
                     {
                       id: 'h2',
                       createdAt: '2026-11-28T15:12:00.000Z',
-                      actorEmail: 'anna.kowalska@firma.pl',
+                      actorEmail: HARNESS_ADMIN.email,
                       kind: 'TIMEZONE',
                       objectId: null,
                       objectLabel: null,

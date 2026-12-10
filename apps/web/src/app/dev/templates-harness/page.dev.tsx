@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import AppShell from '@/components/shell/AppShell';
+import { HARNESS_ADMIN } from '../harness-org';
 import { buttonClasses } from '@/components/ui/Button';
 import PageContainer from '@/components/ui/PageContainer';
 import PageHeader from '@/components/ui/PageHeader';
@@ -56,11 +57,11 @@ export default function TemplatesHarnessPage({ searchParams }: { searchParams: R
   const set = searchParams.zestaw;
   const generator = set === 'bez-generatora' ? null : set === 'limit' ? { ...GENERATOR, remaining: 0 } : GENERATOR;
   return (
-    <AppShell userEmail="anna.kowalska@firma.pl">
+    <AppShell userEmail={HARNESS_ADMIN.email} navPreview={set === 'bez-danych-menu' ? undefined : HARNESS_ADMIN.nav} currentPath="/dashboard/phishing/templates">
       <PageContainer size={1280}>
         <PageHeader
           title="Szablony symulacji"
-          subtitle="Szablony globalne są tylko do odczytu. Sklonuj szablon, żeby zmienić temat, treść i nadawcę."
+          info="Szablony globalne są tylko do odczytu. Sklonuj szablon, żeby zmienić temat, treść i nadawcę."
           actions={
             <Link href="/dashboard/phishing/campaigns" className={buttonClasses('secondary')}>
               Kampanie

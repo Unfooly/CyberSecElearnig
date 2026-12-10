@@ -4,7 +4,7 @@ import { PhishingTemplate } from '@prisma/client';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import { CloneTemplateDto, CreateTemplateDto, PreviewTemplateDto, UpdateTemplateDto } from './dto/template.dto';
-import { hasTrackingLink, sanitizeLessonHtml, sanitizeTemplateBody } from './template-sanitizer';
+import { hasTrackingLink, sanitizeLessonHtml, sanitizeTemplateBody, templateBodyPreview } from './template-sanitizer';
 
 /** Maksymalna liczba własnych szablonów organizacji (ochrona przed zaśmiecaniem bazy). */
 export const MAX_ORGANIZATION_TEMPLATES = 100;
@@ -25,6 +25,8 @@ export interface TemplateView {
   name: string;
   subject: string;
   bodyHtml: string;
+  /** Tekst miniatury do galerii (D-295): bez HTML, obrazów i linków, obcięty - patrz templateBodyPreview. */
+  bodyPreview: string;
   lessonHtml: string;
   senderName: string;
   senderLocalPart: string;
@@ -73,6 +75,7 @@ export class PhishingTemplatesService {
       name: template.name,
       subject: template.subject,
       bodyHtml: template.bodyHtml,
+      bodyPreview: templateBodyPreview(template.bodyHtml),
       lessonHtml: template.lessonHtml,
       senderName: template.senderName,
       senderLocalPart: template.senderLocalPart,

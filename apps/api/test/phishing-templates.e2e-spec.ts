@@ -141,6 +141,31 @@ describe('Szablony symulacji phishingowych (e2e)', () => {
       await get(b.token, `/phishing/templates/${cloneA.id}`).expect(404);
     });
 
+    it('miniatura (bodyPreview, D-295): sam tekst bez HTML i adresów, obcięty; treść A nie trafia do listy B', async () => {
+      const a = await newAdmin('preview-a');
+      const b = await newAdmin('preview-b');
+      const own = await cloneOf(a.token, 'faktura', 'Miniatura A');
+      const secret = `Poufna treść A ${Date.now()}`;
+      await patch(a.token, `/phishing/templates/${own.id}`, {
+        bodyHtml: `<p><strong>${secret}</strong></p><p><a href="{{trackingLink}}">Zapłać</a> ${'dalej '.repeat(80)}</p>`,
+      }).expect(200);
+
+      const listA = await get(a.token, '/phishing/templates').expect(200);
+      const listB = await get(b.token, '/phishing/templates').expect(200);
+      const item = listA.body.find((t: { id: string }) => t.id === own.id);
+
+      expect(item.bodyPreview.startsWith(`${secret} Zapłać dalej`)).toBe(true);
+      expect(item.bodyPreview).not.toMatch(/[<>]|trackingLink|https?:/);
+      expect(Array.from(item.bodyPreview as string).length).toBeLessThanOrEqual(201);
+      expect(item.bodyPreview.endsWith('…')).toBe(true);
+      for (const template of listA.body.filter((t: { scope: string }) => t.scope === 'GLOBAL')) {
+        expect(template.bodyPreview.length).toBeGreaterThan(20);
+        expect(template.bodyPreview).not.toMatch(/[<>]|trackingLink/);
+      }
+      expect(JSON.stringify(listB.body)).not.toContain(secret);
+      expect((await get(a.token, `/phishing/templates/${own.id}`).expect(200)).body.bodyPreview).toBe(item.bodyPreview);
+    });
+
     it('klon: własny wiersz z sourceTemplateId, adres nadawcy z PHISHING_EMAIL_DOMAIN, audyt CLONED z e-mailem aktora', async () => {
       const admin = await newAdmin('clone');
 

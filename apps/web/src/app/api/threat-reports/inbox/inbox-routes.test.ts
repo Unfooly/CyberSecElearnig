@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { cookies, headers } from 'next/headers';
 import { API_URL } from '@/lib/config';
-import { inboxQuery } from '@/lib/threat-report-routes';
+import { adminInboxQuery, inboxQuery } from '@/lib/threat-report-routes';
 import { GET as list } from './route';
 import { GET as detail } from './[id]/route';
 import { POST as changeStatus } from './[id]/status/route';
@@ -49,6 +49,17 @@ describe('BFF /api/threat-reports/inbox*', () => {
     expect(inboxQuery(getRequest('?status=DELETE&page=abc&pageSize=1;drop&organizationId=x&foo=bar'))).toBe('');
     expect(inboxQuery(getRequest('?page=-1'))).toBe('');
     expect(inboxQuery(getRequest('?page=1234567'))).toBe('');
+  });
+
+  it('lista v2 (D-292): szukanie przycięte, bez znaków sterujących, zakodowane i do 100 znaków; źródło, okres i sortowanie tylko z enumów', () => {
+    expect(adminInboxQuery(getRequest('?q=%20faktura%26status%3DSAFE%20&source=OUTLOOK_ADDIN&period=90&sort=-status'))).toBe(
+      '?q=faktura%26status%3DSAFE&source=OUTLOOK_ADDIN&period=90&sort=-status',
+    );
+    expect(adminInboxQuery(getRequest('?q=a%00b%0Ac'))).toBe('?q=abc');
+    expect(adminInboxQuery(getRequest(`?q=${'x'.repeat(101)}`))).toBe('');
+    expect(adminInboxQuery(getRequest('?source=EMAIL&period=7&sort=subject&reporter=x'))).toBe('');
+    // Widok kierownika nie przekazuje nowych parametrów (API by je odrzuciło).
+    expect(inboxQuery(getRequest('?q=x&source=WEB&period=30&sort=status'))).toBe('');
   });
 
   it('lista przekazuje przefiltrowane zapytanie', async () => {

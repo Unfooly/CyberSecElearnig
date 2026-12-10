@@ -6,6 +6,7 @@ import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import { ACCESS_TOKEN_COOKIE } from '@/lib/config';
 import { decodeJwtPayload } from '@/lib/jwt';
+import { fetchOrganization } from '@/lib/organization';
 import AdminInbox from './_components/AdminInbox';
 import DepartmentInbox from './_components/DepartmentInbox';
 
@@ -13,7 +14,7 @@ export const metadata = { title: 'Zgłoszenia' };
 
 // Skrzynka zgłoszeń: ORG_ADMIN (pełna lista, szczegóły, statusy, notatki) i DEPARTMENT_MANAGER (ograniczona lista własnego
 // działu). middleware.ts i ten wybór widoku to tylko UX - role, zakres i dane egzekwuje apps/api.
-export default function ReportsPage() {
+export default async function ReportsPage() {
   const accessToken = cookies().get(ACCESS_TOKEN_COOKIE)?.value;
   if (!accessToken) {
     redirect('/login');
@@ -23,15 +24,18 @@ export default function ReportsPage() {
     redirect('/courses');
   }
   const isAdmin = payload.role === Role.ORG_ADMIN;
+  // Daty listy w strefie organizacji (D-292); błąd odczytu organizacji = strefa domyślna (lista działa dalej).
+  const organization = isAdmin ? await fetchOrganization(accessToken) : null;
+  const timezone = organization?.ok ? organization.data.timezone : undefined;
 
   return (
     <AppShell userEmail={payload.email ?? null} role={payload.role}>
-      <PageContainer size={1080}>
+      <PageContainer size={isAdmin ? 1280 : 1080}>
         <PageHeader
           title="Zgłoszenia podejrzanych wiadomości"
           subtitle={isAdmin ? 'Zgłoszenia pracowników do analizy. Zgłoszenia ćwiczebnych symulacji nie trafiają do tej listy.' : 'Zgłoszenia z Twojego działu (widok ograniczony).'}
         />
-        {isAdmin ? <AdminInbox /> : <DepartmentInbox />}
+        {isAdmin ? <AdminInbox timezone={timezone} /> : <DepartmentInbox />}
       </PageContainer>
     </AppShell>
   );

@@ -13,9 +13,24 @@ export const STATUS_LABELS: Record<ReportStatus, string> = {
 export const STATUS_TONES: Record<ReportStatus, PillTone> = {
   NEW: 'acc',
   IN_REVIEW: 'warn',
-  THREAT: 'warn',
+  // Zagrożenie odróżnione od „W analizie” (makieta zgłoszeń v2, D-292); sam kolor nigdy nie niesie stanu - plakietka ma tekst.
+  THREAT: 'danger',
   SAFE: 'ok',
 };
+
+export const REPORT_SOURCES = ['WEB', 'OUTLOOK_ADDIN'] as const;
+export type ReportSource = (typeof REPORT_SOURCES)[number];
+export const SOURCE_LABELS: Record<ReportSource, string> = {
+  WEB: 'Formularz w panelu',
+  OUTLOOK_ADDIN: 'Przycisk w Outlooku',
+};
+
+/** Parametry listy ORG_ADMIN przyjmowane przez API (D-292). */
+export const INBOX_PERIODS = ['30', '90', '365', 'all'] as const;
+export type InboxPeriod = (typeof INBOX_PERIODS)[number];
+export const INBOX_SORTS = ['-createdAt', 'createdAt', 'status', '-status'] as const;
+export type InboxSort = (typeof INBOX_SORTS)[number];
+export const INBOX_SEARCH_MAX = 100;
 
 export interface Page<T> {
   items: T[];
@@ -36,6 +51,12 @@ export interface AdminInboxItem {
   hasContent: boolean;
   /** Skąd przyszło zgłoszenie (D-285): formularz w panelu albo przycisk w Outlooku. Opcjonalne - starsze API go nie zwracało. */
   source?: 'WEB' | 'OUTLOOK_ADDIN';
+}
+
+/** Lista ORG_ADMIN v2 (D-292): liczniki statusów w wybranym okresie i czy organizacja ma jakiekolwiek zgłoszenie. */
+export interface AdminInbox extends Page<AdminInboxItem> {
+  counts: Record<ReportStatus, number>;
+  hasAny: boolean;
 }
 
 export interface ReportEvent {

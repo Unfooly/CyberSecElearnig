@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Mail, Search, ShieldCheck, TriangleAlert, X } from 'lucide-react';
+import { Mail, Search, ShieldCheck, TriangleAlert } from 'lucide-react';
 import Button, { FOCUS_RING } from '@/components/ui/Button';
+import { FilterChips, FilterTile, ListFooter, ListSkeleton, SortButton, type FilterChip } from '@/components/ui/ListControls';
 import Pill from '@/components/ui/Pill';
 import { formatDateTime } from '@/lib/datetime';
 import {
@@ -150,7 +151,7 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
     navigate({ ...state, status: null, q: '', source: null, period: DEFAULT_PERIOD, page: 1 });
   };
 
-  const chips: { key: string; label: ReactNode; remove: () => void; name: string }[] = [];
+  const chips: FilterChip[] = [];
   if (state.status) chips.push({ key: 'status', name: `Status: ${STATUS_LABELS[state.status]}`, label: <>Status: <strong>{STATUS_LABELS[state.status]}</strong></>, remove: () => filter({ status: null }) });
   if (state.q.trim())
     chips.push({
@@ -188,26 +189,16 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
       <div role="group" aria-label="Filtr statusu" className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         {REPORT_STATUSES.map((status) => {
           const active = state.status === status;
-          const { icon: Icon, box } = TILES[status];
-          const count = data?.counts?.[status];
           return (
-            <button
+            <FilterTile
               key={status}
-              type="button"
-              aria-pressed={active}
+              icon={TILES[status].icon}
+              iconClass={TILES[status].box}
+              count={data?.counts?.[status]}
+              label={STATUS_LABELS[status]}
+              pressed={active}
               onClick={() => filter({ status: active ? null : status })}
-              className={`flex min-h-[84px] items-stretch overflow-hidden rounded-[18px] border bg-surface text-left transition-colors motion-reduce:transition-none ${FOCUS_RING} ${
-                active ? 'border-accent-solid ring-1 ring-accent-solid' : 'border-border hover:border-border-strong hover:bg-raised'
-              }`}
-            >
-              <span aria-hidden="true" className={`flex w-14 shrink-0 items-center justify-center sm:w-[70px] ${box}`}>
-                <Icon size={22} strokeWidth={2} />
-              </span>
-              <span className="flex min-w-0 flex-col justify-center px-4 py-3">
-                <span className="text-[26px] font-extrabold leading-none tabular-nums">{count ?? '–'}</span>
-                <span className="mt-1 truncate text-sm text-muted">{STATUS_LABELS[status]}</span>
-              </span>
-            </button>
+            />
           );
         })}
       </div>
@@ -273,28 +264,7 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
               </select>
             </div>
           </div>
-          {chips.length > 0 && (
-            <ul aria-label="Aktywne filtry" className="flex flex-wrap items-center gap-2">
-              {chips.map((chip) => (
-                <li key={chip.key}>
-                  <button
-                    type="button"
-                    onClick={chip.remove}
-                    aria-label={`Usuń filtr ${chip.name}`}
-                    className={`inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-[8px] bg-raised px-3 text-[13px] hover:bg-hover ${FOCUS_RING}`}
-                  >
-                    {chip.label}
-                    <X size={14} aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-              <li>
-                <button type="button" onClick={clearFilters} className={`min-h-9 rounded px-1 text-[13px] font-semibold text-accent underline underline-offset-[3px] hover:no-underline ${FOCUS_RING}`}>
-                  Wyczyść filtry
-                </button>
-              </li>
-            </ul>
-          )}
+          <FilterChips chips={chips} onClear={clearFilters} />
         </div>
 
         {error ? (
@@ -305,7 +275,7 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
             </Button>
           </div>
         ) : showSkeleton ? (
-          <Skeleton />
+          <ListSkeleton label="Wczytywanie zgłoszeń…" />
         ) : data && items.length === 0 ? (
           <div aria-busy={loading} className={loading ? 'opacity-60 transition-opacity motion-reduce:transition-none' : undefined}>
             <EmptyState hasAny={data.hasAny} filtersActive={filtersActive} onClear={clearFilters} onAllTime={() => filter({ period: 'all' })} period={state.period} />
@@ -372,30 +342,16 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
           </div>
         )}
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3.5 text-[13px] text-muted sm:px-5">
-          <div className="flex flex-wrap items-center gap-4">
-            <p role="status" aria-live="polite" className="tabular-nums">
-              {data && !error ? (periodTotal !== null && periodTotal !== data.total ? `${data.total} z ${periodTotal} zgłoszeń` : `${data.total} ${plural(data.total)}`) : ''}
-            </p>
-            <label className="flex items-center gap-2">
-              <span>Na stronę</span>
-              <select
-                name="ile"
-                autoComplete="off"
-                value={state.pageSize}
-                onChange={(event) => navigate({ ...state, pageSize: Number(event.target.value) as PageSize, page: 1 })}
-                className={`h-11 rounded-btn border border-border-strong bg-field px-2.5 text-ink ${FOCUS_RING}`}
-              >
-                {PAGE_SIZES.map((size) => (
-                  <option key={size} value={size} className="bg-field text-ink">
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          {data && pages > 1 && <Pagination page={Math.min(state.page, pages)} pages={pages} onPage={(page) => navigate({ ...state, page })} />}
-        </footer>
+        <ListFooter<PageSize>
+          summary={data && !error ? (periodTotal !== null && periodTotal !== data.total ? `${data.total} z ${periodTotal} zgłoszeń` : `${data.total} ${plural(data.total)}`) : ''}
+          pageSize={state.pageSize}
+          pageSizes={PAGE_SIZES}
+          onPageSize={(pageSize) => navigate({ ...state, pageSize, page: 1 })}
+          page={state.page}
+          pages={data ? pages : 1}
+          onPage={(page) => navigate({ ...state, page })}
+          paginationLabel="Strony listy zgłoszeń"
+        />
       </section>
     </div>
   );
@@ -426,74 +382,6 @@ function Subject({ item }: { item: AdminInboxItem }) {
       <p className={`mt-0.5 truncate text-[13px] text-muted ${item.status === 'NEW' ? 'pl-4' : ''}`}>
         <bdi>{sender}</bdi>
       </p>
-    </div>
-  );
-}
-
-function SortButton({ label, direction, onClick }: { label: string; direction: 'ascending' | 'descending' | undefined; onClick: () => void }) {
-  const Icon = direction === 'ascending' ? ArrowUp : ArrowDown;
-  return (
-    <button type="button" onClick={onClick} className={`inline-flex min-h-11 items-center gap-1.5 rounded px-2 -ml-2 font-semibold hover:text-ink ${FOCUS_RING}`}>
-      {label}
-      <Icon size={14} aria-hidden="true" className={direction ? 'text-ink' : 'text-muted-2'} />
-    </button>
-  );
-}
-
-function Pagination({ page, pages, onPage }: { page: number; pages: number; onPage: (page: number) => void }) {
-  const numbers = Array.from(new Set([1, page - 1, page, page + 1, pages].filter((value) => value >= 1 && value <= pages))).sort((a, b) => a - b);
-  const button = `inline-flex h-11 min-w-11 items-center justify-center rounded-btn border px-2 text-sm font-semibold tabular-nums ${FOCUS_RING}`;
-  return (
-    <nav aria-label="Strony listy zgłoszeń">
-      <ul className="flex items-center gap-1.5">
-        <li>
-          <button type="button" aria-label="Poprzednia strona" disabled={page <= 1} onClick={() => onPage(page - 1)} className={`${button} border-border-strong text-ink hover:bg-raised disabled:opacity-40`}>
-            <ChevronLeft size={16} aria-hidden="true" />
-          </button>
-        </li>
-        {numbers.map((value, index) => (
-          <li key={value} className="flex items-center gap-1.5">
-            {index > 0 && value - numbers[index - 1] > 1 && <span aria-hidden="true">…</span>}
-            <button
-              type="button"
-              aria-label={`Strona ${value}`}
-              aria-current={value === page ? 'page' : undefined}
-              onClick={() => onPage(value)}
-              className={`${button} ${value === page ? 'border-accent-solid bg-accent-solid text-white' : 'border-border-strong text-ink hover:bg-raised'}`}
-            >
-              {value}
-            </button>
-          </li>
-        ))}
-        <li>
-          <button type="button" aria-label="Następna strona" disabled={page >= pages} onClick={() => onPage(page + 1)} className={`${button} border-border-strong text-ink hover:bg-raised disabled:opacity-40`}>
-            <ChevronRight size={16} aria-hidden="true" />
-          </button>
-        </li>
-      </ul>
-    </nav>
-  );
-}
-
-function Skeleton() {
-  return (
-    <div>
-      <p role="status" className="sr-only">
-        Wczytywanie zgłoszeń…
-      </p>
-      <ul aria-hidden="true" className="divide-y divide-border">
-        {Array.from({ length: 5 }, (_, index) => (
-          <li key={index} className="flex items-center gap-6 px-5 py-4">
-            <span className="flex-1 space-y-2">
-              <span className="block h-4 w-2/3 animate-pulse rounded bg-raised motion-reduce:animate-none" />
-              <span className="block h-3 w-1/3 animate-pulse rounded bg-raised motion-reduce:animate-none" />
-            </span>
-            <span className="hidden h-4 w-28 animate-pulse rounded bg-raised motion-reduce:animate-none md:block" />
-            <span className="hidden h-6 w-20 animate-pulse rounded-full bg-raised motion-reduce:animate-none md:block" />
-            <span className="hidden h-4 w-28 animate-pulse rounded bg-raised motion-reduce:animate-none md:block" />
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

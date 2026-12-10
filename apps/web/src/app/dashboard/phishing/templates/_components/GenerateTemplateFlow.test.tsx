@@ -158,6 +158,82 @@ describe('GenerateTemplateFlow (D-284)', () => {
     expect(screen.getByText('Niezapisane zmiany')).toBeInTheDocument();
   });
 
+  it('D-297: kroki i „Co powstanie” przed generowaniem; w trakcie „Generowanie…” ze statusem; po sukcesie krok „Sprawdź szkic” bez listy', async () => {
+    let resolve: (value: unknown) => void = () => undefined;
+    mockFetch(() => new Promise((r) => (resolve = r)));
+    render(<GenerateTemplateFlow status={STATUS} senderDomain="symulacje.example.test" />);
+    expect(screen.getByRole('heading', { name: 'Co powstanie' })).toBeInTheDocument();
+    expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent('Wgraj zrzut');
+
+    choose(screenshot());
+    fireEvent.click(screen.getByLabelText(/zamazałem\(-am\) dane osobowe/));
+    fireEvent.click(screen.getByRole('button', { name: 'Wygeneruj szkic' }));
+    expect(screen.getByRole('button', { name: 'Generowanie…' })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent('Nie zamykaj tej strony');
+    expect(screen.getByRole('button', { name: 'Wybierz inny plik' })).toBeDisabled();
+
+    resolve({ ok: true, status: 200, json: async () => ({ draft: DRAFT, remaining: 6 }) });
+    expect(await screen.findByText(/Szkic ze zrzutu - jeszcze niezapisany/)).toBeInTheDocument();
+    expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent('Sprawdź szkic');
+    expect(screen.queryByRole('heading', { name: 'Co powstanie' })).not.toBeInTheDocument();
+  });
+
+  it('D-297: przycisk „Wybierz plik” otwiera wybór pliku (klawiatura), upuszczenie pliku w strefie działa jak wybór', () => {
+    mockFetch(() => ({}));
+    render(<GenerateTemplateFlow status={STATUS} senderDomain={null} />);
+    const input = screen.getByLabelText(/Plik PNG, JPEG lub WebP/) as HTMLInputElement;
+    expect(input).toHaveAttribute('tabindex', '-1');
+    const clickSpy = vi.spyOn(input, 'click');
+    fireEvent.click(screen.getByRole('button', { name: 'Wybierz plik' }));
+    expect(clickSpy).toHaveBeenCalled();
+
+    fireEvent.drop(screen.getByTestId('drop-zone'), { dataTransfer: { files: [screenshot()] } });
+    expect(screen.getByText('zrzut.png')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Wybierz inny plik' })).toBeInTheDocument();
+    // Upuszczony tekst (bez pliku) nie kasuje wybranego zrzutu.
+    fireEvent.drop(screen.getByTestId('drop-zone'), { dataTransfer: { files: [] } });
+    expect(screen.getByText('zrzut.png')).toBeInTheDocument();
+    fireEvent.drop(screen.getByTestId('drop-zone'), { dataTransfer: { files: [new File(['x'], 'a.gif', { type: 'image/gif' })] } });
+    expect(screen.getByRole('alert')).toHaveTextContent('Zrób zrzut ekranu maila');
+    // Ten sam plik można wybrać ponownie po błędzie - wartość inputu jest czyszczona po każdym wyborze.
+    choose(screenshot());
+    expect(input.value).toBe('');
+    expect(screen.getByText('zrzut.png').closest('[aria-live]')).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('D-297: przy wyczerpanym limicie upuszczenie pliku nic nie robi', () => {
+    mockFetch(() => ({}));
+    render(<GenerateTemplateFlow status={{ ...STATUS, remaining: 0 }} senderDomain={null} />);
+    fireEvent.drop(screen.getByTestId('drop-zone'), { dataTransfer: { files: [screenshot()] } });
+    expect(screen.queryByText('zrzut.png')).not.toBeInTheDocument();
+  });
+
+  it('D-297: 503 - następny krok „nie zużywa limitu” i link do gotowych szablonów', async () => {
+    mockFetch(() => ({ ok: false, status: 503, json: async () => ({ code: 'GENERATOR_UNAVAILABLE', message: 'Generator jest chwilowo niedostępny.' }) }));
+    render(<GenerateTemplateFlow status={STATUS} senderDomain={null} />);
+    choose(screenshot());
+    fireEvent.click(screen.getByLabelText(/zamazałem\(-am\) dane osobowe/));
+    fireEvent.click(screen.getByRole('button', { name: 'Wygeneruj szkic' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('to nie zużywa limitu');
+    expect(screen.getByRole('link', { name: 'Przejdź do gotowych szablonów' })).toHaveAttribute('href', '/dashboard/phishing/templates?typ=globalne');
+  });
+
+  it('D-297: błąd ma następny krok - 422 wskazuje gotowe szablony; przy wyczerpanym limicie link do galerii', async () => {
+    mockFetch(() => ({ ok: false, status: 422, json: async () => ({ code: 'GENERATION_FAILED', message: 'Nie udało się przygotować szkicu z tego zrzutu.' }) }));
+    const { unmount } = render(<GenerateTemplateFlow status={STATUS} senderDomain={null} />);
+    choose(screenshot());
+    fireEvent.click(screen.getByLabelText(/zamazałem\(-am\) dane osobowe/));
+    fireEvent.click(screen.getByRole('button', { name: 'Wygeneruj szkic' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Wgraj wyraźniejszy zrzut całego maila');
+    expect(screen.getByRole('link', { name: 'Przejdź do gotowych szablonów' })).toHaveAttribute('href', '/dashboard/phishing/templates?typ=globalne');
+    unmount();
+
+    render(<GenerateTemplateFlow status={{ ...STATUS, remaining: 0 }} senderDomain={null} />);
+    expect(screen.getByRole('button', { name: 'Wybierz plik' })).toBeDisabled();
+    expect(screen.getByRole('link', { name: 'sklonować gotowy szablon' })).toHaveAttribute('href', '/dashboard/phishing/templates?typ=globalne');
+  });
+
   it('draftAsTemplate: szkic jako szablon organizacji bez id, adres z domeną symulacji', () => {
     expect(draftAsTemplate(DRAFT, 'symulacje.example.test')).toMatchObject({
       id: '',

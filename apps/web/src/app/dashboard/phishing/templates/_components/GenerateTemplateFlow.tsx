@@ -1,10 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import Link from 'next/link';
+import { Check, FileCheck2, ImagePlus, Loader2 } from 'lucide-react';
 import Button from '@/components/ui/Button';
-import Card, { CardHeader } from '@/components/ui/Card';
+import Card from '@/components/ui/Card';
 import { formatDateTime } from '@/lib/datetime';
 import type { PhishingTemplate, TemplateDraft, TemplateGeneratorStatus } from '@/lib/phishing-types';
+import { untrustedText } from '@/lib/untrusted-text';
 import TemplateEditor from './TemplateEditor';
 
 // Ten sam limit co w BFF i apps/api - za duży plik nie wychodzi z przeglądarki.
@@ -13,6 +16,8 @@ const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 // Zerwane połączenie mogło zużyć miejsce w limicie (D-284) - licznik na stronie może być nieaktualny.
 const CONNECTION_LOST =
   'Nie udało się połączyć z serwerem. Spróbuj ponownie później; odśwież stronę, aby zobaczyć aktualny limit generowań.';
+const GALLERY_GLOBAL = '/dashboard/phishing/templates?typ=globalne';
+const FLOW_STEPS = ['Wgraj zrzut', 'Sprawdź szkic', 'Zapisz szablon'] as const;
 
 /** Szkic z generatora jako „szablon” dla edytora w trybie create (bez id - jeszcze niezapisany). */
 export function draftAsTemplate(draft: TemplateDraft, senderDomain: string | null): PhishingTemplate {
@@ -38,18 +43,81 @@ function limitText(remaining: number, limit: number, resetsAt: string | null): s
     : `Wykorzystano limit ${limit} generowań w ciągu 24 godzin.`;
 }
 
+function formatSize(bytes: number): string {
+  return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(bytes / 1024))} kB`;
+}
+
+/** Błąd z następnym krokiem (D-297): komunikat + co zrobić dalej (link do galerii, gdy generator nic więcej nie da). */
+type FlowError = { text: string; next?: string; galleryLink?: boolean };
+
+/** Pasek kroków przepływu (jak w kreatorze kampanii): bieżący krok wyróżniony, wcześniejsze z ptaszkiem. */
+function FlowSteps({ current }: { current: number }) {
+  return (
+    <ol aria-label="Kroki" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+      {FLOW_STEPS.map((label, index) => (
+        <li key={label} aria-current={index === current ? 'step' : undefined} className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className={`flex h-7 w-7 items-center justify-center rounded-full border text-xs font-bold ${
+              index === current ? 'border-accent-solid bg-accent-solid text-white' : index < current ? 'border-accent bg-accent-soft text-accent-ink' : 'border-border-strong text-muted'
+            }`}
+          >
+            {index < current ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : index + 1}
+          </span>
+          <span className={index <= current ? 'font-bold' : 'text-muted'}>{label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function WhatYouGet() {
+  const items: ReactNode[] = [
+    <>
+      <strong>Temat i nadawca</strong> odczytane ze zrzutu - adres nadawcy zawsze w naszej domenie symulacji, zmieniasz tylko część przed znakiem @.
+    </>,
+    <>
+      <strong>Treść maila z jednym linkiem śledzącym</strong> - prowadzi do strony z lekcją, nie do prawdziwej strony z oryginału.
+    </>,
+    <>
+      <strong>Lekcja „po czym poznać”</strong> - krótka lista sygnałów, które pracownik zobaczy po kliknięciu.
+    </>,
+    <>
+      <strong>Bez danych ze zrzutu</strong> - adresy stron, e-maile i numery zastępujemy znacznikami w nawiasach kwadratowych.
+    </>,
+    <>
+      <strong>Szkic do poprawienia</strong> - nic nie zostaje zapisane, dopóki nie klikniesz „Zapisz jako szablon”.
+    </>,
+  ];
+  return (
+    <Card className="p-6">
+      <h2 className="text-lg font-bold tracking-[-0.01em]">Co powstanie</h2>
+      <ul className="mt-4 space-y-3 text-sm">
+        {items.map((item, index) => (
+          <li key={index} className="flex gap-3">
+            <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={3} />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 /**
- * Generator szkicu szablonu ze zrzutu prawdziwego maila (D-284): wgranie zrzutu z ostrzeżeniem o danych osobowych,
+ * Generator szkicu szablonu ze zrzutu prawdziwego maila (D-284, układ D-297): wgranie zrzutu z ostrzeżeniem o danych osobowych,
  * potem szkic w zwykłym edytorze (tryb create). Szkic żyje tylko w tej stronie - nic nie jest zapisane do „Zapisz”.
  */
 export default function GenerateTemplateFlow({ status, senderDomain }: { status: TemplateGeneratorStatus; senderDomain: string | null }) {
   const [file, setFile] = useState<File | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<FlowError | null>(null);
   const [remaining, setRemaining] = useState(status.remaining);
   const [resetsAt, setResetsAt] = useState(status.resetsAt);
   const [draft, setDraft] = useState<TemplateDraft | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // W trakcie generowania (do ok. 80 s) wyjście ze strony gubi wynik, a miejsce w limicie i tak się zużyje.
   useEffect(() => {
@@ -66,15 +134,25 @@ export default function GenerateTemplateFlow({ status, senderDomain }: { status:
     setError(null);
     if (selected && !ACCEPTED_TYPES.includes(selected.type)) {
       setFile(null);
-      setError('Wybierz zrzut ekranu w formacie PNG, JPEG lub WebP.');
+      setError({ text: 'Wybierz zrzut ekranu w formacie PNG, JPEG lub WebP.', next: 'Zrób zrzut ekranu maila (np. Win+Shift+S) i wgraj go ponownie.' });
       return;
     }
     if (selected && selected.size > MAX_UPLOAD_BYTES) {
       setFile(null);
-      setError('Plik jest za duży (maksymalnie 5 MB).');
+      setError({ text: 'Plik jest za duży (maksymalnie 5 MB).', next: 'Przytnij zrzut do samego maila albo zapisz go jako JPEG.' });
       return;
     }
     setFile(selected);
+  }
+
+  function onDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setDragging(false);
+    if (busy || remaining <= 0) return;
+    // Upuszczony tekst albo link (bez pliku) nie kasuje już wybranego zrzutu.
+    const dropped = event.dataTransfer.files?.[0];
+    if (!dropped) return;
+    pickFile(dropped);
   }
 
   async function generate() {
@@ -87,28 +165,39 @@ export default function GenerateTemplateFlow({ status, senderDomain }: { status:
       const response = await fetch('/api/phishing/templates/generate', { method: 'POST', body: form });
       const data = await response.json().catch(() => null);
       if (!response.ok) {
+        const text = Array.isArray(data?.message) ? data.message[0] : data?.message;
         if (response.status === 429 && data?.code === 'GENERATION_LIMIT_REACHED') {
           setRemaining(0);
           setResetsAt(typeof data.resetsAt === 'string' ? data.resetsAt : null);
+          setError({ text: text ?? 'Limit generowań jest wykorzystany.', next: 'Do tego czasu możesz sklonować i dostosować gotowy szablon.', galleryLink: true });
         } else if (response.status === 429) {
           // Limit żądań na minutę (throttler) - jego komunikat jest techniczny i po angielsku.
-          setError('Zbyt wiele prób w krótkim czasie. Odczekaj minutę i spróbuj ponownie.');
-          return;
+          setError({ text: 'Zbyt wiele prób w krótkim czasie.', next: 'Odczekaj minutę i spróbuj ponownie.' });
         } else if (response.status === 422) {
           // Nieudane generowanie też zużywa miejsce w limicie (koszt u dostawcy już poniesiony).
           setRemaining((value) => Math.max(0, value - 1));
+          setError({
+            text: text ?? 'Nie udało się przygotować szkicu z tego zrzutu.',
+            next: 'Wgraj wyraźniejszy zrzut całego maila - z nadawcą, tematem i treścią - albo sklonuj gotowy szablon.',
+            galleryLink: true,
+          });
         } else if (response.status === 502 || response.status === 504) {
-          setError(CONNECTION_LOST);
-          return;
+          setError({ text: CONNECTION_LOST });
+        } else if (response.status === 503) {
+          setError({
+            text: text ?? 'Generator jest chwilowo niedostępny.',
+            next: 'Spróbuj ponownie za kilka minut - to nie zużywa limitu - albo sklonuj gotowy szablon.',
+            galleryLink: true,
+          });
+        } else {
+          setError({ text: text ?? 'Nie udało się przygotować szkicu.', next: 'Spróbuj ponownie później.' });
         }
-        const text = Array.isArray(data?.message) ? data.message[0] : data?.message;
-        setError(text ?? 'Nie udało się przygotować szkicu. Spróbuj ponownie później.');
         return;
       }
       setDraft(data.draft as TemplateDraft);
       setRemaining(typeof data.remaining === 'number' ? data.remaining : remaining - 1);
     } catch {
-      setError(CONNECTION_LOST);
+      setError({ text: CONNECTION_LOST });
     } finally {
       setBusy(false);
     }
@@ -116,7 +205,8 @@ export default function GenerateTemplateFlow({ status, senderDomain }: { status:
 
   if (draft) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-5">
+        <FlowSteps current={1} />
         <div role="note" className="flex flex-wrap items-center justify-between gap-3 rounded-btn bg-accent-soft px-4 py-3 text-sm text-accent-ink">
           <span>
             <strong>Szkic ze zrzutu - jeszcze niezapisany.</strong> Sprawdź temat, nadawcę, treść i lekcję. Adresy stron, e-maile i
@@ -142,52 +232,139 @@ export default function GenerateTemplateFlow({ status, senderDomain }: { status:
   }
 
   const limitReached = remaining <= 0;
+  const used = status.limit > 0 ? Math.min(1, Math.max(0, (status.limit - remaining) / status.limit)) : 1;
+  const locked = busy || limitReached;
   return (
-    <Card>
-      <CardHeader title="Zrzut ekranu maila" />
-      <div className="max-w-2xl space-y-4 p-5">
-        <p className="text-sm text-muted">
-          Wgraj zrzut ekranu prawdziwego maila phishingowego (z tematem, nadawcą i treścią). Przygotujemy szkic szablonu symulacji z jednym
-          linkiem śledzącym i lekcją „po czym poznać”, który poprawisz przed zapisem.
-        </p>
-        <p role="note" className="rounded-btn border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-warning-ink">
-          <strong>Zamaż dane osobowe przed wgraniem</strong> (imiona i nazwiska, adresy e-mail, numery telefonów i kont). Obraz trafia do
-          zewnętrznego dostawcy AI (Anthropic, przetwarzanie w USA) i nie jest u nas zapisywany.
-        </p>
-        <div>
-          <label htmlFor="screenshot" className="mb-1 block text-sm font-semibold">
-            Plik PNG, JPEG lub WebP (do 5 MB)
-          </label>
-          <input
-            id="screenshot"
-            type="file"
-            accept={ACCEPTED_TYPES.join(',')}
-            disabled={busy || limitReached}
-            onChange={(event) => pickFile(event.target.files?.[0] ?? null)}
-            className="block w-full text-sm file:mr-3 file:h-9 file:rounded-btn file:border file:border-border file:bg-surface file:px-3 file:text-sm file:font-semibold"
-          />
-        </div>
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" className="mt-0.5" checked={confirmed} disabled={busy} onChange={(event) => setConfirmed(event.target.checked)} />
-          <span>Usunąłem(-am) albo zamazałem(-am) dane osobowe na zrzucie.</span>
-        </label>
-        <p className="text-sm text-muted">{limitText(remaining, status.limit, resetsAt)}</p>
-        {error && (
-          <p role="alert" className="rounded-btn bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">
-            {error}
+    <div className="space-y-5">
+      <FlowSteps current={0} />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
+        <Card className="min-w-0 p-6">
+          <h2 className="text-lg font-bold tracking-[-0.01em]">Zrzut ekranu maila</h2>
+          <p className="mt-1 text-sm text-muted">Wgraj zrzut prawdziwego maila phishingowego - z nadawcą, tematem i treścią.</p>
+
+          <div
+            onDragOver={(event) => {
+              event.preventDefault();
+              if (locked) {
+                event.dataTransfer.dropEffect = 'none';
+                return;
+              }
+              setDragging(true);
+            }}
+            onDragLeave={(event) => {
+              // Przejście kursora na ikonę/przycisk w środku strefy to też dragleave - bez migania obramowania.
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+            }}
+            onDrop={onDrop}
+            data-testid="drop-zone"
+            className={`mt-5 flex flex-col items-center gap-3 rounded-card border-2 border-dashed px-4 py-8 text-center transition-colors ${
+              dragging ? 'border-accent bg-accent-soft' : 'border-border-strong'
+            }`}
+          >
+            {/* Bez miniatury pliku: CSP aplikacji nie dopuszcza obrazów blob: (zmiana CSP poza zakresem wyglądu). */}
+            {file ? (
+              <FileCheck2 aria-hidden="true" className="h-9 w-9 text-accent" strokeWidth={1.75} />
+            ) : (
+              <ImagePlus aria-hidden="true" className="h-9 w-9 text-accent" strokeWidth={1.75} />
+            )}
+            {/* Region live: po wyborze w oknie systemowym fokus zostaje na przycisku - czytnik ogłasza wybrany plik. */}
+            <div aria-live="polite" id="screenshot-selected" className="max-w-full">
+            {file ? (
+              <p className="max-w-full text-sm">
+                <span className="sr-only">Wybrany plik: </span>
+                <span className="block truncate font-semibold" title={untrustedText(file.name)}>
+                  <bdi>{untrustedText(file.name)}</bdi>
+                </span>
+                <span className="text-muted">{formatSize(file.size)}</span>
+              </p>
+            ) : (
+              <p className="text-sm text-muted">Przeciągnij zrzut tutaj albo wybierz plik z dysku.</p>
+            )}
+            </div>
+            {/* Natywny input poza kolejnością Tab - z klawiatury otwiera go przycisk „Wybierz plik” (Enter/Spacja). */}
+            <input
+              ref={inputRef}
+              id="screenshot"
+              type="file"
+              tabIndex={-1}
+              aria-hidden="true"
+              accept={ACCEPTED_TYPES.join(',')}
+              disabled={locked}
+              onChange={(event) => {
+                pickFile(event.target.files?.[0] ?? null);
+                event.target.value = '';
+              }}
+              className="sr-only"
+            />
+            <Button variant="secondary" size="sm" disabled={locked} onClick={() => inputRef.current?.click()} aria-describedby="screenshot-selected screenshot-hint">
+              {file ? 'Wybierz inny plik' : 'Wybierz plik'}
+            </Button>
+            <label id="screenshot-hint" htmlFor="screenshot" className="text-xs text-muted">
+              Plik PNG, JPEG lub WebP (do 5 MB)
+            </label>
+          </div>
+
+          <p role="note" className="mt-5 rounded-btn border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-warning-ink">
+            <strong>Zamaż dane osobowe przed wgraniem</strong> (imiona i nazwiska, adresy e-mail, numery telefonów i kont). Obraz trafia do
+            zewnętrznego dostawcy AI (Anthropic, przetwarzanie w USA) i nie jest u nas zapisywany.
           </p>
-        )}
-        <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={generate} disabled={!file || !confirmed || busy || limitReached}>
-            {busy ? 'Przygotowywanie szkicu…' : 'Wygeneruj szkic'}
-          </Button>
-          {busy && (
-            <span role="status" className="text-sm text-muted">
-              To może potrwać do minuty.
-            </span>
+          <label className="mt-4 flex items-start gap-2 text-sm font-semibold">
+            <input type="checkbox" className="mt-0.5" checked={confirmed} disabled={busy} onChange={(event) => setConfirmed(event.target.checked)} />
+            <span>Usunąłem(-am) albo zamazałem(-am) dane osobowe na zrzucie.</span>
+          </label>
+
+          <div className="mt-5">
+            <p className="text-sm text-muted">{limitText(remaining, status.limit, resetsAt)}</p>
+            <div aria-hidden="true" className="mt-2 h-1.5 overflow-hidden rounded-full bg-raised">
+              <div className={`h-full rounded-full ${limitReached ? 'bg-danger' : 'bg-accent'}`} style={{ width: `${Math.round(used * 100)}%` }} />
+            </div>
+            {limitReached && !error && (
+              <p className="mt-2 text-sm">
+                Do tego czasu możesz{' '}
+                <Link href={GALLERY_GLOBAL} className="font-semibold text-accent-ink underline">
+                  sklonować gotowy szablon
+                </Link>
+                .
+              </p>
+            )}
+          </div>
+
+          {error && (
+            <div role="alert" className="mt-5 rounded-btn bg-danger-soft px-3 py-2 text-sm text-danger">
+              <p className="font-semibold">{error.text}</p>
+              {error.next && (
+                <p className="mt-1">
+                  {error.next}
+                  {error.galleryLink && (
+                    <>
+                      {' '}
+                      <Link href={GALLERY_GLOBAL} className="font-semibold underline">
+                        Przejdź do gotowych szablonów
+                      </Link>
+                    </>
+                  )}
+                </p>
+              )}
+            </div>
           )}
-        </div>
+
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Button onClick={generate} disabled={!file || !confirmed || locked}>
+              {busy && <Loader2 aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />}
+              {busy ? 'Generowanie…' : 'Wygeneruj szkic'}
+            </Button>
+            {busy && (
+              <span role="status" className="text-sm text-muted">
+                To może potrwać do minuty. Nie zamykaj tej strony.
+              </span>
+            )}
+          </div>
+        </Card>
+
+        <aside className="min-w-0">
+          <WhatYouGet />
+        </aside>
       </div>
-    </Card>
+    </div>
   );
 }

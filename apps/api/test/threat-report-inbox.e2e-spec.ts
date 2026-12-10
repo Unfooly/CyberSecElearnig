@@ -195,6 +195,92 @@ describe('Skrzynka zgłoszeń (e2e)', () => {
       await get(orgA.adminToken, '/threat-reports/inbox?page=501').expect(400);
     });
 
+    // Lista v2 (D-292): filtry, szukanie, sortowanie i liczniki po stronie serwera.
+    async function insertFor(org: Org, fields: { subject: string; status?: Status; ageDays?: number; source?: 'WEB' | 'OUTLOOK_ADDIN'; sender?: string; kind?: 'REAL' | 'SIMULATION' }) {
+      const report = await insertReport(org, null, null, { subject: fields.subject, status: fields.status, ageMs: (fields.ageDays ?? 0) * DAY, kind: fields.kind });
+      if (fields.source || fields.sender) {
+        await tenantPrisma.runInOrgContext(org.organizationId, (tx) =>
+          tx.threatReport.update({
+            where: { id: report.id },
+            data: { ...(fields.source ? { source: fields.source } : {}), ...(fields.sender ? { senderText: fields.sender, senderDomain: fields.sender.split('@')[1] } : {}) },
+          }),
+        );
+      }
+      return report;
+    }
+    const ids = (body: { items: { id: string }[] }) => body.items.map((item) => item.id);
+
+    it('lista v2: szukanie po temacie, nadawcy i domenie (bez wielkości liter), także ze znakami %; nie po zgłaszającym', async () => {
+      const percent = await insertFor(orgA, { subject: 'Rabat 100% tylko dziś' });
+      const plain = await insertFor(orgA, { subject: 'Rabat 100 zł' });
+      const sender = await insertFor(orgA, { subject: 'Inne', sender: 'awizo@kurier-dostawa.info' });
+      await insertReport(orgA, 's1', 'Sales', { subject: 'Zgłoszone przez s1' });
+
+      expect(ids((await get(orgA.adminToken, `/threat-reports/inbox?q=${encodeURIComponent('100%')}`).expect(200)).body)).toEqual([percent.id]);
+      const underscore = await insertFor(orgA, { subject: 'Plik faktura_2026.pdf' });
+      await insertFor(orgA, { subject: 'Plik fakturaX2026.pdf' });
+      expect(ids((await get(orgA.adminToken, '/threat-reports/inbox?q=faktura_2026').expect(200)).body)).toEqual([underscore.id]);
+      expect(ids((await get(orgA.adminToken, '/threat-reports/inbox?q=RABAT').expect(200)).body).sort()).toEqual([percent.id, plain.id].sort());
+      expect(ids((await get(orgA.adminToken, '/threat-reports/inbox?q=kurier-dostawa').expect(200)).body)).toEqual([sender.id]);
+      expect(ids((await get(orgA.adminToken, '/threat-reports/inbox?q=%20%20awizo%20').expect(200)).body)).toEqual([sender.id]); // przycięte
+      // Szukanie nie jest drogą do tożsamości zgłaszającego (lista nie zostawia śladu w dzienniku wglądów).
+      expect((await get(orgA.adminToken, `/threat-reports/inbox?q=${encodeURIComponent('Imię-s1')}`).expect(200)).body.total).toBe(0);
+      expect((await get(orgA.adminToken, `/threat-reports/inbox?q=${encodeURIComponent(orgA.people.s1.email)}`).expect(200)).body.total).toBe(0);
+      await get(orgA.adminToken, `/threat-reports/inbox?q=${'x'.repeat(101)}`).expect(400);
+    });
+
+    it('lista v2: filtr źródła i okresu; liczniki statusów zależą tylko od okresu; hasAny', async () => {
+      const outlook = await insertFor(orgA, { subject: 'Z Outlooka', source: 'OUTLOOK_ADDIN', status: 'THREAT', ageDays: 1 });
+      const web = await insertFor(orgA, { subject: 'Z panelu', status: 'NEW', ageDays: 10 });
+      const old = await insertFor(orgA, { subject: 'Stare', status: 'SAFE', ageDays: 120 });
+      await insertFor(orgA, { subject: 'Symulacja', kind: 'SIMULATION', ageDays: 1 });
+
+      expect(ids((await get(orgA.adminToken, '/threat-reports/inbox?source=OUTLOOK_ADDIN').expect(200)).body)).toEqual([outlook.id]);
+      expect(ids((await get(orgA.adminToken, '/threat-reports/inbox?source=WEB&period=all').expect(200)).body)).toEqual([web.id, old.id]);
+      const d90 = await get(orgA.adminToken, '/threat-reports/inbox?period=90&status=NEW&q=panel').expect(200);
+      expect(ids(d90.body)).toEqual([web.id]);
+      // Liczniki: okres 90 dni, bez wpływu statusu, szukania i źródła; symulacje się nie liczą.
+      expect(d90.body.counts).toEqual({ NEW: 1, IN_REVIEW: 0, THREAT: 1, SAFE: 0 });
+      expect(d90.body.hasAny).toBe(true);
+      const all = await get(orgA.adminToken, '/threat-reports/inbox').expect(200);
+      expect(all.body.counts).toEqual({ NEW: 1, IN_REVIEW: 0, THREAT: 1, SAFE: 1 });
+      expect(ids(all.body)).toEqual([outlook.id, web.id, old.id]); // bez parametrów jak dotąd: wszystko, od najnowszych
+      expect((await get(orgA.adminToken, '/threat-reports/inbox?period=30').expect(200)).body.total).toBe(2);
+      // Pusta skrzynka organizacji B: hasAny=false, liczniki zerowe.
+      const empty = await get(orgB.adminToken, '/threat-reports/inbox?period=90').expect(200);
+      expect(empty.body).toMatchObject({ total: 0, hasAny: false, counts: { NEW: 0, IN_REVIEW: 0, THREAT: 0, SAFE: 0 } });
+      // Same zgłoszenia symulacji nie liczą się do hasAny.
+      await insertFor(orgB, { subject: 'Symulacja B', kind: 'SIMULATION', ageDays: 1 });
+      expect((await get(orgB.adminToken, '/threat-reports/inbox').expect(200)).body).toMatchObject({ total: 0, hasAny: false });
+      await get(orgA.adminToken, '/threat-reports/inbox?source=EMAIL').expect(400);
+      await get(orgA.adminToken, '/threat-reports/inbox?period=7').expect(400);
+    });
+
+    it('lista v2: sortowanie po dacie i statusie (stabilne); nieznane sortowanie to 400; widok kierownika nie przyjmuje nowych parametrów', async () => {
+      const a = await insertFor(orgA, { subject: 'A', status: 'SAFE', ageDays: 3 });
+      const b = await insertFor(orgA, { subject: 'B', status: 'NEW', ageDays: 2 });
+      const c = await insertFor(orgA, { subject: 'C', status: 'THREAT', ageDays: 1 });
+
+      expect(ids((await get(orgA.adminToken, '/threat-reports/inbox?sort=createdAt').expect(200)).body)).toEqual([a.id, b.id, c.id]);
+      expect(ids((await get(orgA.adminToken, '/threat-reports/inbox?sort=-createdAt').expect(200)).body)).toEqual([c.id, b.id, a.id]);
+      expect(ids((await get(orgA.adminToken, '/threat-reports/inbox?sort=status').expect(200)).body)).toEqual([b.id, c.id, a.id]);
+      expect(ids((await get(orgA.adminToken, '/threat-reports/inbox?sort=-status').expect(200)).body)).toEqual([a.id, c.id, b.id]);
+      await get(orgA.adminToken, '/threat-reports/inbox?sort=subject').expect(400);
+      await get(orgA.people['mgr-sales'].token, '/threat-reports/department?q=faktura').expect(400);
+    });
+
+    it('lista v2: izolacja A/B - szukanie, filtry i liczniki widzą wyłącznie zgłoszenia własnej organizacji', async () => {
+      await insertFor(orgA, { subject: 'Tajny temat organizacji A', status: 'THREAT', source: 'OUTLOOK_ADDIN' });
+      const own = await insertFor(orgB, { subject: 'Temat organizacji B', status: 'NEW' });
+
+      const search = await get(orgB.adminToken, `/threat-reports/inbox?q=${encodeURIComponent('organizacji')}&period=all`).expect(200);
+      expect(ids(search.body)).toEqual([own.id]);
+      expect(JSON.stringify(search.body)).not.toContain('Tajny temat');
+      expect(search.body.counts).toEqual({ NEW: 1, IN_REVIEW: 0, THREAT: 0, SAFE: 0 });
+      expect((await get(orgB.adminToken, '/threat-reports/inbox?source=OUTLOOK_ADDIN').expect(200)).body.total).toBe(0);
+      expect((await get(orgB.adminToken, '/threat-reports/inbox?status=THREAT').expect(200)).body.total).toBe(0);
+    });
+
     it('szczegóły: treść, nagłówki, komentarz, zgłaszający, dział i dziennik zdarzeń; zgłoszenie symulacyjne i nieistniejące to 404', async () => {
       const report = await insertReport(orgA, 's1', 'Sales');
       const simulation = await insertReport(orgA, 's2', 'Sales', { kind: 'SIMULATION' });

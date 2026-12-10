@@ -7,7 +7,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { SafeIdPipe } from '../common/pipes/safe-id.pipe';
-import { AddNoteDto, ChangeStatusDto, InboxQueryDto } from './dto/inbox.dto';
+import { AddNoteDto, AdminInboxQueryDto, ChangeStatusDto, InboxQueryDto } from './dto/inbox.dto';
 import { ThreatReportInboxService } from './threat-report-inbox.service';
 
 // Skrzynka zgłoszeń. Bez @AllowPendingOrganization - organizacja niezweryfikowana dostaje 403. organizationId i rola z JWT,
@@ -22,7 +22,7 @@ export class ThreatReportInboxController {
   @Get('inbox')
   @Roles(Role.ORG_ADMIN)
   @Header('Cache-Control', 'no-store')
-  list(@CurrentUser() user: AuthenticatedUser, @Query() query: InboxQueryDto) {
+  list(@CurrentUser() user: AuthenticatedUser, @Query() query: AdminInboxQueryDto) {
     return this.inbox.listForAdmin(user, query);
   }
 

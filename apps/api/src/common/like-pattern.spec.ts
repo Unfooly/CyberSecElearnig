@@ -1,4 +1,4 @@
-import { escapeLike } from './threat-report-inbox.service';
+import { escapeLike } from './like-pattern';
 
 describe('escapeLike', () => {
   it('escapuje znaki wzorca LIKE i sam znak ucieczki', () => {

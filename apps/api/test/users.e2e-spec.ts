@@ -415,6 +415,25 @@ describe('Zarządzanie i zapraszanie pracowników (e2e)', () => {
       expect(response.body.items[0].firstName).toBe('Alicja');
     });
 
+    it('wyszukiwanie traktuje %, _ i \\ dosłownie (B-221)', async () => {
+      const created = await tenantPrisma.runInOrgContext(orgAId, async (tx) => {
+        const make = (local: string, lastName: string) =>
+          tx.user.create({
+            data: { organizationId: orgAId, email: `${local}-${uniqueSuffix}@org-a.users-e2e-test.test`, passwordHash: 'unused-in-tests', firstName: 'Znak', lastName, role: 'EMPLOYEE' },
+          });
+        return { underscore: await make('jan_k', 'Podkreslnik'), plain: await make('janxk', 'Zwykly'), percent: await make('rabat', '100%') };
+      });
+      const find = async (search: string) =>
+        (
+          await request(app.getHttpServer()).get('/users').query({ search, pageSize: 100 }).set('Authorization', `Bearer ${orgAToken}`).expect(200)
+        ).body.items.map((item: { id: string }) => item.id);
+
+      expect(await find(`jan_k-${uniqueSuffix}`)).toEqual([created.underscore.id]);
+      expect(await find('100%')).toEqual([created.percent.id]);
+      expect(await find('%')).toEqual([created.percent.id]);
+      expect(await find('\\')).toEqual([]);
+    });
+
     it('paginacja (pageSize=1) zwraca poprawny total i po jednym elemencie na stronę', async () => {
       const page1 = await request(app.getHttpServer())
         .get('/users')

@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { AssignmentStatus, Role } from '@prisma/client';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
+import { escapeLike } from '../common/like-pattern';
 import { ConfigService } from '@nestjs/config';
 import { PhishingResultsService } from '../phishing/results/phishing-results.service';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
@@ -306,7 +307,8 @@ export class DashboardService {
     const organizationId = user.organizationId;
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? USERS_STATUS_DEFAULT_PAGE_SIZE;
-    const search = query.search?.trim();
+    const trimmed = query.search?.trim();
+    const search = trimmed ? escapeLike(trimmed) : '';
 
     // Imiona, nazwiska, e-maile i postęp każdej osoby (D-279): na tych samych zasadach co „Pokaż osoby” (D-230) - tylko przy włączonych
     // wynikach osobowych, każda strona tabeli w dzienniku wglądów (zakres USERS_STATUS, liczba pokazanych osób).

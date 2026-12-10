@@ -665,6 +665,16 @@ describe('Dashboard i raporty (e2e)', () => {
         .set('Authorization', `Bearer ${orgAAdminToken}`)
         .expect(200);
       expect(bySearch.body.items.map((row: { email: string }) => row.email)).toEqual([emailOf(3)]);
+
+      // B-221: % i _ to zwykłe znaki, nie wzorzec (bez escapowania „_” i „%” trafiałyby w każdego).
+      for (const search of ['_', '%', 'employee_']) {
+        const literal = await request(app.getHttpServer())
+          .get('/dashboard/users-status')
+          .query({ search })
+          .set('Authorization', `Bearer ${orgAAdminToken}`)
+          .expect(200);
+        expect(literal.body.total).toBe(0);
+      }
     });
 
     it('sortuje po % ukończenia i stronicuje bez powtórzeń', async () => {

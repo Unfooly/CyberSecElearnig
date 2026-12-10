@@ -13,6 +13,7 @@ import { Prisma, SimulationDifficulty } from '@prisma/client';
 import { Role, UserStatus } from '@cyberszkolo/shared';
 import { isContentLocale } from '@cyberszkolo/content';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
+import { escapeLike } from '../common/like-pattern';
 import { AuthService } from '../auth/auth.service';
 import { EmailService } from '../email/email.service';
 import { displayName } from '../email/display-name';
@@ -119,7 +120,8 @@ export class UsersService {
   async findPaginated(organizationId: string, query: ListUsersQueryDto): Promise<UsersListResponseDto> {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
-    const search = query.search?.trim();
+    const trimmed = query.search?.trim();
+    const search = trimmed ? escapeLike(trimmed) : '';
 
     const where: Prisma.UserWhereInput = {
       organizationId,

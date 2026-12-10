@@ -8,6 +8,7 @@ import { resolveResultsCacheTtlMs } from '../phishing/results/results-snapshot-c
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { AddNoteDto, AdminInboxQueryDto, ChangeStatusDto, DEFAULT_PAGE_SIZE, InboxQueryDto, InboxSort, REPORT_STATUSES, ReportStatus } from './dto/inbox.dto';
 import { maskTrackingTokens, sanitizePlainText } from './report-text';
+import { escapeLike } from '../common/like-pattern';
 
 const err = (code: string, message: string) => ({ code, message });
 export const STATUS_UNCHANGED = err('STATUS_UNCHANGED', 'Zgłoszenie ma już ten status.');
@@ -15,14 +16,6 @@ export const STATUS_CONFLICT = err('STATUS_CONFLICT', 'Status zgłoszenia zosta�
 export const NOTE_INVALID = err('NOTE_INVALID', 'Notatka nie może być pusta.');
 const NOT_FOUND = 'Nie znaleziono zgłoszenia.';
 const FORBIDDEN = 'Brak uprawnień do tego zasobu';
-
-/**
- * Prisma przekazuje `contains` do (I)LIKE bez escapowania, więc `%` i `_` z wpisanego tekstu działałyby jak wzorzec
- * („100%” trafiałoby w „100 zł”). Postgres używa `\` jako domyślnego znaku ucieczki w LIKE - escapujemy go razem z wildcardami.
- */
-export function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, (char) => `\\${char}`);
-}
 
 interface Actor {
   email: string;

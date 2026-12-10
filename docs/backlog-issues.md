@@ -1115,13 +1115,12 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 ### B-221 Szukanie: znaki `%`/`_` w innych listach i wydajność skrzynki zgłoszeń (D-292)
 - Etykiety: `P3`, `bug`, `mod:organizacje` · Źródło: CI i security review PR #308 (skrzynka zgłoszeń v2), 2026-12-10.
 - Opis:
-  - Prisma `contains` nie escapuje wildcardów LIKE: w skrzynce zgłoszeń poprawione (`escapeLike` w `threat-report-inbox.service.ts`),
-    ale ten sam błąd jest w szukaniu listy użytkowników (`users.service.ts`, email/imię/nazwisko) i tabeli osób na dashboardzie
-    (`dashboard.service.ts`): `jan_k` trafia też w `janxk`, `%` w każdego. Tylko w obrębie jednej organizacji (filtr i RLS bez zmian).
-    Przenieść `escapeLike` do wspólnego helpera i użyć w obu miejscach; sprawdzić `@MaxLength` na `search` w ich DTO.
+  - ZROBIONE (2026-12-10): Prisma `contains` nie escapuje wildcardów LIKE - wspólny `escapeLike` (`apps/api/src/common/like-pattern.ts`)
+    w skrzynce zgłoszeń, liście użytkowników i tabeli osób na dashboardzie, z testami e2e; oba DTO mają `@MaxLength(100)`.
+    Nowe szukanie przez `contains` na wejściu użytkownika musi przejść przez `escapeLike`.
   - Skrzynka zgłoszeń: szukanie to ILIKE `%…%` po zgłoszeniach jednej organizacji (indeks `[organizationId, createdAt]`); przy dużych
     skrzynkach rozważyć indeks trigramowy (migracja - człowiek) i limit żądań szukania. Na telefonie lista nie ma sortowania.
-- Akceptacja: testy e2e z `%`, `_` i `\` dla list użytkowników i dashboardu, jak w `threat-report-inbox.e2e-spec.ts`.
+- Akceptacja: decyzja właściciela o indeksie trigramowym i limicie szukania, gdy skrzynki urosną.
 
 ### B-220 „Sprawdź maila” - dodatkowe domeny organizacji i strojenie reguł (D-288)
 - Etykiety: `P3`, `mod:zgloszenia` · Źródło: code i security review PR 1 „Sprawdź maila” (D-288), 2026-12-08.

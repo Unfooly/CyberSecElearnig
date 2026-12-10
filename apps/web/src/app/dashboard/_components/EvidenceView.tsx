@@ -92,13 +92,11 @@ export default function EvidenceView({ evidence }: { evidence: DashboardEvidence
     <>
       <PageHeader
         title="Pakiet dowodów szkoleń"
-        subtitle={
-          <Link href="/dashboard" className={`rounded text-sm font-semibold text-accent-ink hover:underline print:hidden ${FOCUS_RING}`}>
-            ← Dashboard
-          </Link>
-        }
         actions={
           <>
+            <Link href="/dashboard" className={`inline-flex min-h-11 items-center rounded text-sm font-semibold text-accent-ink hover:underline print:hidden ${FOCUS_RING}`}>
+              ← Dashboard
+            </Link>
             <PeriodSwitch value={evidence.periodDays} basePath="/dashboard/evidence" />
             <PrintButton />
           </>

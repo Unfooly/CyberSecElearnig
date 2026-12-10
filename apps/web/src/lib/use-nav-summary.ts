@@ -22,10 +22,11 @@ export function useNavSummary(userEmail: string | null): NavSummary {
       try {
         const response = await fetch('/api/users/me/nav');
         const data = response?.ok ? await response.json() : null;
-        if (!data) return;
+        // Odpowiedź po zmianie sesji (wylogowanie/logowanie w tej karcie) nie trafia ani do widoku, ani do pamięci pod starym e-mailem.
+        if (!data || cancelled) return;
         const next = sanitizeNavSummary(data);
         cache = { email: userEmail, summary: next };
-        if (!cancelled) setSummary(next);
+        setSummary(next);
       } catch {
         // Bez danych - wiersz zostaje z inicjałami z e-maila (albo z ostatnimi znanymi danymi).
       }

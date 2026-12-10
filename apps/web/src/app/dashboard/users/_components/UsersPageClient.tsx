@@ -190,8 +190,6 @@ export default function UsersPageClient() {
     <div>
       <PageHeader
         title="Zespół"
-        // Przy błędzie ładowania liczba jest nieznana - „0 pracowników” sugerowałoby pusty zespół (B-190).
-        subtitle={loadError || (isLoading && total === 0) ? undefined : `${total} ${plural(total, 'pracownik', 'pracowników', 'pracowników')}`}
         actions={
           <>
             <Button

@@ -520,7 +520,7 @@ export default function SettingsClient({ organization, initialSection, reminders
     // data-settings-v3: zaczepienie stylów strony (scroll-padding pod przyklejoną stopką, touch-action) w globals.css.
     <div data-settings-v3 className="overflow-hidden rounded-[26px] border border-border bg-surface md:grid md:grid-cols-[290px_minmax(0,1fr)]">
       <div className="bg-nav-panel px-4 pb-4 pt-6 sm:px-8 md:px-[22px] md:py-10">
-        <h1 className="px-3 text-[26px] font-extrabold tracking-[-0.02em]">Ustawienia</h1>
+        <h1 className="px-3 text-[25px] font-bold leading-tight tracking-[-0.02em]">Ustawienia</h1>
         {domain && (
           <p translate="no" className="px-3 pt-0.5 text-[13px] text-muted [overflow-wrap:anywhere]">
             {domain.name}

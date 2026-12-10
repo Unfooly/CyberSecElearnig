@@ -12,6 +12,7 @@ import ProgressBar from '@/components/ui/ProgressBar';
 import { SearchInput, SelectField } from '@/components/ui/Fields';
 import { Table, Td, Th, Tr } from '@/components/ui/Table';
 import HarnessModal from './HarnessModal';
+import { HARNESS_ADMIN, HARNESS_EMPLOYEE } from '../harness-org';
 
 // Podgląd ciemnego motywu panelu administratora (D-237) bez backendu i logowania - WYŁĄCZNIE do zrzutów i ręcznego przeglądu (plik `.dev.tsx`
 // istnieje tylko z NEXT_PUBLIC_DEV_HARNESS=1, notFound() to druga linia obrony). Wspólne elementy panelu (formularze, przyciski, tabela,
@@ -20,9 +21,13 @@ import HarnessModal from './HarnessModal';
 export default function AdminThemeHarnessPage({ searchParams = {} }: { searchParams?: { modal?: string; shell?: string } }) {
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   return (
-    <AppShell userEmail="anna.kowalska@firma.pl" role={searchParams.shell === 'employee' ? Role.EMPLOYEE : undefined}>
+    <AppShell
+      {...(searchParams.shell === 'employee'
+        ? { userEmail: HARNESS_EMPLOYEE.email, role: Role.EMPLOYEE, navPreview: HARNESS_EMPLOYEE.nav, currentPath: '/courses' }
+        : { userEmail: HARNESS_ADMIN.email, navPreview: HARNESS_ADMIN.nav, currentPath: '/dashboard' })}
+    >
       <PageContainer size={1280}>
-        <PageHeader title="Elementy panelu" subtitle="Podgląd motywu" />
+        <PageHeader title="Elementy panelu" info="Podgląd motywu" />
 
         <Card className="mb-6 p-5">
           <h2 className="mb-3 text-lg font-bold">Formularze, przyciski i stany</h2>

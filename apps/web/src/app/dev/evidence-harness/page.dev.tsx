@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import AppShell from '@/components/shell/AppShell';
+import { HARNESS_ADMIN } from '../harness-org';
 import PageContainer from '@/components/ui/PageContainer';
 import { parsePeriod } from '@/lib/dashboard-format';
 import type { DashboardEvidence } from '@/lib/dashboard-standing-types';
@@ -22,7 +23,7 @@ const DEMO: DashboardEvidence = {
   coverage: { scopePeople: 48, covered: 37, rate: 77 },
   completions: {
     rows: Array.from({ length: 14 }, (_, index) => ({
-      name: index === 13 ? 'j.kowalczyk@firma.pl' : PEOPLE[index % PEOPLE.length],
+      name: index === 13 ? 'j.kowalczyk@firma-demo.test' : PEOPLE[index % PEOPLE.length],
       departmentName: DEPARTMENTS[index % DEPARTMENTS.length],
       courseTitle: COURSES[index % COURSES.length],
       completedAt: new Date(Date.UTC(2026, 10, 28 - index * 3, 10)).toISOString(),
@@ -52,7 +53,7 @@ const DEMO: DashboardEvidence = {
       { name: 'Ewa Wiśniewska', departmentName: 'Zarząd', certificateNumber: 'UNF-2026-B6NC4X9Z', completedAt: '2026-09-22T08:00:00.000Z' },
       { name: 'Marek Lewandowski', departmentName: 'Zarząd', certificateNumber: 'UNF-2026-H4PR8T2W', completedAt: '2026-11-03T12:00:00.000Z' },
       { name: 'Piotr Nowak', departmentName: 'Finanse', certificateNumber: null, completedAt: '2026-11-25T09:00:00.000Z' },
-      { name: 'prezes@firma.pl', departmentName: null, certificateNumber: null, completedAt: null },
+      { name: 'prezes@firma-demo.test', departmentName: null, certificateNumber: null, completedAt: null },
     ],
   },
 };
@@ -71,7 +72,7 @@ export default function EvidenceHarnessPage({ searchParams = {} }: { searchParam
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   const days = parsePeriod(searchParams.days, 365);
   return (
-    <AppShell userEmail="anna.kowalska@firma.pl">
+    <AppShell userEmail={HARNESS_ADMIN.email} navPreview={HARNESS_ADMIN.nav} currentPath="/dashboard/evidence">
       <PageContainer size={1280}>
         <EvidenceView evidence={{ ...(searchParams.data === 'empty' ? EMPTY : DEMO), periodDays: days }} />
       </PageContainer>

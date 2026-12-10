@@ -41,6 +41,7 @@ export function SidebarContent({
   summary,
   onNavigate,
   tabbable = true,
+  currentPath,
 }: {
   userEmail: string | null;
   role?: Role;
@@ -48,9 +49,12 @@ export function SidebarContent({
   onNavigate?: () => void;
   /** Panel telefonu zamknięty - jego linki poza kolejnością Tab. */
   tabbable?: boolean;
+  /** Tylko podglądy /dev: adres strony, którą podgląd udaje (jego własny to /dev/...). */
+  currentPath?: string;
 }) {
-  const pathname = usePathname();
-  const items = visibleNavItems(role);
+  const routerPath = usePathname();
+  const pathname = currentPath ?? routerPath;
+  const items = visibleNavItems(role, summary.rankingEnabled);
   const activeHref = activeNavHref(items, pathname);
   const tabIndex = tabbable ? undefined : -1;
 
@@ -187,7 +191,7 @@ function UserRow({
           {initials}
         </span>
         <span className="min-w-0">
-          <span className="block truncate text-[13.5px] font-bold text-ink" title={name}>
+          <span className="block truncate text-[13.5px] font-bold text-ink" title={summary.firstName ? name : userEmail}>
             <bdi>{name}</bdi>
           </span>
           {caption && <span className="block truncate text-[11.5px] text-muted">{caption}</span>}
@@ -250,21 +254,35 @@ function UserRow({
 }
 
 /** Menu boczne od lg i pasek z panelem na telefonie - jedno pobranie danych wiersza użytkownika dla obu. */
-export default function ShellNav({ userEmail, role }: { userEmail: string | null; role?: Role }) {
-  const summary = useNavSummary(userEmail);
+export default function ShellNav({
+  userEmail,
+  role,
+  currentPath,
+  navPreview,
+}: {
+  userEmail: string | null;
+  role?: Role;
+  /** Tylko podglądy /dev - patrz AppShell. */
+  currentPath?: string;
+  navPreview?: NavSummary;
+}) {
+  const fetched = useNavSummary(navPreview ? null : userEmail);
+  const summary = navPreview ?? fetched;
   return (
     <>
-      <MobileNav userEmail={userEmail} role={role} summary={summary} />
-      <DesktopSidebar userEmail={userEmail} role={role} summary={summary} />
+      <MobileNav userEmail={userEmail} role={role} summary={summary} currentPath={currentPath} />
+      <DesktopSidebar userEmail={userEmail} role={role} summary={summary} currentPath={currentPath} />
     </>
   );
 }
 
+type NavProps = { userEmail: string | null; role?: Role; summary: NavSummary; currentPath?: string };
+
 /** Stałe menu boczne od lg (228 px). */
-function DesktopSidebar({ userEmail, role, summary }: { userEmail: string | null; role?: Role; summary: NavSummary }) {
+function DesktopSidebar({ userEmail, role, summary, currentPath }: NavProps) {
   return (
     <aside aria-label="Menu" className="fixed inset-y-0 left-0 z-30 hidden w-[228px] overflow-y-auto bg-surface print:hidden lg:block">
-      <SidebarContent userEmail={userEmail} role={role} summary={summary} />
+      <SidebarContent userEmail={userEmail} role={role} summary={summary} currentPath={currentPath} />
     </aside>
   );
 }
@@ -273,7 +291,7 @@ function DesktopSidebar({ userEmail, role, summary }: { userEmail: string | null
  * Telefon i tablet (< lg): pasek z logo i przyciskiem menu; menu boczne w panelu z lewej (dialog modalny: fokus w środku, Escape
  * i tło zamykają, fokus wraca na przycisk).
  */
-function MobileNav({ userEmail, role, summary }: { userEmail: string | null; role?: Role; summary: NavSummary }) {
+function MobileNav({ userEmail, role, summary, currentPath }: NavProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -369,7 +387,7 @@ function MobileNav({ userEmail, role, summary }: { userEmail: string | null; rol
         >
           <X aria-hidden="true" size={22} />
         </button>
-        <SidebarContent userEmail={userEmail} role={role} summary={summary} onNavigate={() => setOpen(false)} tabbable={open} />
+        <SidebarContent userEmail={userEmail} role={role} summary={summary} onNavigate={() => setOpen(false)} tabbable={open} currentPath={currentPath} />
       </div>
     </>
   );

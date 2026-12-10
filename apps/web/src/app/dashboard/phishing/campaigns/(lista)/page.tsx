@@ -41,7 +41,6 @@ export default async function PhishingCampaignsPage() {
       <PageContainer size={1280}>
         <PageHeader
           title="Kampanie phishingowe"
-          subtitle="Symulacje wysyłane do pracowników w wybranym oknie czasowym."
           actions={
             <>
               <Link href="/dashboard/phishing/templates" className={buttonClasses('secondary')}>

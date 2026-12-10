@@ -6,6 +6,7 @@ import PageContainer from '@/components/ui/PageContainer';
 import type { Badge, Leaderboard, LeaderboardEntry } from '@/lib/gamification-types';
 import AchievementsProfile from '../../courses/achievements/_components/AchievementsProfile';
 import LeaderboardTable from '../../courses/_components/LeaderboardTable';
+import { HARNESS_EMPLOYEE } from '../harness-org';
 
 // Podgląd profilu osiągnięć (D-111, D-112) i rankingu organizacji bez backendu i logowania - WYŁĄCZNIE do scripts/layout-check.mjs
 // (sekcja `achievements`) i ręcznego podglądu. Jak courses-harness: plik `.dev.tsx` istnieje w routingu tylko z
@@ -138,19 +139,28 @@ const TOP: LeaderboardEntry[] = NAMES.map((firstName, index) => ({
   xp: 2400 - index * 170,
   pinned: PINNED.slice(0, 3 - (index % 4)),
 }));
-const ME: LeaderboardEntry = { rank: 14, userId: 'dev-me', firstName: 'Ola', lastInitial: 'W', avatarUrl: null, level: 2, xp: 300, pinned: [PINNED[2]] };
+const ME: LeaderboardEntry = {
+  rank: 14,
+  userId: 'dev-me',
+  firstName: HARNESS_EMPLOYEE.firstName,
+  lastInitial: HARNESS_EMPLOYEE.lastInitial,
+  avatarUrl: null,
+  level: HARNESS_EMPLOYEE.level,
+  xp: HARNESS_EMPLOYEE.xp,
+  pinned: [PINNED[2]],
+};
 const LEADERBOARD: Leaderboard = { enabled: true, top: TOP, me: ME };
 
 export default function AchievementsHarnessPage() {
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   return (
-    // Ten sam szkielet co /courses/achievements (AppShell, ciemny panel pracownika) - zrzuty pokazują to, co widzi pracownik.
-    <AppShell userEmail="ola.wisniewska@firma.pl" role={Role.EMPLOYEE}>
+    // Ten sam szkielet co /courses/achievements - ta sama osoba demo w menu i na stronie.
+    <AppShell userEmail={HARNESS_EMPLOYEE.email} role={Role.EMPLOYEE} navPreview={HARNESS_EMPLOYEE.nav} currentPath="/courses/achievements">
       <PageContainer size={1280}>
         <AchievementsProfile
           badges={BADGES}
-          displayName="Ola W."
-          overview={{ xp: 320, level: 3, nextLevelXp: 500, currentLevelProgressPercent: 64 }}
+          displayName={`${HARNESS_EMPLOYEE.firstName} ${HARNESS_EMPLOYEE.lastInitial}.`}
+          overview={{ xp: HARNESS_EMPLOYEE.xp, level: HARNESS_EMPLOYEE.level, nextLevelXp: 450, currentLevelProgressPercent: 62 }}
         />
         <Card className="mt-8" data-testid="harness-leaderboard">
           <div className="flex items-center justify-between border-b border-border px-5 py-[18px]">

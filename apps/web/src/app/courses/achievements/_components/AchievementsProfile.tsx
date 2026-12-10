@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, GripVertical } from 'lucide-react';
 import { MAX_PINNED, PIN_LIMIT_MESSAGE, achievementImage, pinnedFromBadges, type Badge, type PinnedAchievement } from '@/lib/gamification-types';
+import { PAGE_TITLE } from '@/components/ui/PageHeader';
 import PinnedBadges from '../../_components/PinnedBadges';
 import AchievementGrid from './AchievementGrid';
 import LevelCard, { type LevelOverview } from './LevelCard';
@@ -102,7 +103,7 @@ export default function AchievementsProfile({
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="flex items-baseline gap-3 text-[24px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[28px]">
+          <h1 className={`flex items-baseline gap-3 ${PAGE_TITLE}`}>
             Osiągnięcia
             <span className="text-base font-bold text-muted" data-testid="achievements-counter">
               {unlockedCount} / {badges.length}

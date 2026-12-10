@@ -1,5 +1,5 @@
 import { Role } from '@cyberszkolo/shared';
-import { FileText, Flag, GraduationCap, LayoutGrid, Send, Settings, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
+import { FileText, Flag, GraduationCap, LayoutGrid, Send, Settings, ShieldCheck, Trophy, Users, type LucideIcon } from 'lucide-react';
 
 // Menu boczne (D-298, styl „dashboard-saas”): jedno menu 228 px dla administratora i pracownika; na telefonie to samo menu w panelu
 // pod przyciskiem. Kolejność = kolejność w menu. Widoczność po roli to wyłącznie UX - dostęp egzekwują middleware.ts i apps/api.
@@ -22,11 +22,14 @@ export const ADMIN_NAV: NavItem[] = [
   { label: 'Ustawienia', href: '/dashboard/settings', icon: Settings },
 ];
 
-// Pracownik (Ranking dojdzie razem ze stroną rankingu - PR 11 przebudowy).
+// Pracownik.
 export const EMPLOYEE_NAV: NavItem[] = [
   { label: 'Moduły', href: '/courses', icon: LayoutGrid },
   { label: 'Osiągnięcia', href: '/courses/achievements', icon: ShieldCheck },
 ];
+
+// Ranking - tylko gdy organizacja go włączyła (`rankingEnabled` z GET /users/me/nav; nieznane = bez pozycji).
+export const RANKING_NAV: NavItem = { label: 'Ranking', href: '/courses/ranking', icon: Trophy };
 
 // Kierownik działu: menu pracownika + skrzynka zgłoszeń własnego działu (bez licznika - widzi wyłącznie ograniczoną listę).
 const MANAGER_REPORTS: NavItem = { label: 'Zgłoszenia', href: '/reports', icon: Flag };
@@ -39,9 +42,10 @@ export function isAdminShell(role: Role | undefined): boolean {
   return role === undefined || role === Role.ORG_ADMIN;
 }
 
-export function visibleNavItems(role: Role | undefined): NavItem[] {
+export function visibleNavItems(role: Role | undefined, rankingEnabled: boolean | null = null): NavItem[] {
   if (isAdminShell(role)) return ADMIN_NAV;
-  return role === Role.DEPARTMENT_MANAGER ? [...EMPLOYEE_NAV, MANAGER_REPORTS] : EMPLOYEE_NAV;
+  const employee = rankingEnabled === true ? [...EMPLOYEE_NAV, RANKING_NAV] : EMPLOYEE_NAV;
+  return role === Role.DEPARTMENT_MANAGER ? [...employee, MANAGER_REPORTS] : employee;
 }
 
 // Podświetlenie aktywnej pozycji - najdłuższy pasujący prefiks wygrywa (/courses/achievements to „Osiągnięcia”, nie „Moduły”).

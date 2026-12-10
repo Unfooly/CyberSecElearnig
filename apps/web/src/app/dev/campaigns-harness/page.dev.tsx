@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import AppShell from '@/components/shell/AppShell';
+import { HARNESS_ADMIN } from '../harness-org';
 import { buttonClasses } from '@/components/ui/Button';
 import PageContainer from '@/components/ui/PageContainer';
 import PageHeader from '@/components/ui/PageHeader';
@@ -42,7 +43,7 @@ function campaign(name: string, templateName: string, status: Campaign['status']
     createdAt: start,
     cancelledAt: null,
     completedAt: status === 'COMPLETED' ? end : null,
-    createdByEmail: 'anna.kowalska@firma.pl',
+    createdByEmail: HARNESS_ADMIN.email,
     counts: { total, pending: Math.max(0, total - sent), sent, failed: 0, uncertain: 0 },
     failures: [],
     results,
@@ -63,11 +64,10 @@ export default function CampaignsHarnessPage({ searchParams }: { searchParams: R
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   const campaigns = searchParams.zestaw === 'pusty' ? [] : CAMPAIGNS;
   return (
-    <AppShell userEmail="anna.kowalska@firma.pl">
+    <AppShell userEmail={HARNESS_ADMIN.email} navPreview={HARNESS_ADMIN.nav} currentPath="/dashboard/phishing/campaigns">
       <PageContainer size={1280}>
         <PageHeader
           title="Kampanie phishingowe"
-          subtitle="Symulacje wysyłane do pracowników w wybranym oknie czasowym."
           actions={
             <>
               <Link href="/dashboard/phishing/templates" className={buttonClasses('secondary')}>

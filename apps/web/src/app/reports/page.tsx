@@ -33,7 +33,7 @@ export default async function ReportsPage() {
       <PageContainer size={isAdmin ? 1280 : 1080}>
         <PageHeader
           title="Zgłoszenia podejrzanych wiadomości"
-          subtitle={isAdmin ? 'Zgłoszenia pracowników do analizy. Zgłoszenia ćwiczebnych symulacji nie trafiają do tej listy.' : 'Zgłoszenia z Twojego działu (widok ograniczony).'}
+          info={isAdmin ? 'Zgłoszenia pracowników do analizy. Zgłoszenia ćwiczebnych symulacji nie trafiają do tej listy.' : 'Zgłoszenia z Twojego działu (widok ograniczony).'}
         />
         {isAdmin ? <AdminInbox timezone={timezone} /> : <DepartmentInbox />}
       </PageContainer>

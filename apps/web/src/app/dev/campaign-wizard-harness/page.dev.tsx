@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import AppShell from '@/components/shell/AppShell';
+import { HARNESS_ADMIN } from '../harness-org';
 import { ButtonLink } from '@/components/ui/Button';
 import PageContainer from '@/components/ui/PageContainer';
 import PageHeader from '@/components/ui/PageHeader';
@@ -64,7 +65,7 @@ export default function CampaignWizardHarnessPage({ searchParams }: { searchPara
   const templates = searchParams.zestaw === 'pusty' ? [] : TEMPLATES;
   const requested = typeof searchParams.szablon === 'string' ? searchParams.szablon : null;
   return (
-    <AppShell userEmail="anna.kowalska@firma.pl">
+    <AppShell userEmail={HARNESS_ADMIN.email} navPreview={HARNESS_ADMIN.nav} currentPath="/dashboard/phishing/campaigns/new">
       <PageContainer size={1280}>
         <PageHeader
           title="Nowa kampania"

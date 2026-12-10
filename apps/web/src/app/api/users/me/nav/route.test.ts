@@ -33,12 +33,12 @@ describe('GET /api/users/me/nav (D-298)', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('woła apps/api z tokenem; do przeglądarki WYŁĄCZNIE cztery pola (nazwisko i e-mail odcięte), no-store', async () => {
+  it('woła apps/api z tokenem; do przeglądarki WYŁĄCZNIE pięć pól (nazwisko i e-mail odcięte), no-store', async () => {
     mockCookie('access-token-value');
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      json: async () => ({ firstName: 'Anna', lastInitial: 'K', level: 4, newReports: 2, lastName: 'Kowalska', email: 'a@x.test', organizationId: 'org' }),
+      json: async () => ({ firstName: 'Anna', lastInitial: 'K', level: 4, newReports: 2, rankingEnabled: true, lastName: 'Kowalska', email: 'a@x.test', organizationId: 'org' }),
     });
     vi.stubGlobal('fetch', fetchMock);
 
@@ -50,7 +50,7 @@ describe('GET /api/users/me/nav (D-298)', () => {
     );
     expect(response.status).toBe(200);
     expect(response.headers.get('Cache-Control')).toBe('no-store');
-    expect(await response.json()).toEqual({ firstName: 'Anna', lastInitial: 'K', level: 4, newReports: 2 });
+    expect(await response.json()).toEqual({ firstName: 'Anna', lastInitial: 'K', level: 4, newReports: 2, rankingEnabled: true });
   });
 
   it('błąd API (organizacja PENDING): status przekazany, z treści tylko komunikat i kod', async () => {
@@ -83,10 +83,19 @@ describe('GET /api/users/me/nav (D-298)', () => {
 
 describe('sanitizeNavSummary', () => {
   it.each([
-    [null, { firstName: null, lastInitial: null, level: null, newReports: null }],
-    [{ firstName: '  ', lastInitial: '', level: -1, newReports: 1.5 }, { firstName: null, lastInitial: null, level: null, newReports: null }],
-    [{ firstName: ' Ewa ', lastInitial: 'Ł', level: 0, newReports: '3' }, { firstName: 'Ewa', lastInitial: 'Ł', level: 0, newReports: null }],
-    [{ firstName: 7, lastInitial: { x: 1 }, level: Number.NaN, newReports: 0 }, { firstName: null, lastInitial: null, level: null, newReports: 0 }],
+    [null, { firstName: null, lastInitial: null, level: null, newReports: null, rankingEnabled: null }],
+    [
+      { firstName: '  ', lastInitial: '', level: -1, newReports: 1.5, rankingEnabled: 'tak' },
+      { firstName: null, lastInitial: null, level: null, newReports: null, rankingEnabled: null },
+    ],
+    [
+      { firstName: ' Ewa ', lastInitial: 'Ł', level: 0, newReports: '3', rankingEnabled: false },
+      { firstName: 'Ewa', lastInitial: 'Ł', level: 0, newReports: null, rankingEnabled: false },
+    ],
+    [
+      { firstName: 7, lastInitial: { x: 1 }, level: Number.NaN, newReports: 0, rankingEnabled: true },
+      { firstName: null, lastInitial: null, level: null, newReports: 0, rankingEnabled: true },
+    ],
   ])('%j → %j', (input, expected) => {
     expect(sanitizeNavSummary(input)).toEqual(expected);
   });

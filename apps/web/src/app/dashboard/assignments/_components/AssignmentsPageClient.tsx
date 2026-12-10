@@ -58,7 +58,7 @@ export default function AssignmentsPageClient() {
 
   return (
     <>
-      <PageHeader title="Przypisania kursów" subtitle="Przypisz kursy osobom, działom albo całej firmie i ustaw termin." />
+      <PageHeader title="Przypisania kursów" />
 
       {notice && (
         <p role="status" className="mb-4 rounded-btn bg-success-soft px-3 py-2 text-sm text-success-ink">

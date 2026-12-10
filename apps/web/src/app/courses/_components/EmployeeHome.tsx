@@ -1,4 +1,5 @@
 import Card from '@/components/ui/Card';
+import { PAGE_TITLE } from '@/components/ui/PageHeader';
 import type { CourseAssignmentSummary, CourseCatalogItem } from '@/lib/courses-types';
 import type { GamificationOverview, Leaderboard, PinnedAchievement } from '@/lib/gamification-types';
 import CourseCatalog from './CourseCatalog';
@@ -40,7 +41,7 @@ export default function EmployeeHome({
 
   return (
     <>
-      <h1 className="mb-5 text-[28px] font-extrabold leading-tight tracking-[-0.02em]">{firstName ? `Cześć, ${firstName}!` : 'Twoje szkolenia'}</h1>
+      <h1 className={`mb-5 ${PAGE_TITLE}`}>{firstName ? `Cześć, ${firstName}!` : 'Twoje szkolenia'}</h1>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         {courses ? (
           <NextCaseHero courses={courses} contentBase={contentBase} />

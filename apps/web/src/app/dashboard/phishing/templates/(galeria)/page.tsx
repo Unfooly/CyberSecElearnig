@@ -39,7 +39,7 @@ export default async function PhishingTemplatesPage() {
       <PageContainer size={1280}>
         <PageHeader
           title="Szablony symulacji"
-          subtitle="Szablony globalne są tylko do odczytu. Sklonuj szablon, żeby zmienić temat, treść i nadawcę."
+          info="Szablony globalne są tylko do odczytu. Sklonuj szablon, żeby zmienić temat, treść i nadawcę."
           actions={
             <Link href="/dashboard/phishing/campaigns" className={buttonClasses('secondary')}>
               Kampanie

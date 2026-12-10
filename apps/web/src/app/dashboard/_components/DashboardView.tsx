@@ -67,7 +67,7 @@ export default function DashboardView({
     <>
       <PageHeader
         title="Dashboard"
-        subtitle={subtitle}
+        info={subtitle}
         actions={
           <>
             <PeriodSwitch value={days} />
@@ -75,6 +75,8 @@ export default function DashboardView({
           </>
         }
       />
+      {/* Na wydruku raportu dymka nie ma - stan i okres pod tytułem (raport bez kontekstu daty byłby nieczytelny). */}
+      <p className="-mt-4 mb-4 hidden text-sm text-muted print:block">{subtitle}</p>
 
       {/* Grupy kart w pasach sekcji (D-243): co druga grupa ma jaśniejszy ton na całą szerokość okna. */}
       <div>

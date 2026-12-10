@@ -17,7 +17,7 @@ export default function NewCampaignLoading() {
           Wczytywanie kreatora kampanii…
         </p>
         <div aria-busy="true">
-          <h1 className="mb-6 text-[28px] font-extrabold tracking-[-0.02em]">Nowa kampania</h1>
+          <h1 className="mb-6 text-[25px] font-bold leading-tight tracking-[-0.02em]">Nowa kampania</h1>
           <div aria-hidden="true" className="grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_minmax(0,380px)]">
             <div className="hidden space-y-4 lg:block">
               {[0, 1, 2, 3].map((index) => (

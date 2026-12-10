@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import AppShell from '@/components/shell/AppShell';
+import { HARNESS_ADMIN } from '../harness-org';
 import PageContainer from '@/components/ui/PageContainer';
 import PageHeader from '@/components/ui/PageHeader';
 import AdminInbox from '../../reports/_components/AdminInbox';
@@ -10,9 +11,9 @@ import AdminInbox from '../../reports/_components/AdminInbox';
 export default function ReportsHarnessPage() {
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   return (
-    <AppShell userEmail="anna.kowalska@firma.pl">
+    <AppShell userEmail={HARNESS_ADMIN.email} navPreview={HARNESS_ADMIN.nav} currentPath="/reports">
       <PageContainer size={1280}>
-        <PageHeader title="Zgłoszenia podejrzanych wiadomości" subtitle="Zgłoszenia pracowników do analizy. Zgłoszenia ćwiczebnych symulacji nie trafiają do tej listy." />
+        <PageHeader title="Zgłoszenia podejrzanych wiadomości" info="Zgłoszenia pracowników do analizy. Zgłoszenia ćwiczebnych symulacji nie trafiają do tej listy." />
         <AdminInbox timezone="Europe/Warsaw" />
       </PageContainer>
     </AppShell>

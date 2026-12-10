@@ -14,7 +14,7 @@ export default function CampaignsLoading() {
     <AppShell userEmail={userEmail}>
       <PageContainer size={1280}>
         <div aria-busy="true">
-          <h1 className="mb-6 text-[28px] font-extrabold tracking-[-0.02em]">Kampanie phishingowe</h1>
+          <h1 className="mb-6 text-[25px] font-bold leading-tight tracking-[-0.02em]">Kampanie phishingowe</h1>
           <div aria-hidden="true" className="grid gap-3 lg:grid-cols-[3fr_1.7fr] lg:gap-4">
             <div className="grid grid-cols-3 gap-3 lg:gap-4">
               {[0, 1, 2].map((index) => (

@@ -164,9 +164,71 @@ describe('Card', () => {
 });
 
 describe('PageHeader', () => {
-  it('tytuł ma text-[24px], od sm rośnie do text-[28px] (feat/mobile-app-shell)', () => {
-    render(<PageHeader title="Kampanie" />);
-    expect(screen.getByRole('heading', { name: 'Kampanie' })).toHaveClass('text-[24px]', 'sm:text-[28px]');
+  it('tytuł 25 px pogrubiony na każdej szerokości, bez zdania pod tytułem (D-298, makiety dashboard-saas)', () => {
+    const { container } = render(<PageHeader title="Kampanie" />);
+    const heading = screen.getByRole('heading', { level: 1, name: 'Kampanie' });
+    expect(heading).toHaveClass('text-[25px]', 'font-bold');
+    expect(heading.className).not.toMatch(/(sm|lg):text-/);
+    expect(container.querySelector('p')).toBeNull();
+  });
+
+  it('objaśnienie w dymku „i”: ukryte, pokazuje się po fokusie i kliknięciu, Escape zamyka', () => {
+    render(<PageHeader title="Zgłoszenia" info="Zgłoszenia symulacji nie trafiają do tej listy." />);
+    expect(screen.queryByText('Zgłoszenia symulacji nie trafiają do tej listy.')).not.toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'O tej stronie' });
+    fireEvent.click(button);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Zgłoszenia symulacji nie trafiają do tej listy.');
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    fireEvent.focus(button);
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    expect(button).toHaveAttribute('aria-describedby', screen.getByRole('tooltip').id);
+  });
+
+  it('dymek „i”: Tab otwiera, Enter przypina (zostaje), drugie Enter zamyka; utrata fokusu i klik poza zamykają', () => {
+    render(
+      <>
+        <PageHeader title="Zgłoszenia" info="Objaśnienie" />
+        <button type="button">dalej</button>
+      </>,
+    );
+    const button = screen.getByRole('button', { name: 'O tej stronie' });
+    fireEvent.focus(button);
+    fireEvent.click(button); // Enter/Spacja na przycisku = click
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    fireEvent.click(button);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+    fireEvent.focus(button);
+    fireEvent.blur(button, { relatedTarget: screen.getByRole('button', { name: 'dalej' }) });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+    fireEvent.click(button);
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it('dymek „i”: najechanie otwiera, zjechanie zamyka; po przypięciu zostaje po zjechaniu; Escape nie wychodzi poza dymek', () => {
+    const outer = vi.fn();
+    render(
+      <div onKeyDown={outer}>
+        <PageHeader title="Zgłoszenia" info="Objaśnienie" />
+      </div>,
+    );
+    const button = screen.getByRole('button', { name: 'O tej stronie' });
+    const root = button.parentElement!;
+    fireEvent.mouseEnter(root);
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    fireEvent.mouseLeave(root);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    fireEvent.mouseEnter(root);
+    fireEvent.click(button);
+    fireEvent.mouseLeave(root);
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    fireEvent.keyDown(button, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(outer).not.toHaveBeenCalled();
   });
 
   it('blok akcji ma flex-wrap i jest pełnej szerokości poniżej sm (przyciski flex-1), od sm wraca do naturalnej szerokości', () => {

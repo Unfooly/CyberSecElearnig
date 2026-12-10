@@ -21,6 +21,8 @@ export function draftAsTemplate(draft: TemplateDraft, senderDomain: string | nul
     scope: 'ORGANIZATION',
     key: null,
     ...draft,
+    // Miniatura galerii liczy serwer po zapisie; edytor jej nie używa.
+    bodyPreview: '',
     senderAddress: senderDomain ? `${draft.senderLocalPart}@${senderDomain}` : null,
     sourceTemplateId: null,
     updatedAt: '',

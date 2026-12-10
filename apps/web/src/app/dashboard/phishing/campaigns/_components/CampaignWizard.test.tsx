@@ -8,7 +8,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: pushMock, refresh:
 
 const template: PhishingTemplate = {
   id: 't1', scope: 'GLOBAL', key: 'kurier', name: 'Przesyłka kurierska', subject: 'Twoja paczka', bodyHtml: '<p><a href="{{trackingLink}}">Odbierz</a></p>',
-  lessonHtml: '<p>l</p>', senderName: 'Szybka Paczka', senderLocalPart: 'powiadomienia', senderAddress: 'powiadomienia@symulacje.example.test',
+  bodyPreview: 'Odbierz', lessonHtml: '<p>l</p>', senderName: 'Szybka Paczka', senderLocalPart: 'powiadomienia', senderAddress: 'powiadomienia@symulacje.example.test',
   sourceTemplateId: null, updatedAt: '2027-01-01T00:00:00.000Z',
 };
 const departments = [{ id: 'd1', name: 'Sprzedaż' }, { id: 'd2', name: 'IT' }];
@@ -103,6 +103,18 @@ describe('CampaignWizard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
     await waitFor(() => expect(screen.getByText('Odbiorców: 5')).toBeInTheDocument());
     expect(screen.queryByTestId('difficulty-hint')).toBeNull();
+  });
+
+  it('„Użyj” z galerii (D-295): initialTemplateId zaznacza szablon na starcie; identyfikator spoza listy jest ignorowany', () => {
+    const other: PhishingTemplate = { ...template, id: 't2', name: 'Faktura do zapłaty' };
+    const { unmount } = render(<CampaignWizard templates={[template, other]} departments={departments} config={config} initialTemplateId="t2" />);
+    expect(screen.getByRole('radio', { name: /Faktura do zapłaty/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /Przesyłka kurierska/ })).not.toBeChecked();
+    unmount();
+
+    render(<CampaignWizard templates={[template, other]} departments={departments} config={config} initialTemplateId="obcy" />);
+    expect(screen.getByRole('radio', { name: /Faktura do zapłaty/ })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: /Przesyłka kurierska/ })).not.toBeChecked();
   });
 
   it('bez szablonów: informacja z linkiem do szablonów zamiast pustej listy', () => {

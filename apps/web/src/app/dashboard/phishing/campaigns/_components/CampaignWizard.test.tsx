@@ -1,10 +1,42 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render as rtlRender, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
+import { cloneElement, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
 import CampaignWizard from './CampaignWizard';
+import { parseWizardDraft, parseWizardStep, WIZARD_DRAFT_KEY, wizardStepSearch } from './wizard-state';
 import type { PhishingConfig, PhishingTemplate } from '@/lib/phishing-types';
 
+// Krok w adresie (D-296): useSearchParams czyta window.location, a pushState/replaceState ponownie renderują kreator - jak Next 14.2,
+// który synchronizuje useSearchParams z natywną historią.
 const pushMock = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: pushMock, refresh: vi.fn() }) }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: pushMock, refresh: vi.fn() }),
+  usePathname: () => '/dashboard/phishing/campaigns/new',
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+let rerenderApp: () => void = () => undefined;
+const originalPush = window.history.pushState.bind(window.history);
+const originalReplace = window.history.replaceState.bind(window.history);
+function render(ui: ReactElement) {
+  // Efekty przy montowaniu (wyrównanie adresu) nie mogą renderować poprzedniego, odmontowanego widoku.
+  rerenderApp = () => undefined;
+  const view = rtlRender(ui);
+  // Nowy element (cloneElement, we fragmencie także dzieci) - ten sam obiekt props dałby bailout Reacta, a Next renderuje stronę po
+  // zmianie adresu.
+  const fresh = (): ReactElement =>
+    ui.type === Fragment
+      ? // Bez Children.toArray/map - dodają klucze, a zmiana klucza odmontowałaby kreator (utrata stanu).
+        cloneElement(ui, {}, ...([] as ReactNode[]).concat((ui.props as { children: ReactNode }).children).map((child) => (isValidElement(child) ? cloneElement(child) : child)))
+      : cloneElement(ui);
+  rerenderApp = () => view.rerender(fresh());
+  return view;
+}
+// history.back()/forward(): jsdom zmienia adres i wysyła popstate - Next renderuje wtedy stronę z nowymi parametrami.
+const onPopState = () => act(() => rerenderApp());
+/** „Wstecz” w przeglądarce: adres zmienia się bez pushState, Next renderuje stronę z nowymi parametrami. */
+function browserNavigate(search: string) {
+  originalReplace(null, '', `/dashboard/phishing/campaigns/new${search}`);
+  act(() => rerenderApp());
+}
 
 const template: PhishingTemplate = {
   id: 't1', scope: 'GLOBAL', key: 'kurier', name: 'Przesyłka kurierska', subject: 'Twoja paczka', bodyHtml: '<p><a href="{{trackingLink}}">Odbierz</a></p>',
@@ -22,10 +54,10 @@ function okJson(data: unknown) {
 async function goToLaunchStep() {
   fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: 'Jesień' } });
   fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));
-  fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
   await waitFor(() => expect(screen.getByText('Odbiorców: 5')).toBeInTheDocument());
-  fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
 }
 
 describe('CampaignWizard', () => {
@@ -34,25 +66,43 @@ describe('CampaignWizard', () => {
     fetchMock.mockImplementation(async (url: string) => (url === '/api/phishing/campaigns/audience' ? okJson({ count: 5, limit: 5000 }) : okJson({ id: 'nowa' })));
     vi.stubGlobal('fetch', fetchMock);
     pushMock.mockReset();
+    window.sessionStorage.clear();
+    originalReplace(null, '', '/dashboard/phishing/campaigns/new');
+    window.history.pushState = vi.fn((data: unknown, unused: string, url?: string | URL | null) => {
+      originalPush(data, unused, url);
+      rerenderApp();
+    });
+    window.history.replaceState = vi.fn((data: unknown, unused: string, url?: string | URL | null) => {
+      originalReplace(data, unused, url);
+      rerenderApp();
+    });
+    window.addEventListener('popstate', onPopState);
+  });
+  afterEach(() => {
+    window.removeEventListener('popstate', onPopState);
+    window.history.pushState = originalPush;
+    window.history.replaceState = originalReplace;
+    rerenderApp = () => undefined;
+    vi.restoreAllMocks();
   });
 
   // „Dalej” zawsze aktywne (B-190 pkt d): bez kompletu danych zostaje na kroku i mówi, czego brakuje.
   it('krok 1: bez nazwy i szablonu „Dalej” pokazuje błędy przy polach i ustawia fokus na pierwszym', () => {
     render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
     expect(screen.getByRole('heading', { name: 'Krok 1 z 4: Szablon' })).toBeInTheDocument();
     expect(screen.getByText('Podaj nazwę kampanii (co najmniej 2 znaki).')).toBeInTheDocument();
     expect(screen.getByLabelText('Nazwa kampanii')).toHaveFocus();
     expect(screen.getByLabelText('Nazwa kampanii')).toHaveAttribute('aria-invalid', 'true');
 
     fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: 'Jesień' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
     expect(screen.getByText('Wybierz szablon wiadomości.')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /Przesyłka kurierska/ })).toHaveFocus();
 
     fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
     // Nowy krok: nagłówek z fokusem, bez błędów z poprzedniego.
     expect(screen.getByRole('heading', { name: 'Krok 2 z 4: Odbiorcy' })).toHaveFocus();
   });
@@ -61,7 +111,7 @@ describe('CampaignWizard', () => {
     render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
     fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: 'Jesień' } });
     fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
     await waitFor(() => expect(screen.getByText('Odbiorców: 5')).toBeInTheDocument());
 
     // Nowe grono: liczenie wisi (żądanie bez odpowiedzi), a stara liczba 5 nie może przepuścić dalej.
@@ -69,7 +119,7 @@ describe('CampaignWizard', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Wybrane działy' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'IT' }));
     expect(await screen.findByText('Liczenie odbiorców…')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
     expect(screen.getByRole('heading', { name: 'Krok 2 z 4: Odbiorcy' })).toBeInTheDocument();
   });
 
@@ -81,7 +131,7 @@ describe('CampaignWizard', () => {
     render(<CampaignWizard templates={[template]} departments={withDifficulty} config={config} />);
     fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: 'Jesień' } });
     fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
     await waitFor(() => expect(screen.getByText('Odbiorców: 5')).toBeInTheDocument());
 
     expect(screen.getByTestId('difficulty-hint')).toHaveTextContent('Trudność symulacji działów: Sprzedaż - Średnia, Finanse - Trudna.');
@@ -100,7 +150,7 @@ describe('CampaignWizard', () => {
     render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
     fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: 'Jesień' } });
     fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
     await waitFor(() => expect(screen.getByText('Odbiorców: 5')).toBeInTheDocument());
     expect(screen.queryByTestId('difficulty-hint')).toBeNull();
   });
@@ -111,6 +161,7 @@ describe('CampaignWizard', () => {
     expect(screen.getByRole('radio', { name: /Faktura do zapłaty/ })).toBeChecked();
     expect(screen.getByRole('radio', { name: /Przesyłka kurierska/ })).not.toBeChecked();
     unmount();
+    window.sessionStorage.clear(); // szkic z pierwszego renderu zaznaczyłby t2
 
     render(<CampaignWizard templates={[template, other]} departments={departments} config={config} initialTemplateId="obcy" />);
     expect(screen.getByRole('radio', { name: /Faktura do zapłaty/ })).not.toBeChecked();
@@ -126,18 +177,18 @@ describe('CampaignWizard', () => {
     render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
     fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: 'Jesień' } });
     fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
 
     await waitFor(() => expect(screen.getByText('Odbiorców: 5')).toBeInTheDocument());
     fireEvent.click(screen.getByRole('radio', { name: 'Wybrane działy' }));
     expect(screen.getByText('Zaznacz co najmniej jeden dział.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
     expect(screen.getByRole('heading', { name: 'Krok 2 z 4: Odbiorcy' })).toBeInTheDocument();
     expect(screen.getByText('Zaznacz co najmniej jeden dział.')).toHaveClass('text-danger');
     fetchMock.mockImplementation(async () => okJson({ count: 0, limit: 5000 }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'IT' }));
     await waitFor(() => expect(screen.getByText(/brak aktywnych pracowników/)).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
     expect(screen.getByRole('heading', { name: 'Krok 2 z 4: Odbiorcy' })).toBeInTheDocument();
     const audienceCall = fetchMock.mock.calls.filter(([url]) => url === '/api/phishing/campaigns/audience').at(-1);
     expect(JSON.parse(audienceCall?.[1].body)).toEqual({ audience: { type: 'DEPARTMENTS', departmentIds: ['d2'] } });
@@ -199,14 +250,14 @@ describe('CampaignWizard', () => {
       render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
       fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: 'Jesień' } });
       fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));
-      fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
       await waitFor(() => expect(screen.getByText('Odbiorców: 5')).toBeInTheDocument());
-      fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
       fireEvent.change(screen.getByLabelText('Początek okna'), { target: { value: '2031-09-20T10:00' } });
       fireEvent.change(screen.getByLabelText('Koniec okna'), { target: { value: '2031-09-20T12:30' } });
       expect(screen.getByText(/Godziny w strefie organizacji: Europe\/Warsaw/)).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
-      expect(screen.getByText(/20 wrz 2031, 10:00/)).toBeInTheDocument(); // podsumowanie w tej samej strefie co wejście
+      fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
+      expect(screen.getByText(/Wysyłka w oknie/)).toHaveTextContent(/20 wrz 2031, 10:00/); // podsumowanie w tej samej strefie co wejście
       fireEvent.click(screen.getByRole('checkbox', { name: /Rozumiem i uruchamiam/ }));
       fireEvent.click(screen.getByRole('button', { name: 'Uruchom kampanię' }));
 
@@ -219,19 +270,209 @@ describe('CampaignWizard', () => {
     }
   });
 
+  it('D-296: „Dalej: <krok>”, krok w adresie, „Wstecz” i wstecz w przeglądarce wracają do kroku bez utraty danych', async () => {
+    render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
+    fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: 'Jesień' } });
+    fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dalej: odbiorcy' }));
+    expect(window.location.search).toBe('?krok=2');
+    await waitFor(() => expect(screen.getByText('Odbiorców: 5')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Dalej: okno wysyłki' }));
+    expect(window.location.search).toBe('?krok=3');
+    expect(screen.getByRole('button', { name: 'Dalej: podgląd i uruchomienie' })).toBeInTheDocument();
+
+    // „Wstecz” cofa historię (bez nowego wpisu) - wstecz w przeglądarce prowadzi dalej do kroku 1, nie z powrotem do 3.
+    const entries = window.history.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Wstecz' }));
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Krok 2 z 4: Odbiorcy' })).toHaveFocus());
+    expect(window.location.search).toBe('?krok=2');
+    expect(window.history.length).toBe(entries);
+    act(() => window.history.back());
+    await waitFor(() => expect(window.location.search).toBe(''));
+    expect(screen.getByRole('heading', { name: 'Krok 1 z 4: Szablon' })).toBeInTheDocument();
+    act(() => window.history.forward());
+    await waitFor(() => expect(window.location.search).toBe('?krok=2'));
+
+    browserNavigate('');
+    expect(screen.getByRole('heading', { name: 'Krok 1 z 4: Szablon' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Nazwa kampanii')).toHaveValue('Jesień');
+    expect(screen.getByRole('radio', { name: /Przesyłka kurierska/ })).toBeChecked();
+    // „Dalej” w przeglądarce do osiągniętego kroku działa...
+    browserNavigate('?krok=3');
+    expect(screen.getByRole('heading', { name: 'Krok 3 z 4: Okno wysyłki' })).toBeInTheDocument();
+  });
+
+  it('D-296: adres nie omija walidacji - ?krok=4 bez danych zostaje na kroku 1 i wyrównuje adres', () => {
+    originalReplace(null, '', '/dashboard/phishing/campaigns/new?krok=4&szablon=t1');
+    render(<CampaignWizard templates={[template]} departments={departments} config={config} initialTemplateId="t1" />);
+    expect(screen.getByRole('heading', { name: 'Krok 1 z 4: Szablon' })).toBeInTheDocument();
+    expect(window.location.search).toBe('?szablon=t1');
+  });
+
+  it('D-296: lista kroków - ukończony krok pokazuje wybraną wartość i da się do niego wrócić, przyszły nie jest klikalny', async () => {
+    render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
+    const steps = screen.getByRole('navigation', { name: 'Kroki kreatora' });
+    expect(within(steps).queryAllByRole('button')).toHaveLength(0);
+    expect(within(steps).getByText('Wybierz wiadomość')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: 'Jesień' } });
+    fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
+    await waitFor(() => expect(screen.getByText('Odbiorców: 5')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
+
+    expect(within(steps).getByRole('listitem', { current: 'step' })).toHaveTextContent('Okno wysyłki');
+    const back = within(steps).getByRole('button', { name: /Wróć do kroku: .*Szablon.*Przesyłka kurierska/ });
+    expect(within(steps).getByRole('button', { name: /Wróć do kroku: .*Odbiorcy.*Wszyscy aktywni · 5 odbiorców/ })).toBeInTheDocument();
+    // Krok 4 nie był osiągnięty - nie jest przyciskiem.
+    expect(within(steps).queryByRole('button', { name: /Podgląd i uruchomienie/ })).toBeNull();
+
+    fireEvent.click(back);
+    expect(screen.getByRole('heading', { name: 'Krok 1 z 4: Szablon' })).toHaveFocus();
+    // Zmiana danych wstecz zamyka dalsze kroki, dopóki krok nie jest znów poprawny.
+    fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: '' } });
+    expect(within(steps).queryByRole('button', { name: /Okno wysyłki/ })).toBeNull();
+    browserNavigate('?krok=3');
+    expect(screen.getByRole('heading', { name: 'Krok 1 z 4: Szablon' })).toBeInTheDocument();
+  });
+
+  it('D-296: podgląd „Tak zobaczy to pracownik” - bez szablonu podpowiedź, z szablonem mail i lekcja w iframe sandbox', () => {
+    render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
+    const preview = screen.getByRole('complementary', { name: 'Tak zobaczy to pracownik' });
+    expect(within(preview).getByText('Wybierz szablon, żeby zobaczyć podgląd.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));
+    expect(within(preview).getByText('Twoja paczka')).toBeInTheDocument();
+    expect(within(preview).getByText('powiadomienia@symulacje.example.test')).toBeInTheDocument();
+    for (const title of ['Podgląd wiadomości', 'Podgląd lekcji']) {
+      const frame = within(preview).getByTitle(title);
+      expect(frame).toHaveAttribute('sandbox', '');
+      expect(frame.getAttribute('srcdoc')).not.toContain('{{trackingLink}}');
+    }
+    // Telefon: podgląd zwinięty za przyciskiem.
+    const toggle = within(preview).getByRole('button', { name: 'Pokaż podgląd' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(within(preview).getByRole('button', { name: 'Ukryj podgląd' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('D-296: szkic w sessionStorage to same identyfikatory i wraca po odświeżeniu; ?szablon= ma pierwszeństwo', async () => {
+    const other: PhishingTemplate = { ...template, id: 't2', name: 'Faktura do zapłaty' };
+    const { unmount } = render(<CampaignWizard templates={[template, other]} departments={departments} config={config} />);
+    fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: 'Tajna nazwa' } });
+    fireEvent.click(screen.getByRole('radio', { name: /Faktura do zapłaty/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Wybrane działy' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'IT' }));
+    await waitFor(() => expect(JSON.parse(window.sessionStorage.getItem(WIZARD_DRAFT_KEY) ?? '{}')).toEqual({ templateId: 't2', audienceType: 'DEPARTMENTS', departmentIds: ['d2'] }));
+    expect(window.sessionStorage.getItem(WIZARD_DRAFT_KEY)).not.toContain('Tajna');
+    unmount();
+
+    originalReplace(null, '', '/dashboard/phishing/campaigns/new');
+    const second = render(<CampaignWizard templates={[template, other]} departments={departments} config={config} />);
+    expect(await screen.findByRole('radio', { name: /Faktura do zapłaty/ })).toBeChecked();
+    expect(screen.getByLabelText('Nazwa kampanii')).toHaveValue('');
+    second.unmount();
+
+    render(<CampaignWizard templates={[template, other]} departments={departments} config={config} initialTemplateId="t1" />);
+    await waitFor(() => expect(screen.getByRole('radio', { name: /Przesyłka kurierska/ })).toBeChecked());
+  });
+
+  it('D-296: wyjście linkiem z wpisanymi danymi pyta o potwierdzenie; bez zmian i po uruchomieniu nie pyta', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    render(
+      <>
+        <a href="/dashboard/phishing/campaigns">Wszystkie kampanie</a>
+        <CampaignWizard templates={[template]} departments={departments} config={config} />
+      </>,
+    );
+    const link = screen.getByRole('link', { name: 'Wszystkie kampanie' });
+    expect(fireEvent.click(link)).toBe(true);
+    expect(confirmSpy).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: 'Jesień' } });
+    // Anulowane potwierdzenie = nawigacja zatrzymana (preventDefault).
+    expect(fireEvent.click(link)).toBe(false);
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    const unload = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
+
+    fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
+    await waitFor(() => expect(screen.getByText('Odbiorców: 5')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Rozumiem i uruchamiam/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Uruchom kampanię' }));
+    await waitFor(() => expect(pushMock).toHaveBeenCalled());
+    expect(window.sessionStorage.getItem(WIZARD_DRAFT_KEY)).toBeNull();
+    confirmSpy.mockClear();
+    expect(fireEvent.click(link)).toBe(true);
+    expect(confirmSpy).not.toHaveBeenCalled();
+    const unloadAfter = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(unloadAfter);
+    expect(unloadAfter.defaultPrevented).toBe(false);
+  });
+
+  it('D-296: potwierdzone wyjście usuwa szkic; zmiana grona po powrocie z kroku 4 zdejmuje potwierdzenie uruchomienia', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(
+      <>
+        <a href="/dashboard/phishing/campaigns">Wszystkie kampanie</a>
+        <CampaignWizard templates={[template]} departments={departments} config={config} />
+      </>,
+    );
+    await goToLaunchStep();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Rozumiem i uruchamiam/ }));
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Kroki kreatora' })).getByRole('button', { name: /Wróć do kroku: .*Odbiorcy/ }));
+    expect(screen.getByRole('heading', { level: 2, name: /^Krok/ })).toHaveTextContent('Krok 2 z 4: Odbiorcy');
+    fireEvent.click(screen.getByRole('radio', { name: 'Wybrane działy' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'IT' }));
+    await waitFor(() => expect(screen.getByText('Odbiorców: 5')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
+    expect(screen.getByRole('checkbox', { name: /Rozumiem i uruchamiam/ })).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Uruchom kampanię' })).toBeDisabled();
+
+    expect(window.sessionStorage.getItem(WIZARD_DRAFT_KEY)).not.toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: 'Wszystkie kampanie' }));
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(window.sessionStorage.getItem(WIZARD_DRAFT_KEY)).toBeNull();
+  });
+
   it('krok 3: okno krótsze niż 10 minut blokuje dalej', async () => {
     render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
     fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: 'Jesień' } });
     fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
     await waitFor(() => expect(screen.getByText('Odbiorców: 5')).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
 
     const start = screen.getByLabelText('Początek okna') as HTMLInputElement;
     fireEvent.change(screen.getByLabelText('Koniec okna'), { target: { value: start.value } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
     expect(screen.getByRole('heading', { name: 'Krok 3 z 4: Okno wysyłki' })).toBeInTheDocument();
     expect(screen.getByText(/od 10 minut do 30 dni/, { selector: 'p.text-danger' })).toBeInTheDocument();
+  });
+});
+
+describe('wizard-state (D-296)', () => {
+  it('krok z adresu: 1..4 -> 0..3, reszta -> 0; adres zachowuje inne parametry', () => {
+    expect([null, '', '0', '1', '2', '4', '9', '2a', '-1'].map(parseWizardStep)).toEqual([0, 0, 0, 0, 1, 3, 3, 0, 0]);
+    expect(wizardStepSearch('?szablon=t1', 2)).toBe('?szablon=t1&krok=3');
+    expect(wizardStepSearch('?szablon=t1&krok=3', 0)).toBe('?szablon=t1');
+    expect(wizardStepSearch('', 0)).toBe('');
+  });
+
+  it('szkic: zły JSON, obce pola i identyfikatory spoza list są odrzucane', () => {
+    expect(parseWizardDraft(null, ['t1'], ['d1'])).toBeNull();
+    expect(parseWizardDraft('{zly', ['t1'], ['d1'])).toBeNull();
+    expect(parseWizardDraft(JSON.stringify({ templateId: 'obcy', audienceType: 'HACK', departmentIds: ['d1', 'd1', 'obcy', 5], name: 'x' }), ['t1'], ['d1'])).toEqual({
+      templateId: null,
+      audienceType: 'ALL',
+      departmentIds: ['d1'],
+    });
   });
 });

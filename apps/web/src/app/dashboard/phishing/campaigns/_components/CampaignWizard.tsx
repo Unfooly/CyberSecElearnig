@@ -1,24 +1,38 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Check, ChevronDown } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import { SearchInput } from '@/components/ui/Fields';
-import { DEFAULT_TIMEZONE, formatDateTime, isoToZonedInput, zonedInputToIso } from '@/lib/datetime';
+import { DEFAULT_TIMEZONE, formatDateRange, formatDateTime, isoToZonedInput, zonedInputToIso } from '@/lib/datetime';
 import type { Audience, AudienceType, PhishingConfig, PhishingTemplate } from '@/lib/phishing-types';
 import type { DepartmentOption, UserListItem, UsersListResponse } from '@/lib/users-types';
 import { plural } from '@/lib/plural';
 import { difficultyHint, type SimulationDifficulty } from '@/lib/simulation-difficulty';
+import { untrustedText } from '@/lib/untrusted-text';
+import { parseWizardDraft, parseWizardStep, WIZARD_DRAFT_KEY, WIZARD_STEP_PARAM, wizardStepSearch } from './wizard-state';
 
-const STEPS = ['Szablon', 'Odbiorcy', 'Okno wysyłki', 'Podgląd i uruchomienie'] as const;
+const STEPS = [
+  { label: 'Szablon', next: 'szablon', hint: 'Wybierz wiadomość' },
+  { label: 'Odbiorcy', next: 'odbiorcy', hint: 'Kto dostanie symulację' },
+  { label: 'Okno wysyłki', next: 'okno wysyłki', hint: 'Kiedy wysyłamy' },
+  { label: 'Podgląd i uruchomienie', next: 'podgląd i uruchomienie', hint: 'Sprawdź przed startem' },
+] as const;
 const HOUR = 3_600_000;
+const LEAVE_WARNING = 'Kampania nie została uruchomiona. Jeśli wyjdziesz, wpisane dane przepadną. Wyjść z kreatora?';
 
-// Podgląd treści: placeholder linku zastępujemy atrapą (nic nie jest klikalne w sandboxowanym iframe).
-function previewDocument(template: PhishingTemplate): string {
-  const body = template.bodyHtml.split('href="{{trackingLink}}"').join('href="#"');
-  return `<!doctype html><html><head><meta charset="utf-8"></head><body style="font-family:sans-serif;font-size:14px">${body}</body></html>`;
+// Podgląd treści: placeholder linku zastępujemy atrapą (nic nie jest klikalne w sandboxowanym iframe). Dokument ma stałe jasne kolory
+// (te same co `mail` / `mail-ink` w tailwind.config.ts) - mail i lekcja wyglądają tak samo w obu motywach panelu.
+function frameDocument(html: string): string {
+  const body = html.split('href="{{trackingLink}}"').join('href="#"');
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light"></head><body style="margin:0;font-family:sans-serif;font-size:14px;line-height:1.5;color:#16111e;background:#f4f1f9">${body}</body></html>`;
+}
+
+function userLabel(user: UserListItem): string {
+  return untrustedText([user.firstName, user.lastName].filter(Boolean).join(' ')) || user.email;
 }
 
 export default function CampaignWizard({
@@ -37,10 +51,10 @@ export default function CampaignWizard({
   initialTemplateId?: string | null;
 }) {
   const router = useRouter();
-  const [step, setStep] = useState(0);
-  const [templateId, setTemplateId] = useState<string | null>(() =>
-    initialTemplateId && templates.some((item) => item.id === initialTemplateId) ? initialTemplateId : null,
-  );
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const startTemplate = initialTemplateId && templates.some((item) => item.id === initialTemplateId) ? initialTemplateId : null;
+  const [templateId, setTemplateId] = useState<string | null>(startTemplate);
   const [name, setName] = useState('');
   const [audienceType, setAudienceType] = useState<AudienceType>('ALL');
   const [departmentIds, setDepartmentIds] = useState<string[]>([]);
@@ -54,23 +68,20 @@ export default function CampaignWizard({
   const [windowEnd, setWindowEnd] = useState(() => isoToZonedInput(new Date(Date.now() + 8 * HOUR), timeZone));
   const [acknowledged, setAcknowledged] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [launched, setLaunched] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // „Dalej” zawsze aktywne (B-190 pkt d): kliknięcie bez kompletu danych pokazuje, czego brakuje, przy polu - zamiast cicho wyłączonego
   // przycisku. Błędy kroku widać dopiero po pierwszej próbie przejścia dalej.
   const [attempted, setAttempted] = useState(false);
   const [counting, setCounting] = useState(false);
+  // Najdalszy krok osiągnięty przyciskiem „Dalej” w tej wizycie - wyżej nie wpuszcza ani adres, ani lista kroków.
+  const [reached, setReached] = useState(0);
+  const [dirty, setDirty] = useState(false);
+  const [draftLoaded, setDraftLoaded] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const firstTemplateRef = useRef<HTMLInputElement>(null);
-  const previousStep = useRef(step);
-  // Zmiana kroku: fokus na nagłówek nowego kroku (czytnik wie, że treść się zmieniła), błędy z poprzedniego kroku znikają. Porównanie z
-  // poprzednim krokiem (nie flaga „pierwszy render”) - podwójne uruchomienie efektu w StrictMode nie przenosi fokusu na starcie.
-  useEffect(() => {
-    if (previousStep.current === step) return;
-    previousStep.current = step;
-    setAttempted(false);
-    stepHeadingRef.current?.focus();
-  }, [step]);
 
   const template = templates.find((item) => item.id === templateId) ?? null;
   const audience: Audience =
@@ -90,6 +101,144 @@ export default function CampaignWizard({
             'Trudność dla wybranych działów',
           )
         : null;
+
+  const startDate = new Date(zonedInputToIso(windowStart, timeZone) ?? Number.NaN);
+  const endDate = new Date(zonedInputToIso(windowEnd, timeZone) ?? Number.NaN);
+  const windowValid =
+    Number.isFinite(startDate.getTime()) &&
+    Number.isFinite(endDate.getTime()) &&
+    endDate.getTime() - startDate.getTime() >= 10 * 60_000 &&
+    endDate.getTime() - startDate.getTime() <= 30 * 24 * HOUR &&
+    endDate.getTime() > Date.now();
+  const nameValid = name.trim().length >= 2;
+  // !counting: w trakcie przeliczania (zmiana grona) stara liczba nie może przepuścić dalej.
+  const stepValid = [Boolean(template) && nameValid, audienceReady && !counting && count !== null && count > 0, windowValid];
+  // Krok i jest dostępny, gdy był już osiągnięty i wszystkie wcześniejsze są poprawne (zmiana danych wstecz zamyka dalsze kroki).
+  const canReach = (index: number) => index <= reached && stepValid.slice(0, index).every(Boolean);
+  let maxReachable = 0;
+  while (maxReachable < STEPS.length - 1 && canReach(maxReachable + 1)) maxReachable += 1;
+  // Krok z adresu (`?krok=`), ale nigdy dalej niż pozwalają dane - „dalej” w przeglądarce nie ominie walidacji.
+  const requestedStep = parseWizardStep(searchParams.get(WIZARD_STEP_PARAM));
+  const step = Math.min(requestedStep, maxReachable);
+  const canNext = step < STEPS.length - 1 && stepValid[step];
+
+  // Z którego kroku „Dalej” wpisał bieżący wpis historii. „Wstecz” w kreatorze cofa wtedy historię (history.back) zamiast dopisywać
+  // nowy wpis - inaczej wstecz w przeglądarce po „Wstecz” prowadziłby z powrotem do przodu. Nawigacja przeglądarką zeruje znacznik.
+  const pushedFrom = useRef<number | null>(null);
+  useEffect(() => {
+    const onPopState = () => {
+      pushedFrom.current = null;
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  function goTo(index: number) {
+    setReached((current) => Math.max(current, index));
+    window.history.pushState(null, '', `${pathname}${wizardStepSearch(window.location.search, index)}`);
+    pushedFrom.current = step;
+  }
+
+  function goBack() {
+    if (pushedFrom.current === step - 1) {
+      pushedFrom.current = null;
+      window.history.back();
+      return;
+    }
+    pushedFrom.current = null;
+    window.history.replaceState(null, '', `${pathname}${wizardStepSearch(window.location.search, step - 1)}`);
+  }
+
+  // Zmiana nazwy, szablonu, grona albo okna (np. po powrocie z kroku 4 listą kroków) zdejmuje potwierdzenie - admin potwierdza to,
+  // co widzi.
+  const audienceKey = JSON.stringify(audience);
+  useEffect(() => {
+    setAcknowledged(false);
+  }, [name, templateId, audienceKey, windowStart, windowEnd]);
+
+  // Adres wskazuje krok niedostępny (odświeżenie na kroku 3, „dalej” w przeglądarce po zmianie danych) - wyrównujemy go do kroku,
+  // który faktycznie widać, bez nowego wpisu w historii.
+  useEffect(() => {
+    if (requestedStep !== step) {
+      window.history.replaceState(null, '', `${pathname}${wizardStepSearch(window.location.search, step)}`);
+    }
+  }, [pathname, requestedStep, step]);
+
+  // Zmiana kroku: fokus na nagłówek nowego kroku (czytnik wie, że treść się zmieniła), błędy z poprzedniego kroku znikają. Porównanie z
+  // poprzednim krokiem (nie flaga „pierwszy render”) - podwójne uruchomienie efektu w StrictMode nie przenosi fokusu na starcie.
+  const previousStep = useRef(step);
+  useEffect(() => {
+    if (previousStep.current === step) return;
+    previousStep.current = step;
+    setAttempted(false);
+    stepHeadingRef.current?.focus();
+  }, [step]);
+
+  // Szkic z sessionStorage (same identyfikatory) - raz, po zamontowaniu (sessionStorage nie istnieje przy renderze na serwerze).
+  // Szablon z „Użyj” w galerii (`?szablon=`) ma pierwszeństwo przed szkicem.
+  useEffect(() => {
+    if (draftLoaded) return;
+    try {
+      const draft = parseWizardDraft(
+        window.sessionStorage.getItem(WIZARD_DRAFT_KEY),
+        templates.map((item) => item.id),
+        departments.map((department) => department.id),
+      );
+      if (draft) {
+        if (!startTemplate && draft.templateId) setTemplateId(draft.templateId);
+        setAudienceType(draft.audienceType);
+        setDepartmentIds(draft.departmentIds);
+      }
+    } catch {
+      // brak dostępu do sessionStorage (tryb prywatny, blokada) - kreator działa bez szkicu
+    }
+    setDraftLoaded(true);
+  }, [departments, draftLoaded, startTemplate, templates]);
+
+  const draftJson = JSON.stringify({ templateId, audienceType, departmentIds });
+  useEffect(() => {
+    if (!draftLoaded || launched) return;
+    try {
+      window.sessionStorage.setItem(WIZARD_DRAFT_KEY, draftJson);
+    } catch {
+      // jw.
+    }
+  }, [draftJson, draftLoaded, launched]);
+
+  // Ostrzeżenie przy wyjściu z niezapisanymi zmianami: zamknięcie/odświeżenie karty (beforeunload) i linki w aplikacji (klik w <a> poza
+  // kreatorem). Kroki kreatora to wpisy historii tej samej strony - ich nie blokujemy.
+  const guard = dirty && !launched;
+  useEffect(() => {
+    if (!guard) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const anchor = (event.target as Element | null)?.closest?.('a[href]');
+      if (!(anchor instanceof HTMLAnchorElement) || anchor.target === '_blank' || anchor.hasAttribute('download')) return;
+      const url = new URL(anchor.href, window.location.href);
+      if (url.origin === window.location.origin && url.pathname === window.location.pathname) return;
+      if (!window.confirm(LEAVE_WARNING)) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      // Potwierdzone wyjście = porzucony kreator: szkic też znika (zgodnie z treścią ostrzeżenia).
+      try {
+        window.sessionStorage.removeItem(WIZARD_DRAFT_KEY);
+      } catch {
+        // brak dostępu do sessionStorage
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    document.addEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      document.removeEventListener('click', onClick, true);
+    };
+  }, [guard]);
 
   // Wyszukiwanie pracowników (tryb "wskazane osoby"); tylko aktywni mogą być odbiorcami - API i tak to egzekwuje.
   useEffect(() => {
@@ -115,10 +264,10 @@ export default function CampaignWizard({
     };
   }, [audienceType, search]);
 
-  // Liczba odbiorców z serwera (jedyne źródło prawdy: aktywni pracownicy tej organizacji z wybranego grona).
-  const audienceKey = JSON.stringify(audience);
+  // Liczba odbiorców z serwera (jedyne źródło prawdy: aktywni pracownicy tej organizacji z wybranego grona). Liczona od pierwszego kroku
+  // - lista kroków pokazuje ją przy „Odbiorcy”, a powrót do wcześniejszego kroku nie gubi liczby.
   useEffect(() => {
-    if (step < 1 || !audienceReady) {
+    if (!audienceReady) {
       setCount(null);
       setCounting(false);
       return;
@@ -154,23 +303,11 @@ export default function CampaignWizard({
     return () => {
       cancelled = true;
     };
-  }, [audienceKey, audienceReady, step]);
-
-  const startDate = new Date(zonedInputToIso(windowStart, timeZone) ?? Number.NaN);
-  const endDate = new Date(zonedInputToIso(windowEnd, timeZone) ?? Number.NaN);
-  const windowValid =
-    Number.isFinite(startDate.getTime()) &&
-    Number.isFinite(endDate.getTime()) &&
-    endDate.getTime() - startDate.getTime() >= 10 * 60_000 &&
-    endDate.getTime() - startDate.getTime() <= 30 * 24 * HOUR &&
-    endDate.getTime() > Date.now();
-  const nameValid = name.trim().length >= 2;
-  // !counting: w trakcie przeliczania (zmiana grona) stara liczba nie może przepuścić dalej.
-  const canNext = [Boolean(template) && nameValid, audienceReady && !counting && count !== null && count > 0, windowValid, false][step];
+  }, [audienceKey, audienceReady]);
 
   function goNext() {
     if (canNext) {
-      setStep((current) => current + 1);
+      goTo(step + 1);
       return;
     }
     setAttempted(true);
@@ -203,6 +340,12 @@ export default function CampaignWizard({
         setError(data?.message ?? 'Nie udało się uruchomić kampanii.');
         return;
       }
+      setLaunched(true);
+      try {
+        window.sessionStorage.removeItem(WIZARD_DRAFT_KEY);
+      } catch {
+        // jw.
+      }
       router.push(`/dashboard/phishing/campaigns/${data.id}`);
     } catch {
       setError('Nie udało się połączyć z serwerem. Spróbuj ponownie później.');
@@ -211,20 +354,23 @@ export default function CampaignWizard({
     }
   }
 
-  return (
-    <div className="space-y-5">
-      <ol className="flex flex-wrap gap-2 text-sm" aria-label="Kroki kreatora">
-        {STEPS.map((label, index) => (
-          <li
-            key={label}
-            aria-current={index === step ? 'step' : undefined}
-            className={`rounded-full px-3 py-1 font-bold ${index === step ? 'bg-accent-solid text-white' : index < step ? 'bg-accent-soft text-accent-ink' : 'bg-surface text-muted'}`}
-          >
-            {index + 1}. {label}
-          </li>
-        ))}
-      </ol>
+  // Wybrana wartość pod ukończonym krokiem na liście kroków.
+  const audienceSummary =
+    (audienceType === 'ALL'
+      ? 'Wszyscy aktywni'
+      : audienceType === 'DEPARTMENTS'
+        ? `${departmentIds.length} ${plural(departmentIds.length, 'dział', 'działy', 'działów')}`
+        : `${selectedUsers.length} ${plural(selectedUsers.length, 'wskazana osoba', 'wskazane osoby', 'wskazanych osób')}`) +
+    (count !== null && !counting ? ` · ${count} ${plural(count, 'odbiorca', 'odbiorców', 'odbiorców')}` : '');
+  const summaries: (string | null)[] = [
+    template ? untrustedText(template.name) : null,
+    audienceSummary,
+    windowValid ? formatDateRange(startDate, endDate, timeZone) : null,
+    null,
+  ];
 
+  return (
+    <div className="space-y-5" onChangeCapture={() => setDirty(true)}>
       {!config.configured && (
         <p role="alert" className="rounded-btn bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">
           Wysyłka symulacji nie jest skonfigurowana po stronie platformy ({config.reason ?? 'brak konfiguracji'}). Kampanii nie da się uruchomić.
@@ -241,203 +387,287 @@ export default function CampaignWizard({
         </p>
       )}
 
-      <Card className="p-6">
-        <h2 ref={stepHeadingRef} tabIndex={-1} className="mb-4 text-lg font-bold tracking-[-0.01em] focus:outline-none">
-          Krok {step + 1} z {STEPS.length}: {STEPS[step]}
-        </h2>
-        {step === 0 && (
-          <div className="space-y-4">
-            <div>
-              <label htmlFor="campaign-name" className="block text-sm font-bold">
-                Nazwa kampanii
-              </label>
-              <input
-                ref={nameRef}
-                id="campaign-name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                maxLength={120}
-                aria-invalid={attempted && !nameValid}
-                aria-describedby={attempted && !nameValid ? 'campaign-name-error' : undefined}
-                className="mt-1 h-10 w-full rounded-btn border border-border-strong bg-surface px-3 font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
-              />
-              {attempted && !nameValid && (
-                <p id="campaign-name-error" className="mt-1 text-sm font-semibold text-danger">
-                  Podaj nazwę kampanii (co najmniej 2 znaki).
-                </p>
-              )}
-            </div>
-            <fieldset className="space-y-2" aria-describedby={attempted && !template ? 'campaign-template-error' : undefined}>
-              <legend className="text-sm font-bold">Szablon wiadomości</legend>
-              {templates.length === 0 && (
-                // Bez szablonów kreator nie ruszy - wskazujemy, gdzie je dodać (B-190), zamiast pustej listy.
-                <p className="text-sm text-muted">
-                  Nie ma jeszcze żadnego szablonu.{' '}
-                  <Link href="/dashboard/phishing/templates" className="font-semibold text-accent-ink underline">
-                    Przejdź do szablonów
-                  </Link>
-                </p>
-              )}
-              {attempted && !template && templates.length > 0 && (
-                <p id="campaign-template-error" className="text-sm font-semibold text-danger">
-                  Wybierz szablon wiadomości.
-                </p>
-              )}
-              {templates.map((item, index) => (
-                <label
-                  key={item.id}
-                  className="flex cursor-pointer items-start gap-3 rounded-btn border border-border p-3 text-sm hover:bg-hover has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
-                >
-                  <input
-                    ref={index === 0 ? firstTemplateRef : undefined}
-                    type="radio"
-                    name="template"
-                    checked={templateId === item.id}
-                    onChange={() => setTemplateId(item.id)}
-                    className="mt-1"
-                  />
-                  <span>
-                    <span className="font-bold">{item.name}</span> <span className="text-xs text-muted">({item.scope === 'GLOBAL' ? 'globalny' : 'własny'})</span>
-                    <br />
-                    <span className="text-muted">
-                      {item.senderName} &lt;{item.senderAddress ?? item.senderLocalPart}&gt; - {item.subject}
+      <div className="grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_minmax(0,380px)]">
+        {/* Telefon i tablet: pasek postępu zamiast listy kroków. */}
+        <div className="lg:hidden" data-testid="wizard-progress">
+          <p className="text-sm text-muted">
+            Krok {step + 1} z {STEPS.length}: <span className="font-bold text-ink">{STEPS[step].label}</span>
+          </p>
+          <div className="mt-2 grid grid-cols-4 gap-1.5" aria-hidden="true">
+            {STEPS.map((item, index) => (
+              <span key={item.label} className={`h-1.5 rounded-full ${index <= step ? 'bg-accent-solid' : 'bg-raised'}`} />
+            ))}
+          </div>
+        </div>
+
+        <nav aria-label="Kroki kreatora" className="hidden lg:row-span-2 lg:block xl:row-span-1">
+          <ol className="space-y-1">
+            {STEPS.map((item, index) => {
+              const current = index === step;
+              const done = index !== step && index < STEPS.length - 1 && canReach(index + 1);
+              // Klikalne tylko kroki ukończone (z ptaszkiem) - krok 4 z listy nigdy nie jest „ukończony”, więc nie wygląda jak przyszły i
+              // nie jest przyciskiem.
+              const clickable = !current && (index < step || done) && canReach(index) && !submitting;
+              const summary = done ? summaries[index] : null;
+              const content = (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-bold ${
+                      current ? 'border-accent-solid bg-accent-solid text-white' : done ? 'border-accent bg-accent-soft text-accent-ink' : 'border-border-strong text-muted'
+                    }`}
+                  >
+                    {done ? <Check className="h-4 w-4" strokeWidth={3} /> : index + 1}
+                  </span>
+                  <span className="min-w-0">
+                    <span className={`block text-sm font-bold ${current || done ? 'text-ink' : 'text-muted'}`}>{item.label}</span>
+                    <span className="block break-words text-xs text-muted">
+                      {summary ? <bdi>{summary}</bdi> : item.hint}
                     </span>
                   </span>
-                </label>
-              ))}
-            </fieldset>
-          </div>
-        )}
+                </>
+              );
+              return (
+                <li key={item.label} aria-current={current ? 'step' : undefined}>
+                  {clickable ? (
+                    <button
+                      type="button"
+                      onClick={() => goTo(index)}
+                      className="flex w-full items-start gap-3 rounded-btn p-2 text-left hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      <span className="sr-only">{index < step ? 'Wróć do kroku: ' : 'Przejdź do kroku: '}</span>
+                      {content}
+                    </button>
+                  ) : (
+                    <div className="flex items-start gap-3 p-2">{content}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
 
-        {step === 1 && (
-          <div className="space-y-4">
-            <fieldset className="space-y-2">
-              <legend className="text-sm font-bold">Kto dostanie wiadomość</legend>
-              {(
-                [
-                  ['ALL', 'Wszyscy aktywni pracownicy organizacji'],
-                  ['DEPARTMENTS', 'Wybrane działy'],
-                  ['USERS', 'Wskazane osoby'],
-                ] as [AudienceType, string][]
-              ).map(([value, label]) => (
-                <label key={value} className="flex items-center gap-2 text-sm">
-                  <input type="radio" name="audience" checked={audienceType === value} onChange={() => setAudienceType(value)} />
-                  {label}
-                </label>
-              ))}
-            </fieldset>
+        <Card className="min-w-0 p-6">
+          <h2 ref={stepHeadingRef} tabIndex={-1} className="mb-4 text-lg font-bold tracking-[-0.01em] focus:outline-none">
+            <span className="sr-only">
+              Krok {step + 1} z {STEPS.length}:{' '}
+            </span>
+            {STEPS[step].label}
+          </h2>
 
-            {audienceType === 'DEPARTMENTS' && (
-              <fieldset className="grid gap-2 sm:grid-cols-2">
-                <legend className="sr-only">Działy</legend>
-                {departments.length === 0 && <p className="text-sm text-muted">Brak działów w organizacji.</p>}
-                {departments.map((department) => (
-                  <label key={department.id} className="flex items-center gap-2 text-sm">
+          {step === 0 && (
+            <div className="space-y-5">
+              <div>
+                <label htmlFor="campaign-name" className="block text-sm font-bold">
+                  Nazwa kampanii
+                </label>
+                <input
+                  ref={nameRef}
+                  id="campaign-name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  maxLength={120}
+                  autoComplete="off"
+                  aria-invalid={attempted && !nameValid}
+                  aria-describedby={attempted && !nameValid ? 'campaign-name-error' : undefined}
+                  className="mt-1 h-11 w-full rounded-btn border border-border-strong bg-field px-3 font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+                />
+                {attempted && !nameValid && (
+                  <p id="campaign-name-error" className="mt-1 text-sm font-semibold text-danger">
+                    Podaj nazwę kampanii (co najmniej 2 znaki).
+                  </p>
+                )}
+              </div>
+              {/* min-w-0: fieldset ma domyślnie min-width: min-content - długa nazwa szablonu rozpychałaby układ. */}
+              <fieldset className="min-w-0 space-y-2" aria-describedby={attempted && !template ? 'campaign-template-error' : undefined}>
+                <legend className="mb-2 text-sm font-bold">Szablon wiadomości</legend>
+                {templates.length === 0 && (
+                  // Bez szablonów kreator nie ruszy - wskazujemy, gdzie je dodać (B-190), zamiast pustej listy.
+                  <p className="text-sm text-muted">
+                    Nie ma jeszcze żadnego szablonu.{' '}
+                    <Link href="/dashboard/phishing/templates" className="font-semibold text-accent-ink underline">
+                      Przejdź do szablonów
+                    </Link>
+                  </p>
+                )}
+                {attempted && !template && templates.length > 0 && (
+                  <p id="campaign-template-error" className="text-sm font-semibold text-danger">
+                    Wybierz szablon wiadomości.
+                  </p>
+                )}
+                {templates.map((item, index) => (
+                  // Cały wiersz to etykieta radia (klik w dowolne miejsce), strzałki przełączają w obrębie grupy `name="template"`.
+                  <label
+                    key={item.id}
+                    className="flex cursor-pointer items-center gap-3 rounded-btn border border-transparent px-3 py-2.5 text-sm hover:bg-hover has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"
+                  >
                     <input
-                      type="checkbox"
-                      checked={departmentIds.includes(department.id)}
-                      onChange={(event) =>
-                        setDepartmentIds((ids) => (event.target.checked ? [...ids, department.id] : ids.filter((id) => id !== department.id)))
-                      }
+                      ref={index === 0 ? firstTemplateRef : undefined}
+                      type="radio"
+                      name="template"
+                      checked={templateId === item.id}
+                      onChange={() => setTemplateId(item.id)}
+                      className="h-4 w-4 shrink-0 accent-accent-solid focus:outline-none"
                     />
-                    {department.name}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-bold">
+                        <bdi>{untrustedText(item.name)}</bdi>
+                      </span>
+                      <span className="block truncate text-muted">
+                        <span className="sr-only">Temat: </span>
+                        <bdi>{untrustedText(item.subject)}</bdi>
+                      </span>
+                    </span>
+                    <span
+                      className={`shrink-0 rounded-btn px-2 py-0.5 text-xs font-bold ${item.scope === 'GLOBAL' ? 'bg-raised text-ink-2' : 'bg-accent-soft text-accent-ink'}`}
+                    >
+                      {item.scope === 'GLOBAL' ? 'Globalny' : 'Własny'}
+                    </span>
                   </label>
                 ))}
               </fieldset>
-            )}
+            </div>
+          )}
 
-            {audienceType === 'USERS' && (
-              <div className="space-y-2">
-                <SearchInput value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Szukaj pracownika (min. 2 znaki)" aria-label="Szukaj pracownika" />
-                <ul className="space-y-1 text-sm">
-                  {found
-                    .filter((user) => !selectedUsers.some((selected) => selected.id === user.id))
-                    .map((user) => (
-                      <li key={user.id}>
-                        <button type="button" className="text-accent-ink hover:underline" onClick={() => setSelectedUsers((users) => [...users, user])}>
-                          Dodaj: {[user.firstName, user.lastName].filter(Boolean).join(' ') || user.email}
-                        </button>
-                      </li>
-                    ))}
-                </ul>
-                {selectedUsers.length > 0 && (
-                  <div>
-                    <div className="text-xs font-bold uppercase tracking-wide text-muted">Wybrane ({selectedUsers.length})</div>
-                    <ul className="mt-1 flex flex-wrap gap-2 text-sm">
-                      {selectedUsers.map((user) => (
-                        <li key={user.id} className="rounded-full bg-accent-soft px-3 py-1 text-accent-ink">
-                          {[user.firstName, user.lastName].filter(Boolean).join(' ') || user.email}{' '}
-                          <button type="button" aria-label={`Usuń ${user.email}`} onClick={() => setSelectedUsers((users) => users.filter((item) => item.id !== user.id))}>
-                            ×
+          {step === 1 && (
+            <div className="space-y-4">
+              <fieldset className="space-y-2">
+                <legend className="mb-1 text-sm font-bold">Kto dostanie wiadomość</legend>
+                {(
+                  [
+                    ['ALL', 'Wszyscy aktywni pracownicy organizacji'],
+                    ['DEPARTMENTS', 'Wybrane działy'],
+                    ['USERS', 'Wskazane osoby'],
+                  ] as [AudienceType, string][]
+                ).map(([value, label]) => (
+                  <label key={value} className="flex items-center gap-2 text-sm">
+                    <input type="radio" name="audience" checked={audienceType === value} onChange={() => setAudienceType(value)} />
+                    {label}
+                  </label>
+                ))}
+              </fieldset>
+
+              {audienceType === 'DEPARTMENTS' && (
+                <fieldset className="grid min-w-0 gap-2 sm:grid-cols-2">
+                  <legend className="sr-only">Działy</legend>
+                  {departments.length === 0 && <p className="text-sm text-muted">Brak działów w organizacji.</p>}
+                  {departments.map((department) => (
+                    <label key={department.id} className="flex min-w-0 items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={departmentIds.includes(department.id)}
+                        onChange={(event) =>
+                          setDepartmentIds((ids) => (event.target.checked ? [...ids, department.id] : ids.filter((id) => id !== department.id)))
+                        }
+                      />
+                      <span className="truncate" title={untrustedText(department.name)}>
+                        <bdi>{untrustedText(department.name)}</bdi>
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+
+              {audienceType === 'USERS' && (
+                <div className="space-y-2">
+                  <SearchInput value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Szukaj pracownika (min. 2 znaki)" aria-label="Szukaj pracownika" />
+                  <ul className="space-y-1 text-sm">
+                    {found
+                      .filter((user) => !selectedUsers.some((selected) => selected.id === user.id))
+                      .map((user) => (
+                        <li key={user.id}>
+                          <button
+                            type="button"
+                            className="text-accent-ink hover:underline"
+                            onClick={() => {
+                              setDirty(true);
+                              setSelectedUsers((users) => [...users, user]);
+                            }}
+                          >
+                            Dodaj: <bdi>{userLabel(user)}</bdi>
                           </button>
                         </li>
                       ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {difficultyLine && (
-              <p className="rounded-btn border border-border bg-raised px-3 py-2 text-sm" data-testid="difficulty-hint">
-                {difficultyLine}{' '}
-                <span className="text-muted">
-                  To podpowiedź do wyboru szablonu (krok 1) - ustawisz ją w karcie „Działy” na dashboardzie; kampania jej nie zapisuje.
-                </span>
-              </p>
-            )}
-
-            <p className="text-sm" aria-live="polite">
-              {countError ? (
-                <span className="text-danger">{countError}</span>
-              ) : !audienceReady ? (
-                // Komunikat zależny od wyboru, nie ogólne „Wybierz odbiorców.” wyglądające jak błąd przy „Wszyscy” (B-190).
-                <span className={attempted ? 'font-semibold text-danger' : 'text-muted'}>
-                  {audienceType === 'DEPARTMENTS' ? 'Zaznacz co najmniej jeden dział.' : 'Dodaj co najmniej jedną osobę.'}
-                </span>
-              ) : counting || count === null ? (
-                <span className="text-muted">Liczenie odbiorców…</span>
-              ) : (
-                `Odbiorców: ${count}`
+                  </ul>
+                  {selectedUsers.length > 0 && (
+                    <div>
+                      <div className="text-xs font-bold uppercase tracking-wide text-muted">Wybrane ({selectedUsers.length})</div>
+                      <ul className="mt-1 flex flex-wrap gap-2 text-sm">
+                        {selectedUsers.map((user) => (
+                          <li key={user.id} className="flex min-w-0 max-w-full items-center gap-1 rounded-full bg-accent-soft py-1 pl-3 pr-2 text-accent-ink">
+                            {/* Obcinana jest sama nazwa - przycisk usuwania zawsze widoczny. */}
+                            <span className="truncate" title={userLabel(user)}>
+                              <bdi>{userLabel(user)}</bdi>
+                            </span>
+                            <button
+                              type="button"
+                              className="shrink-0 rounded-full px-1"
+                              aria-label={`Usuń ${user.email}`}
+                              onClick={() => setSelectedUsers((users) => users.filter((item) => item.id !== user.id))}
+                            >
+                              ×
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
               )}
-              {count === 0 && !counting && <span className="text-danger"> - brak aktywnych pracowników w wybranym gronie.</span>}
-            </p>
-          </div>
-        )}
 
-        {step === 2 && (
-          <div className="space-y-4">
-            <p className="text-sm text-muted">
-              Każdy odbiorca dostanie wiadomość w losowym momencie w tym oknie (okno: od 10 minut do 30 dni). Godziny w strefie organizacji: {timeZone}.
-            </p>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm font-bold">
-                Początek okna
-                <input type="datetime-local" value={windowStart} onChange={(event) => setWindowStart(event.target.value)} className="mt-1 h-10 w-full rounded-btn border border-border-strong px-3 font-medium" />
-              </label>
-              <label className="block text-sm font-bold">
-                Koniec okna
-                <input type="datetime-local" value={windowEnd} onChange={(event) => setWindowEnd(event.target.value)} className="mt-1 h-10 w-full rounded-btn border border-border-strong px-3 font-medium" />
-              </label>
-            </div>
-            {!windowValid && <p className="text-sm text-danger">Okno musi trwać od 10 minut do 30 dni i kończyć się w przyszłości.</p>}
-          </div>
-        )}
+              {difficultyLine && (
+                <p className="rounded-btn border border-border bg-raised px-3 py-2 text-sm" data-testid="difficulty-hint">
+                  {difficultyLine}{' '}
+                  <span className="text-muted">
+                    To podpowiedź do wyboru szablonu (krok 1) - ustawisz ją w karcie „Działy” na dashboardzie; kampania jej nie zapisuje.
+                  </span>
+                </p>
+              )}
 
-        {step === 3 && template && (
-          <div className="space-y-4">
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wide text-muted">Podgląd wiadomości</div>
-              <p className="mt-1 text-sm">
-                <span className="font-bold">{template.senderName}</span> &lt;{template.senderAddress ?? template.senderLocalPart}&gt;
-                <br />
-                Temat: {template.subject}
+              <p className="text-sm" aria-live="polite">
+                {countError ? (
+                  <span className="text-danger">{countError}</span>
+                ) : !audienceReady ? (
+                  // Komunikat zależny od wyboru, nie ogólne „Wybierz odbiorców.” wyglądające jak błąd przy „Wszyscy” (B-190).
+                  <span className={attempted ? 'font-semibold text-danger' : 'text-muted'}>
+                    {audienceType === 'DEPARTMENTS' ? 'Zaznacz co najmniej jeden dział.' : 'Dodaj co najmniej jedną osobę.'}
+                  </span>
+                ) : counting || count === null ? (
+                  <span className="text-muted">Liczenie odbiorców…</span>
+                ) : (
+                  `Odbiorców: ${count}`
+                )}
+                {count === 0 && !counting && <span className="text-danger"> - brak aktywnych pracowników w wybranym gronie.</span>}
               </p>
-              <iframe title="Podgląd wiadomości" sandbox="" srcDoc={previewDocument(template)} className="mt-2 h-64 w-full rounded-btn border border-border bg-white" />
             </div>
+          )}
+
+          {step === 2 && (
+            <div className="space-y-4">
+              <p className="text-sm text-muted">
+                Każdy odbiorca dostanie wiadomość w losowym momencie w tym oknie (okno: od 10 minut do 30 dni). Godziny w strefie organizacji: {timeZone}.
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block text-sm font-bold">
+                  Początek okna
+                  <input type="datetime-local" value={windowStart} onChange={(event) => setWindowStart(event.target.value)} className="mt-1 h-11 w-full rounded-btn border border-border-strong bg-field px-3 font-medium" />
+                </label>
+                <label className="block text-sm font-bold">
+                  Koniec okna
+                  <input type="datetime-local" value={windowEnd} onChange={(event) => setWindowEnd(event.target.value)} className="mt-1 h-11 w-full rounded-btn border border-border-strong bg-field px-3 font-medium" />
+                </label>
+              </div>
+              {!windowValid && <p className="text-sm text-danger">Okno musi trwać od 10 minut do 30 dni i kończyć się w przyszłości.</p>}
+            </div>
+          )}
+
+          {step === 3 && template && (
             <div className="rounded-card border border-warning bg-warning-soft p-4 text-sm">
               <p className="font-bold">Zanim uruchomisz kampanię, sprawdź:</p>
               <ul className="mt-2 list-disc space-y-1 pl-5">
+                <li>
+                  Kampania <strong className="break-words">{untrustedText(name)}</strong>, szablon <strong className="break-words">{untrustedText(template.name)}</strong>.
+                </li>
                 <li>
                   {/* Odmiana z czasownikiem: 1 osoba dostanie, 2-4 osoby dostaną, 5+ osób dostanie (B-190). */}
                   {count === null ? (
@@ -452,7 +682,7 @@ export default function CampaignWizard({
                   Wysyłka w oknie: <strong>{formatDateTime(startDate.toISOString(), timeZone)}</strong> - <strong>{formatDateTime(endDate.toISOString(), timeZone)}</strong>, w losowych momentach.
                 </li>
                 <li>
-                  Nadawca: <strong>{template.senderAddress ?? template.senderLocalPart}</strong>
+                  Nadawca: <strong className="break-all">{template.senderAddress ?? template.senderLocalPart}</strong>
                   {config.landingHost ? <>, link prowadzi na stronę <strong>{config.landingHost}</strong>.</> : '.'}
                 </li>
                 <li>Kampanię można anulować (niewysłane wiadomości nie zostaną wysłane), ale wysłanych wiadomości nie da się cofnąć.</li>
@@ -462,21 +692,89 @@ export default function CampaignWizard({
                 Rozumiem i uruchamiam kampanię symulacji phishingowej dla wskazanych osób.
               </label>
             </div>
-          </div>
-        )}
-      </Card>
+          )}
 
-      <div className="flex justify-between">
-        <Button variant="secondary" onClick={() => setStep((current) => Math.max(0, current - 1))} disabled={step === 0 || submitting}>
-          Wstecz
-        </Button>
-        {step < 3 ? (
-          <Button onClick={goNext}>Dalej</Button>
-        ) : (
-          <Button onClick={launch} disabled={!acknowledged || !config.configured || submitting || count === 0 || count === null}>
-            {submitting ? 'Uruchamianie…' : 'Uruchom kampanię'}
-          </Button>
-        )}
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            {step > 0 && (
+              <Button variant="secondary" onClick={goBack} disabled={submitting}>
+                Wstecz
+              </Button>
+            )}
+            <span className="ml-auto">
+              {step < STEPS.length - 1 ? (
+                <Button onClick={goNext}>Dalej: {STEPS[step + 1].next}</Button>
+              ) : (
+                <Button onClick={launch} disabled={!acknowledged || !config.configured || submitting || count === 0 || count === null}>
+                  {submitting ? 'Uruchamianie…' : 'Uruchom kampanię'}
+                </Button>
+              )}
+            </span>
+          </div>
+        </Card>
+
+        <aside aria-labelledby="wizard-preview-heading" className="min-w-0 lg:col-start-2 xl:col-start-3 xl:row-start-1">
+          <Card className="p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="wizard-preview-heading" className="text-base font-bold tracking-[-0.01em] sm:text-lg">
+                Tak zobaczy to pracownik
+              </h2>
+              {/* Telefon i tablet: podgląd zwinięty (długi mail odsuwałby przyciski kroku). */}
+              <button
+                type="button"
+                aria-expanded={previewOpen}
+                aria-controls="wizard-preview"
+                onClick={() => setPreviewOpen((open) => !open)}
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-btn px-2 py-1 text-sm font-semibold text-accent-ink hover:bg-hover lg:hidden"
+              >
+                {previewOpen ? 'Ukryj podgląd' : 'Pokaż podgląd'}
+                <ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${previewOpen ? 'rotate-180' : ''}`} />
+              </button>
+            </div>
+            <div id="wizard-preview" className={`mt-4 ${previewOpen ? '' : 'hidden'} lg:block`}>
+              {template ? <TemplatePreview template={template} /> : <PreviewPlaceholder>Wybierz szablon, żeby zobaczyć podgląd.</PreviewPlaceholder>}
+            </div>
+          </Card>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function PreviewPlaceholder({ children }: { children: ReactNode }) {
+  return <p className="rounded-card border border-dashed border-border-strong px-4 py-10 text-center text-sm text-muted">{children}</p>;
+}
+
+// Nagłówek maila jako tekst (React escapuje), treść i lekcja w iframe sandbox="" bez skryptów - jak na stronie szablonu.
+function TemplatePreview({ template }: { template: PhishingTemplate }) {
+  const senderName = untrustedText(template.senderName);
+  return (
+    <div className="space-y-4">
+      <div className="rounded-card bg-mail p-4 text-mail-ink">
+        <div className="flex min-w-0 items-center gap-3">
+          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-mail-avatar text-sm font-bold text-mail-avatar-ink">
+            {senderName.charAt(0).toUpperCase() || '?'}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-bold">
+              <span className="sr-only">Nadawca: </span>
+              <bdi>{senderName}</bdi>
+            </span>
+            <span className="block truncate text-xs text-mail-muted" title={template.senderAddress ?? undefined}>
+              {template.senderAddress ?? template.senderLocalPart}
+            </span>
+          </span>
+        </div>
+        <p className="mt-3 break-words text-base font-bold leading-snug">
+          <span className="sr-only">Temat: </span>
+          <bdi>{untrustedText(template.subject)}</bdi>
+        </p>
+        <iframe title="Podgląd wiadomości" sandbox="" srcDoc={frameDocument(template.bodyHtml)} className="mt-3 h-72 w-full bg-transparent" />
+      </div>
+      <div>
+        <h3 className="text-sm font-bold">Po kliknięciu linku pracownik zobaczy lekcję</h3>
+        <div className="mt-2 rounded-card bg-mail p-4">
+          <iframe title="Podgląd lekcji" sandbox="" srcDoc={frameDocument(template.lessonHtml)} className="h-40 w-full bg-transparent" />
+        </div>
       </div>
     </div>
   );

@@ -12,7 +12,7 @@ import PageHeader from '@/components/ui/PageHeader';
 import { ButtonLink } from '@/components/ui/Button';
 import CampaignWizard from '../_components/CampaignWizard';
 
-// Kreator kampanii: szablon -> odbiorcy -> okno -> podgląd i uruchomienie. `?szablon=<id>` („Użyj” w galerii szablonów, D-295)
+// Kreator kampanii (D-296): szablon -> odbiorcy -> okno -> podgląd i uruchomienie; krok w adresie `?krok=`. `?szablon=<id>` („Użyj” w galerii szablonów, D-295)
 // zaznacza szablon na starcie - tylko, gdy jest na liście szablonów widocznych dla organizacji (inaczej ignorowany).
 export default async function NewPhishingCampaignPage({ searchParams }: { searchParams: { szablon?: string | string[] } }) {
   const accessToken = cookies().get(ACCESS_TOKEN_COOKIE)?.value;
@@ -40,12 +40,12 @@ export default async function NewPhishingCampaignPage({ searchParams }: { search
 
   return (
     <AppShell userEmail={userEmail}>
-      <PageContainer size={1080}>
+      <PageContainer size={1280}>
         <PageHeader
-          title="Nowa kampania phishingowa"
+          title="Nowa kampania"
           actions={
             <ButtonLink href="/dashboard/phishing/campaigns" variant="secondary">
-              ← Wszystkie kampanie
+              Wszystkie kampanie
             </ButtonLink>
           }
         />

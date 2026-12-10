@@ -73,6 +73,24 @@ export const isDelivered = (recipient: Pick<RecipientFacts, 'sentAt' | 'clickedA
 export const isReportedAfterClick = (recipient: Pick<RecipientFacts, 'clickedAt' | 'reportedAt'>) =>
   recipient.clickedAt !== null && recipient.reportedAt !== null && recipient.reportedAt.getTime() > recipient.clickedAt.getTime();
 
+/**
+ * Fakty odbiorcy w stanie na chwilę `asOf` (B-222): zdarzenia późniejsze traktujemy, jakby jeszcze nie zaszły. Dzięki temu
+ * migawka liczona w dowolnym momencie okna daje ten sam wynik co policzona dokładnie na jego początku. `null` = bez filtra.
+ */
+export function factsAsOf<T extends RecipientFacts>(recipient: T, asOf: Date | null): T {
+  if (asOf === null) return recipient;
+  const until = (value: Date | null) => (value !== null && value.getTime() <= asOf.getTime() ? value : null);
+  const reportedAt = until(recipient.reportedAt);
+  return {
+    ...recipient,
+    sentAt: until(recipient.sentAt),
+    clickedAt: until(recipient.clickedAt),
+    submittedAt: until(recipient.submittedAt),
+    reportedAt,
+    reportedAfterAnalysis: reportedAt !== null && recipient.reportedAfterAnalysis === true,
+  };
+}
+
 const emptyStats = (): GroupStats => ({ delivered: 0, clicked: 0, submitted: 0, reported: 0, reportedAfterClick: 0, reportedAfterAnalysis: 0 });
 
 function add(target: GroupStats, source: GroupStats): void {

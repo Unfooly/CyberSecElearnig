@@ -8,6 +8,7 @@ import { JUSTIFICATION_MIN_LENGTH, PeopleFilter, SetPersonalResultsDto } from '.
 import { isUncertainFailureCode } from '../transport/phishing-mail-transport';
 import {
   departmentRowsFromGroups,
+  factsAsOf,
   Group,
   groupByDepartment,
   isReportedAfterClick,
@@ -168,7 +169,7 @@ export class PhishingResultsService {
       const campaignsCount = await tx.phishingCampaign.count({ where: { organizationId: user.organizationId, createdAt: { gte: since } } });
       return { actor, campaignsCount };
     });
-    const snapshot = await this.overviewSnapshot(user.organizationId, since, now);
+    const snapshot = await this.overviewSnapshot(user.organizationId, now);
     return this.buildView(actor, snapshot, null, campaignsCount);
   }
 
@@ -187,14 +188,13 @@ export class PhishingResultsService {
       return { actor, campaign };
     });
     // Klucz z organizationId z JWT i identyfikatorem kampanii POTWIERDZONEJ powyżej jako należącej do tej organizacji.
-    const snapshot = await this.snapshots.get(`${user.organizationId}:campaign:${campaignId}`, () => this.computeGroups(user.organizationId, { campaignId }), now);
+    const snapshot = await this.snapshots.get(`${user.organizationId}:campaign:${campaignId}`, (asOf) => this.computeGroups(user.organizationId, { campaignId }, asOf), now);
     return this.buildView(actor, snapshot, campaign, 1);
   }
 
   /** KPI "podatność na phishing" dla dashboardu (cała organizacja; wartości tylko przy liczebności >= próg). Z tej samej migawki co przegląd. */
   async susceptibilityKpi(organizationId: string, now: Date = new Date()): Promise<{ clickRate: number | null; submitRate: number | null; reportRate: number | null }> {
-    const since = new Date(now.getTime() - RESULTS_WINDOW_DAYS * 24 * 3_600_000);
-    const snapshot = await this.overviewSnapshot(organizationId, since, now);
+    const snapshot = await this.overviewSnapshot(organizationId, now);
     const row = summaryRowFromStats('ALL', null, 'Cała organizacja', totalStats(snapshot.groups));
     return { clickRate: row.clickRate, submitRate: row.submitRate, reportRate: row.reportRate };
   }
@@ -205,12 +205,11 @@ export class PhishingResultsService {
    * overview), nie z tokenu: zdegradowany albo usunięty admin dostaje 403 od razu, a nie po wygaśnięciu tokenu.
    */
   async organizationRowsForRisk(user: AuthenticatedUser, now: Date = new Date()): Promise<{ total: ResultRow; departments: ResultRow[] }> {
-    const since = new Date(now.getTime() - RESULTS_WINDOW_DAYS * 24 * 3_600_000);
     await this.tenantPrisma.runInOrgContext(user.organizationId, async (tx) => {
       const actor = await this.loadActor(tx, user);
       if (actor.role !== Role.ORG_ADMIN) throw new ForbiddenException('Brak uprawnień do tego zasobu');
     });
-    const { groups } = await this.overviewSnapshot(user.organizationId, since, now);
+    const { groups } = await this.overviewSnapshot(user.organizationId, now);
     return { total: summaryRowFromStats('ALL', null, 'Cała organizacja', totalStats(groups)), departments: departmentRowsFromGroups(groups) };
   }
 
@@ -218,7 +217,8 @@ export class PhishingResultsService {
    * Wynik każdej kampanii organizacji do listy kampanii (D-293): sumy per kampania (dostarczono, kliknęło, podało dane, zgłosiło),
    * BEZ działów i osób. Te same ochrony co wynik kampanii na jej stronie: rola ORG_ADMIN i status z bazy przed odczytem, próg
    * minimalnej liczebności (poniżej - same null), migawka odświeżana nie częściej niż raz na godzinę (jedna na całą listę).
-   * Jedno zapytanie agregujące (GROUP BY kampania) dla wszystkich kampanii organizacji - bez N+1.
+   * Cztery zapytania agregujące (GROUP BY kampania: dostarczono, kliknęło, formularz, zgłosiło - każde z warunkiem czasu migawki)
+   * dla wszystkich kampanii organizacji naraz - bez N+1, raz na okno migawki.
    */
   async campaignListResults(user: AuthenticatedUser, now: Date = new Date()): Promise<{ dataAsOf: Date; results: Map<string, CampaignListResult> }> {
     await this.tenantPrisma.runInOrgContext(user.organizationId, async (tx) => {
@@ -229,20 +229,33 @@ export class PhishingResultsService {
     // W migawce grupa = kampania (key = id kampanii, bez działu i nazwy) - wyłącznie liczby, jak w migawkach per dział.
     const snapshot = await this.snapshots.get(
       `${organizationId}:campaign-list`,
-      async () => {
-        const rows = await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
-          tx.phishingCampaignRecipient.groupBy({
-            by: ['campaignId'],
-            // Dostarczona = dostawca przyjął albo odbiorca kliknął lub zgłosił (isDelivered w results-aggregation).
-            where: { organizationId, OR: [{ sentAt: { not: null } }, { clickedAt: { not: null } }, { reportedAt: { not: null } }] },
-            _count: { _all: true, clickedAt: true, submittedAt: true, reportedAt: true },
-          }),
-        );
-        return rows.map((row) => ({
+      async (asOf) => {
+        // Zdarzenie "zaszło" = znacznik czasu ustawiony i (przy włączonym cache) nie późniejszy niż początek okna (B-222).
+        const happened = asOf ? { lte: asOf } : { not: null };
+        // Dostarczona = dostawca przyjął albo odbiorca kliknął lub zgłosił (isDelivered w results-aggregation).
+        const delivered: Prisma.PhishingCampaignRecipientWhereInput = { OR: [{ sentAt: happened }, { clickedAt: happened }, { reportedAt: happened }] };
+        const count = (tx: Prisma.TransactionClient, where: Prisma.PhishingCampaignRecipientWhereInput) =>
+          tx.phishingCampaignRecipient.groupBy({ by: ['campaignId'], where: { organizationId, AND: [delivered, where] }, _count: { _all: true } });
+        const [deliveredRows, clickedRows, submittedRows, reportedRows] = await this.tenantPrisma.runInOrgContext(organizationId, async (tx) => [
+          await count(tx, {}),
+          await count(tx, { clickedAt: happened }),
+          await count(tx, { submittedAt: happened }),
+          await count(tx, { reportedAt: happened }),
+        ]);
+        const byCampaign = (rows: { campaignId: string; _count: { _all: number } }[]) => new Map(rows.map((row) => [row.campaignId, row._count._all]));
+        const [clicked, submitted, reported] = [byCampaign(clickedRows), byCampaign(submittedRows), byCampaign(reportedRows)];
+        return deliveredRows.map((row) => ({
           key: row.campaignId,
           departmentId: null,
           name: '',
-          stats: { delivered: row._count._all, clicked: row._count.clickedAt, submitted: row._count.submittedAt, reported: row._count.reportedAt, reportedAfterClick: 0, reportedAfterAnalysis: 0 },
+          stats: {
+            delivered: row._count._all,
+            clicked: clicked.get(row.campaignId) ?? 0,
+            submitted: submitted.get(row.campaignId) ?? 0,
+            reported: reported.get(row.campaignId) ?? 0,
+            reportedAfterClick: 0,
+            reportedAfterAnalysis: 0,
+          },
         }));
       },
       now,
@@ -255,21 +268,33 @@ export class PhishingResultsService {
     return { dataAsOf, results };
   }
 
-  private overviewSnapshot(organizationId: string, since: Date, now: Date): Promise<ResultsSnapshot> {
-    return this.snapshots.get(`${organizationId}:overview`, () => this.computeGroups(organizationId, { campaign: { organizationId, createdAt: { gte: since } } }), now);
+  private overviewSnapshot(organizationId: string, now: Date): Promise<ResultsSnapshot> {
+    return this.snapshots.get(
+      `${organizationId}:overview`,
+      (asOf) => {
+        // Okno RESULTS_WINDOW_DAYS liczone od stanu migawki, żeby wynik nie zależał od chwili pierwszego żądania w oknie (B-222).
+        const since = new Date((asOf ?? now).getTime() - RESULTS_WINDOW_DAYS * 24 * 3_600_000);
+        return this.computeGroups(organizationId, { campaign: { organizationId, createdAt: { gte: since } } }, asOf);
+      },
+      now,
+    );
   }
 
-  /** Przelicza statystyki per dział z odbiorców (jedno zapytanie w kontekście organizacji); wynik nie zawiera identyfikatorów osób. */
-  private async computeGroups(organizationId: string, recipientFilter: Prisma.PhishingCampaignRecipientWhereInput): Promise<Group[]> {
+  /**
+   * Przelicza statystyki per dział z odbiorców (jedno zapytanie w kontekście organizacji); wynik nie zawiera identyfikatorów osób.
+   * `asOf` (początek okna migawki): zdarzenia późniejsze są pomijane (B-222); `null` = bez filtra czasu.
+   */
+  private async computeGroups(organizationId: string, recipientFilter: Prisma.PhishingCampaignRecipientWhereInput, asOf: Date | null): Promise<Group[]> {
     const facts = await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
       tx.phishingCampaignRecipient.findMany({
-        where: { organizationId, ...recipientFilter },
+        // Odbiorcy dodani po asOf nie istnieli w stanie migawki: bez tego przy limicie wierszy wynik zależałby od chwili liczenia.
+        where: { organizationId, ...recipientFilter, ...(asOf ? { createdAt: { lte: asOf } } : {}) },
         select: FACT_SELECT,
         orderBy: { id: 'asc' }, // deterministyczny wybór, gdyby limit został przekroczony
         take: MAX_RECIPIENT_ROWS,
       }),
     );
-    return groupByDepartment(facts);
+    return groupByDepartment(facts.map((fact) => factsAsOf(fact, asOf)));
   }
 
   /** CSV agregatów per dział (ten sam zakres i progi co widok; bez danych osobowych). */

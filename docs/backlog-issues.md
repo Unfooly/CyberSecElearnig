@@ -1112,6 +1112,17 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   decyzja: zostawić czy `accent-solid` (dawniej `accent-fill`, D-290) jak w panelu; okna bloków są portalem do `<body>` (poza ramką) - motyw nadać im osobno.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
+### B-221 Szukanie: znaki `%`/`_` w innych listach i wydajność skrzynki zgłoszeń (D-292)
+- Etykiety: `P3`, `bug`, `mod:organizacje` · Źródło: CI i security review PR #308 (skrzynka zgłoszeń v2), 2026-12-10.
+- Opis:
+  - Prisma `contains` nie escapuje wildcardów LIKE: w skrzynce zgłoszeń poprawione (`escapeLike` w `threat-report-inbox.service.ts`),
+    ale ten sam błąd jest w szukaniu listy użytkowników (`users.service.ts`, email/imię/nazwisko) i tabeli osób na dashboardzie
+    (`dashboard.service.ts`): `jan_k` trafia też w `janxk`, `%` w każdego. Tylko w obrębie jednej organizacji (filtr i RLS bez zmian).
+    Przenieść `escapeLike` do wspólnego helpera i użyć w obu miejscach; sprawdzić `@MaxLength` na `search` w ich DTO.
+  - Skrzynka zgłoszeń: szukanie to ILIKE `%…%` po zgłoszeniach jednej organizacji (indeks `[organizationId, createdAt]`); przy dużych
+    skrzynkach rozważyć indeks trigramowy (migracja - człowiek) i limit żądań szukania. Na telefonie lista nie ma sortowania.
+- Akceptacja: testy e2e z `%`, `_` i `\` dla list użytkowników i dashboardu, jak w `threat-report-inbox.e2e-spec.ts`.
+
 ### B-220 „Sprawdź maila” - dodatkowe domeny organizacji i strojenie reguł (D-288)
 - Etykiety: `P3`, `mod:zgloszenia` · Źródło: code i security review PR 1 „Sprawdź maila” (D-288), 2026-12-08.
 - Opis:

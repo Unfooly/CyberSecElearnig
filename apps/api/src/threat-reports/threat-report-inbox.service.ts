@@ -16,6 +16,14 @@ export const NOTE_INVALID = err('NOTE_INVALID', 'Notatka nie może być pusta.')
 const NOT_FOUND = 'Nie znaleziono zgłoszenia.';
 const FORBIDDEN = 'Brak uprawnień do tego zasobu';
 
+/**
+ * Prisma przekazuje `contains` do (I)LIKE bez escapowania, więc `%` i `_` z wpisanego tekstu działałyby jak wzorzec
+ * („100%” trafiałoby w „100 zł”). Postgres używa `\` jako domyślnego znaku ucieczki w LIKE - escapujemy go razem z wildcardami.
+ */
+export function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
 interface Actor {
   email: string;
   role: string;
@@ -182,12 +190,13 @@ export class ThreatReportInboxService {
       await this.requireAdmin(tx, user);
       const base: Prisma.ThreatReportWhereInput = { organizationId: user.organizationId, kind: 'REAL' };
       const period = query.period && query.period !== 'all' ? { createdAt: { gte: new Date(now.getTime() - Number(query.period) * DAY_MS) } } : {};
-      const search = query.q
+      const needle = query.q ? escapeLike(query.q) : '';
+      const search = needle
         ? {
             OR: [
-              { subject: { contains: query.q, mode: 'insensitive' as const } },
-              { senderText: { contains: query.q, mode: 'insensitive' as const } },
-              { senderDomain: { contains: query.q, mode: 'insensitive' as const } },
+              { subject: { contains: needle, mode: 'insensitive' as const } },
+              { senderText: { contains: needle, mode: 'insensitive' as const } },
+              { senderDomain: { contains: needle, mode: 'insensitive' as const } },
             ],
           }
         : {};

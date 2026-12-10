@@ -1,7 +1,27 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import AdminInbox from './AdminInbox';
-import type { AdminInboxItem, Page } from '@/lib/threat-report-types';
+import type { AdminInbox as AdminInboxData, AdminInboxItem } from '@/lib/threat-report-types';
+
+// Next 14.2 synchronizuje useSearchParams z natywnym pushState/replaceState. Tu: adres w jsdom, a ponowny render przychodzi
+// ASYNCHRONICZNIE (mikrozadanie) - jak w aplikacji, gdzie stan z adresu dociera w kolejnym renderze, nie w handlerze kliknięcia.
+let rerenderApp: () => void = () => undefined;
+const originalPush = window.history.pushState.bind(window.history);
+const originalReplace = window.history.replaceState.bind(window.history);
+const pushMock = vi.fn();
+const replaceMock = vi.fn();
+const later = () => void Promise.resolve().then(() => act(() => rerenderApp()));
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/reports',
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+/** Czeka na render z nowym adresem (kolejne kliknięcie użytkownika przychodzi już po nim). */
+const flush = () => act(async () => undefined);
+/** Wstecz/dalej: adres zmienia się bez udziału komponentu. */
+function browserNavigatesTo(url: string) {
+  originalReplace(null, '', url);
+  act(() => rerenderApp());
+}
 
 const item = (over: Partial<AdminInboxItem> = {}): AdminInboxItem => ({
   id: 'r1',
@@ -11,71 +31,298 @@ const item = (over: Partial<AdminInboxItem> = {}): AdminInboxItem => ({
   senderText: 'ksiegowosc@obcadomena.example',
   senderDomain: 'obcadomena.example',
   hasContent: true,
+  source: 'OUTLOOK_ADDIN',
   ...over,
 });
 
-function page(items: AdminInboxItem[], over: Partial<Page<AdminInboxItem>> = {}): Page<AdminInboxItem> {
-  return { items, total: items.length, page: 1, pageSize: 25, ...over };
+function inbox(items: AdminInboxItem[], over: Partial<AdminInboxData> = {}): AdminInboxData {
+  return { items, total: items.length, page: 1, pageSize: 25, counts: { NEW: 2, IN_REVIEW: 1, THREAT: 2, SAFE: 2 }, hasAny: true, ...over };
 }
 
-function stubFetch(body: Page<AdminInboxItem>) {
-  const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => body });
+const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
+let fetchMock: ReturnType<typeof vi.fn>;
+const lastApiCall = () => String(fetchMock.mock.calls.at(-1)?.[0]);
+const apiParams = () => new URLSearchParams(lastApiCall().split('?')[1]);
+
+function renderInbox(url = '/reports') {
+  originalReplace(null, '', url);
+  const view = render(<AdminInbox timezone="Europe/Warsaw" />);
+  rerenderApp = () => view.rerender(<AdminInbox timezone="Europe/Warsaw" />);
+  return view;
+}
+
+beforeEach(() => {
+  pushMock.mockReset().mockImplementation((data: unknown, unused: string, url: string) => {
+    originalPush(data, unused, url);
+    later();
+  });
+  replaceMock.mockReset().mockImplementation((data: unknown, unused: string, url: string) => {
+    originalReplace(data, unused, url);
+    later();
+  });
+  window.history.pushState = pushMock;
+  window.history.replaceState = replaceMock;
+  fetchMock = vi.fn().mockResolvedValue(ok(inbox([item(), item({ id: 'r2', status: 'THREAT', subject: 'Druga', source: 'WEB' })])));
   vi.stubGlobal('fetch', fetchMock);
-  return fetchMock;
-}
+});
+afterEach(() => {
+  window.history.pushState = originalPush;
+  window.history.replaceState = originalReplace;
+  vi.unstubAllGlobals();
+});
 
-describe('AdminInbox (makieta 08, D-263)', () => {
-  afterEach(() => vi.unstubAllGlobals());
+describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
+  it('domyślnie: okres 90 dni, najnowsze; kafelki z liczbami; tabela bez kolumny zgłaszającego', async () => {
+    renderInbox();
+    await screen.findAllByTestId('report-row');
+    expect(apiParams().get('period')).toBe('90');
+    expect(apiParams().get('sort')).toBe('-createdAt');
+    expect(apiParams().get('page')).toBe('1');
+    expect(apiParams().get('pageSize')).toBe('25');
 
-  it('zgłoszenie z przycisku w Outlooku ma oznaczenie „z Outlooka”; z formularza w panelu - bez (D-285)', async () => {
-    stubFetch(page([item({ id: 'r1', source: 'OUTLOOK_ADDIN' }), item({ id: 'r2', source: 'WEB' }), item({ id: 'r3' })]));
-    render(<AdminInbox />);
+    const tiles = screen.getByRole('group', { name: 'Filtr statusu' });
+    expect(within(tiles).getByRole('button', { name: /2\s*Nowe/ })).toHaveAttribute('aria-pressed', 'false');
+    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent);
+    expect(headers).toEqual(['Wiadomość', 'Źródło', 'Status', 'Zgłoszono']);
+    expect(screen.getAllByRole('columnheader')[3]).toHaveAttribute('aria-sort', 'descending');
+    const row = screen.getAllByTestId('report-row')[0];
+    expect(within(row).getByRole('link', { name: 'Podejrzana faktura' })).toHaveAttribute('href', '/reports/r1');
+    expect(row).toHaveTextContent('Przycisk w Outlooku');
+    expect(row).toHaveTextContent('1 sty 2027, 11:00');
+    expect(screen.getAllByTestId('report-row')[1]).toHaveTextContent('Formularz w panelu');
+  });
 
+  it('kafelek statusu filtruje (aria-pressed, adres ?status=, strona 1, chip); drugi klik zdejmuje filtr', async () => {
+    renderInbox('/reports?strona=3');
+    await screen.findAllByTestId('report-row');
+    const tile = within(screen.getByRole('group', { name: 'Filtr statusu' })).getByRole('button', { name: /Nowe/ });
+
+    fireEvent.click(tile);
+    expect(window.location.search).toBe('?status=nowe');
+    await waitFor(() => expect(apiParams().get('status')).toBe('NEW'));
+    expect(apiParams().get('page')).toBe('1');
+    expect(tile).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Usuń filtr Status: Nowe' })).toBeInTheDocument();
+    expect(pushMock).toHaveBeenCalledTimes(1); // wpis w historii - Wstecz wraca do poprzedniego filtra
+
+    fireEvent.click(tile);
+    expect(window.location.search).toBe('');
+  });
+
+  it('stan z adresu: status, szukanie, źródło, okres, sortowanie, strona i rozmiar trafiają do API; nieznane wartości → domyślne', async () => {
+    renderInbox('/reports?status=zagrozenie&q=faktura&zrodlo=outlook&okres=wszystko&sort=status&strona=2&ile=50');
+    await screen.findAllByTestId('report-row');
+    expect(Object.fromEntries(apiParams())).toEqual({ page: '2', pageSize: '50', period: 'all', sort: 'status', status: 'THREAT', q: 'faktura', source: 'OUTLOOK_ADDIN' });
+    expect(screen.getByLabelText('Szukaj po temacie lub nadawcy')).toHaveValue('faktura');
+    expect(screen.getAllByRole('columnheader')[2]).toHaveAttribute('aria-sort', 'ascending');
+
+    fetchMock.mockClear();
+    renderInbox('/reports?status=xyz&okres=7&sort=temat&strona=-1&ile=1000');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(Object.fromEntries(apiParams())).toEqual({ page: '1', pageSize: '25', period: '90', sort: '-createdAt' });
+  });
+
+  it('szukanie z opóźnieniem ~300 ms: jedno żądanie po przerwie w pisaniu, strona wraca na 1', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      renderInbox('/reports?strona=2');
+      await screen.findAllByTestId('report-row');
+      fetchMock.mockClear();
+      const input = screen.getByLabelText('Szukaj po temacie lub nadawcy');
+      fireEvent.change(input, { target: { value: 'fak' } });
+      fireEvent.change(input, { target: { value: 'faktura' } });
+      act(() => vi.advanceTimersByTime(200));
+      expect(replaceMock).not.toHaveBeenCalled();
+      act(() => vi.advanceTimersByTime(150));
+      expect(replaceMock).toHaveBeenCalledTimes(1);
+      expect(window.location.search).toBe('?q=faktura');
+      await waitFor(() => expect(apiParams().get('q')).toBe('faktura'));
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('„Wyczyść filtry” w trakcie pisania: oczekujące szukanie nie przywraca po 300 ms wyczyszczonych filtrów', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      renderInbox('/reports?status=nowe&q=abc&zrodlo=panel');
+      await screen.findAllByTestId('report-row');
+      const input = screen.getByLabelText('Szukaj po temacie lub nadawcy');
+      fireEvent.change(input, { target: { value: 'abcd' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Wyczyść filtry' }));
+      await flush();
+      act(() => vi.advanceTimersByTime(400));
+      await flush();
+      expect(window.location.search).toBe('');
+      expect(input).toHaveValue('');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('kafelek kliknięty w trakcie pisania: filtr i wpisane szukanie idą razem, timer niczego nie cofa', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      renderInbox();
+      await screen.findAllByTestId('report-row');
+      fireEvent.change(screen.getByLabelText('Szukaj po temacie lub nadawcy'), { target: { value: 'faktura' } });
+      fireEvent.click(within(screen.getByRole('group', { name: 'Filtr statusu' })).getByRole('button', { name: /Zagrożenie/ }));
+      await flush();
+      act(() => vi.advanceTimersByTime(400));
+      await flush();
+      expect(window.location.search).toBe('?status=zagrozenie&q=faktura');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('spacja na końcu wpisywanego słowa zostaje w polu (adres ma wartość przyciętą)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      renderInbox();
+      await screen.findAllByTestId('report-row');
+      const input = screen.getByLabelText('Szukaj po temacie lub nadawcy');
+      fireEvent.change(input, { target: { value: 'faktura ' } });
+      act(() => vi.advanceTimersByTime(350));
+      await flush();
+      expect(window.location.search).toBe('?q=faktura');
+      expect(input).toHaveValue('faktura ');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('wstecz/dalej zmienia szukanie w adresie - pole idzie za adresem; usunięcie chipa szukania czyści pole', async () => {
+    renderInbox('/reports?q=faktura');
+    await screen.findAllByTestId('report-row');
+    const input = screen.getByLabelText('Szukaj po temacie lub nadawcy');
+    browserNavigatesTo('/reports?q=awizo');
+    expect(input).toHaveValue('awizo');
+    await waitFor(() => expect(apiParams().get('q')).toBe('awizo'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Usuń filtr Szukaj: awizo' }));
+    expect(window.location.search).toBe('');
+    await flush();
+    expect(input).toHaveValue('');
+  });
+
+  it('strona spoza zakresu (stary link): szkielet zamiast „nic nie pasuje”, potem ostatnia istniejąca strona', async () => {
+    fetchMock.mockResolvedValueOnce(ok(inbox([], { total: 30, page: 9 }))).mockResolvedValue(ok(inbox([item()], { total: 30, page: 2 })));
+    renderInbox('/reports?strona=9');
+    await waitFor(() => expect(window.location.search).toBe('?strona=2'));
+    expect(screen.queryByText('Nic nie pasuje do filtrów')).not.toBeInTheDocument();
+    expect(await screen.findAllByTestId('report-row')).toHaveLength(1);
+  });
+
+  it('stronicowanie nie proponuje stron powyżej limitu API (500)', async () => {
+    fetchMock.mockResolvedValue(ok(inbox([item()], { total: 20_000, pageSize: 25 })));
+    renderInbox();
+    await screen.findAllByTestId('report-row');
+    expect(screen.getByRole('button', { name: 'Strona 500' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Strona 800' })).not.toBeInTheDocument();
+  });
+
+  it('błąd API pokazuje jego komunikat; błąd sieci - komunikat o połączeniu', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 403, json: async () => ({ message: 'Brak uprawnień do tego zasobu' }) });
+    const { unmount } = renderInbox();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Brak uprawnień do tego zasobu');
+    unmount();
+
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    renderInbox();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nie udało się połączyć z serwerem');
+  });
+
+  it('źródło i okres z list: zmiana adresu i powrót na stronę 1; „Wyczyść filtry” przywraca domyślne', async () => {
+    renderInbox('/reports?strona=4&sort=zgloszono');
+    await screen.findAllByTestId('report-row');
+    fireEvent.change(screen.getByLabelText('Źródło'), { target: { value: 'WEB' } });
+    expect(window.location.search).toBe('?zrodlo=panel&sort=zgloszono');
+    await flush();
+    fireEvent.change(screen.getByLabelText('Okres'), { target: { value: '365' } });
+    expect(window.location.search).toBe('?zrodlo=panel&okres=365&sort=zgloszono');
+    await flush();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Wyczyść filtry' }));
+    expect(window.location.search).toBe('?sort=zgloszono'); // sortowanie zostaje
+  });
+
+  it('sortowanie z nagłówków: Zgłoszono malejąco ↔ rosnąco, Status rosnąco ↔ malejąco', async () => {
+    renderInbox();
+    await screen.findAllByTestId('report-row');
+    fireEvent.click(screen.getByRole('button', { name: 'Zgłoszono' }));
+    expect(window.location.search).toBe('?sort=zgloszono');
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Status' }));
+    expect(window.location.search).toBe('?sort=status');
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Status' }));
+    expect(window.location.search).toBe('?sort=-status');
+  });
+
+  it('pusty wynik z filtrami: „Nic nie pasuje do filtrów” i „Wyczyść filtry”; liczba wyników w aria-live', async () => {
+    fetchMock.mockResolvedValue(ok(inbox([], { total: 0 })));
+    renderInbox('/reports?q=zzz');
+    expect(await screen.findByText('Nic nie pasuje do filtrów')).toBeInTheDocument();
+    expect(screen.getByText('0 z 7 zgłoszeń')).toHaveAttribute('aria-live', 'polite');
+    const buttons = screen.getAllByRole('button', { name: 'Wyczyść filtry' });
+    fireEvent.click(buttons[buttons.length - 1]);
+    expect(window.location.search).toBe('');
+  });
+
+  it('organizacja bez żadnego zgłoszenia: „Nikt jeszcze nie zgłosił…” z opisem, jak pracownicy zgłaszają', async () => {
+    fetchMock.mockResolvedValue(ok(inbox([], { total: 0, hasAny: false, counts: { NEW: 0, IN_REVIEW: 0, THREAT: 0, SAFE: 0 } })));
+    renderInbox();
+    expect(await screen.findByText('Nikt jeszcze nie zgłosił podejrzanej wiadomości')).toBeInTheDocument();
+    expect(screen.getByText(/„Zgłoś phishing” w Outlooku/)).toBeInTheDocument();
+  });
+
+  it('tylko domyślny okres bez wyników, a zgłoszenia są: „Pokaż cały okres”', async () => {
+    fetchMock.mockResolvedValue(ok(inbox([], { total: 0, counts: { NEW: 0, IN_REVIEW: 0, THREAT: 0, SAFE: 0 } })));
+    renderInbox();
+    fireEvent.click(await screen.findByRole('button', { name: 'Pokaż cały okres' }));
+    expect(window.location.search).toBe('?okres=wszystko');
+  });
+
+  it('błąd: komunikat i „Spróbuj ponownie” ładuje jeszcze raz', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
+    renderInbox();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nie udało się pobrać zgłoszeń.');
+    fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
+    expect(await screen.findAllByTestId('report-row')).toHaveLength(2);
+  });
+
+  it('ładowanie: szkielet wierszy i kafelki bez liczb (bez skoku układu)', async () => {
+    fetchMock.mockReturnValue(new Promise(() => undefined));
+    renderInbox();
+    expect(screen.getByText('Wczytywanie zgłoszeń…')).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Filtr statusu' })).getAllByText('–')).toHaveLength(4);
+  });
+
+  it('stronicowanie: numery stron, aktywna z aria-current, następna strona w adresie', async () => {
+    fetchMock.mockResolvedValue(ok(inbox([item()], { total: 120, pageSize: 25 })));
+    renderInbox();
+    await screen.findAllByTestId('report-row');
+    expect(screen.getByRole('button', { name: 'Strona 1' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'Poprzednia strona' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Następna strona' }));
+    expect(window.location.search).toBe('?strona=2');
+    await flush();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Na stronę' }), { target: { value: '100' } });
+    expect(window.location.search).toBe('?ile=100');
+  });
+
+  it('treść z cudzych maili tylko jako tekst: bez znaków sterujących i wymuszeń kierunku, bez HTML, temat usunięty po 90 dniach', async () => {
+    fetchMock.mockResolvedValue(
+      ok(inbox([item({ subject: '<img src=x onerror=alert(1)>‮gnp.exe\u0007', senderText: 'zly‮@x.example' }), item({ id: 'r2', subject: null, senderText: null })])),
+    );
+    const { container } = renderInbox();
     const rows = await screen.findAllByTestId('report-row');
-    expect(rows[0]).toHaveTextContent('z Outlooka');
-    expect(rows[1]).not.toHaveTextContent('z Outlooka');
-    expect(rows[2]).not.toHaveTextContent('z Outlooka');
-  });
-
-  it('wiersz: temat jako link na cały wiersz, pod nim nadawca i data, status obok; długi temat przycięty, nadawca w jednej linii', async () => {
-    stubFetch(page([item()]));
-    render(<AdminInbox />);
-
-    const row = await screen.findByTestId('report-row');
-    const link = within(row).getByRole('link', { name: 'Podejrzana faktura' });
-    expect(link).toHaveAttribute('href', '/reports/r1');
-    expect(link.className.split(' ')).toEqual(expect.arrayContaining(['line-clamp-2', 'after:absolute', 'after:inset-0']));
-    expect(row.className.split(' ')).toContain('relative');
-    expect(row).toHaveTextContent('ksiegowosc@obcadomena.example');
-    // Data nie jest obcinana razem z nadawcą (nowrap, zawija się do nowej linii) - na telefonie nie znika.
-    const date = within(row).getByTestId('report-date');
-    expect(date).toHaveTextContent('1 sty 2027, 11:00');
-    expect(date.className.split(' ')).toContain('whitespace-nowrap');
-    expect(date.className.split(' ')).not.toContain('truncate');
-    expect(within(row).getByText('Nowe')).toBeInTheDocument();
-  });
-
-  it('filtr statusu jako przełączniki (aria-pressed): „Wszystkie” na start, wybór statusu pobiera od pierwszej strony', async () => {
-    const fetchMock = stubFetch(page([item()], { total: 60 }));
-    render(<AdminInbox />);
-    const group = await screen.findByRole('group', { name: 'Filtr statusu' });
-    expect(within(group).getByRole('button', { name: 'Wszystkie' })).toHaveAttribute('aria-pressed', 'true');
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Następna' }));
-    await waitFor(() => expect(fetchMock).toHaveBeenLastCalledWith('/api/threat-reports/inbox?page=2&pageSize=25'));
-    fireEvent.click(within(group).getByRole('button', { name: 'Zagrożenie' }));
-
-    await waitFor(() => expect(fetchMock).toHaveBeenLastCalledWith('/api/threat-reports/inbox?page=1&pageSize=25&status=THREAT'));
-    expect(within(group).getByRole('button', { name: 'Zagrożenie' })).toHaveAttribute('aria-pressed', 'true');
-    expect(within(group).getByRole('button', { name: 'Wszystkie' })).toHaveAttribute('aria-pressed', 'false');
-  });
-
-  it('pasek stronicowania zawija się (mobile: numer strony + przyciski nie wychodzą poza ekran)', async () => {
-    stubFetch(page([item()], { total: 60, pageSize: 25 }));
-    render(<AdminInbox />);
-
-    const nextButton = await screen.findByRole('button', { name: 'Następna' });
-    await waitFor(() => expect(screen.getByText(/Strona 1 z 3/)).toBeInTheDocument());
-    expect((nextButton.closest('div.justify-between') as HTMLElement).className).toMatch(/flex-wrap/);
+    expect(rows[0]).toHaveTextContent('<img src=x onerror=alert(1)> gnp.exe');
+    expect(container.querySelector('img')).toBeNull();
+    expect(rows[0].textContent).not.toMatch(/[‮\u0007]/);
+    expect(within(rows[1]).getByRole('link', { name: '(treść usunięta po 90 dniach)' })).toBeInTheDocument();
+    expect(rows[1]).toHaveTextContent('domena: obcadomena.example');
   });
 });

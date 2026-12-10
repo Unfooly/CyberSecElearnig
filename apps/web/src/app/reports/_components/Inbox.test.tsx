@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import AdminInbox from './AdminInbox';
 import DepartmentInbox from './DepartmentInbox';
 import ReportDetail from './ReportDetail';
 import type { AdminInboxItem, AdminReportDetail } from '@/lib/threat-report-types';
@@ -43,61 +42,7 @@ describe('skrzynka zgłoszeń (web)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  describe('AdminInbox', () => {
-    it('lista: temat jako link do szczegółów, nadawca i status; BEZ treści i bez kolumny zgłaszającego (tożsamość tylko w audytowanych szczegółach)', async () => {
-      fetchMock.mockResolvedValue(ok({ items: [item(), item({ id: 'r2', subject: null, senderText: null, status: 'THREAT' })], total: 2, page: 1, pageSize: 25 }));
-      render(<AdminInbox />);
-
-      expect(await screen.findByRole('link', { name: 'Pilna faktura' })).toHaveAttribute('href', '/reports/r1');
-      expect(screen.queryByText('Zgłaszający')).not.toBeInTheDocument(); // lista bez tabeli (D-263) - ani kolumny, ani etykiety
-      expect(screen.getByText('Obcy <obcy@zlosliwa.example>')).toBeInTheDocument();
-      expect(screen.getByText('Zagrożenie', { selector: 'span' })).toBeInTheDocument(); // plakietka statusu (nie przycisk filtra)      expect(screen.getByRole('link', { name: '(treść usunięta po 90 dniach)' })).toBeInTheDocument();
-      expect(fetchMock.mock.calls[0][0]).toBe('/api/threat-reports/inbox?page=1&pageSize=25');
-    });
-
-    it('filtr statusu pobiera listę od pierwszej strony z wybranym statusem', async () => {
-      fetchMock.mockResolvedValue(ok({ items: [], total: 0, page: 1, pageSize: 25 }));
-      render(<AdminInbox />);
-      // Pusta skrzynka bez filtra mówi, skąd biorą się zgłoszenia; z filtrem - zwykły brak wyników (B-190).
-      await screen.findByText(/Nikt jeszcze niczego nie zgłosił/);
-
-      fireEvent.click(screen.getByRole('button', { name: 'Bezpieczne' }));
-
-      await waitFor(() => expect(fetchMock).toHaveBeenLastCalledWith('/api/threat-reports/inbox?page=1&pageSize=25&status=SAFE'));
-      expect(await screen.findByText('Brak zgłoszeń o wybranym statusie.')).toBeInTheDocument();
-    });
-
-    it('błąd pobierania: „Spróbuj ponownie” ładuje listę jeszcze raz (B-190)', async () => {
-      fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) }).mockResolvedValue(ok({ items: [item()], total: 1, page: 1, pageSize: 25 }));
-      render(<AdminInbox />);
-
-      fireEvent.click(await screen.findByRole('button', { name: 'Spróbuj ponownie' }));
-      expect(await screen.findByRole('link', { name: 'Pilna faktura' })).toBeInTheDocument();
-    });
-
-    it('stronicowanie: przyciski poprzednia/następna zależne od liczby stron', async () => {
-      fetchMock.mockResolvedValue(ok({ items: [item()], total: 60, page: 1, pageSize: 25 }));
-      render(<AdminInbox />);
-      await screen.findByText('Strona 1 z 3');
-
-      expect(screen.getByRole('button', { name: 'Poprzednia' })).toBeDisabled();
-      fireEvent.click(screen.getByRole('button', { name: 'Następna' }));
-
-      await waitFor(() => expect(fetchMock).toHaveBeenLastCalledWith('/api/threat-reports/inbox?page=2&pageSize=25'));
-    });
-
-    it('błąd API i błąd sieci pokazują komunikat (bez tabeli)', async () => {
-      fetchMock.mockResolvedValueOnce(fail(403, { message: 'Brak uprawnień do tego zasobu' }));
-      const { unmount } = render(<AdminInbox />);
-      expect(await screen.findByRole('alert')).toHaveTextContent('Brak uprawnień do tego zasobu');
-      unmount();
-
-      fetchMock.mockRejectedValueOnce(new Error('offline'));
-      render(<AdminInbox />);
-      expect(await screen.findByRole('alert')).toHaveTextContent('Nie udało się połączyć z serwerem');
-    });
-  });
-
+  // Lista ORG_ADMIN: AdminInbox.test.tsx (v2, D-292).
   describe('DepartmentInbox (kierownik działu)', () => {
     it('pokazuje datę, DOMENĘ nadawcy, powiązanie z symulacją i status - bez tematu, pełnego nadawcy, zgłaszającego i linków do szczegółów', async () => {
       fetchMock.mockResolvedValue(

@@ -6,7 +6,7 @@ import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import { MIN_GROUP_SIZE } from '../phishing/results/results-aggregation';
 import { resolveResultsCacheTtlMs } from '../phishing/results/results-snapshot-cache';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
-import { AddNoteDto, ChangeStatusDto, DEFAULT_PAGE_SIZE, InboxQueryDto, ReportStatus } from './dto/inbox.dto';
+import { AddNoteDto, AdminInboxQueryDto, ChangeStatusDto, DEFAULT_PAGE_SIZE, InboxQueryDto, InboxSort, REPORT_STATUSES, ReportStatus } from './dto/inbox.dto';
 import { maskTrackingTokens, sanitizePlainText } from './report-text';
 
 const err = (code: string, message: string) => ({ code, message });
@@ -93,6 +93,22 @@ export interface ReportActionResult {
   events: ReportEventView[];
 }
 
+/** Lista ORG_ADMIN z licznikami statusów w okresie i informacją, czy organizacja ma jakiekolwiek zgłoszenie (D-292). */
+export interface AdminInbox extends Page<AdminInboxItem> {
+  counts: Record<ReportStatus, number>;
+  hasAny: boolean;
+}
+
+const DAY_MS = 24 * 3_600_000;
+// Zawsze z id na końcu - stabilna kolejność przy równych datach i statusach (stronicowanie bez duplikatów).
+const ORDER_BY: Record<InboxSort, Prisma.ThreatReportOrderByWithRelationInput[]> = {
+  '-createdAt': [{ createdAt: 'desc' }, { id: 'desc' }],
+  createdAt: [{ createdAt: 'asc' }, { id: 'asc' }],
+  // Enum w Postgresie sortuje się w kolejności deklaracji: NEW, IN_REVIEW, THREAT, SAFE.
+  status: [{ status: 'asc' }, { createdAt: 'desc' }, { id: 'desc' }],
+  '-status': [{ status: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+};
+
 const RECENT_VIEWS = 50;
 
 /**
@@ -154,16 +170,43 @@ export class ThreatReportInboxService {
 
   // ---- ORG_ADMIN ---------------------------------------------------------------------------------------------------
 
-  async listForAdmin(user: AuthenticatedUser, query: InboxQueryDto): Promise<Page<AdminInboxItem>> {
+  /**
+   * Lista ORG_ADMIN (D-292): filtry (status, źródło, okres), szukanie po temacie i nadawcy (bez zgłaszającego), sortowanie i
+   * stronicowanie po stronie serwera. `counts` - liczba zgłoszeń w każdym statusie w wybranym OKRESIE (bez pozostałych filtrów:
+   * kafelki pokazują stan skrzynki, nie wynik szukania) jednym GROUP BY; `hasAny` - czy organizacja ma jakiekolwiek zgłoszenie
+   * (pusty stan „nikt jeszcze nie zgłosił” vs „nic nie pasuje do filtrów”). Wszystko w jednej transakcji z RLS.
+   */
+  async listForAdmin(user: AuthenticatedUser, query: AdminInboxQueryDto, now = new Date()): Promise<AdminInbox> {
     const { page, pageSize } = this.paging(query);
     return this.tenantPrisma.runInOrgContext(user.organizationId, async (tx) => {
       await this.requireAdmin(tx, user);
-      const where: Prisma.ThreatReportWhereInput = { organizationId: user.organizationId, kind: 'REAL', ...(query.status ? { status: query.status } : {}) };
-      const [total, rows] = await Promise.all([
+      const base: Prisma.ThreatReportWhereInput = { organizationId: user.organizationId, kind: 'REAL' };
+      const period = query.period && query.period !== 'all' ? { createdAt: { gte: new Date(now.getTime() - Number(query.period) * DAY_MS) } } : {};
+      const search = query.q
+        ? {
+            OR: [
+              { subject: { contains: query.q, mode: 'insensitive' as const } },
+              { senderText: { contains: query.q, mode: 'insensitive' as const } },
+              { senderDomain: { contains: query.q, mode: 'insensitive' as const } },
+            ],
+          }
+        : {};
+      const where: Prisma.ThreatReportWhereInput = {
+        ...base,
+        ...period,
+        ...search,
+        ...(query.status ? { status: query.status } : {}),
+        ...(query.source ? { source: query.source } : {}),
+      };
+      const [total, rows, grouped, any] = await Promise.all([
         tx.threatReport.count({ where }),
-        tx.threatReport.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * pageSize, take: pageSize, select: LIST_SELECT }),
+        tx.threatReport.findMany({ where, orderBy: ORDER_BY[query.sort ?? '-createdAt'], skip: (page - 1) * pageSize, take: pageSize, select: LIST_SELECT }),
+        tx.threatReport.groupBy({ by: ['status'], where: { ...base, ...period }, _count: { _all: true } }),
+        tx.threatReport.findFirst({ where: base, select: { id: true } }),
       ]);
-      return { items: rows.map((row) => this.adminItem(row)), total, page, pageSize };
+      const counts = Object.fromEntries(REPORT_STATUSES.map((status) => [status, 0])) as Record<ReportStatus, number>;
+      for (const group of grouped) counts[group.status] = group._count._all;
+      return { items: rows.map((row) => this.adminItem(row)), total, page, pageSize, counts, hasAny: any !== null };
     });
   }
 

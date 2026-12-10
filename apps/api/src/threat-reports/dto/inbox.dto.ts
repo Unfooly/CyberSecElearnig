@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
 export const REPORT_STATUSES = ['NEW', 'IN_REVIEW', 'THREAT', 'SAFE'] as const;
@@ -26,6 +26,40 @@ export class InboxQueryDto {
   @Min(1)
   @Max(MAX_PAGE_SIZE)
   pageSize?: number;
+}
+
+export const REPORT_SOURCES = ['WEB', 'OUTLOOK_ADDIN'] as const;
+/** Okres listy w dniach albo „all” (domyślnie - zgodność wsteczna: bez parametru lista jak dotąd obejmuje wszystko). */
+export const INBOX_PERIODS = ['30', '90', '365', 'all'] as const;
+export type InboxPeriod = (typeof INBOX_PERIODS)[number];
+/** Sortowanie: data zgłoszenia malejąco (domyślne) / rosnąco, status w kolejności NEW → SAFE / odwrotnie. */
+export const INBOX_SORTS = ['-createdAt', 'createdAt', 'status', '-status'] as const;
+export type InboxSort = (typeof INBOX_SORTS)[number];
+export const SEARCH_MAX_LENGTH = 100;
+
+/**
+ * Lista ORG_ADMIN (D-292): filtr statusu, źródła i okresu, szukanie po temacie i nadawcy, sortowanie, stronicowanie. Szukanie NIE
+ * obejmuje zgłaszającego - lista nie ujawnia go nawet pośrednio (tożsamość tylko w audytowanych szczegółach). Widok kierownika
+ * działu zostaje przy InboxQueryDto (nowe parametry dają tam 400).
+ */
+export class AdminInboxQueryDto extends InboxQueryDto {
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MaxLength(SEARCH_MAX_LENGTH)
+  q?: string;
+
+  @IsOptional()
+  @IsIn(REPORT_SOURCES)
+  source?: (typeof REPORT_SOURCES)[number];
+
+  @IsOptional()
+  @IsIn(INBOX_PERIODS)
+  period?: InboxPeriod;
+
+  @IsOptional()
+  @IsIn(INBOX_SORTS)
+  sort?: InboxSort;
 }
 
 export class ChangeStatusDto {

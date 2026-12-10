@@ -179,6 +179,14 @@ export class UsersController {
     return this.usersService.getDisplayName(user.organizationId, user.userId);
   }
 
+  // Menu boczne (D-298): imię, inicjał nazwiska, poziom WŁASNEGO konta i - wyłącznie dla administratora (rola z bazy) - liczba nowych
+  // zgłoszeń. Bez @Roles() (każda rola ma menu) i bez parametrów: tylko własne dane. Bez @AllowPendingOrganization(): organizacja
+  // PENDING dostaje 403 (fail-closed), menu pokazuje wtedy inicjały z e-maila.
+  @Get('me/nav')
+  getMyNavSummary(@CurrentUser() user: AuthenticatedUser) {
+    return this.usersService.getNavSummary(user.organizationId, user.userId);
+  }
+
   // Bez @Roles() - dowolna zalogowana rola widzi WŁASNY postęp grywalizacji.
   @Get('me/gamification')
   getMyGamification(@CurrentUser() user: AuthenticatedUser, @Headers('accept-language') acceptLanguage?: string) {

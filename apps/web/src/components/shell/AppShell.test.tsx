@@ -1,13 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { Role } from '@cyberszkolo/shared';
 import AppShell from './AppShell';
-import { NAV_ITEMS, SIDEBAR_COOKIE, SIDEBAR_STORAGE_KEY } from './nav';
+import { ADMIN_NAV, EMPLOYEE_NAV } from './nav';
+import { THEME_CHANGE_EVENT } from '@/lib/theme';
+import { resetNavSummaryCache } from '@/lib/use-nav-summary';
 
-// Cookie stanu paska czytane na serwerze; domyślnie brak cookie.
-const cookieValue = vi.fn<() => string | undefined>(() => undefined);
+// Preferencja motywu czytana na serwerze z cookie; domyślnie brak cookie (wg systemu).
+const themeCookieValue = vi.fn<() => string | undefined>(() => undefined);
 vi.mock('next/headers', () => ({
-  cookies: () => ({ get: (name: string) => (name === 'unfooly_sidebar' && cookieValue() ? { value: cookieValue() } : undefined) }),
+  cookies: () => ({ get: (name: string) => (name === 'unfooly_theme' && themeCookieValue() ? { value: themeCookieValue() } : undefined) }),
+  headers: () => ({ get: (name: string) => (name === 'x-nonce' ? 'NONCE' : null) }),
 }));
 
 const usePathnameMock = vi.fn();
@@ -16,174 +19,230 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
-function sidebar() {
-  return screen.getByRole('complementary', { name: 'Panel administratora' });
+function desktopMenu() {
+  return screen.getByRole('complementary', { name: 'Menu' });
 }
 
-describe('AppShell (D-257)', () => {
+function mockNav(body: Record<string, unknown> | null) {
+  const fetchMock = vi.fn((url: string) => Promise.resolve(url === '/api/users/me/nav' && body ? { ok: true, json: async () => body } : { ok: false }));
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+function setSystemDark(dark: boolean) {
+  const listeners = new Set<() => void>();
+  const media = {
+    matches: dark,
+    addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+    removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+  };
+  vi.stubGlobal('matchMedia', vi.fn(() => media));
+  window.matchMedia = vi.fn(() => media) as unknown as typeof window.matchMedia;
+  return {
+    change(next: boolean) {
+      media.matches = next;
+      listeners.forEach((listener) => listener());
+    },
+  };
+}
+
+const renderShell = (role?: Role) =>
+  render(
+    <AppShell userEmail="anna.kowalska@firma.test" role={role}>
+      <main>treść</main>
+    </AppShell>,
+  );
+
+describe('AppShell - menu boczne „dashboard-saas” (D-298)', () => {
   beforeEach(() => {
     usePathnameMock.mockReturnValue('/dashboard/users');
-    window.localStorage.clear();
-    cookieValue.mockReturnValue(undefined);
-    document.cookie = `${SIDEBAR_COOKIE}=; max-age=0; path=/`;
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
+    resetNavSummaryCache();
+    themeCookieValue.mockReturnValue(undefined);
+    document.cookie = 'unfooly_theme=; max-age=0; path=/';
+    setSystemDark(true);
+    mockNav({ firstName: 'Anna', lastInitial: 'K', level: 3, newReports: 4 });
   });
 
-  it('administrator: ciemny motyw, pasek boczny z ikoną i aria-label dla każdej pozycji, aktywna wypełniona akcentem z poświatą', () => {
-    const { container } = render(
-      <AppShell userEmail="anna@firma.test">
-        <main>treść</main>
-      </AppShell>,
-    );
-    expect(container.firstElementChild).toHaveAttribute('data-theme', 'dark');
-    expect(container.firstElementChild).toHaveAttribute('data-shell', 'admin');
+  it('administrator: pozycje z listy w kolejności, ikona przy każdej, aktywna z aria-current; treść odsunięta o 228 px', () => {
+    const { container } = renderShell();
+    const root = container.firstElementChild!;
+    expect(root).toHaveAttribute('data-ui', 'saas');
+    expect(root).toHaveAttribute('data-shell', 'admin');
+    expect(desktopMenu()).toHaveClass('hidden', 'lg:block', 'w-[228px]');
 
-    const links = within(within(sidebar()).getByRole('navigation', { name: 'Nawigacja' })).getAllByRole('link');
-    for (const item of NAV_ITEMS) {
-      const link = within(sidebar()).getByRole('link', { name: item.label });
-      expect(link).toHaveAttribute('href', item.href);
-      expect(link.querySelector('svg')).not.toBeNull();
-    }
-    expect(links.length).toBe(NAV_ITEMS.length);
+    const nav = within(desktopMenu()).getByRole('navigation', { name: 'Menu główne' });
+    const links = within(nav).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(ADMIN_NAV.map((item) => item.href));
+    expect(ADMIN_NAV.map((item) => item.label)).toEqual(['Dashboard', 'Zespół', 'Przypisania', 'Kampanie', 'Szablony', 'Zgłoszenia', 'Ustawienia']);
+    for (const link of links) expect(link.querySelector('svg')).not.toBeNull();
 
-    const active = within(sidebar()).getByRole('link', { name: 'Zespół' });
+    const active = within(nav).getByRole('link', { name: 'Zespół' });
     expect(active).toHaveAttribute('aria-current', 'page');
-    expect(active).toHaveClass('bg-accent-solid', 'shadow-glow', 'h-11', 'w-11', 'rounded-full');
-    expect(within(sidebar()).getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current');
+    expect(active).toHaveClass('text-accent-ink', 'font-bold');
+    expect(within(nav).getByRole('link', { name: /Dashboard/ })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('main').parentElement).toHaveClass('lg:pl-[228px]');
   });
 
-  it('administrator: górny pasek widoczny tylko poniżej lg (od lg zastępuje go pasek boczny), treść w ramie z promieniem 34 px', () => {
-    const { container } = render(
-      <AppShell userEmail="anna@firma.test">
-        <main>treść</main>
-      </AppShell>,
-    );
-    expect(container.querySelector('header')).toHaveClass('lg:hidden');
-    expect(sidebar()).toHaveClass('hidden', 'lg:flex');
-    const frame = screen.getByRole('main').parentElement!;
-    expect(frame).toHaveClass('lg:rounded-[34px]', 'lg:bg-frame', 'page-glow');
-    // Jedna plama poświaty: rama, nie kontener strony.
-    expect(container.querySelectorAll('.page-glow')).toHaveLength(1);
+  it('administrator: licznik nowych zgłoszeń przy „Zgłoszenia” (tekst dla czytników), wiersz z imieniem i rolą', async () => {
+    renderShell();
+    const reports = await within(desktopMenu()).findByRole('link', { name: /^Zgłoszenia\s*4 nowych$/ });
+    expect(reports).toHaveAttribute('href', '/reports');
+    expect(within(desktopMenu()).getByText('Anna K.')).toBeInTheDocument();
+    expect(within(desktopMenu()).getByText('Administrator')).toBeInTheDocument();
+    expect(within(desktopMenu()).getByText('AK')).toBeInTheDocument();
   });
 
-  it('przycisk rozwijania: 96 px → 240 px z nazwami, stan zapamiętany w localStorage i odczytany po ponownym wejściu', () => {
-    const { unmount } = render(
-      <AppShell userEmail="anna@firma.test">
-        <main>treść</main>
-      </AppShell>,
-    );
-    expect(sidebar()).toHaveClass('w-24');
-    const toggle = within(sidebar()).getByRole('button', { name: 'Rozwiń menu' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(toggle);
-    expect(sidebar()).toHaveClass('w-60');
-    expect(within(sidebar()).getByRole('button', { name: 'Zwiń menu' })).toHaveAttribute('aria-expanded', 'true');
-    expect(within(sidebar()).getByText('Kampanie phishingowe')).not.toHaveAttribute('aria-hidden');
-    expect(window.localStorage.getItem(SIDEBAR_STORAGE_KEY)).toBe('1');
+  it('bez nowych zgłoszeń licznik znika; błąd pobrania - inicjały i nazwa z e-maila', async () => {
+    mockNav(null);
+    renderShell();
+    expect(within(desktopMenu()).getByRole('link', { name: 'Zgłoszenia' })).toBeInTheDocument();
+    expect(within(desktopMenu()).getByText('anna.kowalska')).toBeInTheDocument();
+  });
+
+  it('pracownik: Moduły i Osiągnięcia, poziom pod imieniem, bez pozycji administratora', async () => {
+    usePathnameMock.mockReturnValue('/courses/achievements');
+    mockNav({ firstName: 'Jan', lastInitial: 'N', level: 13, newReports: null });
+    const { container } = renderShell(Role.EMPLOYEE);
+    expect(container.firstElementChild).toHaveAttribute('data-shell', 'employee');
+    const nav = within(desktopMenu()).getByRole('navigation', { name: 'Menu główne' });
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(EMPLOYEE_NAV.map((item) => item.label));
+    expect(within(nav).getByRole('link', { name: 'Osiągnięcia' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: 'Moduły' })).not.toHaveAttribute('aria-current');
+    expect(await within(desktopMenu()).findByText('Poziom 13')).toBeInTheDocument();
+  });
+
+  it('kierownik działu: menu pracownika + skrzynka zgłoszeń działu', () => {
+    usePathnameMock.mockReturnValue('/courses');
+    renderShell(Role.DEPARTMENT_MANAGER);
+    const nav = within(desktopMenu()).getByRole('navigation', { name: 'Menu główne' });
+    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/courses', '/courses/achievements', '/reports']);
+  });
+
+  it('„Zgłoś podejrzany mail” jako przycisk główny w menu, nie w prawym górnym rogu strony', () => {
+    renderShell();
+    const report = within(desktopMenu()).getByRole('link', { name: 'Zgłoś podejrzany mail' });
+    expect(report).toHaveAttribute('href', '/report');
+    expect(report).toHaveClass('bg-accent-solid', 'w-full');
+    // Poza menu (desktop i panel telefonu) żadnego innego linku zgłoszenia.
+    const outside = screen.getAllByRole('link', { name: 'Zgłoś podejrzany mail', hidden: true }).filter((link) => !link.closest('[role="dialog"], aside'));
+    expect(outside).toEqual([]);
+  });
+
+  it('motyw: bez cookie wg systemu (skrypt z nonce + synchronizacja), cookie „light” - jasny od pierwszego renderu', () => {
+    setSystemDark(false);
+    const { container, unmount } = renderShell();
+    expect(container.firstElementChild).toHaveAttribute('data-theme-pref', 'system');
+    expect(container.querySelector('script')).toHaveAttribute('nonce', 'NONCE');
+    expect(container.firstElementChild).toHaveAttribute('data-theme', 'light');
     unmount();
 
-    render(
-      <AppShell userEmail="anna@firma.test">
-        <main>treść</main>
-      </AppShell>,
-    );
-    expect(sidebar()).toHaveClass('w-60');
+    themeCookieValue.mockReturnValue('light');
+    setSystemDark(true);
+    const second = renderShell();
+    expect(second.container.firstElementChild).toHaveAttribute('data-theme', 'light');
+    expect(second.container.querySelector('script')).toBeNull();
   });
 
-  it('w ramie (od lg): „Zgłoś podejrzany mail” i menu użytkownika; w pasku bocznym przycisk wylogowania', () => {
-    render(
-      <AppShell userEmail="anna@firma.test">
-        <main>treść</main>
-      </AppShell>,
-    );
-    expect(within(sidebar()).getByRole('button', { name: 'Wyloguj' })).toBeInTheDocument();
-    const reportLinks = screen.getAllByRole('link', { name: 'Zgłoś podejrzany mail' });
-    expect(reportLinks.some((link) => link.closest('.lg\\:flex'))).toBe(true);
-  });
-
-  it('pracownik: bez paska bocznego i ramy, poziomy pasek 68 px, plama poświaty u góry strony', () => {
-    usePathnameMock.mockReturnValue('/courses');
-    const { container } = render(
-      <AppShell userEmail="jan@firma.test" role={Role.EMPLOYEE}>
-        <main>treść</main>
-      </AppShell>,
-    );
+  it('motyw wg systemu nadąża za zmianą motywu systemu', () => {
+    const system = setSystemDark(true);
+    const { container } = renderShell();
     expect(container.firstElementChild).toHaveAttribute('data-theme', 'dark');
-    expect(container.firstElementChild).toHaveAttribute('data-shell', 'employee');
-    expect(container.firstElementChild).toHaveClass('page-glow');
-    expect(screen.queryByRole('complementary', { name: 'Panel administratora' })).not.toBeInTheDocument();
-    const header = container.querySelector('header')!;
-    expect(header).not.toHaveClass('lg:hidden');
-    expect(header.firstElementChild).toHaveClass('lg:h-[68px]');
-    const nav = within(header).getByRole('link', { name: 'Kursy' }).closest('nav')!;
-    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Kursy', 'Osiągnięcia']);
+    system.change(false);
+    expect(container.firstElementChild).toHaveAttribute('data-theme', 'light');
   });
 
-  it('podpowiedzi ikon nie są ucinane: pasek boczny bez overflow (podpowiedź wychodzi w prawo poza jego szerokość)', () => {
-    render(
-      <AppShell userEmail="anna@firma.test">
+  it('menu użytkownika: konto i przełącznik motywu; wybór zapisuje cookie i od razu zmienia motyw', async () => {
+    const { container } = renderShell();
+    const trigger = await within(desktopMenu()).findByRole('button', { name: 'Menu użytkownika: Anna K.' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(within(desktopMenu()).getByRole('link', { name: 'Ustawienia konta' })).toHaveAttribute('href', '/account');
+    const group = within(desktopMenu()).getByRole('group', { name: 'Motyw' });
+    expect(within(group).getByRole('radio', { name: 'Wg systemu' })).toBeChecked();
+
+    const dispatch = vi.spyOn(window, 'dispatchEvent');
+    fireEvent.click(within(group).getByRole('radio', { name: 'Jasny' }));
+    expect(document.cookie).toContain('unfooly_theme=light');
+    expect(dispatch.mock.calls.some(([event]) => event.type === THEME_CHANGE_EVENT)).toBe(true);
+    await waitFor(() => expect(container.firstElementChild).toHaveAttribute('data-theme', 'light'));
+    expect(container.firstElementChild).toHaveAttribute('data-theme-pref', 'light');
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).toHaveFocus();
+  });
+
+  it('po router.refresh() (ponowny render z serwera) „wg systemu” przy jasnym systemie zostaje jasny', () => {
+    setSystemDark(false);
+    themeCookieValue.mockReturnValue('light');
+    const { container, rerender } = renderShell();
+    expect(container.firstElementChild).toHaveAttribute('data-theme', 'light');
+    // Użytkownik wybrał „wg systemu” (cookie usunięte), serwer renderuje ponownie: data-theme z serwera = „dark”.
+    themeCookieValue.mockReturnValue(undefined);
+    rerender(
+      <AppShell userEmail="anna.kowalska@firma.test">
         <main>treść</main>
       </AppShell>,
     );
-    // Przewijanie tylko w bardzo niskim oknie (< 600 px); zwykle bez overflow. Niższe okna (< 760 px) - tryb zwarty.
-    const classes = sidebar().className.split(/\s+/);
-    expect(classes.filter((name) => name.startsWith('overflow-'))).toEqual([]);
-    expect(classes).toEqual(
-      expect.arrayContaining(['[@media(max-height:600px)]:overflow-y-auto', '[@media(max-height:760px)]:gap-1.5', '[@media(max-height:760px)]:py-3']),
-    );
-    const tooltip = within(within(sidebar()).getByRole('link', { name: 'Zespół' })).getByText('Zespół');
-    expect(tooltip).toHaveAttribute('aria-hidden', 'true');
-    // Widoczna na kursorze i na fokusie z klawiatury, na nieprzezroczystym tle.
-    expect(tooltip).toHaveClass('left-full', 'opacity-0', 'group-hover:opacity-100', 'group-focus-visible:opacity-100', 'bg-surface');
+    expect(container.firstElementChild).toHaveAttribute('data-theme-pref', 'system');
+    expect(container.firstElementChild).toHaveAttribute('data-theme', 'light');
   });
 
-  it('bez animacji szerokości przy pierwszym renderze i uzgadnianiu stanu; po kliknięciu animacja z wariantem reduced-motion', () => {
-    window.localStorage.setItem(SIDEBAR_STORAGE_KEY, '1');
-    render(
-      <AppShell userEmail="anna@firma.test">
-        <main>treść</main>
-      </AppShell>,
-    );
-    // Stan z localStorage uzgodniony po montażu - bez animacji (bez „przeskakiwania” paska przy przejściu między stronami).
-    expect(sidebar()).toHaveClass('w-60', 'transition-none');
-    expect(document.cookie).toContain(`${SIDEBAR_COOKIE}=1`);
-    fireEvent.click(within(sidebar()).getByRole('button', { name: 'Zwiń menu' }));
-    expect(sidebar()).toHaveClass('w-24', 'duration-base', 'motion-reduce:transition-none');
-    expect(screen.getByRole('main').parentElement!.parentElement).toHaveClass('lg:pl-24', 'motion-reduce:transition-none');
-    expect(document.cookie).toContain(`${SIDEBAR_COOKIE}=0`);
+  it('przy kolejnej stronie wiersz użytkownika od razu z ostatnimi danymi (bez migania e-maila)', async () => {
+    const { unmount } = renderShell();
+    await within(desktopMenu()).findByText('Anna K.');
+    unmount();
+    mockNav(null);
+    renderShell();
+    expect(within(desktopMenu()).getByText('Anna K.')).toBeInTheDocument();
   });
 
-  it('cookie unfooly_sidebar=1 z serwera: pierwszy render od razu rozwinięty, bez animacji (bez skoku układu)', () => {
-    cookieValue.mockReturnValue('1');
-    render(
-      <AppShell userEmail="anna@firma.test">
-        <main>treść</main>
-      </AppShell>,
-    );
-    expect(sidebar()).toHaveClass('w-60', 'transition-none');
-    expect(screen.getByRole('main').parentElement!.parentElement).toHaveClass('lg:pl-60', 'transition-none');
+  it('wyloguj obok wiersza użytkownika', () => {
+    renderShell();
+    expect(within(desktopMenu()).getByRole('button', { name: 'Wyloguj' })).toBeInTheDocument();
   });
 
-  it('wydruk raportu: rama bez odsunięcia, obrysu i promienia; pasek w ramie ukryty', () => {
-    render(
-      <AppShell userEmail="anna@firma.test">
-        <main>treść</main>
-      </AppShell>,
-    );
-    const frame = screen.getByRole('main').parentElement!;
-    expect(frame).toHaveClass('print:!rounded-none', 'print:!border-0', 'print:!bg-transparent');
-    expect(frame.parentElement).toHaveClass('print:!p-0');
-    const reportLink = screen.getAllByRole('link', { name: 'Zgłoś podejrzany mail' }).find((link) => link.closest('.lg\\:flex'))!;
-    expect(reportLink.closest('.lg\\:flex')).toHaveClass('print:hidden');
+  it('telefon: pasek z logo i przyciskiem; panel z tym samym menu, Escape zamyka i oddaje fokus', () => {
+    const { container } = renderShell();
+    const open = screen.getByRole('button', { name: 'Otwórz menu' });
+    expect(open.closest('header')).toHaveClass('lg:hidden');
+    const dialog = container.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(dialog).toHaveAttribute('aria-label', 'Menu');
+    expect(dialog).toHaveAttribute('aria-hidden', 'true');
+    expect(within(dialog).getAllByRole('link', { hidden: true }).every((link) => link.getAttribute('tabindex') === '-1')).toBe(true);
+
+    fireEvent.click(open);
+    expect(dialog).toHaveAttribute('aria-hidden', 'false');
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(within(dialog).getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('tabindex');
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    // Pułapka fokusu: Tab z ostatniego (zaznaczony motyw w otwartym menu użytkownika) wraca na pierwszy, Shift+Tab z pierwszego na ostatni.
+    fireEvent.click(within(dialog).getByRole('button', { name: /Menu użytkownika/ }));
+    const radios = within(dialog).getAllByRole('radio');
+    const checked = radios.find((radio) => (radio as HTMLInputElement).checked)!;
+    expect(checked).not.toBe(radios[radios.length - 1]);
+    checked.focus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    const first = within(dialog).getByRole('button', { name: 'Zamknij menu' });
+    expect(first).toHaveFocus();
+    // Fokus wyszedł z menu użytkownika - zamknięte; Shift+Tab z pierwszego wraca na ostatni element panelu (wylogowanie).
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(within(dialog).getByRole('button', { name: 'Wyloguj' })).toHaveFocus();
+
+    // Escape zamyka najpierw menu użytkownika, panel zostaje otwarty; drugi Escape zamyka panel.
+    fireEvent.click(within(dialog).getByRole('button', { name: /Menu użytkownika/ }));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(within(dialog).getByRole('button', { name: /Menu użytkownika/ })).toHaveAttribute('aria-expanded', 'false');
+    expect(dialog).toHaveAttribute('aria-hidden', 'false');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(dialog).toHaveAttribute('aria-hidden', 'true');
+    expect(open).toHaveFocus();
   });
 
-  it('ORG_ADMIN na stronie kursów też dostaje pasek boczny (panel administratora)', () => {
-    usePathnameMock.mockReturnValue('/courses');
-    render(
-      <AppShell userEmail="anna@firma.test" role={Role.ORG_ADMIN}>
-        <main>treść</main>
-      </AppShell>,
-    );
-    expect(within(sidebar()).getByRole('link', { name: 'Kursy' })).toHaveAttribute('aria-current', 'page');
+  it('link „Przejdź do treści” jako pierwszy element', () => {
+    const { container } = renderShell();
+    expect(container.querySelector('a')).toHaveTextContent('Przejdź do treści');
   });
 });

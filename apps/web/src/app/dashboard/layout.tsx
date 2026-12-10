@@ -1,16 +1,17 @@
 import type { Viewport } from 'next';
+import ThemeScope from '@/components/theme/ThemeScope';
 
-// Pasek przeglądarki na telefonie w kolorze tła ciemnego panelu (Web Interface Guidelines: theme-color = tło strony).
-export const viewport: Viewport = { themeColor: '#0B0810' };
+// Pasek przeglądarki na telefonie w kolorze tła panelu (Web Interface Guidelines: theme-color = tło strony), wg motywu systemu.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#0B0810' },
+    { media: '(prefers-color-scheme: light)', color: '#F8F7FB' },
+  ],
+};
 
-// Ciemny motyw całego panelu administratora (D-237, paleta „fiolet” D-257). Strony /dashboard/** i tak owijają treść w AppShell (ten sam
-// atrybut); ten kontener obejmuje stany bez szkieletu (organizacja PENDING w ustawieniach, loading/error). Wydruk raportu - jasny
-// (@media print). Uwaga: okno wstawione przez createPortal(..., document.body) wypada spod tego kontenera (dziś panel nie używa portali -
-// Modal renderuje się w drzewie strony).
+// Motyw panelu administratora (D-298, styl „dashboard-saas”: jasny/ciemny wg preferencji). Strony /dashboard/** i tak owijają treść
+// w AppShell (ten sam kontener motywu); ten obejmuje stany bez szkieletu (organizacja PENDING w ustawieniach, loading/error). Wydruk
+// raportu - jasny (@media print). Uwaga: okno wstawione przez createPortal(..., document.body) wypada spod tego kontenera.
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div data-theme="dark" className="min-h-dvh bg-paper text-ink">
-      {children}
-    </div>
-  );
+  return <ThemeScope className="min-h-dvh bg-paper text-ink">{children}</ThemeScope>;
 }

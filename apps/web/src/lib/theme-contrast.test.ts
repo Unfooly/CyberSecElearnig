@@ -239,10 +239,12 @@ describe('ciemny motyw - poświata i tła (D-257)', () => {
       expect(screenBlock).toContain(selector);
       expect(css.indexOf(selector)).toBe(css.indexOf(selector, screenStart));
     }
-    // Żadnej innej reguły dla .card-surface ani .page-glow (np. bez zakresu motywu, poza @media screen).
+    // Żadnej innej reguły dla .card-surface ani .page-glow (np. bez zakresu motywu, poza @media screen). Styl „saas” (D-298) zdejmuje
+    // tylko obwódkę karty.
     expect(css.match(/^.*\.(card-surface|page-glow)\b.*\{$/gm)?.map((line) => line.trim())).toEqual([
       "[data-theme='dark'] .page-glow {",
       "[data-theme='dark'] .card-surface {",
+      "[data-ui='saas'] .card-surface {",
     ]);
     // „Nic więcej nie świeci”: jedyny radialny gradient tła panelu to plama poświaty (pozostałe w arkuszu to drobne faktury odtwarzacza).
     expect(screenBlock.match(/radial-gradient\(/g)).toHaveLength(1);
@@ -290,6 +292,126 @@ describe('wydruk (@media print) - zawsze jasny', () => {
       expect(rootBlock).toContain(declaration);
       expect(printBlock).toContain(declaration);
     }
+  });
+});
+
+// Styl „dashboard-saas” (D-298): dwa motywy panelu po zalogowaniu, wyłącznie na ekranie (@media screen), w zakresie [data-ui='saas'].
+const saasStart = css.indexOf("\n  [data-ui='saas'][data-theme='light'] {\n");
+const saasLightBlock = block("[data-ui='saas'][data-theme='light']", '  ', saasStart - 1);
+const saasDarkBlock = block("[data-ui='saas'][data-theme='dark']", '  ', saasStart - 1);
+const saasLight = channels(saasLightBlock);
+const saasDark = channels(saasDarkBlock);
+const saasLightSoft = softs(saasLightBlock, saasLight.surface);
+const saasDarkSoft = softs(saasDarkBlock, saasDark.surface);
+
+/** Odcień (0-360) i nasycenie (0-1) w HSL. */
+function hueSat([r, g, b]: Rgb): { hue: number; sat: number } {
+  const [rn, gn, bn] = [r / 255, g / 255, b / 255];
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const delta = max - min;
+  const light = (max + min) / 2;
+  const sat = delta === 0 ? 0 : delta / (1 - Math.abs(2 * light - 1));
+  let hue = 0;
+  if (delta !== 0) {
+    if (max === rn) hue = 60 * (((gn - bn) / delta) % 6);
+    else if (max === gn) hue = 60 * ((bn - rn) / delta + 2);
+    else hue = 60 * ((rn - gn) / delta + 4);
+  }
+  return { hue: (hue + 360) % 360, sat };
+}
+
+describe('styl „dashboard-saas” (D-298)', () => {
+  it('bloki leżą wyłącznie w @media screen (wydruk wraca do jasnych tokenów) i mają komplet kanałów z :root', () => {
+    const screenStart = css.lastIndexOf('\n@media screen {\n', saasStart);
+    expect(screenStart).toBeGreaterThan(-1);
+    expect(css.slice(screenStart, saasStart)).not.toMatch(/\n\}\n/);
+    for (const [name, source] of [
+      ['jasny', saasLight],
+      ['ciemny', saasDark],
+    ] as const) {
+      expect({ name, missing: Object.keys(light).filter((token) => !(token in source)) }).toEqual({ name, missing: [] });
+    }
+  });
+
+  it.each([
+    ['jasny', saasLight],
+    ['ciemny', saasDark],
+  ])('motyw %s: trzy barwy - każdy kanał to szarość/czerń/biel albo fiolet (bez zieleni, bursztynu i czerwieni)', (_name, tokens) => {
+    for (const [token, rgb] of Object.entries(tokens)) {
+      const { hue, sat } = hueSat(rgb);
+      const neutral = sat < 0.25;
+      const violet = hue >= 245 && hue <= 290;
+      expect({ token, ok: neutral || violet }).toEqual({ token, ok: true });
+    }
+  });
+
+  it('jasny motyw z makiety: tło #F8F7FB, karta biała, tekst #16111E, szary #6B6577, akcent #7C3AED', () => {
+    expect(saasLight.paper).toEqual([248, 247, 251]);
+    expect(saasLight.surface).toEqual([255, 255, 255]);
+    expect(saasLight.ink).toEqual([22, 17, 30]);
+    expect(saasLight.muted).toEqual([107, 101, 119]);
+    expect(saasLight['accent-solid']).toEqual([124, 58, 237]);
+    expect(saasDark.paper).toEqual([11, 8, 16]);
+    expect(saasDark.surface).toEqual([22, 17, 30]);
+  });
+
+  it.each([
+    ['jasny', saasLight],
+    ['ciemny', saasDark],
+  ])('motyw %s: biały tekst tylko na --accent-solid - przycisk „niebezpieczny” to ten sam fiolet', (_name, tokens) => {
+    expect(tokens['danger-fill']).toEqual(tokens['accent-solid']);
+    expect(tokens['danger-fill-hover']).toEqual(tokens['accent-hover']);
+  });
+
+  it.each([
+    ['jasny', saasLight],
+    ['ciemny', saasDark],
+  ])('motyw %s: promień karty 12 px, bez poświaty', (_name) => {
+    const source = _name === 'jasny' ? saasLightBlock : saasDarkBlock;
+    expect(source).toContain('--r-card: 12px;');
+    expect(source).toContain('--shadow-glow: none;');
+    expect(source).toContain('--glow-top: transparent;');
+  });
+});
+
+describe.each([
+  ['saas jasny', saasLight, saasLightSoft],
+  ['saas ciemny', saasDark, saasDarkSoft],
+])('motyw %s - kontrast AA', (_name, t, soft) => {
+  const texts = ['ink', 'ink-2', 'muted', 'muted-2', 'accent-ink', 'lilac', 'success-ink', 'warning-ink', 'danger-ink'];
+  const backgrounds = ['paper', 'frame', 'surface', 'raised', 'hover', 'nav-panel', 'field'];
+
+  it.each(texts.flatMap((text) => backgrounds.map((bg) => [text, bg] as const)))('%s na %s >= 4.5:1', (text, bg) => {
+    expect(contrast(t[text], t[bg])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each([
+    ['accent-ink', 'accent'],
+    ['success-ink', 'success'],
+    ['warning-ink', 'warning'],
+    ['danger-ink', 'danger'],
+    ['muted', 'accent'],
+    ['ink', 'accent'],
+  ] as const)('%s na tle %s-soft (pigułki, aktywna pozycja menu) >= 4.5:1', (text, tone) => {
+    expect(contrast(t[text], soft[tone])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('biały tekst na --accent-solid i pod kursorem >= 4.5:1; odwrócona pigułka (tło ink, tekst surface) >= 4.5:1', () => {
+    for (const fill of ['accent-solid', 'accent-hover']) {
+      expect({ fill, ok: contrast(WHITE, t[fill]) >= 4.5 }).toEqual({ fill, ok: true });
+    }
+    expect(contrast(t.ink, t.surface)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(['border-strong', 'accent', 'series-bad', 'series-good', 'success', 'warning', 'danger', 'info'])('element UI %s >= 3:1 na każdym tle', (element) => {
+    for (const bg of backgrounds) {
+      expect({ element, bg, ok: contrast(t[element], t[bg]) >= 3 }).toEqual({ element, bg, ok: true });
+    }
+  });
+
+  it('serie wykresu (kliknięcia fiolet, zgłoszenia czerń/biel) rozróżnialne między sobą >= 3:1', () => {
+    expect(contrast(t['series-bad'], t['series-good'])).toBeGreaterThanOrEqual(3);
   });
 });
 

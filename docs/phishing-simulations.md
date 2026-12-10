@@ -298,6 +298,13 @@ rzeczywistym. Szczegóły:
   kampanii - nazwa, status - są świeże). Konfiguracja: `RESULTS_CACHE_TTL_SECONDS` (domyślnie 3600; `0` wyłącza; w `NODE_ENV=test`
   domyślnie `0`, żeby testy nie zależały od czasu). To ograniczenie, nie eliminacja: kto porówna dwa odczyty dzielone godziną,
   nadal zobaczy różnicę - ale nie "na żywo".
+- **Lista kampanii z wynikiem (D-293)** ma własną migawkę (`<org>:campaign-list`, jedna dla całej listy, ten sam próg 3 i te
+  same sumy co wiersz „Wszyscy” na stronie kampanii). Znane, zaakceptowane rozszerzenie ryzyka: migawki `overview`,
+  `campaign:<id>` i `campaign-list` przeliczają się niezależnie (moment wyznacza pierwsze żądanie po wygaśnięciu TTL), więc admin
+  odpytujący je w różnych chwilach może dostać dwa-trzy odczyty tej samej kampanii na godzinę zamiast jednego. Lista ułatwia też
+  różnicowanie K1 (suma `overview` minus suma widocznych kampanii) - było osiągalne już przez strony szczegółów, teraz jednym
+  żądaniem. Oba kanały dotyczą wyłącznie ORG_ADMIN, który i tak ma audytowany widok osobowy (decyzja 2026-09-20). Wyrównanie
+  faz migawek do wspólnych granic godzin: B-222.
 
 ## Skrzynka zgłoszeń i powiadomienia (moduł zgłoszeń, commit 3/5)
 

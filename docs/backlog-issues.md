@@ -1112,6 +1112,17 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   decyzja: zostawić czy `accent-solid` (dawniej `accent-fill`, D-290) jak w panelu; okna bloków są portalem do `<body>` (poza ramką) - motyw nadać im osobno.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
+### B-222 Migawki wyników: wspólna faza przeliczania i alert różnicowania (D-293)
+- Etykiety: `P3`, `security`, `mod:phishing` · Źródło: security review listy kampanii z wynikiem (D-293), 2026-12-10.
+- Opis:
+  - Migawki `overview`, `campaign:<id>` i `campaign-list` jednej organizacji przeliczają się niezależnie (moment wybiera pierwsze żądanie
+    po TTL), więc ORG_ADMIN może dostać 2-3 odczyty tej samej kampanii na godzinę. Wyrównać do wspólnych granic (`floor(now/TTL)`), tak by
+    wszystkie klucze organizacji miały tę samą fazę.
+  - Lista kampanii robi z różnicowania K1 (suma `overview` minus suma widocznych kampanii) jedno żądanie - podbić pozycję „alert
+    audytowy różnicowania” (np. kampanie z 1-2 odbiorcami zakładane seriami).
+  - Koszt: `groupBy` listy liczy wszystkie kampanie organizacji, lista pokazuje 500 najnowszych - zawęzić przy bardzo dużych organizacjach.
+- Akceptacja: decyzja właściciela; test e2e z zamrożonym zegarem - trzy widoki dają ten sam `dataAsOf`.
+
 ### B-221 Szukanie: znaki `%`/`_` w innych listach i wydajność skrzynki zgłoszeń (D-292)
 - Etykiety: `P3`, `bug`, `mod:organizacje` · Źródło: CI i security review PR #308 (skrzynka zgłoszeń v2), 2026-12-10.
 - Opis:

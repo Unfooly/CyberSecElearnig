@@ -289,8 +289,14 @@ przeglądu i kampanii, CSV agregatów, KPI dashboardu) są liczone z migawki od�
 rzeczywistym. Szczegóły:
 
 - Migawka to **same liczby per dział** (dostarczono, kliknęło, zgłosiło...), bez identyfikatorów osób. Klucz zawiera
-  `organizationId` z JWT; Redis (wspólny dla instancji API) z rezerwą w pamięci procesu. TTL jest **stały od chwili policzenia**
-  (odczyty go nie przedłużają); równoległe żądania dzielą jedno przeliczenie. Odpowiedź ma `dataAsOf`, UI pokazuje "Agregaty z ...".
+  `organizationId` z JWT; Redis (wspólny dla instancji API) z rezerwą w pamięci procesu. **Okna są wspólne dla wszystkich kluczy**
+  (pełne godziny UTC, `floor(now / TTL) * TTL`; B-222, D-294), a migawka to **stan na początek okna**: liczenie pomija zdarzenia
+  (wysyłka, kliknięcie, formularz, zgłoszenie) z późniejszym znacznikiem czasu, więc wynik nie zależy od chwili pierwszego żądania
+  w oknie. Odczyty niczego nie przedłużają; równoległe żądania dzielą jedno przeliczenie; migawka z innego okna (także sprzed
+  wdrożenia) jest przeliczana. Odpowiedź ma `dataAsOf` (pełna godzina), UI pokazuje "Agregaty z ...". Opóźnienie to 0-60 min:
+  zdarzenie tuż przed pełną godziną widać zaraz po niej (tak samo jak wcześniej po wygaśnięciu migawki); chodzi o rozdzielczość
+  (jeden odczyt na godzinę), nie o minimalne opóźnienie. „Ten sam stan” we wszystkich widokach - z dokładnością do zapisów
+  zatwierdzonych kilka sekund po granicy ze znacznikiem sprzed niej (np. `sentAt` ustawiane na starcie zadania wysyłki).
 - **Autoryzacja nie jest cache'owana**: rola, status `ACTIVE`, dział i istnienie kampanii są czytane z bazy na każde żądanie
   PRZED odczytem migawki (test: degradacja/dezaktywacja działa od razu przy rozgrzanym cache; kampania innej organizacji to 404).
 - **Widok osobowy (audytowany) i jego CSV nie używają migawki** - są aktualne bez opóźnienia.
@@ -299,12 +305,15 @@ rzeczywistym. Szczegóły:
   domyślnie `0`, żeby testy nie zależały od czasu). To ograniczenie, nie eliminacja: kto porówna dwa odczyty dzielone godziną,
   nadal zobaczy różnicę - ale nie "na żywo".
 - **Lista kampanii z wynikiem (D-293)** ma własną migawkę (`<org>:campaign-list`, jedna dla całej listy, ten sam próg 3 i te
-  same sumy co wiersz „Wszyscy” na stronie kampanii). Znane, zaakceptowane rozszerzenie ryzyka: migawki `overview`,
-  `campaign:<id>` i `campaign-list` przeliczają się niezależnie (moment wyznacza pierwsze żądanie po wygaśnięciu TTL), więc admin
-  odpytujący je w różnych chwilach może dostać dwa-trzy odczyty tej samej kampanii na godzinę zamiast jednego. Lista ułatwia też
-  różnicowanie K1 (suma `overview` minus suma widocznych kampanii) - było osiągalne już przez strony szczegółów, teraz jednym
-  żądaniem. Oba kanały dotyczą wyłącznie ORG_ADMIN, który i tak ma audytowany widok osobowy (decyzja 2026-09-20). Wyrównanie
-  faz migawek do wspólnych granic godzin: B-222.
+  same sumy co wiersz „Wszyscy” na stronie kampanii). Migawki `overview`, `campaign:<id>` i `campaign-list` jednej organizacji
+  mają ten sam `dataAsOf` i ten sam stan (B-222, test e2e z zamrożonym zegarem), więc odpytywanie różnych widoków nie daje
+  kilku odczytów na godzinę. Zostaje znane ryzyko: lista ułatwia różnicowanie K1 (suma `overview` minus suma widocznych kampanii) -
+  było osiągalne już przez strony szczegółów, teraz jednym żądaniem; dotyczy wyłącznie ORG_ADMIN, który i tak ma audytowany widok
+  osobowy (decyzja 2026-09-20). Alert audytowy różnicowania: B-222 (pozostałe punkty).
+- Widoki dashboardu z **przesuwnym** opóźnieniem (`StandingService`, `InsightsService`, reakcje na grupy ryzyka, zgłoszenia
+  kierownika działu) nie używają migawki: pokazują zdarzenia starsze niż `RESULTS_CACHE_TTL_SECONDS` względem chwili żądania.
+  Kliknięcia, formularze i zgłoszenia są więc widoczne najwcześniej po godzinie, ale bez kwantyzacji do pełnych godzin (B-222,
+  pozostałe punkty).
 
 ## Skrzynka zgłoszeń i powiadomienia (moduł zgłoszeń, commit 3/5)
 

@@ -2,8 +2,63 @@ import {
   hasTrackingLink,
   sanitizeLessonHtml,
   sanitizeTemplateBody,
+  TEMPLATE_PREVIEW_MAX_LENGTH,
+  templateBodyPreview,
   TRACKING_LINK_PLACEHOLDER,
 } from './template-sanitizer';
+
+// Znaki niewidoczne budowane z kodów (w źródle byłyby nieczytelne i łamałyby lint no-irregular-whitespace).
+const RLO = String.fromCharCode(0x202e);
+const ZWSP = String.fromCharCode(0x200b);
+const BEL = String.fromCharCode(0x07);
+
+describe('templateBodyPreview (miniatura w galerii, D-295)', () => {
+  it('sam tekst: bez znaczników, obrazów i adresów linków; akapity rozdzielone spacją; encje zdekodowane', () => {
+    const html =
+      '<p>Dzień&nbsp;dobry,</p><p>faktura <strong>FV/1</strong> &amp; odsetki &lt;7 dni&gt;.</p>' +
+      '<img src="https://zly.example/x.png" alt="logo"><p><a href="{{trackingLink}}">Zapłać teraz</a></p>';
+
+    expect(templateBodyPreview(html)).toBe('Dzień dobry, faktura FV/1 & odsetki <7 dni>. Zapłać teraz');
+  });
+
+  it('pomija skrypty, style i placeholder linku w tekście; usuwa znaki sterujące i nadpisania kierunku', () => {
+    const html = `<style>p{color:red}</style><script>alert(1)</script><p>Kliknij ${TRACKING_LINK_PLACEHOLDER} tu${RLO}evil${ZWSP}${BEL}!</p>`;
+
+    expect(templateBodyPreview(html)).toBe('Kliknij tuevil !');
+  });
+
+  it('emoji złożone (łącznik ZWJ) zostają całe', () => {
+    const family = ['👨', '👩', '👧'].join(String.fromCharCode(0x200d));
+    expect(templateBodyPreview(`<p>Rodzina ${family}</p>`)).toBe(`Rodzina ${family}`);
+  });
+
+  it('obcina do limitu na granicy słowa i dodaje wielokropek; krótki tekst bez zmian; pusty - pusty', () => {
+    const long = `<p>${'słowo '.repeat(100)}</p>`;
+    const preview = templateBodyPreview(long);
+
+    expect(Array.from(preview).length).toBeLessThanOrEqual(TEMPLATE_PREVIEW_MAX_LENGTH + 1);
+    expect(preview.endsWith('słowo…')).toBe(true);
+    expect(templateBodyPreview('<p>Krótko.</p>')).toBe('Krótko.');
+    expect(templateBodyPreview('<img src="x">')).toBe('');
+  });
+
+  it('jedno bardzo długie słowo jest cięte twardo (bez rozbijania par zastępczych)', () => {
+    const preview = templateBodyPreview(`<p>${'😀'.repeat(300)}</p>`, 10);
+
+    expect(preview).toBe(`${'😀'.repeat(10)}…`);
+  });
+
+  it('pomija treść iframe/object/template (ta sama lista co sanitizer treści) i jest szybki na zniekształconym HTML', () => {
+    expect(templateBodyPreview('<p>A</p><template>T</template><iframe>I</iframe><object>O</object><p>B</p>')).toBe('A B');
+    const started = Date.now();
+    templateBodyPreview(`${'<p'.repeat(10_000)}x`);
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+
+  it('tekst wyglądający jak HTML zostaje tekstem (nie wraca jako znacznik)', () => {
+    expect(templateBodyPreview('<p>&lt;img src=x onerror=alert(1)&gt;</p>')).toBe('<img src=x onerror=alert(1)>');
+  });
+});
 
 describe('sanitizeTemplateBody', () => {
   it('zachowuje formatowanie tekstu i jedyny dozwolony link {{trackingLink}}', () => {

@@ -56,3 +56,43 @@ const TRACKING_ANCHOR = /<a href="\{\{trackingLink\}\}">/;
 export function hasTrackingLink(sanitizedBody: string): boolean {
   return TRACKING_ANCHOR.test(sanitizedBody);
 }
+
+/** Maksymalna długość tekstu miniatury szablonu w galerii (znaki). */
+export const TEMPLATE_PREVIEW_MAX_LENGTH = 200;
+
+// Najpierw sanityzacja z samymi znacznikami bloków (bez atrybutów, ta sama lista pomijanej treści co w treści maila), potem każdy
+// pozostały znacznik -> spacja: "<p>a</p><p>b</p>" daje "a b", a nie "ab". Regex działa na wyjściu sanitize-html (każdy `<` w tekście
+// jest już `&lt;`), więc `[^<>]*` jest liniowy - surowy HTML nigdy nie trafia do wyrażenia regularnego.
+const PREVIEW_BLOCK_TAGS = ['p', 'div', 'br', 'li', 'ul', 'ol', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'tr', 'td', 'th', 'table', 'blockquote', 'section', 'article', 'header', 'footer', 'hr'];
+const PREVIEW_OPTIONS: IOptions = { ...COMMON, allowedTags: PREVIEW_BLOCK_TAGS, allowedAttributes: {} };
+const ANY_TAG = /<[^<>]*>/g;
+const TEXT_ENTITIES: Record<string, string> = { '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&amp;': '&' };
+// Znaki sterujące (nowe linie, tabulatory, BEL...) -> spacja; formatujące (nadpisania kierunku tekstu, znaki zerowej szerokości) są
+// usuwane - z wyjątkiem łącznika ZWJ (U+200D), który skleja emoji złożone (np. rodzina) i bez niego rozpadłyby się na kilka znaków.
+const CONTROL = /\p{Cc}/gu;
+const FORMAT = /\p{Cf}/gu;
+const ZWJ = String.fromCharCode(0x200d);
+
+/**
+ * Tekst miniatury szablonu w galerii (D-295): sam tekst treści maila, bez HTML, obrazów, linków (adresów) i placeholdera
+ * linku śledzącego, z białymi znakami zwiniętymi do spacji i obcięty do `max` znaków. Liczony na SERWERZE, żeby karta galerii
+ * nigdy nie renderowała HTML szablonu (pełny podgląd zostaje w izolowanym sandboksie). Wynik to zwykły tekst - klient wstawia
+ * go jako tekst (React escapuje), nie jako HTML.
+ */
+export function templateBodyPreview(html: string, max: number = TEMPLATE_PREVIEW_MAX_LENGTH): string {
+  const text = sanitizeHtml(html, PREVIEW_OPTIONS)
+    .replace(ANY_TAG, ' ')
+    .replace(/&(?:lt|gt|quot|#39|amp);/g, (entity) => TEXT_ENTITIES[entity] ?? entity)
+    .split(TRACKING_LINK_PLACEHOLDER)
+    .join(' ')
+    .replace(CONTROL, ' ')
+    .replace(FORMAT, (char) => (char === ZWJ ? char : ''))
+    .replace(/\s+/g, ' ')
+    .trim();
+  const chars = Array.from(text);
+  if (chars.length <= max) return text;
+  const cut = chars.slice(0, max).join('');
+  const lastSpace = cut.lastIndexOf(' ');
+  // Obcinamy na granicy słowa, chyba że jedno słowo zajmuje prawie cały limit.
+  return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
+}

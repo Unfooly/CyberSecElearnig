@@ -1115,9 +1115,17 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 ### B-222 Migawki wyników: wspólna faza przeliczania i alert różnicowania (D-293)
 - Etykiety: `P3`, `security`, `mod:phishing` · Źródło: security review listy kampanii z wynikiem (D-293), 2026-12-10.
 - Opis:
-  - Migawki `overview`, `campaign:<id>` i `campaign-list` jednej organizacji przeliczają się niezależnie (moment wybiera pierwsze żądanie
+  - ~~Migawki `overview`, `campaign:<id>` i `campaign-list` jednej organizacji przeliczają się niezależnie (moment wybiera pierwsze żądanie
     po TTL), więc ORG_ADMIN może dostać 2-3 odczyty tej samej kampanii na godzinę. Wyrównać do wspólnych granic (`floor(now/TTL)`), tak by
-    wszystkie klucze organizacji miały tę samą fazę.
+    wszystkie klucze organizacji miały tę samą fazę.~~ Zrobione (D-294): wspólne okna i stan na początek okna; test e2e z zamrożonym
+    zegarem - trzy widoki dają ten sam `dataAsOf`.
+  - Widoki dashboardu z przesuwnym opóźnieniem (`StandingService` - wyniki kampanii w pakiecie dowodów, `InsightsService`, reakcje na
+    grupy ryzyka, zgłoszenia kierownika) mają opóźnienie liczone od chwili żądania, bez kwantyzacji do pełnych godzin. Rozważyć ten sam
+    stan na początek okna co migawki (uwaga: to skraca minimalne opóźnienie z godziny do 0-60 min - decyzja właściciela).
+  - Drobne po D-294: `campaignsCount` przeglądu liczony na żywo (od `now`, nie `asOf`); zapisy zatwierdzone kilka sekund po granicy
+    ze znacznikiem sprzed niej (np. `sentAt` ze startu zadania wysyłki) - ewentualnie liczyć migawkę dopiero ~1 min po granicy; lista
+    kampanii to 4 `groupBy` - przy dużych organizacjach jedno zapytanie z `COUNT(*) FILTER`; opcja „stan na `W - TTL`” (opóźnienie
+    1-2 h zamiast 0-1 h) - decyzja właściciela.
   - Lista kampanii robi z różnicowania K1 (suma `overview` minus suma widocznych kampanii) jedno żądanie - podbić pozycję „alert
     audytowy różnicowania” (np. kampanie z 1-2 odbiorcami zakładane seriami).
   - Koszt: `groupBy` listy liczy wszystkie kampanie organizacji, lista pokazuje 500 najnowszych - zawęzić przy bardzo dużych organizacjach.

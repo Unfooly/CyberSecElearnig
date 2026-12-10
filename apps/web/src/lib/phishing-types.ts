@@ -84,6 +84,21 @@ export interface Campaign {
   createdByEmail: string;
   counts: CampaignCounts;
   failures: { code: string; count: number; uncertain: boolean }[];
+  // Tylko na liście kampanii (D-293): sumy wyniku całej kampanii z progiem i z migawki godzinowej.
+  results?: CampaignListResult;
+}
+
+// Wynik kampanii na liście: same sumy (bez osób i działów); poniżej progu minimalnej liczebności liczby są null.
+export interface CampaignListResult {
+  minGroupSize: number;
+  dataAsOf: string;
+  insufficientData: boolean;
+  delivered: number | null;
+  clicked: number | null;
+  submitted: number | null;
+  reported: number | null;
+  clickRate: number | null;
+  reportRate: number | null;
 }
 
 export interface Audience {

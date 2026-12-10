@@ -8,6 +8,7 @@ import type { Campaign } from '@/lib/phishing-types';
 import {
   DEFAULT_TIMEZONE,
   formatDateLong,
+  formatDateRange,
   formatDateTime,
   formatDateTimeCompact,
   formatDayMonth,
@@ -95,10 +96,21 @@ describe('SSR i klient dają IDENTYCZNY tekst dla tej samej daty', () => {
     const client = text(render(<CampaignsList campaigns={[campaign]} />).container.innerHTML);
 
     expect(ssr).toBe(client);
-    // Tabela: krótki format (D-262); karta najbliższej kampanii: pełny.
-    expect(ssr).toContain('20.09.2026, 10:33');
-    expect(ssr).toContain('do 20.09.2026, 10:43');
-    expect(ssr).toContain('20 wrz 2026, 10:33 do 20 wrz 2026, 10:43');
+    // Okno wysyłki w jednej linii (D-293); zaplanowana: „Start: …” w kolumnie wyniku.
+    expect(ssr).toContain('20 wrz 2026, 10:33–10:43');
+    expect(ssr).toContain('Start: 20 wrz 2026, 10:33');
+  });
+
+  it('formatDateRange: ten sam dzień z godzinami, różne dni same daty - w strefie organizacji, niezależnie od TZ procesu', () => {
+    for (const zone of PROCESS_ZONES) {
+      process.env.TZ = zone;
+      expect(formatDateRange('2026-09-20T19:03:00.000Z', '2026-09-20T19:13:00.000Z')).toBe('20 wrz 2026, 21:03–21:13');
+      expect(formatDateRange('2026-11-16T08:00:00.000Z', '2026-11-19T16:00:00.000Z')).toBe('16–19 lis 2026');
+      // 23:30 UTC 31 grudnia to już 1 stycznia w Warszawie - ten sam dzień w strefie organizacji.
+      expect(formatDateRange('2026-12-31T23:30:00.000Z', '2027-01-01T00:30:00.000Z')).toBe('1 sty 2027, 00:30–01:30');
+      expect(formatDateRange('2026-11-30T08:00:00.000Z', '2026-12-02T08:00:00.000Z')).toBe('30 lis–2 gru 2026');
+      expect(formatDateRange('2026-12-30T08:00:00.000Z', '2027-01-02T08:00:00.000Z')).toBe('30 gru 2026–2 sty 2027');
+    }
   });
 
   it('formatDateTimeCompact: cyfry z godziną w strefie organizacji, niezależnie od TZ procesu', () => {

@@ -1,0 +1,41 @@
+import type { CampaignStatus } from '@/lib/phishing-types';
+
+// Stan listy kampanii w adresie (D-293): `?status=&strona=&ile=`. Wartości po polsku; domyślne (wszystkie, strona 1, 25) pomijane.
+// Lista ma najwyżej kilkaset pozycji (API: 500 najnowszych), więc filtr i stronicowanie liczą się po stronie klienta.
+
+/** Statusy z kafelkiem-filtrem (anulowane widać tylko na liście „wszystkie”). */
+export const FILTER_STATUSES = ['RUNNING', 'SCHEDULED', 'COMPLETED'] as const satisfies readonly CampaignStatus[];
+export type FilterStatus = (typeof FILTER_STATUSES)[number];
+
+export const STATUS_PARAM: Record<FilterStatus, string> = { RUNNING: 'trwajace', SCHEDULED: 'zaplanowane', COMPLETED: 'zakonczone' };
+export const PAGE_SIZES = [25, 50, 100] as const;
+export type PageSize = (typeof PAGE_SIZES)[number];
+export const DEFAULT_PAGE_SIZE: PageSize = 25;
+
+export interface CampaignsState {
+  status: FilterStatus | null;
+  page: number;
+  pageSize: PageSize;
+}
+
+export function parseCampaignsState(params: URLSearchParams | null): CampaignsState {
+  const get = (name: string) => params?.get(name) ?? null;
+  const status = (Object.entries(STATUS_PARAM) as [FilterStatus, string][]).find(([, value]) => value === get('status'))?.[0] ?? null;
+  const page = Number(get('strona'));
+  const size = Number(get('ile'));
+  return {
+    status,
+    page: Number.isInteger(page) && page >= 1 ? page : 1,
+    pageSize: (PAGE_SIZES as readonly number[]).includes(size) ? (size as PageSize) : DEFAULT_PAGE_SIZE,
+  };
+}
+
+/** Adres dla stanu (bez wartości domyślnych, stała kolejność parametrów). */
+export function campaignsSearch(state: CampaignsState): string {
+  const params = new URLSearchParams();
+  if (state.status) params.set('status', STATUS_PARAM[state.status]);
+  if (state.page > 1) params.set('strona', String(state.page));
+  if (state.pageSize !== DEFAULT_PAGE_SIZE) params.set('ile', String(state.pageSize));
+  const text = params.toString();
+  return text ? `?${text}` : '';
+}

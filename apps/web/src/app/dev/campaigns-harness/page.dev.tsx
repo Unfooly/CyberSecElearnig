@@ -1,0 +1,86 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import AppShell from '@/components/shell/AppShell';
+import { buttonClasses } from '@/components/ui/Button';
+import PageContainer from '@/components/ui/PageContainer';
+import PageHeader from '@/components/ui/PageHeader';
+import type { Campaign, CampaignListResult } from '@/lib/phishing-types';
+import CampaignsList from '../../dashboard/phishing/campaigns/_components/CampaignsList';
+
+// Podgląd listy kampanii (D-293) bez logowania i backendu - WYŁĄCZNIE do zrzutów i ręcznego przeglądu (plik `.dev.tsx` istnieje tylko
+// z NEXT_PUBLIC_DEV_HARNESS=1, notFound() to druga linia obrony). Dane przykładowe poniżej; `?zestaw=pusty` - organizacja bez kampanii.
+// Parametry listy jak na /dashboard/phishing/campaigns (?status=&strona=&ile=).
+
+const AS_OF = '2026-12-10T12:00:00.000Z';
+const shown = (delivered: number, clicked: number, submitted: number, reported: number): CampaignListResult => ({
+  minGroupSize: 3,
+  dataAsOf: AS_OF,
+  insufficientData: false,
+  delivered,
+  clicked,
+  submitted,
+  reported,
+  clickRate: Math.round((clicked / delivered) * 1000) / 10,
+  reportRate: Math.round((reported / delivered) * 1000) / 10,
+});
+const hidden: CampaignListResult = { minGroupSize: 3, dataAsOf: AS_OF, insufficientData: true, delivered: null, clicked: null, submitted: null, reported: null, clickRate: null, reportRate: null };
+
+let next = 0;
+function campaign(name: string, templateName: string, status: Campaign['status'], start: string, end: string, total: number, sent: number, results: CampaignListResult): Campaign {
+  next += 1;
+  return {
+    id: `harness-${next}`,
+    name,
+    status,
+    audienceType: 'ALL',
+    templateName,
+    subject: templateName,
+    senderName: 'Dział IT',
+    senderAddress: 'it@symulacje.example.test',
+    windowStart: start,
+    windowEnd: end,
+    createdAt: start,
+    cancelledAt: null,
+    completedAt: status === 'COMPLETED' ? end : null,
+    createdByEmail: 'anna.kowalska@firma.pl',
+    counts: { total, pending: Math.max(0, total - sent), sent, failed: 0, uncertain: 0 },
+    failures: [],
+    results,
+  };
+}
+
+const CAMPAIGNS: Campaign[] = [
+  campaign('Paczka czeka na dopłatę – grudzień', 'Kurier – dopłata do przesyłki', 'SCHEDULED', '2026-12-15T08:00:00.000Z', '2026-12-17T15:00:00.000Z', 38, 0, hidden),
+  campaign('Faktura do zapłaty – test zimowy', 'Faktura do zapłaty – przeterminowana', 'RUNNING', '2026-12-09T08:00:00.000Z', '2026-12-11T15:00:00.000Z', 40, 26, shown(26, 4, 1, 9)),
+  campaign('testowa', 'Sklep – Flash Sale przed Świętami', 'COMPLETED', '2026-12-09T12:32:00.000Z', '2026-12-09T12:47:00.000Z', 2, 0, hidden),
+  campaign('Reset hasła do poczty – test jesienny dla całej firmy, wszystkie działy i oddziały regionalne', 'Reset hasła do poczty firmowej', 'COMPLETED', '2026-11-16T08:00:00.000Z', '2026-11-19T15:00:00.000Z', 40, 40, shown(40, 7, 3, 13)),
+  campaign('Zarząd prosi o pilny przelew', 'Dyrektor prosi o pilny przelew', 'CANCELLED', '2026-10-20T08:00:00.000Z', '2026-10-20T12:00:00.000Z', 12, 5, shown(5, 1, 0, 2)),
+  campaign('Faktura do zapłaty – test wiosenny', 'Faktura do zapłaty – przeterminowana', 'COMPLETED', '2026-09-27T08:00:00.000Z', '2026-09-30T15:00:00.000Z', 40, 40, shown(40, 11, 5, 8)),
+  campaign('Dział finansów – próba', 'Dyrektor prosi o pilny przelew', 'COMPLETED', '2026-09-20T08:33:00.000Z', '2026-09-20T08:43:00.000Z', 2, 2, hidden),
+];
+
+export default function CampaignsHarnessPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
+  if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
+  const campaigns = searchParams.zestaw === 'pusty' ? [] : CAMPAIGNS;
+  return (
+    <AppShell userEmail="anna.kowalska@firma.pl">
+      <PageContainer size={1280}>
+        <PageHeader
+          title="Kampanie phishingowe"
+          subtitle="Symulacje wysyłane do pracowników w wybranym oknie czasowym."
+          actions={
+            <>
+              <Link href="/dashboard/phishing/templates" className={buttonClasses('secondary')}>
+                Szablony
+              </Link>
+              <Link href="/dashboard/phishing/campaigns/new" className={buttonClasses('primary')}>
+                Nowa kampania
+              </Link>
+            </>
+          }
+        />
+        <CampaignsList campaigns={campaigns} timezone="Europe/Warsaw" />
+      </PageContainer>
+    </AppShell>
+  );
+}

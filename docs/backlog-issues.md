@@ -1112,6 +1112,21 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   decyzja: zostawić czy `accent-solid` (dawniej `accent-fill`, D-290) jak w panelu; okna bloków są portalem do `<body>` (poza ramką) - motyw nadać im osobno.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
+### B-223 Menu boczne „dashboard-saas”: drobne po review (D-298)
+- Etykiety: `P3`, `ux`, `mod:web` · Źródło: code review PR 1 przebudowy, 2026-12-10.
+- Opis:
+  - Szkielety ładowania `courses/loading.tsx` i `courses/achievements/loading.tsx` są bez menu (na czas ładowania menu boczne znika);
+    szkielety pod `/dashboard/**` renderują pełny `AppShell`. Ujednolicić (np. `loading` w layoutcie z menu).
+  - `courses/error.tsx` (komponent kliencki) renderuje się na tokenach `:root` - bez motywu panelu.
+  - `theme-color` paska przeglądarki zależy tylko od motywu systemu, nie od wyboru „Jasny”/„Ciemny” w menu.
+  - Nieaktualne komentarze o usuniętych `Topbar`/`UserMenu` (`AvatarSettings.tsx`, `avatar-events.ts`, `use-logout.ts`, `use-my-avatar.ts`,
+    `PendingHeader.tsx`, `courses/page.test.tsx`, `dashboard/users/page.test.tsx` - nazwa testu, `api/users/me/avatar/route.ts`); zdarzenie
+    zmiany avatara nie ma już odbiorcy (menu pokazuje inicjały) - decyzja: avatar w wierszu menu czy usunięcie zdarzenia.
+  - Cookie `unfooly_theme` bez `Secure` (wartość niewrażliwa, serwer czyta przez białą listę).
+  - `RolesGuard` nie sprawdza `via: 'report-addin'` na trasach bez `@Roles` - dziś bez skutku (token dodatku przyjmuje tylko jeden kontroler),
+    obrona na przyszłość (security review).
+- Akceptacja: decyzja właściciela per pozycja.
+
 ### B-222 Migawki wyników: wspólna faza przeliczania i alert różnicowania (D-293)
 - Etykiety: `P3`, `security`, `mod:phishing` · Źródło: security review listy kampanii z wynikiem (D-293), 2026-12-10.
 - Opis:

@@ -557,6 +557,35 @@ export class UsersService {
     return { firstName, lastInitial };
   }
 
+  /**
+   * Wiersz użytkownika i licznik w menu bocznym (D-298): imię, inicjał nazwiska, poziom WŁASNEGO konta; dla administratora organizacji
+   * (rola i status z bazy, nie z tokenu) liczba nowych zgłoszeń prawdziwych - ta sama pula co skrzynka (`kind: REAL`, bez zgłoszeń
+   * symulacji). Inne role: `newReports: null` (kierownik działu widzi tylko listę własnego działu, bez licznika). Sama liczba, bez treści.
+   */
+  async getNavSummary(
+    organizationId: string,
+    userId: string,
+  ): Promise<{ firstName: string | null; lastInitial: string | null; level: number; newReports: number | null }> {
+    return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+      const user = await tx.user.findFirst({
+        where: { id: userId, organizationId },
+        select: { firstName: true, lastName: true, level: true, role: true, status: true },
+      });
+      if (!user) {
+        throw new NotFoundException('Użytkownik nie istnieje w tej organizacji.');
+      }
+      const isAdmin = user.role === Role.ORG_ADMIN && user.status === UserStatus.ACTIVE;
+      const newReports = isAdmin ? await tx.threatReport.count({ where: { organizationId, kind: 'REAL', status: 'NEW' } }) : null;
+      return {
+        firstName: user.firstName?.trim() || null,
+        // Array.from: pierwszy znak Unicode (nie pół pary zastępczej), jak w rankingu.
+        lastInitial: (Array.from(user.lastName?.trim() ?? '')[0] ?? '').toLocaleUpperCase('pl-PL') || null,
+        level: user.level,
+        newReports,
+      };
+    });
+  }
+
   /** Własny avatar (Topbar) - organizationId/userId wyłącznie z tokena JWT. */
   async getAvatar(organizationId: string, userId: string): Promise<{ avatarUrl: string | null }> {
     const user = await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>

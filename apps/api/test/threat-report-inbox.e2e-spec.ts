@@ -210,7 +210,7 @@ describe('Skrzynka zgłoszeń (e2e)', () => {
     }
     const ids = (body: { items: { id: string }[] }) => body.items.map((item) => item.id);
 
-    it('lista v2: szukanie po temacie, nadawcy i domenie (bez wielkości liter), także ze znakami %; nie po zgłaszającym', async () => {
+    it('lista v2: szukanie po temacie, nadawcy i domenie (bez wielkości liter), także ze znakami %, _ i \\ (dosłownie); nie po zgłaszającym', async () => {
       const percent = await insertFor(orgA, { subject: 'Rabat 100% tylko dziś' });
       const plain = await insertFor(orgA, { subject: 'Rabat 100 zł' });
       const sender = await insertFor(orgA, { subject: 'Inne', sender: 'awizo@kurier-dostawa.info' });
@@ -220,6 +220,8 @@ describe('Skrzynka zgłoszeń (e2e)', () => {
       const underscore = await insertFor(orgA, { subject: 'Plik faktura_2026.pdf' });
       await insertFor(orgA, { subject: 'Plik fakturaX2026.pdf' });
       expect(ids((await get(orgA.adminToken, '/threat-reports/inbox?q=faktura_2026').expect(200)).body)).toEqual([underscore.id]);
+      const backslash = await insertFor(orgA, { subject: 'Ścieżka C:\\Pobrane' });
+      expect(ids((await get(orgA.adminToken, `/threat-reports/inbox?q=${encodeURIComponent('C:\\Pob')}`).expect(200)).body)).toEqual([backslash.id]);
       expect(ids((await get(orgA.adminToken, '/threat-reports/inbox?q=RABAT').expect(200)).body).sort()).toEqual([percent.id, plain.id].sort());
       expect(ids((await get(orgA.adminToken, '/threat-reports/inbox?q=kurier-dostawa').expect(200)).body)).toEqual([sender.id]);
       expect(ids((await get(orgA.adminToken, '/threat-reports/inbox?q=%20%20awizo%20').expect(200)).body)).toEqual([sender.id]); // przycięte

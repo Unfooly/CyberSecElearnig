@@ -6,8 +6,7 @@ const FILL: Record<ProgressTone, string> = {
   warning: 'bg-warning',
 };
 
-// Pasek 6 px w procentach (0-100). Nie mylić z courses/_components/ProgressBar
-// (liczy bloki kursu, nie procenty).
+// Pasek 6 px w procentach (0-100).
 export default function ProgressBar({
   value,
   tone = 'accent',

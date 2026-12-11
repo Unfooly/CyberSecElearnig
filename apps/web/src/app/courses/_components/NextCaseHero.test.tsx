@@ -55,6 +55,13 @@ describe('NextCaseHero (makieta „start”, D-306)', () => {
     expect(screen.getByText('3 z 10 bloków')).toBeInTheDocument();
   });
 
+  it('zaległy nieotwarty: pigułka „Zaległy”, ale „Zacznij moduł”', () => {
+    render(<NextCaseHero courses={[course('9', 'OVERDUE', { currentBlockIndex: 0 })]} contentBase="/content" />);
+    expect(screen.getByText('Zaległy')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Zacznij moduł' })).toBeInTheDocument();
+    expect(screen.getByText('0 z 10 bloków')).toBeInTheDocument();
+  });
+
   it('odmiana bloków i moduł bez bloków (bez paska)', () => {
     const { unmount } = render(<NextCaseHero courses={[course('1', 'IN_PROGRESS', { currentBlockIndex: 1, totalBlocks: 1 })]} contentBase="/content" />);
     expect(screen.getByText('1 z 1 bloku')).toBeInTheDocument();

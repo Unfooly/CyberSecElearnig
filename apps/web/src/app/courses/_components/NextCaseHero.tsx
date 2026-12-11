@@ -17,6 +17,17 @@ export function nextCourse(courses: CourseAssignmentSummary[]): CourseAssignment
 
 const blocksText = (done: number, total: number) => `${done} z ${total} ${plural(total, 'bloku', 'bloków', 'bloków')}`;
 
+/** Ukończone bloki (obcięte do liczby bloków) i procent; wspólne dla karty następnego modułu i karty na liście. */
+export function blocksProgress(course: Pick<CourseAssignmentSummary, 'currentBlockIndex' | 'totalBlocks'>): { done: number; percent: number } {
+  const done = Math.min(course.currentBlockIndex, course.totalBlocks);
+  return { done, percent: course.totalBlocks > 0 ? Math.round((done / course.totalBlocks) * 100) : 0 };
+}
+
+/** Zaległy, ale nigdy nieotwarty moduł to wciąż „Zacznij”, nie „Kontynuuj” (i bez „0% ukończone”). */
+export function isStarted(course: Pick<CourseAssignmentSummary, 'status' | 'currentBlockIndex'>): boolean {
+  return course.status === 'IN_PROGRESS' || (course.status === 'OVERDUE' && course.currentBlockIndex > 0);
+}
+
 // Karta następnego modułu wg makiety `start` (redesign saas, D-306): okładka po lewej, tytuł, czas, pasek z „X z Y bloków” i jeden
 // przycisk. Bez „Następny moduł, 4 z 5”, „Ukończone: 4 z 5 modułów” i „około” - liczba ukończonych jest w karcie poziomu obok.
 // Wszystko ukończone - gratulacja bez przycisku (osiągnięcia są w menu i w karcie poziomu).
@@ -53,10 +64,9 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
     );
   }
 
-  const started = next.status === 'IN_PROGRESS' || next.status === 'OVERDUE';
+  const started = isStarted(next);
   const hasThumbnail = contentAssetUrl(contentBase, next.thumbnail, 'image') !== null;
-  const done = Math.min(next.currentBlockIndex, next.totalBlocks);
-  const percent = next.totalBlocks > 0 ? Math.round((done / next.totalBlocks) * 100) : 0;
+  const { done, percent } = blocksProgress(next);
 
   return (
     <Card className="overflow-hidden">
@@ -78,7 +88,7 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
           </h2>
           <p className="mt-1.5 flex flex-wrap items-center gap-2 text-[15px] text-muted">
             {next.durationMinutes} min
-            {next.status === 'OVERDUE' && <Pill tone="danger">Zaległy</Pill>}
+            {next.status === 'OVERDUE' && <Pill tone="warn">Zaległy</Pill>}
           </p>
           {next.totalBlocks > 0 && (
             <div className="mt-6">

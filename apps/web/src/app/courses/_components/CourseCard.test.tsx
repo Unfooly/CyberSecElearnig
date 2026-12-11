@@ -57,6 +57,12 @@ describe('CourseCard (makieta „start”, D-306)', () => {
     expect(screen.getByText('25%')).toBeInTheDocument();
   });
 
+  it('zaległy, ale nigdy nieotwarty: „Zacznij moduł”, bez „0% ukończone”', () => {
+    render(<CourseCard course={{ ...base, status: 'OVERDUE', currentBlockIndex: 0 }} />);
+    expect(screen.getByRole('link', { name: 'Zacznij moduł: Rozpoznawanie phishingu' })).toBeInTheDocument();
+    expect(screen.queryByText(/%/)).not.toBeInTheDocument();
+  });
+
   it('ukończony: „Zobacz podsumowanie” (nie „Powtórz”) w stonowanym przycisku i wynik', () => {
     render(<CourseCard course={{ ...base, status: 'COMPLETED', currentBlockIndex: 4, score: 75 }} />);
 

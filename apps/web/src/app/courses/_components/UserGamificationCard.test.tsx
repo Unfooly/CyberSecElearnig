@@ -42,7 +42,11 @@ describe('UserGamificationCard (makieta „start”, D-306)', () => {
     expect(screen.getByText('4 z 5')).toBeInTheDocument();
     unmount();
 
-    render(<UserGamificationCard overview={overview} />);
+    const { unmount: unmountNone } = render(<UserGamificationCard overview={overview} />);
+    expect(screen.queryByText('Ukończone moduły')).not.toBeInTheDocument();
+    unmountNone();
+
+    render(<UserGamificationCard overview={overview} completedCourses={0} totalCourses={0} />);
     expect(screen.queryByText('Ukończone moduły')).not.toBeInTheDocument();
   });
 
@@ -58,7 +62,7 @@ describe('UserGamificationCard (makieta „start”, D-306)', () => {
     expect(screen.getByRole('link', { name: 'Osiągnięcia' })).toBeInTheDocument();
   });
 
-  it('bez avatara i bez zmiany avatara (avatar jest w menu bocznym, zmiana w ustawieniach konta)', () => {
+  it('bez avatara i bez zmiany avatara (avatar na stronie osiągnięć, zmiana w ustawieniach konta)', () => {
     render(<UserGamificationCard overview={overview} />);
     expect(screen.queryByRole('img', { name: 'Avatar' })).not.toBeInTheDocument();
     expect(screen.queryByText(/zmień avatar/i)).not.toBeInTheDocument();

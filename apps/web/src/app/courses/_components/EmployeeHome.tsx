@@ -4,13 +4,13 @@ import type { GamificationOverview, PinnedAchievement } from '@/lib/gamification
 import type { MyLearningPath } from '@/lib/assignment-types';
 import CourseCatalog from './CourseCatalog';
 import CourseLibrary from './CourseLibrary';
-import DidYouKnowWidget from './DidYouKnowWidget';
 import MyLearningPaths from './MyLearningPaths';
 import NextCaseHero from './NextCaseHero';
 import UserGamificationCard from './UserGamificationCard';
 
 // Start pracownika wg makiety `start` (redesign saas, D-306): powitanie, karta następnego modułu i karta poziomu (na telefonie w tej
-// kolejności), pod nimi „Twoje moduły”. Dalej to, co makieta pomija, a co już działa: ścieżki z certyfikatem, katalog i ciekawostka.
+// kolejności), pod nimi „Twoje moduły”. Dalej to, co makieta pomija, a co już działa: ścieżki z certyfikatem i katalog (ciekawostka usunięta -
+// D-313, minimum tekstu).
 // Ranking ma własną stronę w menu - na Starcie go nie ma. Sam widok, bez pobierania danych - używa go strona /courses i podgląd
 // /dev/employee-home-harness (zrzuty bez backendu). `null` = dane nie przyszły (błąd API).
 export default function EmployeeHome({
@@ -59,8 +59,6 @@ export default function EmployeeHome({
         {paths && <MyLearningPaths paths={paths} />}
 
         {catalog && <CourseCatalog courses={catalog} contentBase={contentBase} />}
-
-        <DidYouKnowWidget />
       </div>
     </>
   );

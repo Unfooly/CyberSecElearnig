@@ -28,7 +28,10 @@ export class LeaderboardEntryDto {
 /** Ranking: pierwsza dziesiątka + pozycja pytającego (także spoza dziesiątki); wyłączony przez admina - bez wpisów. */
 export class LeaderboardDto {
   enabled!: boolean;
-  /** false: ranking wyłączony albo organizacja poniżej LEADERBOARD_MIN_PEOPLE aktywnych osób (D-309) - bez wpisów. */
+  /**
+   * false: ranking wyłączony albo organizacja (przy scope=department - dział pytającego) poniżej LEADERBOARD_MIN_PEOPLE aktywnych osób
+   * (D-309) - bez wpisów. true z pustym `top` przy scope=department: pytający nie ma działu.
+   */
   available!: boolean;
   top!: LeaderboardEntryDto[];
   me!: LeaderboardEntryDto | null;

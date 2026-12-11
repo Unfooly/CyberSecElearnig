@@ -56,10 +56,10 @@ export default function RiskCard({ risk, today }: { risk: RiskOverview; today: s
           ) : (
             // Zegar (D-299): pasma poziomów jak w API (D-228) - poniżej 34 niskie (zieleń), 34-66 średnie (pomarańcz), od 67 wysokie (czerwień).
             <Gauge value={organization.score} bands={RISK_BANDS} size={220} ends>
-              <p className="text-[46px] font-extrabold leading-none tracking-[-0.03em] [font-variant-numeric:tabular-nums]">
+              <span className="block text-[46px] font-extrabold leading-none tracking-[-0.03em] [font-variant-numeric:tabular-nums]">
                 {organization.score}
                 <span className="text-base font-semibold tracking-normal text-muted">/100</span>
-              </p>
+              </span>
               {organization.level && (
                 <span className={`mt-2 inline-block rounded-md px-2.5 py-1 text-[12.5px] font-bold ${TONE_CHIP[riskTone(organization.score)]}`}>
                   {LEVEL_LABEL[organization.level]}

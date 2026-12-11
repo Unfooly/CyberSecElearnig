@@ -35,7 +35,7 @@ function markText(kind: MarkKind, minCount: number): string {
   }
 }
 
-/** `inverse` - znacznik na fioletowej komórce „dziś”: w stylu saas tokeny sukces/ostrzeżenie są fioletowe i zlałyby się z tłem. */
+/** `inverse` - znacznik na fioletowej komórce „dziś”: biały, bo zieleń i pomarańcz słabo odcinają się od pełnego fioletu. */
 export function Mark({ kind, inverse = false }: { kind: MarkKind; inverse?: boolean }) {
   const shape = MARK_SHAPE[kind];
   const common = { 'aria-hidden': true as const, 'data-mark': kind, 'data-shape': shape };

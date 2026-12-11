@@ -320,12 +320,13 @@ body:has([data-theme='dark']) {
   }
 }
 
-/* Styl „dashboard-saas” (D-298, docs: _incoming/PROMPT-redesign-saas.md): panel po zalogowaniu w TRZECH barwach - fiolet, czerń, biel
-   i ich odcienie; bez zieleni, bursztynu i czerwieni (statusy słowem, nie kolorem). Dwa motywy, jeden układ: `data-ui="saas"` +
+/* Styl „dashboard-saas” (D-298, docs: _incoming/PROMPT-redesign-saas.md): panel po zalogowaniu - marka w barwach fiolet, czerń, biel
+   i ich odcienie; oceny i statusy w kolorach stanu zieleń / pomarańcz / czerwień (D-299, zmiana D-298 na prośbę właściciela). Dwa motywy, jeden układ: `data-ui="saas"` +
    `data-theme` na kontenerze strony (ThemeScope; domyślnie wg systemu, przełącznik w menu użytkownika). Specyficzność 0,2,0 wygrywa
    z blokami motywu wyżej (0,1,0) tylko tam, gdzie jest `data-ui` - odtwarzacz, landing, logowanie i jasne wyspy (D-270) bez zmian.
-   Wyłącznie ekran: wydruk wraca do jasnych tokenów (:root i blok @media print). Biały tekst tylko na --accent-solid (#7C3AED).
-   Tokeny sygnałowe: success = akcent, warning i danger = tekst (czerń/biel), *-soft = jasny lila / szarość, danger-fill = accent-solid.
+   Wyłącznie ekran: wydruk wraca do jasnych tokenów (:root i blok @media print). Biały tekst na --accent-solid (#7C3AED) i --danger-fill.
+   Tokeny sygnałowe (D-299): success zieleń, warning pomarańcz, danger czerwień (*-ink do tekstu, *-soft do tła pigułek), danger-fill
+   czerwony; serie wykresu: kliknięcia czerwień, zgłoszenia czerń/biel (rozróżnialne także przy daltonizmie).
    Kontrast (AA) sprawdza src/lib/theme-contrast.test.ts. */
 @media screen {
   [data-ui='saas'][data-theme='light'] {

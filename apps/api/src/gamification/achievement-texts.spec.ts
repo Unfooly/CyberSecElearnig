@@ -58,6 +58,8 @@ describe('localizedIcon: tajne trofea pod nazwą z hashem treści (B-155; D-261:
   it('każde osiągnięcie ma plik grafiki: każda grafika z migracji katalogu (źródło na wdrożeniu) jest na liście i ma plik', () => {
     // Nazwy grafik czytane wprost z migracji - nowa odznaka dodana migracją bez pliku (albo bez wpisu tutaj) wywala test, zamiast
     // pokazać pracownikowi pusty heksagon. `-zablokowane` (poza neutralną grafiką tajnych) to nazwy historyczne bez plików (D-174).
+    // Uwaga: historia migracji zostaje - migracja zmieniająca nazwę grafiki albo wycofująca odznakę zostawi starą nazwę w starszym
+    // pliku; wtedy dopisz tu jawny wyjątek (lista nazw wycofanych), zamiast przywracać stary plik.
     const migrations = join(__dirname, '..', '..', 'prisma', 'migrations');
     const fromMigrations = new Set<string>();
     for (const dir of readdirSync(migrations)) {

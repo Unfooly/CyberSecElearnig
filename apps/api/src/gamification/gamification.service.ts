@@ -206,7 +206,7 @@ export class GamificationService {
       const [badges, completions, reports] = await Promise.all([
         tx.userBadge.findMany({
           where: { organizationId, userId, badge: { retiredAt: null }, ...olderThan('BADGE', 'unlockedAt', cursor) },
-          select: { id: true, unlockedAt: true, badge: true },
+          select: { id: true, unlockedAt: true, badge: { select: { code: true, title: true, description: true, conditionText: true, icon: true, xpReward: true } } },
           orderBy: [{ unlockedAt: 'desc' }, { id: 'desc' }],
           take,
         }),

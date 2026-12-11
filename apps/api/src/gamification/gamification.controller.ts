@@ -5,6 +5,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import { GamificationService } from './gamification.service';
 import { LeaderboardQueryDto } from './dto/leaderboard-query.dto';
+import { ActivityQueryDto } from './dto/activity-query.dto';
 
 @Controller('gamification')
 @UseGuards(JwtAuthGuard)
@@ -15,6 +16,12 @@ export class GamificationController {
   @Get('badges')
   listBadges(@CurrentUser() user: AuthenticatedUser, @Headers('accept-language') acceptLanguage?: string) {
     return this.gamificationService.listBadgesWithUnlockStatus(user.organizationId, user.userId, acceptLanguage);
+  }
+
+  // Oś czasu „Działania” WŁASNEGO profilu (D-307): użytkownik i organizacja wyłącznie z JWT, stronicowanie kursorem.
+  @Get('activity')
+  listActivity(@CurrentUser() user: AuthenticatedUser, @Query() query: ActivityQueryDto, @Headers('accept-language') acceptLanguage?: string) {
+    return this.gamificationService.listActivity(user.organizationId, user.userId, query.before, acceptLanguage);
   }
 
   @Get('leaderboard')

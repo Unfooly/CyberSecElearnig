@@ -102,7 +102,7 @@ describe('Dashboard B2 /dashboard/standing i /dashboard/evidence (e2e)', () => {
     for (const label of ['a-small4', 'a-small5']) await assign(orgA, label, 1, { completedAt: inQuarter, score: 50, mandatory: false });
     await unlock(orgA, 'a-small1', normal.id, inQuarter);
     await unlock(orgA, 'a-small4', secret.id, inQuarter);
-    await unlock(orgA, 'a-small2', flawless.id, inQuarter); // za wynik 100% - nie liczy się do kafelków
+    await unlock(orgA, 'a-small2', flawless.id, inQuarter); // osiągnięcia nie zmieniają ligi (B-228)
     await unlock(orgA, 'a-small5', normal.id, previousQuarter);
     // Mini (3 osoby - poza ligą); mini2 ukończył 200 dni temu (poza okresem 90 dni pakietu).
     await assign(orgA, 'a-mini1', 0, { completedAt: inQuarter, score: 100 });
@@ -298,8 +298,8 @@ describe('Dashboard B2 /dashboard/standing i /dashboard/evidence (e2e)', () => {
       { departmentId: orgA.departments['Mały'], name: 'Mały', people: 5, pointsPerPerson: 100 },
       { departmentId: orgA.departments['Duży'], name: 'Duży', people: 8, pointsPerPerson: 88 },
     ]);
-    // Osiągnięcia z kwartału: small1 i small4 (tajne); flawless-case (za wynik 100%) i osiągnięcie z poprzedniego kwartału się nie liczą.
-    expect(body.league.totals).toEqual({ achievements: 2, easterEggs: 1, streaks: null });
+    // Osiągnięcia (także tajne i za wynik 100%) nie zmieniają ligi i nie ma ich liczników (D-313, B-228).
+    expect(body.league).not.toHaveProperty('totals');
 
     // Zakres zgodności: admin + 16 aktywnych (zaproszona osoba poza zakresem) = 17; komplet obowiązkowych: big2, big3, big5-8, small1-3,
     // mini1, mini2 = 11 => 64% (zaokrąglenie w dół).
@@ -325,7 +325,8 @@ describe('Dashboard B2 /dashboard/standing i /dashboard/evidence (e2e)', () => {
 
   it('B: ranking wyłączony w Ustawieniach => bez działów; izolacja - nic z organizacji A', async () => {
     const { body } = await get(orgB.adminToken, '/dashboard/standing').expect(200);
-    expect(body.league).toMatchObject({ enabled: false, departments: [], totals: { achievements: 0, easterEggs: 0, streaks: null } });
+    expect(body.league).toMatchObject({ enabled: false, departments: [] });
+    expect(body.league).not.toHaveProperty('totals');
     // Admin + 10 osób (operator platformy poza zakresem); komplet ma tylko fin1 (jedyne obowiązkowe przypisanie, ukończone).
     expect(body.compliance).toMatchObject({ scopePeople: 11, covered: 1, rate: 9 });
     expect(JSON.stringify(body)).not.toMatch(/Mały|Duży|Mini/);

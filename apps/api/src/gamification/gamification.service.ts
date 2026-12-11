@@ -625,7 +625,7 @@ export class GamificationService {
         }),
         tx.user.findFirst({ where: { organizationId, id: userId }, select: { departmentId: true } }),
       ]);
-      const league = buildLeague({ now, timeZone, enabled: true, members, departments, completions: leagueCompletions(perUser), badges: [] });
+      const league = buildLeague({ now, timeZone, enabled: true, members, departments, completions: leagueCompletions(perUser) });
       return {
         ...base,
         enabled: true,

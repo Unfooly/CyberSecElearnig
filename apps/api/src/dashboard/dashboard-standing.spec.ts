@@ -1,4 +1,3 @@
-import { ACHIEVEMENT_CODES } from '../gamification/gamification.constants';
 import {
   buildCompliance,
   buildLeague,
@@ -8,7 +7,6 @@ import {
   managementEvidenceRows,
   personName,
   quarterRange,
-  SCORE_BASED_ACHIEVEMENTS,
 } from './dashboard-standing';
 
 const TZ = 'Europe/Warsaw';
@@ -48,13 +46,6 @@ describe('liga działów (D-240)', () => {
     departments,
     // Sprzedaż: 7 ukończeń (700 pkt) / 10 osób = 70; IT: 5 ukończeń (500 pkt) / 5 osób = 100 - mniejszy łączny wynik, wyższy na osobę.
     completions: [...completions('big', 7), ...completions('small', 5), ...completions('tiny', 3), { userId: 'nodept' }],
-    badges: [
-      { code: ACHIEVEMENT_CODES.FIRST_CASE_CLOSED, secret: false },
-      { code: ACHIEVEMENT_CODES.CURIOUS_DETECTIVE, secret: true },
-      // Zależne od wyniku - poza kafelkami.
-      { code: ACHIEVEMENT_CODES.FLAWLESS_CASE, secret: false },
-      { code: ACHIEVEMENT_CODES.DEAD_AIR, secret: true },
-    ],
   };
 
   it('100 pkt za każde ukończenie, ranking NA OSOBĘ: mniejszy dział z wyższą średnią przed większym; działy poniżej 5 osób poza ligą', () => {
@@ -80,35 +71,9 @@ describe('liga działów (D-240)', () => {
     expect(buildLeague({ ...input, completions: [...perUser, { userId: 'operator-x', count: 50 }] }).departments).toEqual(buildLeague(input).departments);
   });
 
-  it('osiągnięcia nie dają punktów; kafelki bez osiągnięć zależnych od wyniku; serii nie ma w danych', () => {
-    const league = buildLeague(input);
-    expect(league.totals).toEqual({ achievements: 2, easterEggs: 1, streaks: null });
-    expect(buildLeague({ ...input, badges: [] }).departments).toEqual(league.departments);
-  });
-
-  it('lista osiągnięć zależnych od wyniku obejmuje wszystkie warunki z wynikiem albo oceną przebiegu (achievements.ts)', () => {
-    expect([...SCORE_BASED_ACHIEVEMENTS].sort()).toEqual(
-      [ACHIEVEMENT_CODES.FLAWLESS_CASE, ACHIEVEMENT_CODES.FULL_TRANSCRIPT, ACHIEVEMENT_CODES.ASK_IT_FIRST, ACHIEVEMENT_CODES.PERFECT_PITCH, ACHIEVEMENT_CODES.DEAD_AIR, 'PERFECT_SCORE'].sort(),
-    );
-    // Za ukończenie, postęp i easter eggi - zostają.
-    for (const code of [ACHIEVEMENT_CODES.FIRST_CASE_CLOSED, ACHIEVEMENT_CODES.THREE_CASES, ACHIEVEMENT_CODES.ALL_CASES, ACHIEVEMENT_CODES.CURIOUS_DETECTIVE, ACHIEVEMENT_CODES.OFF_THE_RECORD]) {
-      expect(SCORE_BASED_ACHIEVEMENTS).not.toContain(code);
-    }
-  });
-
-  it('kompletność: każdy kod z ACHIEVEMENT_CODES jest świadomie sklasyfikowany (nowe osiągnięcie wywala test, zanim przywróci przeciek wyniku)', () => {
-    // Niezależne od wyniku: ukończenie, postęp, easter eggi. Nowy kod trzeba dopisać tu ALBO do SCORE_BASED_ACHIEVEMENTS (D-240).
-    const scoreIndependent: string[] = [
-      ACHIEVEMENT_CODES.FIRST_CASE_CLOSED,
-      ACHIEVEMENT_CODES.THREE_CASES,
-      ACHIEVEMENT_CODES.ALL_CASES,
-      ACHIEVEMENT_CODES.CURIOUS_DETECTIVE,
-      ACHIEVEMENT_CODES.OFF_THE_RECORD,
-    ];
-    const unclassified = Object.values(ACHIEVEMENT_CODES).filter(
-      (code) => !SCORE_BASED_ACHIEVEMENTS.includes(code) && !scoreIndependent.includes(code),
-    );
-    expect(unclassified).toEqual([]);
+  it('bez liczników osiągnięć organizacji (kafelki usunięte - D-313, B-228)', () => {
+    expect(buildLeague(input)).not.toHaveProperty('totals');
+    expect(buildLeague({ ...input, enabled: false })).not.toHaveProperty('totals');
   });
 
   it('remis - alfabetycznie; zaokrąglenie średniej', () => {
@@ -122,14 +87,12 @@ describe('liga działów (D-240)', () => {
   it('mniej niż 2 działy od 5 osób => pusta liga (karta wyjaśnia, kiedy się pojawi)', () => {
     const league = buildLeague({ ...input, members: [...members('big', 10), ...members('small', 4)] });
     expect(league.departments).toEqual([]);
-    expect(league.totals.achievements).toBe(2);
   });
 
-  it('ranking wyłączony w ustawieniach => bez działów (liczby organizacji zostają)', () => {
+  it('ranking wyłączony w ustawieniach => bez działów', () => {
     const league = buildLeague({ ...input, enabled: false });
     expect(league.enabled).toBe(false);
     expect(league.departments).toEqual([]);
-    expect(league.totals).toEqual({ achievements: 2, easterEggs: 1, streaks: null });
   });
 
   it('osoby spoza zakresu (nieaktywne, operatorzy - brak w members) nie dają punktów', () => {

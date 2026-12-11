@@ -39,12 +39,6 @@ function service(ttlSeconds?: string, leaderboardEnabled = true) {
       // Ukończenia ligi zliczane w bazie po osobie (B-227).
       groupBy: jest.fn().mockResolvedValue([{ userId: 'u1', _count: { _all: 1 } }]),
     },
-    userBadge: {
-      findMany: jest.fn().mockResolvedValue([
-        { badge: { code: 'curious-detective', hidden: true, rank: null } },
-        { badge: { code: 'flawless-case', hidden: false, rank: 'LEGENDARY' } },
-      ]),
-    },
     phishingCampaign: {
       findMany: jest.fn().mockResolvedValue([
         { id: 'c1', name: 'Kurier', windowStart: new Date('2026-11-02T08:00:00Z'), windowEnd: new Date('2026-11-03T08:00:00Z') },
@@ -97,7 +91,6 @@ describe('StandingService.getStanding (D-240)', () => {
       ...tx.department.findMany.mock.calls,
       ...tx.courseAssignment.findMany.mock.calls,
       ...tx.courseAssignment.groupBy.mock.calls,
-      ...tx.userBadge.findMany.mock.calls,
     ]) {
       expect(call[0]).toEqual(scoped);
     }
@@ -105,12 +98,11 @@ describe('StandingService.getStanding (D-240)', () => {
     const quarter = { gte: new Date('2026-09-30T22:00:00Z'), lt: new Date('2026-12-31T23:00:00Z') };
     // Ukończenia z kwartału bez wyniku (premii za 100% nie ma - D-240), jednym zapytaniem zagregowanym po osobie (B-227).
     expect(tx.courseAssignment.groupBy).toHaveBeenCalledWith({ by: ['userId'], where: { organizationId: 'org-a', status: 'COMPLETED', completedAt: quarter }, _count: { _all: true } });
-    expect(tx.userBadge.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ organizationId: 'org-a', unlockedAt: quarter }) }));
     expect(tx.courseAssignment.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { organizationId: 'org-a', mandatory: true, archivedAt: null } }));
 
     expect(result.timezone).toBe('Europe/Warsaw');
-    // Osiągnięcie za wynik 100% (flawless-case) poza kafelkami.
-    expect(result.league.totals).toEqual({ achievements: 1, easterEggs: 1, streaks: null });
+    // Kafelków osiągnięć organizacji już nie ma (D-313, B-228): liga nie czyta `user_badges`.
+    expect(result.league).not.toHaveProperty('totals');
     expect(result.compliance).toMatchObject({ scopePeople: 2, covered: 1, rate: 50 });
     // Kierownictwo (D-241): 1 z 2 osób z ukończoną ścieżką zarządu; zapytania z organizationId, kierownictwo - tylko aktywne konta z flagą.
     expect(result.compliance.management).toEqual({ boardPath: { id: 'p2', name: 'NIS2' }, people: 2, completed: 1 });

@@ -28,8 +28,8 @@ const scopeWhere = (organizationId: string): Prisma.UserWhereInput => ({ organiz
 
 /**
  * Karty dashboardu etapu B2 (D-240): liga działów, zgodność i audyt, pakiet dowodów. organizationId WYŁĄCZNIE z JWT (DashboardController);
- * każde zapytanie w runInOrgContext i z jawnym filtrem organizationId (tabela `organizations` - po `id`; katalog `badges` jest globalny,
- * czytany tylko przez relację z `user_badges` organizacji). Liczenie w dashboard-standing.ts.
+ * każde zapytanie w runInOrgContext i z jawnym filtrem organizationId (tabela `organizations` - po `id`). Liczenie w
+ * dashboard-standing.ts.
  */
 @Injectable()
 export class StandingService {
@@ -51,7 +51,7 @@ export class StandingService {
         const quarter = quarterRange(now, timeZone);
         const inQuarter = { gte: quarter.from, lt: quarter.to };
 
-        const [members, departments, completions, badges, mandatory] = await Promise.all([
+        const [members, departments, completions, mandatory] = await Promise.all([
           tx.user.findMany({ where: scopeWhere(organizationId), select: { id: true, departmentId: true } }),
           tx.department.findMany({ where: { organizationId }, select: { id: true, name: true } }),
           // Ukończenia w kwartale (także zarchiwizowane po powtórce - szkolenie zostało ukończone). Celowo BEZ wyniku (D-240). Zliczane w
@@ -60,11 +60,6 @@ export class StandingService {
             by: ['userId'],
             where: { organizationId, status: AssignmentStatus.COMPLETED, completedAt: inQuarter },
             _count: { _all: true },
-          }),
-          // Do kafelków organizacji; osiągnięcia zależne od wyniku odfiltrowuje buildLeague (SCORE_BASED_ACHIEVEMENTS).
-          tx.userBadge.findMany({
-            where: { organizationId, unlockedAt: inQuarter, user: { role: { not: Role.SUPER_ADMIN } } },
-            select: { badge: { select: { code: true, hidden: true, rank: true } } },
           }),
           // AKTYWNE przypisania obowiązkowe (D-069) - pokrycie szkoleniami wymaganymi.
           tx.courseAssignment.findMany({ where: { organizationId, mandatory: true, archivedAt: null }, select: { userId: true, status: true } }),
@@ -81,7 +76,6 @@ export class StandingService {
             members,
             departments,
             completions: leagueCompletions(completions),
-            badges: badges.map((row) => ({ code: row.badge.code, secret: row.badge.hidden || row.badge.rank === 'SECRET' })),
           }),
           compliance: buildCompliance(
             complianceCoverage(members.map((member) => member.id), mandatory),

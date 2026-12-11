@@ -5,8 +5,9 @@ import Button, { FOCUS_RING } from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import Switch from '@/components/ui/Switch';
 
-// Wspólne elementy ustawień v3 (makiety ustawienia-v3-*, D-291): podsekcja (h3 + jedno zdanie), wiersz przełącznika (cały wiersz to jeden
-// cel kliknięcia), pole, stopka „Anuluj / Zapisz”, okno potwierdzenia. Kolory wyłącznie z tokenów; bez kart w kartach, ikon i wersalików.
+// Wspólne elementy ustawień (D-291, układ D-304: karta sekcji + osobna karta historii): podsekcja (h3 + jedno zdanie), wiersz przełącznika
+// (cały wiersz to jeden cel kliknięcia), pole, stopka „Zapisz / Anuluj”, okno potwierdzenia. Kolory wyłącznie z tokenów; bez kart w kartach
+// (karta sekcji nie zawiera kolejnych kart), ikon i wersalików.
 
 /** Tło i obwódka pól formularza (obwódka >= 3:1 do tła - D-290). Select ma jawne tło i kolor tekstu (natywna lista w ciemnym motywie). */
 export const FIELD_CLASS = `h-11 w-full min-w-0 rounded-btn border border-border-strong bg-field px-3.5 text-[15px] text-ink ${FOCUS_RING} aria-[invalid=true]:border-danger`;
@@ -124,14 +125,9 @@ export function SettingsFooter({
   return (
     // Makieta „ustawienia” (D-304): „Zapisz” pod polami, po lewej, w karcie sekcji; na telefonie przyklejona stopka jak dotąd.
     <div className="mt-8 bg-surface max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-4 max-md:border-t max-md:border-border max-md:px-4 max-md:pb-[calc(12px+env(safe-area-inset-bottom))] max-md:pt-4 sm:max-md:-mx-8 sm:max-md:px-8">
-      <div className="flex flex-col gap-3 md:flex-row-reverse md:items-center md:justify-end">
-        <LiveRegion message={message} />
+      {/* Kolejność w DOM = kolejność na ekranie; „Zapisz” pierwszy, żeby nie przeskakiwał, gdy po zmianie pojawia się „Anuluj”. */}
+      <div className="flex flex-col gap-3 md:flex-row md:items-center">
         <div className="flex gap-2.5 max-md:[&>*]:flex-1 md:[&>*]:min-w-[140px]">
-          {dirty && (
-            <Button variant="secondary" onClick={onCancel} disabled={saving}>
-              Anuluj
-            </Button>
-          )}
           <Button onClick={onSave} aria-disabled={saving} aria-busy={saving}>
             {saving ? (
               <>
@@ -142,7 +138,13 @@ export function SettingsFooter({
               'Zapisz'
             )}
           </Button>
+          {dirty && (
+            <Button variant="secondary" onClick={onCancel} disabled={saving}>
+              Anuluj
+            </Button>
+          )}
         </div>
+        <LiveRegion message={message} />
       </div>
     </div>
   );

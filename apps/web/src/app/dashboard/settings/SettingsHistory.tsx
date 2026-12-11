@@ -8,7 +8,7 @@ import InfoTip from '@/components/ui/InfoTip';
 import { LiveRegion, Spinner } from './settings-ui';
 
 /**
- * „Historia zmian” ustawień organizacji (B-199, D-246) w sekcji „Organizacja” (ustawienia v3, D-291): kto, kiedy i co zmienił - najnowsze
+ * „Historia zmian” ustawień organizacji (B-199, D-246) - osobna karta pod sekcjami Organizacja, Pracownicy i Powiadomienia (D-304): kto, kiedy i co zmienił - najnowsze
  * pierwsze, starsze stronami. Wpisów nie da się zmienić ani usunąć; przechowujemy je do usunięcia organizacji. Wglądy w wyniki osobowe mają
  * osobny dziennik (sekcja „Prywatność wyników”).
  */

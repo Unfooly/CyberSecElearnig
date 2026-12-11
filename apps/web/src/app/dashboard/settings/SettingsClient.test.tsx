@@ -69,6 +69,32 @@ describe('SettingsClient v3: sekcje w adresie (?sekcja=)', () => {
     expect(screen.queryByRole('heading', { level: 2, name: 'Organizacja' })).not.toBeInTheDocument();
   });
 
+  it('po kliknięciu sekcji fokus na jej nagłówku (sr-only, D-304) - czytnik ekranu ogłasza, gdzie jesteś', async () => {
+    renderSettings();
+    fireEvent.click(nav('Pracownicy'));
+    await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Pracownicy' })).toHaveFocus());
+    expect(screen.getByRole('heading', { level: 2, name: 'Pracownicy' }).className).toContain('sr-only');
+  });
+
+  it.each([
+    ['organizacja', true],
+    ['pracownicy', true],
+    ['powiadomienia', true],
+    ['prywatnosc', false],
+    ['konto', false],
+  ] as const)('karta „Historia zmian” w sekcji %s: %s', (section, shown) => {
+    renderSettings({ initialSection: section, history: { items: [], nextCursor: null } });
+    expect(screen.queryByRole('region', { name: 'Historia zmian' }) !== null).toBe(shown);
+  });
+
+  it('historia niedostępna: karta z komunikatem przy ACTIVE, bez karty przy PENDING', () => {
+    const { unmount } = renderSettings({ history: null });
+    expect(screen.getByRole('region', { name: 'Historia zmian' })).toHaveTextContent('Nie udało się wczytać historii zmian');
+    unmount();
+    renderSettings({ history: null, organization: { ...BASE, status: 'PENDING_DOMAIN_VERIFICATION', domain: { ...BASE.domain!, verified: false, verifiedAt: null } } });
+    expect(screen.queryByRole('region', { name: 'Historia zmian' })).toBeNull();
+  });
+
   it('klik w sekcję zmienia widok i adres (pushState); wstecz (popstate) wraca do poprzedniej sekcji', () => {
     renderSettings();
     fireEvent.click(nav('Powiadomienia'));

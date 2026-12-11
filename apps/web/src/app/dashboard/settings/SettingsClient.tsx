@@ -70,8 +70,8 @@ export interface SettingsClientProps {
 }
 
 /**
- * Ustawienia organizacji v3 (makiety ustawienia-v3-*, D-291): kolumna nawigacji z sekcjami w adresie (`?sekcja=`), panel treści z
- * podsekcjami. Zmiany przełączników i strefy czasowej zostają lokalne do „Zapisz” (sekcja ze stopką); „Wyloguj wszędzie”, włączenie wyników
+ * Ustawienia organizacji (D-291, układ D-304): przełącznik sekcji w nagłówku (`?sekcja=`), karta sekcji z podsekcjami i osobna karta
+ * „Historia zmian”. Zmiany przełączników i strefy czasowej zostają lokalne do „Zapisz” (sekcja ze stopką); „Wyloguj wszędzie”, włączenie wyników
  * osobowych i odłączenie dodatku to akcje natychmiastowe z oknem potwierdzenia. Wyjście z sekcji albo ze strony z niezapisanymi zmianami
  * pyta o potwierdzenie (nawigacja w sekcjach, wstecz/dalej, linki strony, zamknięcie karty).
  */

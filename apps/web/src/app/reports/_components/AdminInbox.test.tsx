@@ -81,10 +81,12 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     expect(apiParams().get('pageSize')).toBe('25');
 
     const tiles = screen.getByRole('group', { name: 'Filtr statusu' });
-    expect(within(tiles).getByRole('button', { name: /2\s*Nowe/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(tiles).getByRole('button', { name: /Nowe\s*2/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(tiles).getByRole('button', { name: /Wszystkie\s*7/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('heading', { level: 1, name: 'Zgłoszenia' })).toBeInTheDocument();
     const headers = screen.getAllByRole('columnheader').map((header) => header.textContent);
-    expect(headers).toEqual(['Wiadomość', 'Źródło', 'Status', 'Zgłoszono']);
-    expect(screen.getAllByRole('columnheader')[3]).toHaveAttribute('aria-sort', 'descending');
+    expect(headers).toEqual(['Wiadomość', 'Źródło', 'Zgłoszono', 'Status', 'Akcje']);
+    expect(screen.getAllByRole('columnheader')[2]).toHaveAttribute('aria-sort', 'descending');
     const row = screen.getAllByTestId('report-row')[0];
     expect(within(row).getByRole('link', { name: 'Podejrzana faktura' })).toHaveAttribute('href', '/reports/r1');
     expect(row).toHaveTextContent('Przycisk w Outlooku');
@@ -92,7 +94,7 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     expect(screen.getAllByTestId('report-row')[1]).toHaveTextContent('Formularz w panelu');
   });
 
-  it('kafelek statusu filtruje (aria-pressed, adres ?status=, strona 1, chip); drugi klik zdejmuje filtr', async () => {
+  it('przełącznik statusu filtruje (aria-pressed, adres ?status=, strona 1); drugi klik i „Wszystkie” zdejmują filtr', async () => {
     renderInbox('/reports?strona=3');
     await screen.findAllByTestId('report-row');
     const tile = within(screen.getByRole('group', { name: 'Filtr statusu' })).getByRole('button', { name: /Nowe/ });
@@ -102,10 +104,14 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     await waitFor(() => expect(apiParams().get('status')).toBe('NEW'));
     expect(apiParams().get('page')).toBe('1');
     expect(tile).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Usuń filtr Status: Nowe' })).toBeInTheDocument();
     expect(pushMock).toHaveBeenCalledTimes(1); // wpis w historii - Wstecz wraca do poprzedniego filtra
 
     fireEvent.click(tile);
+    expect(window.location.search).toBe('');
+    await flush();
+    fireEvent.click(tile);
+    await flush();
+    fireEvent.click(within(screen.getByRole('group', { name: 'Filtr statusu' })).getByRole('button', { name: /Wszystkie/ }));
     expect(window.location.search).toBe('');
   });
 
@@ -114,7 +120,7 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     await screen.findAllByTestId('report-row');
     expect(Object.fromEntries(apiParams())).toEqual({ page: '2', pageSize: '50', period: 'all', sort: 'status', status: 'THREAT', q: 'faktura', source: 'OUTLOOK_ADDIN' });
     expect(screen.getByLabelText('Szukaj po temacie lub nadawcy')).toHaveValue('faktura');
-    expect(screen.getAllByRole('columnheader')[2]).toHaveAttribute('aria-sort', 'ascending');
+    expect(screen.getAllByRole('columnheader')[3]).toHaveAttribute('aria-sort', 'ascending');
 
     fetchMock.mockClear();
     renderInbox('/reports?status=xyz&okres=7&sort=temat&strona=-1&ile=1000');
@@ -293,11 +299,38 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     expect(await screen.findAllByTestId('report-row')).toHaveLength(2);
   });
 
-  it('ładowanie: szkielet wierszy i kafelki bez liczb (bez skoku układu)', async () => {
+  it('ładowanie: szkielet wierszy i przełącznik statusu bez liczb (bez skoku układu)', async () => {
     fetchMock.mockReturnValue(new Promise(() => undefined));
     renderInbox();
     expect(screen.getByText('Wczytywanie zgłoszeń…')).toBeInTheDocument();
-    expect(within(screen.getByRole('group', { name: 'Filtr statusu' })).getAllByText('–')).toHaveLength(4);
+    expect(within(screen.getByRole('group', { name: 'Filtr statusu' })).getAllByText('–')).toHaveLength(5);
+  });
+
+  it('menu „•••”: zmiana statusu tym samym API co szczegóły, potem lista od nowa; błąd API widać nad listą', async () => {
+    renderInbox();
+    const [row] = await screen.findAllByTestId('report-row');
+    fireEvent.click(within(row).getByRole('button', { name: /^Akcje: / }));
+    const menu = screen.getByRole('menu');
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Otwórz zgłoszenie',
+      'Oznacz: W analizie',
+      'Oznacz: Zagrożenie',
+      'Oznacz: Bezpieczne',
+    ]);
+    fetchMock.mockClear();
+    fetchMock.mockResolvedValueOnce(ok({ status: 'THREAT', events: [] })).mockResolvedValue(ok(inbox([item()])));
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Oznacz: Zagrożenie' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/threat-reports/inbox/r1/status');
+    expect(init).toMatchObject({ method: 'POST', body: JSON.stringify({ status: 'THREAT' }) });
+    expect(String(fetchMock.mock.calls[1][0])).toContain('/api/threat-reports/inbox?');
+
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ message: 'Status zmienił się w międzyczasie' }) }).mockResolvedValue(ok(inbox([item()])));
+    const [again] = await screen.findAllByTestId('report-row');
+    fireEvent.click(within(again).getByRole('button', { name: /^Akcje: / }));
+    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Oznacz: Bezpieczne' }));
+    expect(await screen.findByText('Status zmienił się w międzyczasie')).toHaveAttribute('role', 'alert');
   });
 
   it('stronicowanie: numery stron, aktywna z aria-current, następna strona w adresie', async () => {
@@ -308,9 +341,6 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     expect(screen.getByRole('button', { name: 'Poprzednia strona' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Następna strona' }));
     expect(window.location.search).toBe('?strona=2');
-    await flush();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Na stronę' }), { target: { value: '100' } });
-    expect(window.location.search).toBe('?ile=100');
   });
 
   it('treść z cudzych maili tylko jako tekst: bez znaków sterujących i wymuszeń kierunku, bez HTML, temat usunięty po 90 dniach', async () => {

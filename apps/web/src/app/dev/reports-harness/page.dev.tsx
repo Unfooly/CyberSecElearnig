@@ -2,7 +2,6 @@ import { notFound } from 'next/navigation';
 import AppShell from '@/components/shell/AppShell';
 import { HARNESS_ADMIN } from '../harness-org';
 import PageContainer from '@/components/ui/PageContainer';
-import PageHeader from '@/components/ui/PageHeader';
 import AdminInbox from '../../reports/_components/AdminInbox';
 
 // Podgląd listy zgłoszeń ORG_ADMIN v2 (D-292) bez logowania - WYŁĄCZNIE do zrzutów i ręcznego przeglądu (plik `.dev.tsx` istnieje tylko
@@ -13,7 +12,6 @@ export default function ReportsHarnessPage() {
   return (
     <AppShell userEmail={HARNESS_ADMIN.email} navPreview={HARNESS_ADMIN.nav} currentPath="/reports">
       <PageContainer size={1280}>
-        <PageHeader title="Zgłoszenia podejrzanych wiadomości" info="Zgłoszenia pracowników do analizy. Zgłoszenia ćwiczebnych symulacji nie trafiają do tej listy." />
         <AdminInbox timezone="Europe/Warsaw" />
       </PageContainer>
     </AppShell>

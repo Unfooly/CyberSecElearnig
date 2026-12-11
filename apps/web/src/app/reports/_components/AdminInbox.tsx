@@ -2,11 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Mail, Search, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Search } from 'lucide-react';
 import Button, { FOCUS_RING } from '@/components/ui/Button';
-import { FilterChips, FilterTile, ListFooter, ListSkeleton, SortButton, type FilterChip } from '@/components/ui/ListControls';
+import { FilterChips, Pagination, type FilterChip } from '@/components/ui/ListControls';
+import PageHeader from '@/components/ui/PageHeader';
 import Pill from '@/components/ui/Pill';
+import { RowList, RowListSkeleton, RowMenu, type RowColumn, type RowMenuItem } from '@/components/ui/RowList';
 import { formatDateTime } from '@/lib/datetime';
 import {
   INBOX_SEARCH_MAX,
@@ -17,39 +19,33 @@ import {
   type AdminInbox as AdminInboxData,
   type AdminInboxItem,
   type InboxPeriod,
+  type InboxSort,
   type ReportSource,
   type ReportStatus,
 } from '@/lib/threat-report-types';
 import {
   DEFAULT_PERIOD,
   MAX_PAGE,
-  PAGE_SIZES,
   hasActiveFilters,
   inboxApiQuery,
   inboxSearch,
   parseInboxState,
   untrustedText,
   type InboxState,
-  type PageSize,
 } from './inbox-url';
 
 const PERIOD_LABELS: Record<InboxPeriod, string> = { '30': 'Ostatnie 30 dni', '90': 'Ostatnie 90 dni', '365': 'Ostatni rok', all: 'Cały okres' };
 const SEARCH_DEBOUNCE_MS = 300;
 const PURGED_SUBJECT = '(treść usunięta po 90 dniach)';
 
-// Kafelki statusów (makieta zgłoszeń v2): ikona na miękkim tle w kolorze stanu (tekst i ikony w kolorach *-ink, D-290).
-const TILES: Record<ReportStatus, { icon: typeof Mail; box: string }> = {
-  NEW: { icon: Mail, box: 'bg-accent-soft text-accent' },
-  IN_REVIEW: { icon: Search, box: 'bg-warning-soft text-warning' },
-  THREAT: { icon: TriangleAlert, box: 'bg-danger-soft text-danger' },
-  SAFE: { icon: ShieldCheck, box: 'bg-success-soft text-success' },
-};
-
 const CONTROL = `h-11 rounded-btn border border-border-strong bg-field px-3.5 text-[15px] text-ink ${FOCUS_RING}`;
+// Status jako przełącznik w nagłówku (makieta „zgloszenia”, redesign saas): przyciski z licznikami, aria-pressed.
+const SEGMENT = `inline-flex h-11 shrink-0 items-center gap-2 rounded-[8px] px-3.5 text-sm font-semibold ${FOCUS_RING}`;
 
 /**
- * Skrzynka zgłoszeń ORG_ADMIN v2 (makiety zgłoszenia-wszystkie / zgłoszenia-filtr-nowe, D-292): kafelki statusów jako filtry (liczby
- * w wybranym okresie), szukanie po temacie i nadawcy, źródło, okres, sortowanie i stronicowanie po stronie serwera, stan w adresie.
+ * Skrzynka zgłoszeń ORG_ADMIN (D-292; wygląd wg makiety „zgloszenia”, D-301): przełącznik statusu z licznikami w nagłówku (liczby
+ * w wybranym okresie), szukanie po temacie i nadawcy, źródło, okres, sortowanie i stronicowanie po stronie serwera, stan w adresie;
+ * lista wspólnym wzorem (`RowList`), akcje wiersza pod „•••” (otwarcie, zmiana statusu tym samym API co w szczegółach).
  * BEZ zgłaszającego (decyzja właściciela 2026-12-10: tożsamość tylko w audytowanych szczegółach). Treść z cudzych maili wyłącznie jako
  * tekst (React escapuje), bez znaków sterujących i wymuszeń kierunku, w <bdi>; żadnych linków z adresów ani ładowanych zasobów.
  */
@@ -152,7 +148,7 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
   };
 
   const chips: FilterChip[] = [];
-  if (state.status) chips.push({ key: 'status', name: `Status: ${STATUS_LABELS[state.status]}`, label: <>Status: <strong>{STATUS_LABELS[state.status]}</strong></>, remove: () => filter({ status: null }) });
+  // Status nie ma chipa - wybrany status widać w przełączniku w nagłówku (makieta „zgloszenia”).
   if (state.q.trim())
     chips.push({
       key: 'q',
@@ -173,40 +169,91 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
   if (state.source) chips.push({ key: 'source', name: `Źródło: ${SOURCE_LABELS[state.source]}`, label: <>Źródło: <strong>{SOURCE_LABELS[state.source]}</strong></>, remove: () => filter({ source: null }) });
   if (state.period !== DEFAULT_PERIOD) chips.push({ key: 'period', name: `Okres: ${PERIOD_LABELS[state.period]}`, label: <>Okres: <strong>{PERIOD_LABELS[state.period]}</strong></>, remove: () => filter({ period: DEFAULT_PERIOD }) });
 
-  const sortBy = (column: 'createdAt' | 'status') => {
-    const next = column === 'createdAt' ? (state.sort === '-createdAt' ? 'createdAt' : '-createdAt') : state.sort === 'status' ? '-status' : 'status';
-    navigate({ ...state, sort: next, page: 1 });
-  };
-  const ariaSort = (column: 'createdAt' | 'status') =>
-    state.sort === column ? 'ascending' : state.sort === `-${column}` ? 'descending' : undefined;
-
   const items = data?.items ?? [];
   const showSkeleton = (loading && !data && !error) || pageOutOfRange;
 
-  return (
-    <div className="space-y-5">
-      {/* Kafelki statusów: przyciski filtra (aria-pressed); liczby w wybranym okresie, niezależne od szukania i źródła. */}
-      <div role="group" aria-label="Filtr statusu" className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        {REPORT_STATUSES.map((status) => {
-          const active = state.status === status;
-          return (
-            <FilterTile
-              key={status}
-              icon={TILES[status].icon}
-              iconClass={TILES[status].box}
-              count={data?.counts?.[status]}
-              label={STATUS_LABELS[status]}
-              pressed={active}
-              onClick={() => filter({ status: active ? null : status })}
-            />
-          );
-        })}
-      </div>
+  // Szybka zmiana statusu z menu „•••” - to samo API co w szczegółach (zapis z dziennikiem, 409 przy zmianie w międzyczasie).
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  async function changeStatus(item: AdminInboxItem, status: ReportStatus) {
+    if (busyId) return;
+    setBusyId(item.id);
+    setActionError(null);
+    try {
+      const response = await fetch(`/api/threat-reports/inbox/${item.id}/status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok) setActionError(typeof body?.message === 'string' ? body.message : 'Nie udało się zmienić statusu.');
+      // Sukces i konflikt: lista i liczniki od nowa (konflikt = ktoś zmienił status w międzyczasie - pokazujemy aktualny).
+      setReloadKey((key) => key + 1);
+    } catch {
+      setActionError('Nie udało się połączyć z serwerem. Spróbuj ponownie.');
+    } finally {
+      setBusyId(null);
+    }
+  }
 
-      <section aria-label="Lista zgłoszeń" className="overflow-hidden rounded-[22px] border border-border bg-surface">
-        <div className="space-y-3 border-b border-border p-4 sm:p-5">
-          <div className="flex flex-col gap-3 md:flex-row">
-            <div className="relative min-w-0 flex-1">
+  const columns: RowColumn<AdminInboxItem>[] = [
+    { key: 'message', header: 'Wiadomość', cell: (item) => <Subject item={item} timezone={timezone} /> },
+    {
+      key: 'source',
+      header: 'Źródło',
+      hideOnPhone: true,
+      className: 'md:w-[190px]',
+      cellClassName: 'text-muted',
+      cell: (item) => (item.source ? SOURCE_LABELS[item.source] : SOURCE_LABELS.WEB),
+    },
+    {
+      key: 'createdAt',
+      header: 'Zgłoszono',
+      sortKey: 'createdAt',
+      hideOnPhone: true,
+      className: 'md:w-[180px]',
+      cellClassName: 'tabular-nums',
+      cell: (item) => <time dateTime={item.createdAt}>{formatDateTime(item.createdAt, timezone)}</time>,
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      sortKey: 'status',
+      className: 'w-[108px] sm:w-[136px]',
+      cell: (item) => <Pill tone={STATUS_TONES[item.status]}>{STATUS_LABELS[item.status]}</Pill>,
+    },
+  ];
+
+  const segment = (status: ReportStatus | null, label: string, count: number | null | undefined) => {
+    const active = state.status === status;
+    return (
+      <button
+        key={status ?? 'all'}
+        type="button"
+        aria-pressed={active}
+        onClick={() => filter({ status: active && status !== null ? null : status })}
+        className={`${SEGMENT} ${active ? 'bg-accent-soft text-accent-ink' : 'text-ink hover:bg-raised'}`}
+      >
+        {label}{' '}
+        <span className="font-extrabold tabular-nums">{count ?? '–'}</span>
+      </button>
+    );
+  };
+
+  return (
+    <div>
+      {/* Nagłówek wg makiety „zgloszenia”: tytuł, przełącznik statusu z licznikami (w wybranym okresie, niezależne od szukania i źródła),
+          szukanie. Treść o symulacjach - w dymku „i”. */}
+      <PageHeader
+        title="Zgłoszenia"
+        info="Zgłoszenia pracowników do analizy. Liczby przy statusach dotyczą wybranego okresu. Zgłoszenia ćwiczebnych symulacji nie trafiają do tej listy."
+        actions={
+          <>
+            <div role="group" aria-label="Filtr statusu" className="flex !basis-full gap-0.5 overflow-x-auto rounded-[10px] bg-surface p-0.5 sm:!basis-auto">
+              {segment(null, 'Wszystkie', periodTotal)}
+              {REPORT_STATUSES.map((status) => segment(status, STATUS_LABELS[status], data?.counts?.[status]))}
+            </div>
+            <div className="relative !basis-full sm:w-[250px] sm:!basis-auto">
               <label htmlFor="zgloszenia-szukaj" className="sr-only">
                 Szukaj po temacie lub nadawcy
               </label>
@@ -218,13 +265,18 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
                 autoComplete="off"
                 spellCheck={false}
                 maxLength={INBOX_SEARCH_MAX}
-                placeholder="Szukaj po temacie lub nadawcy…"
+                placeholder="Szukaj…"
                 value={search}
                 onChange={(event) => onSearchChange(event.target.value)}
                 className={`${CONTROL} w-full pl-10 placeholder:text-muted-2`}
               />
             </div>
-            <div className="grid grid-cols-2 gap-3 md:flex">
+          </>
+        }
+      />
+
+      <div className="mb-4 flex flex-wrap items-center gap-2.5">
+            <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto">
               <label className="sr-only" htmlFor="zgloszenia-zrodlo">
                 Źródło
               </label>
@@ -263,96 +315,59 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
                 ))}
               </select>
             </div>
-          </div>
-          <FilterChips chips={chips} onClear={clearFilters} />
-        </div>
+        <FilterChips chips={chips} onClear={clearFilters} />
+      </div>
+
+      {actionError && (
+        <p role="alert" className="mb-4 rounded-btn bg-danger-soft px-3 py-2 text-sm font-semibold text-danger-ink">
+          {actionError}
+        </p>
+      )}
 
         {error ? (
-          <div role="alert" className="m-5 flex flex-wrap items-center justify-between gap-3 rounded-btn bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-btn bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">
             <span>{error}</span>
             <Button variant="secondary" size="sm" onClick={() => setReloadKey((key) => key + 1)}>
               Spróbuj ponownie
             </Button>
           </div>
         ) : showSkeleton ? (
-          <ListSkeleton label="Wczytywanie zgłoszeń…" />
+          <RowListSkeleton label="Wczytywanie zgłoszeń…" />
         ) : data && items.length === 0 ? (
-          <div aria-busy={loading} className={loading ? 'opacity-60 transition-opacity motion-reduce:transition-none' : undefined}>
+          <div aria-busy={loading} className={`rounded-card bg-surface ${loading ? 'opacity-60 transition-opacity motion-reduce:transition-none' : ''}`}>
             <EmptyState hasAny={data.hasAny} filtersActive={filtersActive} onClear={clearFilters} onAllTime={() => filter({ period: 'all' })} period={state.period} />
           </div>
         ) : (
           <div aria-busy={loading} className={loading ? 'opacity-60 transition-opacity motion-reduce:transition-none' : undefined}>
-            <table className="w-full table-fixed border-collapse text-sm max-md:hidden">
-              <caption className="sr-only">Zgłoszenia podejrzanych wiadomości</caption>
-              <colgroup>
-                <col />
-                <col className="w-[190px]" />
-                <col className="w-[150px]" />
-                <col className="w-[180px]" />
-              </colgroup>
-              <thead>
-                <tr className="border-b border-border text-left text-[13px] font-semibold">
-                  <th scope="col" className="px-5 py-3">
-                    Wiadomość
-                  </th>
-                  <th scope="col" className="px-3 py-3">
-                    Źródło
-                  </th>
-                  <th scope="col" aria-sort={ariaSort('status')} className="px-3 py-1.5">
-                    <SortButton label="Status" direction={ariaSort('status')} onClick={() => sortBy('status')} />
-                  </th>
-                  <th scope="col" aria-sort={ariaSort('createdAt')} className="px-3 py-1.5">
-                    <SortButton label="Zgłoszono" direction={ariaSort('createdAt')} onClick={() => sortBy('createdAt')} />
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item.id} className="relative border-b border-border last:border-b-0 hover:bg-raised" data-testid="report-row">
-                    <td className="px-5 py-3.5 align-top">
-                      <Subject item={item} />
-                    </td>
-                    <td className="px-3 py-3.5 align-top text-muted">{item.source ? SOURCE_LABELS[item.source] : SOURCE_LABELS.WEB}</td>
-                    <td className="px-3 py-3.5 align-top">
-                      <Pill tone={STATUS_TONES[item.status]}>{STATUS_LABELS[item.status]}</Pill>
-                    </td>
-                    <td className="px-3 py-3.5 align-top text-muted tabular-nums">
-                      <time dateTime={item.createdAt}>{formatDateTime(item.createdAt, timezone)}</time>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-
-            {/* Telefon: lista zamiast tabeli; sortowanie z przycisków nagłówka jest na tablecie i komputerze. */}
-            <ul className="divide-y divide-border md:hidden" aria-label="Zgłoszenia podejrzanych wiadomości">
-              {items.map((item) => (
-                <li key={item.id} className="relative px-4 py-3.5 hover:bg-raised">
-                  <Subject item={item} />
-                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
-                    <Pill tone={STATUS_TONES[item.status]}>{STATUS_LABELS[item.status]}</Pill>
-                    <span>{item.source ? SOURCE_LABELS[item.source] : SOURCE_LABELS.WEB}</span>
-                    <time dateTime={item.createdAt} className="tabular-nums">
-                      {formatDateTime(item.createdAt, timezone)}
-                    </time>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <RowList
+              label="Zgłoszenia podejrzanych wiadomości"
+              columns={columns}
+              rows={items}
+              rowKey={(item) => item.id}
+              rowClassName="relative hover:[&>td]:bg-raised"
+              rowTestId="report-row"
+              sort={state.sort}
+              onSort={(next) => navigate({ ...state, sort: next as InboxSort, page: 1 })}
+              actions={(item) => {
+                const menu: RowMenuItem[] = [{ label: 'Otwórz zgłoszenie', onSelect: () => window.location.assign(`/reports/${item.id}`) }];
+                for (const status of REPORT_STATUSES) {
+                  if (status === item.status || status === 'NEW') continue;
+                  menu.push({ label: `Oznacz: ${STATUS_LABELS[status]}`, disabled: busyId !== null, onSelect: () => void changeStatus(item, status) });
+                }
+                return <RowMenu label={item.subject ? untrustedText(item.subject) : PURGED_SUBJECT} items={menu} />;
+              }}
+            />
           </div>
         )}
-
-        <ListFooter<PageSize>
-          summary={data && !error ? (periodTotal !== null && periodTotal !== data.total ? `${data.total} z ${periodTotal} zgłoszeń` : `${data.total} ${plural(data.total)}`) : ''}
-          pageSize={state.pageSize}
-          pageSizes={PAGE_SIZES}
-          onPageSize={(pageSize) => navigate({ ...state, pageSize, page: 1 })}
-          page={state.page}
-          pages={data ? pages : 1}
-          onPage={(page) => navigate({ ...state, page })}
-          paginationLabel="Strony listy zgłoszeń"
-        />
-      </section>
+        {/* Liczba wyników tylko dla czytnika ekranu (na ekranie liczby są w przełączniku statusu - bez powtórzeń). */}
+        <p role="status" aria-live="polite" className="sr-only">
+          {data && !error ? (periodTotal !== null && periodTotal !== data.total ? `${data.total} z ${periodTotal} zgłoszeń` : `${data.total} ${plural(data.total)}`) : ''}
+        </p>
+        {data && !error && pages > 1 && (
+          <div className="mt-5 flex justify-end">
+            <Pagination page={Math.min(state.page, pages)} pages={pages} onPage={(page) => navigate({ ...state, page })} label="Strony listy zgłoszeń" />
+          </div>
+        )}
     </div>
   );
 }
@@ -364,8 +379,11 @@ function plural(count: number): string {
   return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? 'zgłoszenia' : 'zgłoszeń';
 }
 
-/** Temat (link na cały wiersz - Ctrl+klik otwiera nową kartę) i nadawca. Kropka przy nowych - stan i tak podaje plakietka statusu. */
-function Subject({ item }: { item: AdminInboxItem }) {
+/**
+ * Temat (link na cały wiersz - Ctrl+klik otwiera nową kartę) i nadawca. Kropka przy nowych - stan i tak podaje plakietka statusu.
+ * Telefon: źródło i data (kolumny schowane) w trzeciej linii.
+ */
+function Subject({ item, timezone }: { item: AdminInboxItem; timezone?: string }) {
   const subject = item.subject ? untrustedText(item.subject) : '';
   const sender = item.senderText ? untrustedText(item.senderText) : item.senderDomain ? `domena: ${untrustedText(item.senderDomain)}` : '-';
   return (
@@ -374,13 +392,20 @@ function Subject({ item }: { item: AdminInboxItem }) {
         {item.status === 'NEW' && <span aria-hidden="true" className="mt-[7px] h-2 w-2 shrink-0 rounded-full bg-accent" />}
         <Link
           href={`/reports/${item.id}`}
-          className={`line-clamp-2 min-w-0 font-bold text-ink [overflow-wrap:anywhere] after:absolute after:inset-0 after:content-[''] hover:text-accent ${FOCUS_RING}`}
+          className={`line-clamp-1 min-w-0 font-semibold text-ink [overflow-wrap:anywhere] after:absolute after:inset-0 after:content-[''] hover:text-accent ${FOCUS_RING}`}
         >
           <bdi>{subject || PURGED_SUBJECT}</bdi>
         </Link>
       </div>
       <p className={`mt-0.5 truncate text-[13px] text-muted ${item.status === 'NEW' ? 'pl-4' : ''}`}>
         <bdi>{sender}</bdi>
+      </p>
+      <p className={`mt-0.5 truncate text-[13px] text-muted md:hidden ${item.status === 'NEW' ? 'pl-4' : ''}`}>
+        <time dateTime={item.createdAt} className="tabular-nums">
+          {formatDateTime(item.createdAt, timezone)}
+        </time>
+        {' · '}
+        {item.source ? SOURCE_LABELS[item.source] : SOURCE_LABELS.WEB}
       </p>
     </div>
   );
@@ -402,9 +427,9 @@ function EmptyState({
   if (!hasAny) {
     return (
       <div className="px-5 py-12 text-center">
-        <p className="text-base font-bold text-ink">Nikt jeszcze nie zgłosił podejrzanej wiadomości</p>
+        <h2 className="text-base font-bold text-ink">Nikt jeszcze nie zgłosił podejrzanej wiadomości</h2>
         <p className="mx-auto mt-1.5 max-w-xl text-sm text-muted">
-          Pracownicy zgłaszają maile przyciskiem „Zgłoś podejrzany mail” w górnym menu panelu albo przyciskiem „Zgłoś phishing” w Outlooku. Każde
+          Pracownicy zgłaszają maile przyciskiem „Zgłoś podejrzany mail” w menu panelu albo przyciskiem „Zgłoś phishing” w Outlooku. Każde
           zgłoszenie pojawi się tutaj.
         </p>
       </div>
@@ -414,7 +439,7 @@ function EmptyState({
   const onlyPeriod = !filtersActive && period !== 'all';
   return (
     <div className="px-5 py-12 text-center">
-      <p className="text-base font-bold text-ink">{onlyPeriod ? 'Brak zgłoszeń w tym okresie' : 'Nic nie pasuje do filtrów'}</p>
+      <h2 className="text-base font-bold text-ink">{onlyPeriod ? 'Brak zgłoszeń w tym okresie' : 'Nic nie pasuje do filtrów'}</h2>
       <p className="mx-auto mt-1.5 max-w-xl text-sm text-muted">
         {onlyPeriod ? 'Starsze zgłoszenia zobaczysz po wybraniu dłuższego okresu.' : 'Zmień kryteria albo wyczyść filtry, żeby zobaczyć wszystkie zgłoszenia.'}
       </p>

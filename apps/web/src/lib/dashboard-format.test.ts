@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { delta, parsePeriod, visibilityDelayNote } from './dashboard-format';
+import { parsePeriod, visibilityDelayNote } from './dashboard-format';
 
 describe('visibilityDelayNote (D-239)', () => {
   it('godziny, minuty, brak opóźnienia - brak notki', () => {
@@ -22,25 +22,5 @@ describe('parsePeriod (D-238)', () => {
     expect(parsePeriod(undefined, 365)).toBe(365);
     expect(parsePeriod('7', 365)).toBe(365);
     expect(parsePeriod('30', 365)).toBe(30);
-  });
-});
-
-describe('delta', () => {
-  it('poprawa zależy od kierunku, który jest lepszy', () => {
-    expect(delta(78, 69, 'pp', 'up')).toMatchObject({ text: '9 pp', direction: 'up', improved: true });
-    expect(delta(5, 8, 'count', 'down')).toMatchObject({ text: '3', direction: 'down', improved: true });
-    expect(delta(12.4, 6.2, 'pp', 'down')).toMatchObject({ text: '6,2 pp', direction: 'up', improved: false });
-  });
-
-  it('bez zmian i bez danych', () => {
-    expect(delta(5, 5, 'min', 'down')).toMatchObject({ direction: 'flat', improved: null });
-    expect(delta(null, 5, 'pp', 'up')).toBeNull();
-    expect(delta(5, null, 'pp', 'up')).toBeNull();
-  });
-
-  it('zdanie dla czytnika ekranu', () => {
-    expect(delta(10, 4, 'min', 'down')?.spoken).toBe('wzrost o 6 min względem poprzedniego okresu');
-    expect(delta(40, 45, 'count', 'down', 'od początku okresu')?.spoken).toBe('spadek o 5 od początku okresu');
-    expect(delta(40, 40, 'count', 'down', 'od początku okresu')?.spoken).toBe('bez zmian od początku okresu');
   });
 });

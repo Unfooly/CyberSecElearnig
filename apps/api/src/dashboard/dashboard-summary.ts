@@ -171,6 +171,13 @@ export function mandatoryCompletionAt(assignments: readonly SummaryAssignment[],
   return percentage(completed, total);
 }
 
+/** Czy w chwili `t` istniało jakiekolwiek przypisanie (utworzone do `t`, niezarchiwizowane przed `t`) - są dane do porównania. */
+export function hasAssignmentsAt(assignments: readonly SummaryAssignment[], t: number): boolean {
+  return assignments.some(
+    (assignment) => assignment.createdAt.getTime() <= t && (assignment.archivedAt === null || assignment.archivedAt.getTime() > t),
+  );
+}
+
 /** Osoby, które do chwili `t` rozpoczęły albo ukończyły jakiekolwiek szkolenie. */
 export function activeUsersAt(assignments: readonly SummaryAssignment[], t: number): number {
   const users = new Set<string>();
@@ -547,18 +554,22 @@ export function buildSummary(input: SummaryInput): DashboardSummaryDto {
   const previous: Window = { from: periodStart - days * DAY_MS, to: periodStart };
   const windows = seriesWindows(now, days);
 
+  // Porównanie z poprzednim okresem tylko, gdy organizacja miała wtedy jakiekolwiek przypisanie (D-305). Bez tego „stan na początek
+  // okresu” to 0 osób / 0 zaległych / 0% zamiast „brak danych” i zmiana wychodziła jako „wzrost o 43 / o 45 / o 69 pp”.
+  const previousOrNull = <T>(value: T): T | null => (hasAssignmentsAt(assignments, periodStart) ? value : null);
+
   const mandatoryNow = mandatoryCompletionAt(assignments, end);
-  const mandatoryCompletion = stateKpi(windows, mandatoryNow, mandatoryCompletionAt(assignments, periodStart), (t) =>
+  const mandatoryCompletion = stateKpi(windows, mandatoryNow, previousOrNull(mandatoryCompletionAt(assignments, periodStart)), (t) =>
     mandatoryCompletionAt(assignments, t),
   );
 
-  const activeUsers = stateKpi(windows, activeUsersAt(assignments, end), activeUsersAt(assignments, periodStart), (t) =>
+  const activeUsers = stateKpi(windows, activeUsersAt(assignments, end), previousOrNull(activeUsersAt(assignments, periodStart)), (t) =>
     activeUsersAt(assignments, t),
   );
 
   const overdueNow = assignments.filter((assignment) => isOverdueNow(assignment, end));
   const overdueAt = (t: number) => assignments.filter((assignment) => wasOverdueAt(assignment, t)).length;
-  const overdue = stateKpi(windows, overdueNow.length, overdueAt(periodStart), overdueAt);
+  const overdue = stateKpi(windows, overdueNow.length, previousOrNull(overdueAt(periodStart)), overdueAt);
 
   const currentRates = phishingRates(recipients, current);
   const previousRates = phishingRates(recipients, previous);

@@ -11,7 +11,7 @@ import CourseAssignmentsPanel from './CourseAssignmentsPanel';
 import CourseAssignmentsTable from './CourseAssignmentsTable';
 import LearningPathsSection from './LearningPathsSection';
 
-/** Przypisania kursów (D-232): lista kursów z licznikami dla organizacji, przypisanie, osoby przy kursie. */
+/** Przypisania (D-232, układ D-303): ścieżki, lista kursów z licznikami dla organizacji, przypisanie, osoby przy kursie. */
 export default function AssignmentsPageClient() {
   const [courses, setCourses] = useState<CourseAssignmentOverview[] | null>(null);
   const [departments, setDepartments] = useState<DepartmentOption[]>([]);
@@ -77,7 +77,7 @@ export default function AssignmentsPageClient() {
         </p>
       )}
       {loadError && (
-        <p role="alert" className="mb-4 rounded-btn bg-danger-soft px-3 py-2 text-sm text-danger">
+        <p role="alert" className="mb-4 rounded-btn bg-danger-soft px-3 py-2 text-sm text-danger-ink">
           {loadError}
         </p>
       )}

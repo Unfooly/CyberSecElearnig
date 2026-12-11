@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import LearningPathEditor from './LearningPathEditor';
 import AssignPathModal, { pathAssignSummary } from './AssignPathModal';
 import LearningPathsSection from './LearningPathsSection';
@@ -200,6 +200,18 @@ describe('Ścieżki szkoleń (D-235)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     rerender(<LearningPathsSection courses={courses} departments={[]} onAssigned={() => {}} newPathRequest={1} />);
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    // Zamknięcie i kolejne kliknięcie (licznik 2) otwiera edytor ponownie.
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Anuluj' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    rerender(<LearningPathsSection courses={courses} departments={[]} onAssigned={() => {}} newPathRequest={2} />);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('montaż sekcji przy liczniku > 0 nie otwiera edytora sam', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => [path] }));
+    render(<LearningPathsSection courses={courses} departments={[]} onAssigned={() => {}} newPathRequest={3} />);
+    expect(await screen.findByText('Onboarding')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('osoby i certyfikaty (D-236): komplet - przycisk certyfikatu, w toku - postęp; zwinięte domyślnie', async () => {

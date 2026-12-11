@@ -418,17 +418,19 @@ describe('Recommendations', () => {
       action: { label: 'Zobacz zaległe', href: '#status-pracownikow' },
     });
     expect(recommendationCopy({ kind: 'NO_RECENT_SIMULATION', priority: 2, value: null, detailValue: null }).action?.href).toBe('/dashboard/phishing/campaigns/new');
+    // Liczby przez Intl (D-305): przecinek dziesiętny.
+    expect(recommendationCopy({ kind: 'LOW_REPORTING', priority: 2, value: 24.1, detailValue: null }).title).toBe('Tylko 24,1% symulacji zostało zgłoszonych');
+    expect(recommendationCopy({ kind: 'LOW_COMPLETION', priority: 2, value: 7.5, detailValue: null }).title).toBe('Szkolenia obowiązkowe ukończone w 7,5%');
 
     const { rerender } = render(<Recommendations items={[{ kind: 'REPEAT_CLICKERS', priority: 1, value: 2, detailValue: null }]} />);
     expect(screen.getByRole('link', { name: 'Przypisz kurs' })).toHaveAttribute('href', '/dashboard/assignments');
-    expect(screen.getByText('Priorytet 1:')).toHaveClass('sr-only');
     rerender(<Recommendations items={[{ kind: 'ALL_GOOD', priority: 3, value: null, detailValue: null }]} />);
     expect(screen.getByText('Nic pilnego na dziś')).toBeInTheDocument();
     expect(screen.queryByText(/Priorytet/)).not.toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
-  it('numeracja kolejna 1..n (nie numer priorytetu), priorytet w tekście dla czytnika; bez zdania pod tytułem', () => {
+  it('numeracja kolejna 1..n (nie numer priorytetu), bez powtórzonego „Priorytet 1” (D-305); bez zdania pod tytułem', () => {
     render(
       <Recommendations
         items={[
@@ -441,8 +443,9 @@ describe('Recommendations', () => {
     const items = screen.getAllByRole('listitem');
     expect(items).toHaveLength(3);
     expect(items.map((item) => item.querySelector('[aria-hidden="true"]')?.textContent)).toEqual(['1', '2', '3']);
-    expect(items[1]).toHaveTextContent('Priorytet 1:');
-    expect(items[2]).toHaveTextContent('Priorytet 2:');
+    expect(screen.queryByText(/Priorytet/)).toBeNull();
+    // Priorytet 1 (dwie pierwsze) - pełne kółko, pozostałe lila.
+    expect(items.map((item) => item.querySelector('[aria-hidden="true"]')?.classList.contains('bg-accent-solid'))).toEqual([true, true, false]);
     expect(screen.queryByText(/Najstarsza zaległość/)).toBeNull();
     expect(within(items[1]).getByRole('link', { name: 'Zobacz zaległe' })).toHaveAttribute('href', '#status-pracownikow');
   });

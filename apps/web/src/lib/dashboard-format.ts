@@ -1,5 +1,12 @@
-// Formatowanie liczb dashboardu (D-238): zmiana względem poprzedniego okresu, etykiety okresów. Czyste funkcje - testowane w dashboard-format.test.ts.
+// Formatowanie liczb dashboardu (D-238): procenty, etykiety okresów. Czyste funkcje - testowane w dashboard-format.test.ts.
 import type { SummaryPeriodDays } from './dashboard-summary-types';
+
+const PERCENT = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1, useGrouping: false });
+
+/** Procent po polsku przez Intl („24,1%”, nie „24.1%”; D-305) - jedno miejsce dla wszystkich kart dashboardu. */
+export function formatPercent(value: number): string {
+  return `${PERCENT.format(value)}%`;
+}
 
 export const PERIODS: { days: SummaryPeriodDays; label: string; long: string }[] = [
   { days: 30, label: '30 dni', long: 'ostatnie 30 dni' },

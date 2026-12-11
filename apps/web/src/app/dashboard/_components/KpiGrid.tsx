@@ -1,4 +1,5 @@
 import { CircleCheck, Clock, Flag, Send, Timer, Users } from 'lucide-react';
+import { formatPercent } from '@/lib/dashboard-format';
 import { plural } from '@/lib/plural';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
 import KpiTile from './KpiTile';
@@ -6,7 +7,7 @@ import KpiTile from './KpiTile';
 // Sześć liczb dashboardu wg makiety `dashboard-pelny` (D-299): 3 kolumny na komputerze, 2 na tablecie, 1 na telefonie. Phishing tylko po
 // progu (API zwraca null poniżej 3 dostarczonych wiadomości) - wtedy kreska, a próg w dymku „i”.
 
-const pct = (value: number | null) => (value === null ? null : `${String(value).replace('.', ',')}%`);
+const pct = (value: number | null) => (value === null ? null : formatPercent(value));
 const NO_PHISHING = 'Pojawi się po kampanii, która dotrze do co najmniej 3 osób.';
 
 export default function KpiGrid({ kpis }: { kpis: DashboardSummary['kpis'] }) {

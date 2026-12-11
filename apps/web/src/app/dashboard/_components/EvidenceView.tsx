@@ -10,13 +10,14 @@ import type { DashboardEvidence, EvidenceCampaign } from '@/lib/dashboard-standi
 import PeriodSwitch from './PeriodSwitch';
 import PrintButton from './PrintButton';
 import { EVIDENCE_DISCLAIMER, MANAGEMENT_EVIDENCE_NOTE, SAME_SCOPE_NOTE } from './compliance-copy';
+import { formatPercent } from '@/lib/dashboard-format';
 
 // Pakiet dowodów szkoleń (D-240) - widok bez pobierania danych (strona /dashboard/evidence i podgląd /dev/evidence-harness). Sekcje:
 // nagłówek (organizacja, data, okres, zakres, zastrzeżenie), ukończenia szkoleń (osoba, dział, kurs, data), symulacje phishingu (tylko
 // agregaty kampanii od progu dostarczonych), ścieżki i certyfikaty (liczby), ścieżka NIS2 dla zarządu (kierownictwo imiennie, D-241). Bez
 // wyników quizów (D-238). Wydruk jasny (@media print).
 
-const rateText = (value: number | null) => (value === null ? '-' : `${String(value).replace('.', ',')}%`);
+const rateText = (value: number | null) => (value === null ? '-' : formatPercent(value));
 
 function Section({ id, title, description, children }: { id: string; title: string; description: ReactNode; children: ReactNode }) {
   return (

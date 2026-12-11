@@ -239,10 +239,10 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
   return (
     <div>
       {/* Nagłówek wg makiety „zgloszenia”: tytuł, przełącznik statusu z licznikami (w wybranym okresie, niezależne od szukania i źródła),
-          szukanie. Treść o symulacjach - w dymku „i”. */}
+          szukanie. W dymku „i” tylko to, czego nie widać na ekranie (D-313). */}
       <PageHeader
         title="Zgłoszenia"
-        info="Zgłoszenia pracowników do analizy. Liczby przy statusach dotyczą wybranego okresu. Zgłoszenia ćwiczebnych symulacji nie trafiają do tej listy."
+        info="Zgłoszenia ćwiczebnych symulacji nie trafiają na tę listę."
         actions={
           <>
             <SegmentFilter

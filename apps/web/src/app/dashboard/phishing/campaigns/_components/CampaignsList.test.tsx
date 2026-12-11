@@ -91,7 +91,8 @@ describe('Lista kampanii (D-293, wygląd D-302)', () => {
     expect(segment(/^Trwające 1$/)).toHaveAttribute('aria-pressed', 'false');
     expect(segment(/^Zaplanowane 1$/)).toBeInTheDocument();
     expect(segment(/^Zakończone 2$/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Szablony' })).toHaveAttribute('href', '/dashboard/phishing/templates');
+    // „Szablony” są w menu bocznym - bez drugiego odnośnika w nagłówku (D-313).
+    expect(screen.queryByRole('link', { name: 'Szablony' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Nowa kampania' })).toHaveAttribute('href', '/dashboard/phishing/campaigns/new');
     expect(within(table()).getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
       'Kampania',

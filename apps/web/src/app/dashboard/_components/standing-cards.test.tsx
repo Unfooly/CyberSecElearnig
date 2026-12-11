@@ -29,7 +29,6 @@ const league = (overrides: Partial<DepartmentLeague> = {}): DepartmentLeague => 
     { departmentId: 'it', name: 'IT', people: 5, pointsPerPerson: 120 },
     { departmentId: 'sales', name: 'Sprzedaż', people: 12, pointsPerPerson: 60 },
   ],
-  totals: { achievements: 7, easterEggs: 2, streaks: null },
   ...overrides,
 });
 
@@ -61,16 +60,12 @@ describe('Liga działów (D-240)', () => {
     expect(card).not.toHaveTextContent(/\+50|wynik 100% \(/);
   });
 
-  it('kafelki organizacji: osiągnięcia (bez osiągnięć za wynik), easter eggi; serie bez liczby - kreska i „wkrótce” dla czytnika', () => {
+  it('bez kafelków organizacji pod listą (D-313: osiągnięcia, easter eggi, serie nie dotyczą ligi)', () => {
     render(<DepartmentLeagueCard league={league()} />);
     const card = screen.getByRole('region', { name: 'Liga działów' });
-    expect(card).toHaveTextContent(/7Osiągnięcia/);
-    expect(card).toHaveTextContent(/2Easter eggi/);
-    expect(card).toHaveTextContent(/–wkrótceSerie 7\+ dni/);
-    expect(within(card).getByText('wkrótce')).toHaveClass('sr-only');
-    expect(within(card).getByText('–')).toHaveAttribute('aria-hidden', 'true');
+    expect(card).not.toHaveTextContent(/Easter eggi|Serie 7\+ dni|Osiągnięcia/);
     fireEvent.click(within(card).getByRole('button', { name: 'Liga działów: zasady punktów' }));
-    expect(within(card).getByRole('tooltip')).toHaveTextContent('bez osiągnięć za wynik lub jakość rozwiązania');
+    expect(within(card).getByRole('tooltip').textContent?.trim()).toMatch(/Działy od 5\s+aktywnych osób\.$/);
   });
 
   it('ranking wyłączony w Ustawieniach: notka z linkiem, bez rankingu', () => {
@@ -92,15 +87,15 @@ describe('Liga działów (D-240)', () => {
 describe('Zgodność i audyt (D-240)', () => {
   const normButton = (name: RegExp) => within(screen.getByRole('list', { name: 'Normy i regulacje' })).getByRole('button', { name });
 
-  it('pięć norm jako przyciski (nazwa, odwołanie, procent), nic nie wybrane na starcie; link do pakietu dowodów', () => {
+  it('pięć norm jako przyciski (nazwa i procent; odwołanie tylko w szczegółach, D-313), nic nie wybrane na starcie; link do pakietu dowodów', () => {
     render(<ComplianceCard compliance={compliance} />);
     const buttons = within(screen.getByRole('list', { name: 'Normy i regulacje' })).getAllByRole('button');
     expect(buttons.map((button) => button.textContent)).toEqual([
-      'NIS2 / KSCart. 21 ust. 2 lit. g46%',
-      'RODOart. 32, art. 39 ust. 1 lit. b46%',
-      'ISO 27001załącznik A.6.346%',
-      'DORAart. 13 ust. 646%',
-      'Polityka wewnętrznaroczne odświeżenie46%',
+      'NIS2 / KSC46%',
+      'RODO46%',
+      'ISO 2700146%',
+      'DORA46%',
+      'Polityka wewnętrzna46%',
     ]);
     for (const button of buttons) {
       expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -171,7 +166,7 @@ describe('Zgodność i audyt (D-240)', () => {
 
   it('wiersz kierownictwa (D-241) zawsze pod normami: X z Y; bez ścieżki zarządu - „Wskaż ścieżkę” do Przypisań; bez kierownictwa - do Zespołu; 1 osoba - „z 1 osoby”', () => {
     render(<ComplianceCard compliance={compliance} />);
-    expect(screen.getByText('Kierownictwo: 3 z 5 osób ma ukończoną ścieżkę NIS2 dla zarządu („NIS2 dla zarządu”).')).toBeInTheDocument();
+    expect(screen.getByText('Kierownictwo: 3 z 5 osób ukończyły ścieżkę „NIS2 dla zarządu”.')).toBeInTheDocument();
     fireEvent.click(normButton(/DORA/));
     // Wiersz nie należy do szczegółów normy.
     expect(screen.getByRole('region', { name: 'DORA' })).not.toHaveTextContent('Kierownictwo:');
@@ -194,7 +189,15 @@ describe('Zgodność i audyt (D-240)', () => {
     cleanup();
 
     render(<ComplianceCard compliance={{ ...compliance, management: { boardPath: { id: 'p', name: 'Zarząd' }, people: 1, completed: 0 } }} />);
-    expect(screen.getByText('Kierownictwo: 0 z 1 osoby ma ukończoną ścieżkę NIS2 dla zarządu („Zarząd”).')).toBeInTheDocument();
+    expect(screen.getByText('Kierownictwo: 0 z 1 osoby ukończyło ścieżkę „Zarząd”.')).toBeInTheDocument();
+  });
+
+  it('wiersz kierownictwa: czasownik zgadza się z liczbą ukończonych (1, 2-4, 5+, 12-14, 22)', () => {
+    expect(managementSummary(1, 5, 'Z')).toBe('Kierownictwo: 1 z 5 osób ukończyła ścieżkę „Z”.');
+    expect(managementSummary(3, 5, 'Z')).toBe('Kierownictwo: 3 z 5 osób ukończyły ścieżkę „Z”.');
+    expect(managementSummary(5, 7, 'Z')).toBe('Kierownictwo: 5 z 7 osób ukończyło ścieżkę „Z”.');
+    expect(managementSummary(12, 20, 'Z')).toBe('Kierownictwo: 12 z 20 osób ukończyło ścieżkę „Z”.');
+    expect(managementSummary(22, 30, 'Z')).toBe('Kierownictwo: 22 z 30 osób ukończyły ścieżkę „Z”.');
   });
 
   it('klawiatura: normy to zwykłe przyciski w kolejności Tab, Enter/Spacja działają jak klik (natywny button)', () => {
@@ -325,7 +328,7 @@ describe('Zakazane sformułowania (decyzja właściciela, D-240)', () => {
     MANAGEMENT_EVIDENCE_NOTE,
     managementSummary(3, 5, 'NIS2 dla zarządu'),
     ...Object.values(MANAGEMENT_SETUP).map((setup) => setup.text),
-    ...NORMS.flatMap((norm) => [norm.name, norm.title, norm.tagLong, norm.requires, norm.reference, norm.note ?? '']),
+    ...NORMS.flatMap((norm) => [norm.name, norm.title, norm.tagLong, norm.requires, norm.note ?? '']),
   ];
   const forbidden = (text: string) => FORBIDDEN_PHRASES.filter((pattern) => pattern.test(text));
 

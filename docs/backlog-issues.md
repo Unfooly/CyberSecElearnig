@@ -2268,3 +2268,8 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 - Etykiety: `P3`, `tech-debt`, `mod:kursy` · Źródło: D-051
 - Opis: usunięcie kursu z przypisaniami jest już zablokowane (RESTRICT), ale nie ma sposobu na wycofanie kursu z katalogu bez usuwania.
 - Akceptacja: pole/status archiwizacji, ukrycie zarchiwizowanych przy nowych przypisaniach, istniejące przypisania dokańczalne.
+
+### B-228 Liga działów na dashboardzie liczy `totals`, których nikt już nie pokazuje (D-313)
+- Etykiety: `P3`, `tech-debt`, `mod:dashboard` · Źródło: D-313 (przegląd PR 2)
+- Opis: D-313 usunął z karty „Liga działów” kafelki Osiągnięcia / Easter eggi / Serie, a web nie czyta już pola `league.totals`. API (`apps/api/src/dashboard/standing.service.ts`, `dashboard-standing.ts`) nadal przy każdym wejściu na dashboard pobiera odznaki organizacji z kwartału tylko po to, żeby je policzyć.
+- Akceptacja: bez zapytania o odznaki i bez `totals` w odpowiedzi (DTO, `LeagueBadge`, testy spec i e2e); `buildLeague` bez parametru `badges`.

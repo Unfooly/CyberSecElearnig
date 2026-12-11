@@ -58,7 +58,7 @@ const METRICS: Metric[] = ['clicked', 'submitted', 'reported'];
 const METRIC_LABELS: Record<Metric, string> = { clicked: 'Kliknęło', submitted: 'Podało dane', reported: 'Zgłosiło' };
 
 /**
- * Lista kampanii (D-293; wygląd wg makiety „kampanie”, D-302): w nagłówku przełącznik statusu z licznikami, Szablony i Nowa kampania;
+ * Lista kampanii (D-293; wygląd wg makiety „kampanie”, D-302): w nagłówku przełącznik statusu z licznikami i Nowa kampania (Szablony są w menu - D-313);
  * lista wspólnym wzorem (`RowList`) z kolumnami Kampania, Odbiorcy, Okno wysyłki, Kliknęło, Podało dane, Zgłosiło, Status. Wyniki to
  * WYŁĄCZNIE sumy całej kampanii z progiem minimalnej liczebności (bez osób); poniżej progu „–” z wyjaśnieniem. Stan w adresie
  * (?status=&sort=&strona=&ile=). Nazwy kampanii i szablonów to dane użytkownika: tylko tekst, obcinane.
@@ -139,9 +139,6 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
               onChange={(status) => navigate({ ...state, status, page: 1 })}
               segments={[{ key: null, label: 'Wszystkie', count: campaigns.length }, ...FILTER_STATUSES.map((status) => ({ key: status, label: FILTER_LABELS[status], count: counts[status] }))]}
             />
-            <Link href="/dashboard/phishing/templates" className={buttonClasses('secondary')}>
-              Szablony
-            </Link>
             <Link href="/dashboard/phishing/campaigns/new" className={buttonClasses('primary')}>
               <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
               Nowa kampania

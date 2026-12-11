@@ -16,10 +16,10 @@ import { untrustedText } from '@/lib/untrusted-text';
 import { parseWizardDraft, parseWizardStep, WIZARD_DRAFT_KEY, WIZARD_STEP_PARAM, wizardStepSearch } from './wizard-state';
 
 const STEPS = [
-  { label: 'Szablon', next: 'szablon', hint: 'Wybierz wiadomość' },
-  { label: 'Odbiorcy', next: 'odbiorcy', hint: 'Kto dostanie symulację' },
-  { label: 'Okno wysyłki', next: 'okno wysyłki', hint: 'Kiedy wysyłamy' },
-  { label: 'Podgląd i uruchomienie', next: 'podgląd i uruchomienie', hint: 'Sprawdź przed startem' },
+  { label: 'Szablon', next: 'szablon' },
+  { label: 'Odbiorcy', next: 'odbiorcy' },
+  { label: 'Okno wysyłki', next: 'okno wysyłki' },
+  { label: 'Podgląd i uruchomienie', next: 'podgląd i uruchomienie' },
 ] as const;
 // Formularz wg wzoru `szablon-saas/Add-Customer` i `Create-Invoice` (redesign saas 4.5, D-311): etykieta nad polem, pole 48 px z ramką
 // (kontrast granicy pola 3:1 - samo wypełnienie bez ramki nie wystarcza), nagłówki kart 22 px, para przycisków na dole.
@@ -426,9 +426,12 @@ export default function CampaignWizard({
                   </span>
                   <span className="min-w-0">
                     <span className={`block text-sm font-bold ${current || done ? 'text-ink' : 'text-muted'}`}>{item.label}</span>
-                    <span className="block break-words text-xs text-muted">
-                      {summary ? <bdi>{summary}</bdi> : item.hint}
-                    </span>
+                    {/* Pod krokiem tylko podsumowanie wyboru; bez podpowiedzi typu „Wybierz wiadomość” (D-313). */}
+                    {summary && (
+                      <span className="block break-words text-xs text-muted">
+                        <bdi>{summary}</bdi>
+                      </span>
+                    )}
                   </span>
                 </>
               );

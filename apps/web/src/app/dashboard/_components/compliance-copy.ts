@@ -1,4 +1,5 @@
 import type { ComplianceNormCode } from '@/lib/dashboard-standing-types';
+import { plural } from '@/lib/plural';
 
 // Teksty karty „Zgodność i audyt” i pakietu dowodów (D-240). Zasady właściciela: piszemy „pomaga udokumentować”, „dowody szkoleń”; NIGDY
 // „zapewnia zgodność”, „certyfikat zgodności”, „spełnia wymogi” - Unfooly nie ocenia zgodności, tylko zbiera dowody szkoleń. Pilnuje tego
@@ -15,8 +16,6 @@ export interface NormCopy {
   name: string;
   /** Tytuł w panelu szczegółów. */
   title: string;
-  /** Krótkie odwołanie na kafelku. */
-  reference: string;
   /** „Czego wymaga” - z podstawą prawną. */
   requires: string;
   /** Dodatek do „Co masz w Unfooly” dla tej normy (opcjonalny). */
@@ -30,7 +29,6 @@ export const NORMS: NormCopy[] = [
     tagLong: 'UE · dyrektywa',
     name: 'NIS2 / KSC',
     title: 'NIS2 i ustawa o KSC',
-    reference: 'art. 21 ust. 2 lit. g',
     requires: 'Szkolenia kierownictwa oraz cyberhigiena i szkolenia pracowników (art. 20 ust. 2 i art. 21 ust. 2 lit. g dyrektywy NIS2).',
     // Linia „Kierownictwo: X z Y…” (D-241) - z danych API, w ComplianceCard (`ManagementLine`), nie stała.
   },
@@ -40,7 +38,6 @@ export const NORMS: NormCopy[] = [
     tagLong: 'UE · rozporządzenie',
     name: 'RODO',
     title: 'RODO',
-    reference: 'art. 32, art. 39 ust. 1 lit. b',
     requires: 'Odpowiednie środki organizacyjne (art. 32) oraz działania zwiększające świadomość i szkolenia personelu (art. 39 ust. 1 lit. b).',
   },
   {
@@ -49,7 +46,6 @@ export const NORMS: NormCopy[] = [
     tagLong: 'ISO · norma',
     name: 'ISO 27001',
     title: 'ISO/IEC 27001:2022',
-    reference: 'załącznik A.6.3',
     requires: 'Załącznik A, zabezpieczenie 6.3: świadomość, edukacja i szkolenia w zakresie bezpieczeństwa informacji.',
   },
   {
@@ -58,7 +54,6 @@ export const NORMS: NormCopy[] = [
     tagLong: 'UE · rozporządzenie',
     name: 'DORA',
     title: 'DORA',
-    reference: 'art. 13 ust. 6',
     requires: 'Programy podnoszenia świadomości w zakresie bezpieczeństwa ICT i szkolenia (art. 13 ust. 6).',
   },
   {
@@ -67,7 +62,6 @@ export const NORMS: NormCopy[] = [
     tagLong: 'Polityka firmy',
     name: 'Polityka wewnętrzna',
     title: 'Polityka wewnętrzna',
-    reference: 'roczne odświeżenie',
     requires: 'Coroczne odświeżenie szkoleń według polityki firmy.',
     note: 'Daty ukończeń w pakiecie pokazują, kto przeszedł szkolenie w ostatnich 12 miesiącach.',
   },
@@ -97,7 +91,8 @@ export const NIS2_BAR_NOTE = 'Pasek NIS2 dotyczy szkoleń wszystkich pracownikó
 
 /** Linia kierownictwa w panelu NIS2 (D-241): X z Y osób z kierownictwa z ukończoną ścieżką zarządu. */
 export function managementSummary(completed: number, people: number, pathName: string): string {
-  return `Kierownictwo: ${completed} z ${people} ${people === 1 ? 'osoby' : 'osób'} ma ukończoną ścieżkę NIS2 dla zarządu („${pathName}”).`;
+  // Czasownik zgadza się z X („1 z 5 osób ukończyła”, „3 z 5 ukończyły”, „5 z 7 ukończyło”).
+  return `Kierownictwo: ${completed} z ${people} ${people === 1 ? 'osoby' : 'osób'} ${plural(completed, 'ukończyła', 'ukończyły', 'ukończyło')} ścieżkę „${pathName}”.`;
 }
 
 export const EVIDENCE_DISCLAIMER = 'Pakiet pomaga udokumentować szkolenia; nie jest oceną zgodności i nie zastępuje audytu.';

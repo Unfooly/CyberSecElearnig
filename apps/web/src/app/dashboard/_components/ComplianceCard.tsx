@@ -90,8 +90,9 @@ export default function ComplianceCard({ compliance }: { compliance: DashboardCo
                     onClick={() => setSelected(active ? null : item.code)}
                     className={`-m-2 flex w-[calc(100%+16px)] min-w-0 flex-col items-start rounded-lg p-2 text-left ${active ? 'bg-accent-soft' : 'hover:bg-raised'} ${FOCUS_RING}`}
                   >
-                    <b className="text-[15.5px] font-bold">{item.name}</b>
-                    <span className="mb-2 mt-0.5 min-h-[34px] text-[12.5px] text-muted">{item.reference}</span>
+                    {/* Odwołanie do przepisu tylko w szczegółach normy („Czego wymaga”) - D-313: bez drobnego tekstu pod nazwą. */}
+                    {/* min-h na dwie linie tylko w 2 kolumnach (telefon) - zegary w rzędzie na tej samej wysokości. */}
+                    <b className="mb-2 min-h-[2.6em] text-[15.5px] font-bold sm:min-h-0">{item.name}</b>
                     {/* Zegar jak „ISO Scoring” z referencji właściciela (D-299): do 60% czerwień, 61-80% pomarańcz, od 81% zieleń. */}
                     <Gauge value={rate} bands={SCORE_BANDS} size={150}>
                       <b className={`text-[24px] font-extrabold leading-none [font-variant-numeric:tabular-nums] ${rate === null ? '' : TONE_TEXT[scoreTone(rate)]}`}>

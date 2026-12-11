@@ -29,13 +29,20 @@ export default function KpiGrid({ kpis }: { kpis: DashboardSummary['kpis'] }) {
         value={activeUsers.value === null ? null : `${activeUsers.value}/${activeUsers.total}`}
         emptyText="Pojawi się, gdy ktoś rozpocznie pierwsze szkolenie."
       />
+      {/* Osoby z zaległym szkoleniem OBOWIĄZKOWYM - ta sama liczba co rekomendacja „N osób ma zaległe szkolenie” (D-305: wcześniej
+          kafelek liczył wszystkie przypisania, 45 obok 24 osób); przypisania jako wartość dodatkowa, każda liczba z jednostką. */}
       <KpiTile
         icon={Clock}
         label="Zaległe szkolenia"
-        value={overdue.value === null ? null : String(overdue.value)}
+        value={overdue.value === null ? null : `${overdue.mandatory.people} ${plural(overdue.mandatory.people, 'osoba', 'osoby', 'osób')}`}
+        detail={
+          overdue.mandatory.count > 0
+            ? `${overdue.mandatory.count} ${plural(overdue.mandatory.count, 'zaległe przypisanie', 'zaległe przypisania', 'zaległych przypisań')}`
+            : null
+        }
         side={
-          overdue.value && overdue.oldestDays !== null
-            ? { value: `${overdue.oldestDays} ${plural(overdue.oldestDays, 'dzień', 'dni', 'dni')}`, label: 'najstarsze' }
+          overdue.mandatory.count > 0 && overdue.mandatory.oldestDays !== null
+            ? { value: `${overdue.mandatory.oldestDays} ${plural(overdue.mandatory.oldestDays, 'dzień', 'dni', 'dni')}`, label: 'najstarsze' }
             : null
         }
         emptyText="Pojawi się po ustawieniu terminów szkoleń."

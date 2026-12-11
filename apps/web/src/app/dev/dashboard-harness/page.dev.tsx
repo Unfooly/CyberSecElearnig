@@ -28,7 +28,7 @@ const SMALL: DashboardSummary = {
   kpis: {
     mandatoryCompletion: series([null, null, null, null, null, null, null, null, null, null, 0, 25, 50], null),
     activeUsers: { ...series([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2], 0), total: 4 },
-    overdue: { ...series([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0), oldestDays: null },
+    overdue: { ...series([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0), oldestDays: null, mandatory: { count: 0, people: 0, oldestDays: null } },
     clickRate: { ...series(Array(13).fill(null), null), submitRate: null },
     reportRate: { ...series(Array(13).fill(null), null), target: 50 },
     medianReportMinutes: series(Array(13).fill(null), null),

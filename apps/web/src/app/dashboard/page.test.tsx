@@ -43,7 +43,7 @@ const summary: DashboardSummary = {
   kpis: {
     mandatoryCompletion: { value: 50, previous: 25, series: [25, 50] },
     activeUsers: { value: 2, previous: 1, series: [1, 2], total: 4 },
-    overdue: { value: 1, previous: 0, series: [0, 1], oldestDays: 3 },
+    overdue: { value: 1, previous: 0, series: [0, 1], oldestDays: 3, mandatory: { count: 1, people: 1, oldestDays: 3 } },
     clickRate: { ...nullSeries, submitRate: null },
     reportRate: { ...nullSeries, target: 50 },
     medianReportMinutes: nullSeries,
@@ -196,7 +196,7 @@ describe('DashboardPage (D-238)', () => {
 
     const completion = screen.getByRole('group', { name: 'Ukończenie szkoleń' });
     expect(within(completion).getByText('50%')).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Zaległe szkolenia' })).toHaveTextContent(/^1\s*Zaległe szkolenia\s*3 dni\s*najstarsze$/);
+    expect(screen.getByRole('group', { name: 'Zaległe szkolenia' })).toHaveTextContent(/^1 osoba\s*Zaległe szkolenia\s*1 zaległe przypisanie\s*3 dni\s*najstarsze$/);
 
     expect(screen.getByText(/Wykres pojawi się po kampanii/)).toBeInTheDocument();
     expect(screen.getByText(/Porównanie działów pojawi się/)).toBeInTheDocument();

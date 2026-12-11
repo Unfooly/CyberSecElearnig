@@ -135,7 +135,9 @@ describe('Oś czasu osiągnięć /gamification/activity (e2e)', () => {
     );
   }
 
-  const get = (token: string, path: string) => request(app.getHttpServer()).get(path).set('Authorization', `Bearer ${token}`);
+  // Accept-Language jak z przeglądarki PL: bez nagłówka API wybiera język domyślny gracza (nazwy i grafiki odznak po angielsku).
+  const get = (token: string, path: string) =>
+    request(app.getHttpServer()).get(path).set('Authorization', `Bearer ${token}`).set('Accept-Language', 'pl-PL,pl;q=0.9');
 
   interface Item {
     key: string;

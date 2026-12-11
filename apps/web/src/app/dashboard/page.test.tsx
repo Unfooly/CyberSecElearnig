@@ -91,7 +91,6 @@ const standing: DashboardStanding = {
     minDepartmentSize: 5,
     minDepartments: 2,
     departments: [],
-    totals: { achievements: 1, easterEggs: 0, streaks: null },
   },
   compliance: {
     scopePeople: 4,

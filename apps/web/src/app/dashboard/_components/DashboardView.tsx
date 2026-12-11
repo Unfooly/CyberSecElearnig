@@ -66,7 +66,6 @@ export default function DashboardView({
     <>
       <PageHeader
         title="Dashboard"
-        info={subtitle}
         actions={
           <>
             <PeriodSwitch value={days} />

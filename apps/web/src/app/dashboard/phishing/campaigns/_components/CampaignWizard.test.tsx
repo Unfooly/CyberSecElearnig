@@ -313,7 +313,8 @@ describe('CampaignWizard', () => {
     render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
     const steps = screen.getByRole('navigation', { name: 'Kroki kreatora' });
     expect(within(steps).queryAllByRole('button')).toHaveLength(0);
-    expect(within(steps).getByText('Wybierz wiadomość')).toBeInTheDocument();
+    // Bez podpowiedzi pod krokami (D-313) - tylko nazwy, pod ukończonym krokiem wybrana wartość.
+    expect(steps).not.toHaveTextContent('Wybierz wiadomość');
 
     fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: 'Jesień' } });
     fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));

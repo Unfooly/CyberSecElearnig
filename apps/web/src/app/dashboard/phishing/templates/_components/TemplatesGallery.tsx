@@ -155,9 +155,6 @@ export default function TemplatesGallery({
                 Szablon ze zrzutu maila
               </Link>
             )}
-            <Link href="/dashboard/phishing/campaigns" className={buttonClasses('secondary')}>
-              Kampanie
-            </Link>
           </>
         }
       />

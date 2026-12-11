@@ -18,7 +18,6 @@ export interface DepartmentLeague {
   minDepartments: number;
   /** Malejąco; puste, gdy ranking wyłączony albo za mało działów od `minDepartmentSize` osób. */
   departments: LeagueDepartment[];
-  totals: { achievements: number; easterEggs: number; streaks: null };
 }
 
 export type ComplianceNormCode = 'NIS2' | 'RODO' | 'ISO27001' | 'DORA' | 'INTERNAL';

@@ -160,7 +160,6 @@ const DEMO_STANDING: DashboardStanding = {
       { departmentId: 's', name: 'Sprzedaż', people: 12, pointsPerPerson: 71 },
       { departmentId: 'f', name: 'Finanse', people: 9, pointsPerPerson: 64 },
     ],
-    totals: { achievements: 186, easterEggs: 23, streaks: null },
   },
   compliance: {
     scopePeople: 48,
@@ -173,7 +172,7 @@ const DEMO_STANDING: DashboardStanding = {
 
 const SMALL_STANDING: DashboardStanding = {
   timezone: 'Europe/Warsaw',
-  league: { quarter: QUARTER, enabled: true, minDepartmentSize: 5, minDepartments: 2, departments: [], totals: { achievements: 2, easterEggs: 0, streaks: null } },
+  league: { quarter: QUARTER, enabled: true, minDepartmentSize: 5, minDepartments: 2, departments: [] },
   compliance: {
     scopePeople: 4,
     covered: 2,

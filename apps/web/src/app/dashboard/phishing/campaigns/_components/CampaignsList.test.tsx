@@ -182,6 +182,39 @@ describe('Lista kampanii (D-293, wygląd D-302)', () => {
     expect(rowNames()[0]).toBe('Faktura - zimowa'); // trwające pierwsze
   });
 
+  it('sortowanie rosnące po liczbie: ukryte wyniki na początku (wszystkie z tym samym kluczem - kolejność z API)', () => {
+    renderList(list, '/dashboard/phishing/campaigns?sort=reported');
+    expect(rowNames()).toEqual(['Paczka - styczeń', 'testowa', 'Faktura - zimowa', 'Reset hasła do poczty – test jesienny']);
+  });
+
+  it('telefon: podpis z wynikiem tylko, gdy wynik jest pokazany - przy ukrytym sam powód, bez liczb', () => {
+    renderList();
+    expect(within(byName('Reset hasła do poczty – test jesienny')).getByTestId('phone-result')).toHaveTextContent('7 kliknęło · 13 zgłosiło');
+    for (const name of ['testowa', 'Paczka - styczeń']) {
+      const line = within(byName(name)).getByTestId('phone-result');
+      expect(line).not.toHaveTextContent(/kliknęło|zgłosiło|\d/);
+    }
+    expect(within(byName('testowa')).getByTestId('phone-result')).toHaveTextContent('Nic nie wysłano');
+    expect(within(byName('Paczka - styczeń')).getByTestId('phone-result')).toHaveTextContent('Jeszcze się nie zaczęła');
+  });
+
+  it('wiadomości niepewne (timeout dostawcy): nie „Nie wysłano”, tylko zwykły powód ukrycia', () => {
+    renderList([campaign({ id: 'u', name: 'Niepewna', counts: { total: 10, pending: 0, sent: 0, failed: 0, uncertain: 10 }, results: hidden() })]);
+    expect(within(byName('Niepewna')).queryByText('Nie wysłano')).toBeNull();
+    expect(cells(byName('Niepewna'))[6]).toHaveTextContent('Zakończona');
+    expect(within(cells(byName('Niepewna'))[3]).getByTitle(/./).getAttribute('title')).toBe('Wynik ukryty: dostarczono mniej niż 3 wiadomości');
+  });
+
+  it('liczba wyników ogłaszana czytnikowi ekranu po filtrze; ?ile=50 z adresu dalej działa', async () => {
+    renderList();
+    fireEvent.click(segment(/Zakończone/));
+    await flush();
+    expect(screen.getByRole('status')).toHaveTextContent('2 z 4 kampanii');
+    const many = Array.from({ length: 30 }, (_, index) => campaign({ id: `k${index}`, name: `Kampania ${index + 1}` }));
+    renderList(many, '/dashboard/phishing/campaigns?ile=50');
+    expect(within(screen.getAllByRole('table', { name: 'Kampanie phishingowe' }).at(-1) as HTMLElement).getAllByTestId('campaign-row')).toHaveLength(30);
+  });
+
   it('nieznany klucz sortowania w adresie: kolejność z API, bez aria-sort', () => {
     renderList(list, '/dashboard/phishing/campaigns?sort=haslo');
     expect(rowNames()).toEqual(list.map((item) => item.name));

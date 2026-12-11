@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Gauge } from 'lucide-react';
-import Button from '@/components/ui/Button';
+import { CARD_LINK } from './DashCard';
 import type { DepartmentWithDifficulty } from '@/lib/simulation-difficulty';
 import DepartmentDifficultyDialog from './DepartmentDifficultyDialog';
 
@@ -20,9 +19,9 @@ export default function DepartmentDifficultyButton({
   const [open, setOpen] = useState(defaultOpen);
   return (
     <>
-      <Button variant="secondary" size="sm" icon={<Gauge size={15} aria-hidden="true" />} onClick={() => setOpen(true)}>
+      <button type="button" onClick={() => setOpen(true)} className={CARD_LINK}>
         Ustaw trudność symulacji
-      </Button>
+      </button>
       {open && (
         <DepartmentDifficultyDialog
           initialDepartments={initialDepartments}

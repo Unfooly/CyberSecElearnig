@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { AlertTriangle, CalendarDays, Check, Mail } from 'lucide-react';
-import Card from '@/components/ui/Card';
-import { FOCUS_RING } from '@/components/ui/Button';
+import { AlertTriangle, Check } from 'lucide-react';
+import InfoTip from '@/components/ui/InfoTip';
+import DashCard, { CARD_LINK } from './DashCard';
 import { formatDayMonth, formatDayTimeShort, formatMonthName, weekdayFromMonday } from '@/lib/datetime';
 import { plural } from '@/lib/plural';
 import { visibilityDelayNote } from '@/lib/dashboard-format';
@@ -35,13 +35,14 @@ function markText(kind: MarkKind, minCount: number): string {
   }
 }
 
-export function Mark({ kind }: { kind: MarkKind }) {
+/** `inverse` - znacznik na fioletowej komórce „dziś”: w stylu saas tokeny sukces/ostrzeżenie są fioletowe i zlałyby się z tłem. */
+export function Mark({ kind, inverse = false }: { kind: MarkKind; inverse?: boolean }) {
   const shape = MARK_SHAPE[kind];
   const common = { 'aria-hidden': true as const, 'data-mark': kind, 'data-shape': shape };
-  if (shape === 'alert-icon') return <AlertTriangle {...common} size={12} strokeWidth={2.6} className="shrink-0 text-warning" />;
-  if (shape === 'check-icon') return <Check {...common} size={12} strokeWidth={3} className="shrink-0 text-success" />;
-  if (shape === 'dashed-bar') return <span {...common} className="block h-0 w-3.5 shrink-0 border-t-2 border-dashed border-muted" />;
-  return <span {...common} className="block h-1.5 w-3.5 shrink-0 rounded-full border border-lilac" />;
+  if (shape === 'alert-icon') return <AlertTriangle {...common} size={12} strokeWidth={2.6} className={`shrink-0 ${inverse ? 'text-white' : 'text-warning'}`} />;
+  if (shape === 'check-icon') return <Check {...common} size={12} strokeWidth={3} className={`shrink-0 ${inverse ? 'text-white' : 'text-success'}`} />;
+  if (shape === 'dashed-bar') return <span {...common} className={`block h-0 w-3.5 shrink-0 border-t-2 border-dashed ${inverse ? 'border-white' : 'border-muted'}`} />;
+  return <span {...common} className={`block h-1.5 w-3.5 shrink-0 rounded-full border ${inverse ? 'border-white' : 'border-lilac'}`} />;
 }
 
 const WEEKDAYS = [
@@ -77,105 +78,87 @@ function departmentsText(campaign: NextCampaign): string {
   return more > 0 ? `${names} i ${more} ${plural(more, 'inny', 'inne', 'innych')}` : names;
 }
 
+/** Najbliższa kampania jednym zdaniem (dymek „i” kalendarza). */
+export function nextCampaignText(campaign: NextCampaign | null, timezone: string): string {
+  if (!campaign) return 'Brak zaplanowanej kampanii.';
+  const departments = departmentsText(campaign);
+  return `Najbliższa kampania: ${campaign.name}, ${formatDayTimeShort(campaign.sendAt, timezone)}${departments ? `, ${departments}` : ''}, ${campaign.people} ${plural(campaign.people, 'osoba', 'osoby', 'osób')}.`;
+}
+
+// Wygląd wg makiety `dashboard-pelny` (D-299): tytuł „Symulacje, <miesiąc>”, link „Zaplanuj kampanię”, siatka 7 kolumn z komórkami 38 px
+// (dziś - pełny fiolet), znaczniki wysyłek pod numerem dnia. Legenda, opóźnienie widoczności i najbliższa kampania - w dymku „i”.
 export default function SimulationCalendarCard({ calendar, timezone, delayMinutes }: { calendar: SimulationCalendar | null; timezone: string; delayMinutes: number }) {
-  const title = calendar ? `Symulacje · ${formatMonthName(calendar.month)}` : 'Symulacje';
-  const active = calendar?.days.some((day) => day.sent !== null || day.scheduled) ?? false;
+  const title = calendar ? `Symulacje, ${formatMonthName(calendar.month).toLocaleLowerCase('pl')}` : 'Symulacje';
   const delay = visibilityDelayNote(delayMinutes);
   return (
-    <Card role="region" aria-labelledby="calendar-heading" className="flex min-w-0 flex-col gap-4 p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        <h2 id="calendar-heading" className="flex items-center gap-2 text-lg font-bold tracking-[-0.01em]">
-          <CalendarDays size={20} className="text-accent" aria-hidden="true" /> {title}
-        </h2>
-        <Link href="/dashboard/phishing/campaigns" className={`shrink-0 rounded text-sm font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}>
-          Wszystkie kampanie →
-        </Link>
-      </div>
+    <DashCard
+      title={title}
+      titleId="calendar-heading"
+      action={
+        <>
+          {calendar && (
+            <InfoTip label="Kalendarz: jak czytać" align="right">
+              {/* Same elementy liniowe: dymek to <span role="tooltip"> (lista i akapity w nim to niepoprawny HTML). */}
+              <span role="list" aria-label="Legenda kalendarza" className="flex flex-col gap-1.5">
+                {(['NO_CLICKS', 'CLICKS', 'NEUTRAL', 'SCHEDULED'] as const).map((kind) => (
+                  <span role="listitem" key={kind} className="flex items-center gap-2">
+                    <Mark kind={kind} />
+                    {markText(kind, calendar.minCount)}
+                  </span>
+                ))}
+              </span>
+              <span className="mt-2 block">{nextCampaignText(calendar.nextCampaign, timezone)}</span>
+              {delay && <span className="mt-1 block text-muted">{delay}.</span>}
+            </InfoTip>
+          )}
+          <Link href="/dashboard/phishing/campaigns/new" className={CARD_LINK}>
+            Zaplanuj kampanię
+          </Link>
+        </>
+      }
+    >
       {calendar === null ? (
         <p className="text-sm text-muted">Nie udało się wczytać kalendarza symulacji. Odśwież stronę za chwilę.</p>
       ) : (
-        <>
-          <table className="w-full table-fixed border-separate border-spacing-1">
-            <caption className="sr-only">Kalendarz symulacji phishingu - {formatMonthName(calendar.month)}</caption>
-            <thead>
-              <tr>
-                {WEEKDAYS.map((weekday) => (
-                  <th key={weekday.short} scope="col" className="pb-1 text-center text-xs font-semibold text-muted">
-                    <abbr title={weekday.long} className="no-underline">
-                      {weekday.short}
-                    </abbr>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {weeks(calendar.days).map((week, index) => (
-                <tr key={index}>
-                  {week.map((day, dayIndex) =>
-                    day === null ? (
-                      <td key={`empty-${dayIndex}`} aria-hidden="true" />
-                    ) : (
-                      <td
-                        key={day.date}
-                        className={`h-11 rounded-lg border px-1.5 py-1 align-top sm:h-12 ${day.date === calendar.today ? 'border-accent' : 'border-transparent'} ${dayIndex >= 5 ? 'bg-raised/50' : 'bg-raised'}`}
-                      >
-                        <span aria-hidden="true" className={`block text-xs font-semibold ${dayIndex >= 5 ? 'text-muted' : ''}`}>
-                          {Number(day.date.slice(8))}
-                        </span>
-                        <span aria-hidden="true" className="mt-1 flex min-h-3 flex-wrap items-center gap-1">
-                          {day.sent && <Mark kind={day.sent} />}
-                          {day.scheduled && <Mark kind="SCHEDULED" />}
-                        </span>
-                        <span className="sr-only">{dayDescription(day, calendar.today, calendar.minCount)}</span>
-                      </td>
-                    ),
-                  )}
-                </tr>
+        <table className="-m-[3px] w-[calc(100%+6px)] table-fixed border-separate border-spacing-[3px] text-center text-[13.5px]">
+          <caption className="sr-only">Kalendarz symulacji phishingu - {formatMonthName(calendar.month)}</caption>
+          <thead>
+            <tr>
+              {WEEKDAYS.map((weekday) => (
+                <th key={weekday.short} scope="col" className="pb-1 text-xs font-normal text-muted">
+                  <abbr title={weekday.long} className="no-underline">
+                    {weekday.short}
+                  </abbr>
+                </th>
               ))}
-            </tbody>
-          </table>
-          <ul aria-label="Legenda kalendarza" className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted">
-            {(['NO_CLICKS', 'CLICKS', 'NEUTRAL', 'SCHEDULED'] as const).map((kind) => (
-              <li key={kind} className="flex items-center gap-1.5">
-                <Mark kind={kind} />
-                {markText(kind, calendar.minCount)}
-              </li>
+            </tr>
+          </thead>
+          <tbody>
+            {weeks(calendar.days).map((week, index) => (
+              <tr key={index}>
+                {week.map((day, dayIndex) => {
+                  if (day === null) return <td key={`empty-${dayIndex}`} aria-hidden="true" />;
+                  const isToday = day.date === calendar.today;
+                  return (
+                    <td key={day.date} className={`h-[38px] rounded-lg p-0 align-middle ${isToday ? 'bg-accent-solid font-extrabold text-white' : 'bg-raised'}`}>
+                      <span aria-hidden="true" className="relative block leading-none">
+                        {Number(day.date.slice(8))}
+                        {(day.sent || day.scheduled) && (
+                          <span className="absolute left-1/2 top-full mt-0.5 flex -translate-x-1/2 items-center gap-0.5">
+                            {day.sent && <Mark kind={day.sent} inverse={isToday} />}
+                            {day.scheduled && <Mark kind="SCHEDULED" inverse={isToday} />}
+                          </span>
+                        )}
+                      </span>
+                      <span className="sr-only">{dayDescription(day, calendar.today, calendar.minCount)}</span>
+                    </td>
+                  );
+                })}
+              </tr>
             ))}
-          </ul>
-          {!active && <p className="text-sm text-muted">W tym miesiącu nie ma jeszcze wysłanych ani zaplanowanych symulacji - dni wysyłek pojawią się tu po zaplanowaniu kampanii.</p>}
-          {delay && <p className="text-xs text-muted">{delay}.</p>}
-          <NextCampaignBox campaign={calendar.nextCampaign} timezone={timezone} />
-        </>
+          </tbody>
+        </table>
       )}
-    </Card>
-  );
-}
-
-function NextCampaignBox({ campaign, timezone }: { campaign: NextCampaign | null; timezone: string }) {
-  if (!campaign) {
-    return (
-      <p className="rounded-btn border border-dashed border-border bg-raised p-4 text-sm text-muted">
-        Brak zaplanowanej kampanii.{' '}
-        <Link href="/dashboard/phishing/campaigns/new" className={`rounded font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}>
-          Zaplanuj kampanię
-        </Link>
-      </p>
-    );
-  }
-  const departments = departmentsText(campaign);
-  return (
-    <div className="flex items-start gap-3 rounded-btn border border-border bg-raised p-4">
-      <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-ink">
-        <Mail size={16} />
-      </span>
-      <span className="min-w-0">
-        <span className="block text-xs font-semibold text-muted">Najbliższa kampania</span>
-        <span className="block break-words text-sm font-bold">{campaign.name}</span>
-        <span className="block text-xs text-muted">
-          {formatDayTimeShort(campaign.sendAt, timezone)}
-          {departments ? ` · ${departments}` : ''} · {campaign.people} {plural(campaign.people, 'osoba', 'osoby', 'osób')}
-        </span>
-      </span>
-    </div>
+    </DashCard>
   );
 }

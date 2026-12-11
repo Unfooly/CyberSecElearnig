@@ -1,164 +1,112 @@
 'use client';
 
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { CheckSquare, FileText, ShieldCheck } from 'lucide-react';
-import Card from '@/components/ui/Card';
-import { ButtonLink, FOCUS_RING } from '@/components/ui/Button';
+import { FOCUS_RING } from '@/components/ui/Button';
+import DashCard, { Bar, SOFT_BUTTON } from './DashCard';
 import { plural } from '@/lib/plural';
 import type { ComplianceNormCode, DashboardCompliance, ManagementCoverage } from '@/lib/dashboard-standing-types';
 import { IN_UNFOOLY, managementSummary, NIS2_BAR_NOTE, NORM_BY_CODE, NORMS, SAME_SCOPE_NOTE } from './compliance-copy';
 import { MANAGEMENT_SETUP } from './risk-groups-copy';
 
-// „Zgodność i audyt” (D-240, etap B2): kafelki norm z paskiem = % osób w zakresie z ukończonymi wymaganymi szkoleniami (dziś ten sam zakres
-// dla każdej normy) i panel „Czego wymaga” / „Co masz w Unfooly” dla wybranej normy. Kafelki to zakładki WAI-ARIA (tablist / tab z
-// aria-selected / tabpanel, strzałki, Home, End; bez aria-live). Panel jest pod kafelkami (w karcie na pół szerokości panel z boku, jak na
-// makiecie, byłby za wąski). Słownictwo: „pomaga udokumentować”, „dowody szkoleń” - nigdy
+// „Zgodność i audyt” (D-240, układ D-299): pięć norm obok siebie z paskiem = % osób w zakresie z ukończonymi wymaganymi szkoleniami (dziś
+// ten sam zakres dla każdej normy). Norma to przycisk z aria-expanded - panel „Czego wymaga” / „Co masz w Unfooly” pojawia się dopiero po
+// kliknięciu (drugie kliknięcie zwija), pod nim wiersz kierownictwa. Słownictwo: „pomaga udokumentować”, „dowody szkoleń” - nigdy
 // obietnica zgodności (test zakazanych sformułowań). Przycisk prowadzi do pakietu dowodów (/dashboard/evidence).
 
 const DETAIL_ID = 'compliance-detail';
 const tabId = (code: ComplianceNormCode) => `compliance-tab-${code}`;
 
-/** Kolor paska pokrycia: poniżej 50% - ostrzeżenie, 50-89% - akcent, od 90% - sukces (procent zawsze obok - kolor nie jest jedynym sygnałem). */
-export function coverageBarClass(rate: number): string {
-  if (rate >= 90) return 'bg-success';
-  if (rate >= 50) return 'bg-accent';
-  return 'bg-warning';
-}
-
-function RateBar({ rate }: { rate: number | null }) {
-  return (
-    <span className="mt-auto flex w-full items-center gap-2 pt-2">
-      <span className="h-1.5 flex-1 rounded-full bg-border" aria-hidden="true">
-        {rate !== null && rate > 0 && <span data-bar className={`block h-1.5 rounded-full ${coverageBarClass(rate)}`} style={{ width: `${Math.max(rate, 3)}%` }} />}
-      </span>
-      {rate === null ? (
-        <span className="text-xs font-bold text-muted">
-          <span aria-hidden="true">-</span>
-          <span className="sr-only">brak danych</span>
-        </span>
-      ) : (
-        <span className="text-xs font-bold text-ink-2 [font-variant-numeric:tabular-nums]">{`${rate}%`}</span>
-      )}
-    </span>
-  );
-}
-
 /**
- * Szkolenie kierownictwa w panelu NIS2 (D-241): „Kierownictwo: X z Y osób ma ukończoną ścieżkę NIS2 dla zarządu (nazwa)”; bez wskazanej
- * ścieżki albo bez oznaczonego kierownictwa - wskazówka z odnośnikiem (te same teksty co w grupach ryzyka).
+ * Wiersz kierownictwa pod normami (D-241, makieta: „Kierownictwo: brak ścieżki NIS2 → Wskaż ścieżkę”): „Kierownictwo: X z Y osób ma ukończoną
+ * ścieżkę NIS2 dla zarządu (nazwa)”; bez wskazanej ścieżki albo bez oznaczonego kierownictwa - krótki stan i przycisk do miejsca, gdzie to
+ * ustawić (pełna wskazówka w etykiecie przycisku).
  */
 function ManagementLine({ management }: { management: ManagementCoverage }) {
   const { boardPath } = management;
   if (boardPath === null || management.people === 0) {
-    const setup = boardPath === null ? MANAGEMENT_SETUP.NO_BOARD_PATH : MANAGEMENT_SETUP.NO_MANAGEMENT;
+    const noPath = boardPath === null;
+    const setup = noPath ? MANAGEMENT_SETUP.NO_BOARD_PATH : MANAGEMENT_SETUP.NO_MANAGEMENT;
     return (
-      <p className="mt-1 text-sm text-ink-2">
-        Szkolenie kierownictwa:{' '}
-        <Link href={setup.href} className={`rounded font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}>
-          {setup.text}
+      <div className="mt-4 flex min-h-[34px] items-center gap-3 border-t border-border pt-4 text-sm">
+        <p>{noPath ? 'Kierownictwo: brak ścieżki NIS2' : 'Kierownictwo: nikt nie jest oznaczony'}</p>
+        <Link href={setup.href} aria-label={setup.text} className={`ml-auto ${SOFT_BUTTON}`}>
+          {noPath ? 'Wskaż ścieżkę' : 'Oznacz kierownictwo'}
         </Link>
-        .
-      </p>
+      </div>
     );
   }
   return (
-    <p className="mt-1 text-sm font-semibold text-ink" data-management-line>
+    <p className="mt-4 border-t border-border pt-4 text-sm font-semibold text-ink" data-management-line>
       {managementSummary(management.completed, management.people, boardPath.name)}
     </p>
   );
 }
 
+// Wygląd wg makiety `dashboard-pelny` (D-299): karta na całą szerokość, pięć norm w kolumnach (nazwa, odwołanie, pasek, %), przycisk „Pobierz
+// pakiet dowodów”, na dole wiersz kierownictwa. Szczegóły normy („Czego wymaga” / „Co masz w Unfooly”) po kliknięciu normy - przycisk
+// rozwijający (aria-expanded), drugie kliknięcie zwija.
 export default function ComplianceCard({ compliance }: { compliance: DashboardCompliance | null }) {
-  const [selected, setSelected] = useState<ComplianceNormCode>('NIS2');
-  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const norm = NORM_BY_CODE[selected];
-
-  // Wzorzec zakładek WAI-ARIA z automatyczną aktywacją: strzałki (w obu osiach - siatka kafelków), Home i End przenoszą fokus i wybór.
-  const onTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const current = NORMS.findIndex((item) => item.code === selected);
-    const last = NORMS.length - 1;
-    const next =
-      event.key === 'ArrowRight' || event.key === 'ArrowDown'
-        ? (current + 1) % NORMS.length
-        : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
-          ? (current - 1 + NORMS.length) % NORMS.length
-          : event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? last
-              : null;
-    if (next === null) return;
-    event.preventDefault();
-    setSelected(NORMS[next].code);
-    tabs.current[next]?.focus();
-  };
+  const [selected, setSelected] = useState<ComplianceNormCode | null>(null);
+  const norm = selected ? NORM_BY_CODE[selected] : null;
   const rateOf = (code: ComplianceNormCode) => compliance?.norms.find((row) => row.code === code)?.rate ?? null;
 
   return (
-    <Card role="region" aria-labelledby="compliance-heading" className="flex min-w-0 flex-col gap-4 p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-2.5">
-          <ShieldCheck size={20} className="mt-0.5 text-accent" aria-hidden="true" />
-          <div>
-            <h2 id="compliance-heading" className="text-lg font-bold tracking-[-0.01em]">
-              Zgodność i audyt
-            </h2>
-            <p className="text-xs text-muted">Dowody szkoleń gotowe do pokazania audytorowi</p>
-          </div>
-        </div>
-        <ButtonLink href="/dashboard/evidence" variant="secondary" size="sm" icon={<FileText size={16} strokeWidth={2.2} aria-hidden="true" />}>
+    <DashCard
+      title="Zgodność i audyt"
+      titleId="compliance-heading"
+      action={
+        <Link
+          href="/dashboard/evidence"
+          className={`inline-flex min-h-[34px] items-center rounded-lg bg-accent-solid px-4 text-[13px] font-bold text-white hover:bg-accent-hover [@media(pointer:coarse)]:min-h-11 ${FOCUS_RING}`}
+        >
           Pobierz pakiet dowodów
-        </ButtonLink>
-      </div>
-
+        </Link>
+      }
+    >
       {compliance === null ? (
         <p className="text-sm text-muted">Nie udało się wczytać danych o szkoleniach wymaganych. Odśwież stronę za chwilę.</p>
       ) : (
         <>
-          {/* Kafelki u góry, panel szczegółów pod nimi (w karcie na pół szerokości panel z boku byłby za wąski do czytania). */}
-          <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="tablist" aria-label="Normy i regulacje" onKeyDown={onTabKeyDown}>
-              {NORMS.map((item, index) => {
-                const active = item.code === selected;
-                return (
+          <ul className="grid grid-cols-2 gap-[22px] sm:grid-cols-3 lg:grid-cols-5" aria-label="Normy i regulacje">
+            {NORMS.map((item) => {
+              const active = item.code === selected;
+              const rate = rateOf(item.code);
+              return (
+                <li key={item.code} className="min-w-0">
                   <button
-                    key={item.code}
-                    ref={(element) => {
-                      tabs.current[index] = element;
-                    }}
                     id={tabId(item.code)}
                     type="button"
-                    role="tab"
-                    aria-selected={active}
-                    aria-controls={DETAIL_ID}
-                    tabIndex={active ? 0 : -1}
-                    onClick={() => setSelected(item.code)}
-                    className={`flex min-h-[6.75rem] min-w-0 flex-col items-start gap-1 rounded-btn border p-3 text-left transition-colors ${FOCUS_RING} ${
-                      active ? 'border-accent bg-accent-soft' : 'border-border bg-raised hover:border-border-strong'
-                    }`}
+                    aria-expanded={active}
+                    aria-controls={active ? DETAIL_ID : undefined}
+                    onClick={() => setSelected(active ? null : item.code)}
+                    className={`-m-2 flex w-[calc(100%+16px)] min-w-0 flex-col items-start rounded-lg p-2 text-left ${active ? 'bg-accent-soft' : 'hover:bg-raised'} ${FOCUS_RING}`}
                   >
-                    <span className="rounded bg-paper px-1.5 py-0.5 text-xs font-bold text-lilac">{item.tag}</span>
-                    <span className="break-words text-sm font-bold leading-tight">{item.name}</span>
-                    <span className="text-xs text-muted">{item.reference}</span>
-                    <RateBar rate={rateOf(item.code)} />
+                    <b className="text-[15.5px] font-bold">{item.name}</b>
+                    <span className="mb-3 mt-0.5 min-h-[34px] text-[12.5px] text-muted">{item.reference}</span>
+                    <Bar value={rate ?? 0} className="w-full" />
+                    <b className="mt-2 font-extrabold [font-variant-numeric:tabular-nums]">
+                      {rate === null ? (
+                        <>
+                          <span aria-hidden="true">–</span>
+                          <span className="sr-only">brak danych</span>
+                        </>
+                      ) : (
+                        `${rate}%`
+                      )}
+                    </b>
                   </button>
-                );
-              })}
-              {/* Zapowiedź (nie zakładka) - ukryta przed czytnikiem w liście zakładek, ten sam tekst niżej jako sr-only. */}
-              <div aria-hidden="true" className="flex min-h-[6.75rem] min-w-0 flex-col justify-center gap-1 rounded-btn border border-dashed border-border p-3 text-left">
-                <span className="text-sm font-semibold text-ink-2">Wybierz normy firmy</span>
-                <span className="text-xs text-muted">wkrótce w Ustawieniach</span>
-              </div>
-            </div>
-            <p className="sr-only">Wybór norm firmy - wkrótce w Ustawieniach.</p>
+                </li>
+              );
+            })}
+          </ul>
 
+          {norm && selected && (
             <div
               id={DETAIL_ID}
-              role="tabpanel"
-              aria-labelledby={tabId(selected)}
-              tabIndex={0}
-              className={`flex min-w-0 flex-col gap-3 rounded-btn border border-border bg-raised p-4 ${FOCUS_RING}`}
+              role="region"
+              aria-labelledby="compliance-detail-title"
+              className="mt-5 flex min-w-0 flex-col gap-3 rounded-btn bg-raised p-4"
             >
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                 <h3 id="compliance-detail-title" className="text-base font-bold">
@@ -167,21 +115,14 @@ export default function ComplianceCard({ compliance }: { compliance: DashboardCo
                 <span className="rounded bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent-ink">{norm.tagLong}</span>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="flex gap-2.5">
-                  <FileText size={16} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.08em] text-muted">Czego wymaga</p>
-                    <p className="text-sm text-ink-2">{norm.requires}</p>
-                  </div>
+                <div>
+                  <p className="text-[13px] font-bold text-muted">Czego wymaga</p>
+                  <p className="text-sm text-ink-2">{norm.requires}</p>
                 </div>
-                <div className="flex gap-2.5">
-                  <CheckSquare size={16} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.08em] text-muted">Co masz w Unfooly</p>
-                    <p className="text-sm text-ink-2">{IN_UNFOOLY}</p>
-                    {norm.note && <p className="mt-1 text-sm text-ink-2">{norm.note}</p>}
-                    {selected === 'NIS2' && <ManagementLine management={compliance.management} />}
-                  </div>
+                <div>
+                  <p className="text-[13px] font-bold text-muted">Co masz w Unfooly</p>
+                  <p className="text-sm text-ink-2">{IN_UNFOOLY}</p>
+                  {norm.note && <p className="mt-1 text-sm text-ink-2">{norm.note}</p>}
                 </div>
               </div>
               <p className="border-t border-border pt-3 text-xs text-muted">
@@ -189,16 +130,15 @@ export default function ComplianceCard({ compliance }: { compliance: DashboardCo
                   ? 'Pasek pojawi się, gdy w organizacji będą aktywne osoby.'
                   : `Pasek: ${compliance.rate}% osób (${compliance.covered} z ${compliance.scopePeople}) ma ukończone wszystkie obowiązkowe szkolenia.`}{' '}
                 {selected === 'NIS2' && `${NIS2_BAR_NOTE} `}
-                {SAME_SCOPE_NOTE}
+                {SAME_SCOPE_NOTE} Zakres: {compliance.scopePeople}{' '}
+                {plural(compliance.scopePeople, 'aktywna osoba', 'aktywne osoby', 'aktywnych osób')}. Osoba bez obowiązkowego szkolenia nie jest
+                liczona jako przeszkolona.
               </p>
             </div>
-          </div>
-          <p className="text-xs text-muted">
-            Zakres: {compliance.scopePeople} {plural(compliance.scopePeople, 'aktywna osoba', 'aktywne osoby', 'aktywnych osób')}. Osoba bez obowiązkowego szkolenia nie
-            jest liczona jako przeszkolona.
-          </p>
+          )}
+          <ManagementLine management={compliance.management} />
         </>
       )}
-    </Card>
+    </DashCard>
   );
 }

@@ -20,14 +20,13 @@ import Recommendations from './Recommendations';
 import ReportActions from './ReportActions';
 import RiskCard from './RiskCard';
 import DepartmentsRiskTable from './DepartmentsRiskTable';
-import DashboardBand from './DashboardBand';
 import { RISK_ROW_GRID } from './dashboard-grid';
 import { PhishingTrendChart, TrainingProgressChart } from './TrendCharts';
 import UsersComplianceTable from './UsersComplianceTable';
 
 // Widok dashboardu administratora (D-238, etap A2) bez pobierania danych - używa go /dashboard i podgląd /dev/dashboard-harness (zrzuty
-// bez backendu). Kolejność jak na makiecie właściciela: ryzyko i „co zrobić” -> KPI -> grupy ryzyka i kalendarz symulacji (B1) -> wykresy ->
-// działy -> zgłoszenia od zespołu (B1) i moduły -> zgodność i audyt oraz liga działów (B2) -> status pracowników.
+// bez backendu). Kolejność wg makiety `dashboard-pelny` (D-299): KPI -> ryzyko i „co zrobić” -> postęp szkoleń i grupy ryzyka -> phishing i
+// kalendarz -> działy i liga -> zgłoszenia i moduły -> zgodność i audyt -> status pracowników.
 // `null` = dane nie przyszły (błąd API) - karta pokazuje komunikat, reszta strony działa.
 export default function DashboardView({
   summary,
@@ -78,77 +77,70 @@ export default function DashboardView({
       {/* Na wydruku raportu dymka nie ma - stan i okres pod tytułem (raport bez kontekstu daty byłby nieczytelny). */}
       <p className="-mt-4 mb-4 hidden text-sm text-muted print:block">{subtitle}</p>
 
-      {/* Grupy kart w pasach sekcji (D-243): co druga grupa ma jaśniejszy ton na całą szerokość okna. */}
-      <div>
-        <DashboardBand>
-          <div className={RISK_ROW_GRID}>
-            {risk ? (
-              <RiskCard risk={risk} days={days} today={today} />
-            ) : (
-              <p role="alert" className="rounded-card border border-border bg-surface p-5 text-sm text-muted">
-                Nie udało się wczytać wskaźnika ryzyka. Odśwież stronę za chwilę.
-              </p>
-            )}
-            <Recommendations items={summary ? summary.recommendations : null} />
-          </div>
-        </DashboardBand>
-
-        <DashboardBand tone="alt">
-          {summary ? (
-            <KpiGrid kpis={summary.kpis} />
-          ) : (
-            <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger-ink">
-              Nie udało się wczytać liczb dashboardu. Spróbuj odświeżyć stronę za chwilę.
-            </p>
-          )}
-        </DashboardBand>
-
-        <DashboardBand>
-          <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-            <RiskGroupsCard
-              riskGroups={insights ? insights.riskGroups : null}
-              delayMinutes={delayMinutes}
-              autoReactions={insights?.riskGroupReactions ?? []}
-              timezone={timezone}
-              reactionsPreview={reactionsPreview}
-            />
-            <SimulationCalendarCard calendar={insights ? insights.calendar : null} timezone={timezone} delayMinutes={delayMinutes} />
-          </div>
-        </DashboardBand>
-
-        {summary && (
-          <DashboardBand tone="alt">
-            <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
-              <TrainingProgressChart points={summary.trainingTrend} />
-              <PhishingTrendChart points={summary.phishingTrend} />
-            </div>
-          </DashboardBand>
+      {/* Kolejność i siatka wg makiety `dashboard-pelny` (D-299): sześć liczb, potem rzędy dwóch kart w proporcji 732:454 (1,6 : 1), zgodność i
+          status pracowników na całą szerokość. Odstęp 26 px, bez pasów tła. */}
+      {/* print-color-adjust (dziedziczone): przeglądarka domyślnie nie drukuje teł - bez tego paski, skala ryzyka, dzisiejszy dzień i
+          statusy z białym tekstem znikają z raportu dla zarządu. */}
+      <div className="flex flex-col gap-4 [-webkit-print-color-adjust:exact] [print-color-adjust:exact] sm:gap-[26px] print:gap-3">
+        {summary ? (
+          <KpiGrid kpis={summary.kpis} />
+        ) : (
+          <p role="alert" className="rounded-card bg-danger-soft p-4 text-sm text-danger-ink">
+            Nie udało się wczytać liczb dashboardu. Spróbuj odświeżyć stronę za chwilę.
+          </p>
         )}
 
-        <DashboardBand>
+        <div className={RISK_ROW_GRID}>
+          {risk ? (
+            <RiskCard risk={risk} today={today} />
+          ) : (
+            <p role="alert" className="rounded-card bg-surface p-5 text-sm text-muted">
+              Nie udało się wczytać wskaźnika ryzyka. Odśwież stronę za chwilę.
+            </p>
+          )}
+          <Recommendations items={summary ? summary.recommendations : null} />
+        </div>
+
+        <div className={RISK_ROW_GRID}>
+          {summary ? (
+            <TrainingProgressChart points={summary.trainingTrend} />
+          ) : (
+            <p className="rounded-card bg-surface p-5 text-sm text-muted">Nie udało się wczytać postępu szkoleń.</p>
+          )}
+          <RiskGroupsCard
+            riskGroups={insights ? insights.riskGroups : null}
+            delayMinutes={delayMinutes}
+            autoReactions={insights?.riskGroupReactions ?? []}
+            timezone={timezone}
+            reactionsPreview={reactionsPreview}
+          />
+        </div>
+
+        <div className={RISK_ROW_GRID}>
+          {summary ? (
+            <PhishingTrendChart points={summary.phishingTrend} />
+          ) : (
+            <p className="rounded-card bg-surface p-5 text-sm text-muted">Nie udało się wczytać wykresu phishingu.</p>
+          )}
+          <SimulationCalendarCard calendar={insights ? insights.calendar : null} timezone={timezone} delayMinutes={delayMinutes} />
+        </div>
+
+        <div className={RISK_ROW_GRID}>
           <DepartmentsRiskTable risk={risk} difficultyPreview={difficultyPreview} />
-        </DashboardBand>
+          <DepartmentLeagueCard league={standing ? standing.league : null} />
+        </div>
 
-        <DashboardBand tone="alt">
-          <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
-            <TeamReportsCard reports={insights ? insights.reports : null} days={days} timezone={timezone} delayMinutes={delayMinutes} />
-            <ModulesCard modules={summary ? summary.modules : null} hardest={summary?.hardestQuestion ?? null} />
-          </div>
-        </DashboardBand>
+        <div className={RISK_ROW_GRID}>
+          <TeamReportsCard reports={insights ? insights.reports : null} days={days} timezone={timezone} delayMinutes={delayMinutes} />
+          <ModulesCard modules={summary ? summary.modules : null} hardest={summary?.hardestQuestion ?? null} />
+        </div>
 
-        <DashboardBand>
-          <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
-            <ComplianceCard compliance={standing ? standing.compliance : null} />
-            <DepartmentLeagueCard league={standing ? standing.league : null} />
-          </div>
-        </DashboardBand>
+        <ComplianceCard compliance={standing ? standing.compliance : null} />
 
-        <DashboardBand tone="alt">
-          {/* tabIndex=-1: po kliknięciu „Zobacz zaległe” fokus trafia tutaj, więc kolejny Tab zaczyna od tabeli. */}
-          <div id="status-pracownikow" tabIndex={-1} className="scroll-mt-24 focus:outline-none">
-            <UsersComplianceTable departments={departmentOptions} />
-          </div>
-        </DashboardBand>
+        {/* tabIndex=-1: po kliknięciu „Zobacz zaległe” fokus trafia tutaj, więc kolejny Tab zaczyna od tabeli. */}
+        <div id="status-pracownikow" tabIndex={-1} className="scroll-mt-24 focus:outline-none">
+          <UsersComplianceTable departments={departmentOptions} />
+        </div>
       </div>
     </>
   );

@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Users } from 'lucide-react';
-import Button from '@/components/ui/Button';
+import InfoTip from '@/components/ui/InfoTip';
 import Pill from '@/components/ui/Pill';
+import { SOFT_BUTTON } from './DashCard';
 import { FOCUS_RING } from '@/components/ui/Button';
 import { plural } from '@/lib/plural';
 import type { RiskPeople as RiskPeopleData, RiskPerson } from '@/lib/dashboard-types';
@@ -48,18 +49,17 @@ export default function RiskPeople() {
   }
 
   return (
-    <section aria-labelledby="risk-people-heading" className="mt-6 border-t border-border pt-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h3 id="risk-people-heading" className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.06em] text-muted">
-            <Users size={16} aria-hidden="true" /> Osoby najbardziej narażone
-          </h3>
-          <p className="mt-1 text-xs text-muted">Wymaga włączonych wyników osobowych. Każdy wgląd zapisuje się w dzienniku.</p>
-        </div>
+    <section aria-labelledby="risk-people-heading" className="mt-4 border-t border-border pt-4">
+      <div className="flex min-h-[34px] items-center gap-3">
+        <Users size={20} fill="currentColor" aria-hidden="true" className="shrink-0" />
+        <h3 id="risk-people-heading" className="text-sm font-medium">
+          Osoby najbardziej narażone
+        </h3>
+        <InfoTip label="Osoby najbardziej narażone: zasady">Wymaga włączonych wyników osobowych. Każdy wgląd zapisuje się w dzienniku.</InfoTip>
         {state.kind !== 'ready' && (
-          <Button variant="secondary" onClick={load} disabled={state.kind === 'loading'} className="self-start sm:self-auto">
+          <button type="button" onClick={load} disabled={state.kind === 'loading'} className={`ml-auto ${SOFT_BUTTON}`}>
             {state.kind === 'loading' ? 'Ładowanie…' : 'Pokaż osoby'}
-          </Button>
+          </button>
         )}
       </div>
 

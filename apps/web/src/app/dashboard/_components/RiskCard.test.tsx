@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { DEMO_RISK, DEMO_TODAY } from '@/lib/dashboard-demo-data';
 import RiskCard from './RiskCard';
 
-// jsdom nie liczy layoutu - ResponsiveContainer nic nie rysuje; asercje po tekście i tabeli dla czytnika.
+// jsdom nie liczy layoutu - ResponsiveContainer nic nie rysuje; asercje po tekście i opisach dla czytnika.
 vi.mock('recharts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('recharts')>();
   return { ...actual, ResponsiveContainer: () => null };
@@ -11,26 +11,79 @@ vi.mock('recharts', async (importOriginal) => {
 
 afterEach(cleanup);
 
-describe('RiskCard (wygląd „fiolet”, D-259)', () => {
-  it('wynik, poziom, zmiana z tekstem dla czytnika, pasek poziomów ze znacznikiem jako ozdoba, trend w tabeli', () => {
-    render(<RiskCard risk={DEMO_RISK} days={90} today={DEMO_TODAY} />);
-    const card = screen.getByRole('region', { name: /Ryzyko ludzkie/ });
+const entry = (day: string, score: number) => ({ day, score, trainingScore: null, phishingScore: null });
+
+describe('RiskCard (makieta „dashboard-pelny”, D-299)', () => {
+  it('wynik /100, poziom, skala ze znacznikiem jako ozdoba; składowe z liczbami; bez zmiany względem okresu', () => {
+    render(<RiskCard risk={DEMO_RISK} today={DEMO_TODAY} />);
+    const card = screen.getByRole('region', { name: 'Ryzyko ludzkie' });
     expect(within(card).getByText('Średnie ryzyko')).toBeInTheDocument();
     expect(card.textContent).toContain('46/100');
-    // Zmiana od początku okresu: ikona + tekst + pełne zdanie sr-only (nie sam kolor).
-    expect(within(card).getByText(/od początku okresu$/, { selector: '.sr-only' })).toBeInTheDocument();
-    const bar = card.querySelector('[data-category-bar]');
-    expect(bar).toHaveAttribute('aria-hidden', 'true');
-    expect(card.querySelector<HTMLElement>('[data-category-bar-marker]')?.style.left).toBe('46%');
-    expect(within(card).getByRole('table', { hidden: false })).toHaveTextContent('Wskaźnik ryzyka, średnia miesięczna');
-    // Składowe zostają.
-    for (const label of ['Szkolenia', 'Phishing', 'Zgłaszanie']) expect(within(card).getByText(label)).toBeInTheDocument();
+    // Skala poziomów i podpisy 0-34-67-100 - ozdoba (poziom jest tekstem obok).
+    const marker = card.querySelector<HTMLElement>('u[style]');
+    expect(marker?.style.left).toBe('46%');
+    expect(marker?.closest('[aria-hidden="true"]')).not.toBeNull();
+    // Składowe: Szkolenia 32, Phishing 54, Zgłaszanie = 100 - 38 = 62.
+    expect(card).toHaveTextContent(/Szkolenia\s*32/);
+    expect(card).toHaveTextContent(/Phishing\s*54/);
+    expect(card).toHaveTextContent(/Zgłaszanie\s*62/);
+    // Zmiana od początku okresu i 12-miesięczny wykres usunięte (makieta).
+    expect(within(card).queryByText(/od początku okresu/)).toBeNull();
+    expect(within(card).queryByRole('table')).toBeNull();
   });
 
-  it('bez wyniku - zdanie zamiast liczby, bez paska poziomów', () => {
+  it('trend: dwa ostatnie miesiące z wynikiem („lis 83, gru 70”), liczba = ostatni miesiąc, pełne zdanie dla czytnika', () => {
+    const risk = { ...DEMO_RISK, history: [entry('2026-09-10', 90), entry('2026-11-05', 80), entry('2026-11-20', 86), entry('2026-12-02', 70)] };
+    render(<RiskCard risk={risk} today="2026-12-15" />);
+    const card = screen.getByRole('region', { name: 'Ryzyko ludzkie' });
+    expect(within(card).getByText('lis 83, gru 70')).toBeInTheDocument();
+    expect(card).not.toHaveTextContent('wrz 90');
+    const sentence = within(card).getByText(/^Trend, średnia miesięczna:/);
+    expect(sentence).toHaveClass('sr-only');
+    expect(sentence).toHaveTextContent('Trend, średnia miesięczna: lis 2026 83 na 100, gru 2026 70 na 100.');
+  });
+
+  it('trend bez historii - kreska i „Trend: brak danych.” dla czytnika; składowa bez danych - „brak danych”', () => {
+    const risk = { ...DEMO_RISK, history: [], organization: { ...DEMO_RISK.organization, phishingScore: null, reportRate: null } };
+    render(<RiskCard risk={risk} today={DEMO_TODAY} />);
+    const card = screen.getByRole('region', { name: 'Ryzyko ludzkie' });
+    expect(within(card).getByText('Trend: brak danych.')).toHaveClass('sr-only');
+    expect(within(card).getAllByText('brak danych')).toHaveLength(2);
+    expect(card).toHaveTextContent(/Phishing\s*brak danych\s*–/);
+  });
+
+  it('„Jak liczymy?” - rozwijane szczegóły w nagłówku z wagami i progiem działów', () => {
+    render(<RiskCard risk={DEMO_RISK} today={DEMO_TODAY} />);
+    const summary = screen.getByText('Jak liczymy?');
+    expect(summary.tagName).toBe('SUMMARY');
+    const details = summary.closest('details')!;
+    expect(details).not.toHaveAttribute('open');
+    fireEvent.click(summary);
+    expect(details).toHaveAttribute('open');
+    expect(details).toHaveTextContent('Phishing waży 60%, szkolenia 40%.');
+    expect(details).toHaveTextContent('ostatnich 90 dni');
+    expect(details).toHaveTextContent('Działy mniejsze niż 5 osób pokazujemy razem');
+  });
+
+  it('bez wyniku - zdanie zamiast liczby, bez skali poziomów', () => {
     const risk = { ...DEMO_RISK, organization: { ...DEMO_RISK.organization, score: null, level: null } };
-    render(<RiskCard risk={risk} days={90} today={DEMO_TODAY} />);
+    render(<RiskCard risk={risk} today={DEMO_TODAY} />);
     expect(screen.getByText(/Za mało danych/)).toBeInTheDocument();
-    expect(document.querySelector('[data-category-bar]')).toBeNull();
+    expect(screen.getByRole('region', { name: 'Ryzyko ludzkie' })).not.toHaveTextContent('/100');
+    expect(document.querySelector('u[style]')).toBeNull();
+  });
+
+  it('osoby najbardziej narażone: nagłówek, dymek i przycisk „Pokaż osoby” (bez pobierania przed kliknięciem)', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<RiskCard risk={DEMO_RISK} today={DEMO_TODAY} />);
+    const people = screen.getByRole('region', { name: 'Osoby najbardziej narażone' });
+    expect(within(people).getByRole('heading', { level: 3, name: 'Osoby najbardziej narażone' })).toBeInTheDocument();
+    expect(within(people).getByRole('button', { name: 'Pokaż osoby' })).toBeInTheDocument();
+    expect(people).not.toHaveTextContent('dzienniku');
+    fireEvent.click(within(people).getByRole('button', { name: 'Osoby najbardziej narażone: zasady' }));
+    expect(within(people).getByRole('tooltip')).toHaveTextContent('Każdy wgląd zapisuje się w dzienniku.');
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 });

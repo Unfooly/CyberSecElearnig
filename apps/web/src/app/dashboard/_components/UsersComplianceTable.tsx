@@ -12,6 +12,8 @@ import InitialsAvatar, { initialsFrom } from '@/components/ui/InitialsAvatar';
 import Pill, { type PillTone } from '@/components/ui/Pill';
 import ProgressBar, { type ProgressTone } from '@/components/ui/ProgressBar';
 import { Table, Td, Th, Tr } from '@/components/ui/Table';
+import InfoTip from '@/components/ui/InfoTip';
+import { SOFT_BUTTON } from './DashCard';
 
 function toneForPercent(value: number): ProgressTone {
   if (value === 100) return 'success';
@@ -143,13 +145,31 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
   return (
     <section
       className="card-surface rounded-card border border-border bg-surface shadow-card"
-      aria-labelledby="compliance-heading"
+      aria-labelledby="users-status-heading"
     >
-      <div className="border-b border-border px-5 py-[18px]">
+      {/* Wiersz wg makiety `dashboard-pelny` (D-299): ikona, tytuł, dymek „i” i „Pokaż osoby” w jednej linii. */}
+      <div className={`flex min-h-[34px] flex-wrap items-center gap-3 px-5 py-4 sm:px-[26px] sm:py-[22px] ${opened ? 'border-b border-border' : ''}`}>
+        <Users size={22} fill="currentColor" aria-hidden="true" className="shrink-0" />
         {/* tabIndex=-1: po „Pokaż osoby” przycisk znika, fokus przechodzi na nagłówek sekcji (nie na <body>). */}
-        <h2 ref={headingRef} tabIndex={-1} id="compliance-heading" className="text-lg font-bold tracking-[-0.01em] focus:outline-none">
+        <h2 ref={headingRef} tabIndex={-1} id="users-status-heading" className="text-base font-bold focus:outline-none">
           Status pracowników
         </h2>
+        <InfoTip label="Status pracowników: zasady">
+          Imiona, e-maile i postęp każdej osoby. Wymaga włączonych wyników osobowych, każde otwarcie zapisuje się w dzienniku.
+        </InfoTip>
+        {!opened && !personalDisabled && (
+          <button
+            type="button"
+            onClick={() => {
+              setIsLoading(true); // bez mignięcia pustego stanu w pierwszej klatce
+              setOpened(true);
+              headingRef.current?.focus();
+            }}
+            className={`ml-auto print:hidden ${SOFT_BUTTON}`}
+          >
+            Pokaż osoby
+          </button>
+        )}
       </div>
 
       {/* Region stały (nie montowany razem z treścią) - czytnik ogłasza komunikat o wyłączonych wynikach osobowych po kliknięciu. */}
@@ -157,33 +177,14 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
         {personalDisabled ? 'Wyniki osobowe są wyłączone, więc nie pokazujemy listy osób.' : ''}
       </p>
 
-      {!opened && (
-        <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
-          {personalDisabled ? (
-            <p className="text-sm">
-              Wyniki osobowe są wyłączone, więc nie pokazujemy listy osób.{' '}
-              <Link href="/dashboard/settings?sekcja=prywatnosc" className={`rounded font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}>
-                Włącz je w ustawieniach
-              </Link>{' '}
-              (wymaga uzasadnienia).
-            </p>
-          ) : (
-            <>
-              <p className="text-sm text-muted">Imiona, e-maile i postęp każdej osoby. Wymaga włączonych wyników osobowych, każde otwarcie zapisuje się w dzienniku.</p>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setIsLoading(true); // bez mignięcia pustego stanu w pierwszej klatce
-                  setOpened(true);
-                  headingRef.current?.focus();
-                }}
-                className="self-start sm:self-auto"
-              >
-                Pokaż osoby
-              </Button>
-            </>
-          )}
-        </div>
+      {!opened && personalDisabled && (
+        <p className="px-5 pb-5 text-sm sm:px-[26px] print:hidden">
+          Wyniki osobowe są wyłączone, więc nie pokazujemy listy osób.{' '}
+          <Link href="/dashboard/settings?sekcja=prywatnosc" className={`rounded font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}>
+            Włącz je w ustawieniach
+          </Link>{' '}
+          (wymaga uzasadnienia).
+        </p>
       )}
 
       {opened && (

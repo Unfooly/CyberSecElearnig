@@ -1,12 +1,13 @@
 import type { ManagementUnavailableReason, RiskGroupKind } from '@/lib/dashboard-insights-types';
 
 // Teksty grup ryzyka (D-239) - wspólne dla karty i listy osób.
-export const GROUP_COPY: Record<RiskGroupKind, { label: string; detail: string; bar: string }> = {
-  FIRST_CLICK: { label: 'Pierwsze kliknięcie', detail: 'w ostatnich 90 dniach', bar: 'bg-danger' },
-  REPEAT_CLICK: { label: 'Powtórne kliknięcie', detail: '2+ razy w ciągu 6 miesięcy', bar: 'bg-danger' },
-  OVERDUE_TRAINING: { label: 'Zaległe szkolenia', detail: 'obowiązkowe po terminie', bar: 'bg-warning' },
-  NEW_EMPLOYEES: { label: 'Nowi pracownicy', detail: 'pierwsze 30 dni', bar: 'bg-lilac' },
-  MANAGEMENT_NIS2: { label: 'Kierownictwo bez ścieżki NIS2', detail: 'bez ukończonej ścieżki NIS2 dla zarządu', bar: 'bg-lilac' },
+// `short` - etykieta wiersza w karcie wg makiety `dashboard-pelny` (D-299); `label` - pełna nazwa (lista osób, dymki).
+export const GROUP_COPY: Record<RiskGroupKind, { label: string; short: string; detail: string; bar: string }> = {
+  FIRST_CLICK: { label: 'Pierwsze kliknięcie', short: 'Pierwsze kliknięcie', detail: 'w ostatnich 90 dniach', bar: 'bg-danger' },
+  REPEAT_CLICK: { label: 'Powtórne kliknięcie', short: 'Powtórne kliknięcie', detail: '2+ razy w ciągu 6 miesięcy', bar: 'bg-danger' },
+  OVERDUE_TRAINING: { label: 'Zaległe szkolenia', short: 'Zaległe szkolenia', detail: 'obowiązkowe po terminie', bar: 'bg-warning' },
+  NEW_EMPLOYEES: { label: 'Nowi pracownicy', short: 'Nowi pracownicy', detail: 'pierwsze 30 dni', bar: 'bg-lilac' },
+  MANAGEMENT_NIS2: { label: 'Kierownictwo bez ścieżki NIS2', short: 'Kierownictwo bez NIS2', detail: 'bez ukończonej ścieżki NIS2 dla zarządu', bar: 'bg-lilac' },
 };
 
 /**

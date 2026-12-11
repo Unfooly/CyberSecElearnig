@@ -275,7 +275,7 @@ export interface CourseAssignmentSummary {
 }
 
 // Pozycja katalogu (GET /courses/catalog, D-065): kurs globalny, na który wywołujący nie ma jeszcze przypisania -
-// bez treści bloków. "Rozpocznij" (POST /courses/:id/self-assign) tworzy WŁASNE, zawsze nieobowiązkowe przypisanie.
+// bez treści bloków. „Zacznij moduł” (POST /courses/:id/self-assign) tworzy WŁASNE, zawsze nieobowiązkowe przypisanie.
 export interface CourseCatalogItem {
   courseId: string;
   title: string;

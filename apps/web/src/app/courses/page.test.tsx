@@ -256,7 +256,7 @@ describe('CoursesPage', () => {
     expect(screen.queryByText(/^Poziom /)).not.toBeInTheDocument();
   });
 
-  it('renderuje Katalog z danych GET /courses/catalog, z przyciskiem "Rozpocznij"; pomija sekcję, gdy katalog jest pusty', async () => {
+  it('renderuje Katalog z danych GET /courses/catalog, z przyciskiem „Zacznij moduł”; pomija sekcję, gdy katalog jest pusty', async () => {
     mockCookieValue(VALID_TOKEN);
     vi.stubGlobal(
       'fetch',
@@ -287,7 +287,7 @@ describe('CoursesPage', () => {
 
     expect(screen.getByText('Katalog')).toBeInTheDocument();
     expect(screen.getByText('Wyłudzone hasło')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Rozpocznij' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Zacznij moduł: Wyłudzone hasło' })).toBeInTheDocument();
   });
 
   it('nie renderuje sekcji Katalog, gdy GET /courses/catalog zawiedzie (403 dla ról bez dostępu, np. SUPER_ADMIN)', async () => {

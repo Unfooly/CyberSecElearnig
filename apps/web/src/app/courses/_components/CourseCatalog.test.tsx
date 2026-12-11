@@ -18,6 +18,9 @@ const item = (overrides: Partial<CourseCatalogItem> = {}): CourseCatalogItem => 
   ...overrides,
 });
 
+// Przycisk nazwany z tytułem - kilka kart ma ten sam napis (jak w CourseCard, B-190).
+const START = 'Zacznij moduł: Wyłudzone hasło';
+
 describe('CourseCatalog', () => {
   const fetchMock = vi.fn();
 
@@ -33,11 +36,14 @@ describe('CourseCatalog', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('renderuje kartę kursu z tytułem, podtytułem i czasem trwania', () => {
-    render(<CourseCatalog courses={[item()]} />);
-    expect(screen.getByText('Wyłudzone hasło')).toBeInTheDocument();
-    expect(screen.getByText('Prawdziwy przypadek phishingu')).toBeInTheDocument();
+  it('karta jak w „Twoje moduły”: tytuł, czas, „Nieobowiązkowy”; bez podtytułu kursu i bez zdania pod nagłówkiem (D-313)', () => {
+    const { container } = render(<CourseCatalog courses={[item()]} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Katalog' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Wyłudzone hasło' })).toBeInTheDocument();
     expect(screen.getByText('12 min')).toBeInTheDocument();
+    expect(screen.getByText('Nieobowiązkowy')).toBeInTheDocument();
+    expect(container).not.toHaveTextContent('Prawdziwy przypadek phishingu');
+    expect(container).not.toHaveTextContent('Szkolenia dostępne');
   });
 
   // Miniatura jest ozdobna (alt="", B-190) - tytuł kursu stoi w nagłówku obok; obrazek szukamy po data-title.
@@ -65,25 +71,25 @@ describe('CourseCatalog', () => {
     await waitFor(() => expect(thumb(container)).toHaveAttribute('src', 'https://content.unfooly.com/assets/m/miniatura.1a2b3c4d.svg#static'));
   });
 
-  it('"Rozpocznij": POST na self-assign, potem nawigacja do odtwarzacza', async () => {
+  it('„Zacznij moduł”: POST na self-assign, potem nawigacja do odtwarzacza', async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ assignmentId: 'a1' }) });
     render(<CourseCatalog courses={[item()]} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Rozpocznij' }));
+    fireEvent.click(screen.getByRole('button', { name: START }));
 
     expect(fetchMock).toHaveBeenCalledWith('/api/courses/course-1/self-assign', { method: 'POST' });
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/courses/course-1'));
   });
 
-  it('błąd self-assign: pokazuje komunikat, NIE nawiguje, przycisk wraca do "Rozpocznij"', async () => {
+  it('błąd self-assign: pokazuje komunikat, NIE nawiguje, przycisk wraca do „Zacznij moduł”', async () => {
     fetchMock.mockResolvedValue({ ok: false, status: 500, json: async () => ({ message: 'Błąd' }) });
     render(<CourseCatalog courses={[item()]} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Rozpocznij' }));
+    fireEvent.click(screen.getByRole('button', { name: START }));
 
     await waitFor(() => expect(screen.getByText(/nie udało się rozpocząć/i)).toBeInTheDocument());
     expect(pushMock).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Rozpocznij' })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: START })).not.toBeDisabled();
   });
 
   it('przycisk jest zablokowany w trakcie żądania ("Rozpoczynanie…")', async () => {
@@ -91,7 +97,7 @@ describe('CourseCatalog', () => {
     fetchMock.mockReturnValue(new Promise((resolve) => (resolveFetch = resolve)));
     render(<CourseCatalog courses={[item()]} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Rozpocznij' }));
+    fireEvent.click(screen.getByRole('button', { name: START }));
 
     expect(screen.getByRole('button', { name: 'Rozpoczynanie…' })).toBeDisabled();
     resolveFetch({ ok: true, json: async () => ({ assignmentId: 'a1' }) });

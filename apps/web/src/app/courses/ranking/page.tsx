@@ -1,3 +1,4 @@
+import { Role } from '@cyberszkolo/shared';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import AppShell from '@/components/shell/AppShell';
@@ -44,6 +45,7 @@ export default async function RankingPage() {
           currentUserId={payload?.sub ?? null}
           quarter={quarter.ok ? quarter.data : null}
           all={all.ok ? all.data : null}
+          isAdmin={payload?.role === Role.ORG_ADMIN}
         />
       </PageContainer>
     </AppShell>

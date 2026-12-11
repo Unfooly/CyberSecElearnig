@@ -60,7 +60,9 @@ export function SidebarContent({
 
   return (
     <div className="flex min-h-full flex-col pb-[26px] pt-10">
-      <div className="mb-11 pl-[30px]">
+      {/* Niskie okno (laptop 1366x768): niższe pozycje i mniejszy odstęp pod logo, żeby 10 pozycji administratora (D-312), przycisk
+          zgłoszenia i wiersz użytkownika mieściły się bez przewijania menu. */}
+      <div className="mb-11 pl-[30px] [@media(max-height:820px)]:mb-6">
         <Wordmark role={role} onNavigate={onNavigate} tabIndex={tabIndex} />
       </div>
       <nav aria-label="Menu główne">
@@ -76,7 +78,7 @@ export function SidebarContent({
                   onClick={onNavigate}
                   tabIndex={tabIndex}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative flex h-[52px] items-center gap-[17px] pl-[30px] pr-4 text-[16px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
+                  className={`relative flex h-[52px] items-center [@media(max-height:820px)]:h-11 gap-[17px] pl-[30px] pr-4 text-[16px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
                     active ? 'bg-gradient-to-r from-accent-soft to-transparent font-bold text-accent-ink' : 'text-muted hover:text-ink'
                   }`}
                 >

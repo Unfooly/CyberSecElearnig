@@ -73,7 +73,18 @@ describe('AppShell - menu boczne „dashboard-saas” (D-298)', () => {
     const nav = within(desktopMenu()).getByRole('navigation', { name: 'Menu główne' });
     const links = within(nav).getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual(ADMIN_NAV.map((item) => item.href));
-    expect(ADMIN_NAV.map((item) => item.label)).toEqual(['Dashboard', 'Zespół', 'Przypisania', 'Kampanie', 'Szablony', 'Zgłoszenia', 'Ustawienia']);
+    expect(ADMIN_NAV.map((item) => item.label)).toEqual([
+      'Dashboard',
+      'Zespół',
+      'Przypisania',
+      'Kampanie',
+      'Szablony',
+      'Zgłoszenia',
+      'Moduły',
+      'Osiągnięcia',
+      'Ranking',
+      'Ustawienia',
+    ]);
     for (const link of links) expect(link.querySelector('svg')).not.toBeNull();
 
     const active = within(nav).getByRole('link', { name: 'Zespół' });
@@ -152,6 +163,19 @@ describe('AppShell - menu boczne „dashboard-saas” (D-298)', () => {
     renderShell(Role.EMPLOYEE);
     await within(desktopMenu()).findByText('Ola W.');
     expect(within(desktopMenu()).queryByRole('link', { name: 'Ranking' })).not.toBeInTheDocument();
+  });
+
+  it('administrator: Moduły, Osiągnięcia i Ranking (także przy wyłączonym rankingu); na /courses/achievements aktywne „Osiągnięcia” (D-312)', async () => {
+    usePathnameMock.mockReturnValue('/courses/achievements');
+    mockNav({ firstName: 'Anna', lastInitial: 'K', level: 3, newReports: 0, rankingEnabled: false });
+    const { container } = renderShell(Role.ORG_ADMIN);
+    expect(container.firstElementChild).toHaveAttribute('data-shell', 'admin');
+    await within(desktopMenu()).findByText('Anna K.');
+    const nav = within(desktopMenu()).getByRole('navigation', { name: 'Menu główne' });
+    expect(within(nav).getByRole('link', { name: 'Moduły' })).toHaveAttribute('href', '/courses');
+    expect(within(nav).getByRole('link', { name: 'Ranking' })).toHaveAttribute('href', '/courses/ranking');
+    expect(within(nav).getByRole('link', { name: 'Osiągnięcia' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: 'Moduły' })).not.toHaveAttribute('aria-current');
   });
 
   it('bez imienia w profilu: część e-maila przed @, pełny adres w podpowiedzi', async () => {

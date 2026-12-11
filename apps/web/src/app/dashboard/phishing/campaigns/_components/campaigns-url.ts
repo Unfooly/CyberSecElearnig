@@ -12,8 +12,13 @@ export const PAGE_SIZES = [25, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
 export const DEFAULT_PAGE_SIZE: PageSize = 25;
 
+/** Sortowanie listy (po stronie klienta, D-302); `-` = malejąco. Domyślnie kolejność z API (najnowsze). */
+export const CAMPAIGN_SORTS = ['name', '-name', 'recipients', '-recipients', 'window', '-window', 'clicked', '-clicked', 'submitted', '-submitted', 'reported', '-reported', 'status', '-status'] as const;
+export type CampaignSort = (typeof CAMPAIGN_SORTS)[number];
+
 export interface CampaignsState {
   status: FilterStatus | null;
+  sort: CampaignSort | null;
   page: number;
   pageSize: PageSize;
 }
@@ -23,8 +28,10 @@ export function parseCampaignsState(params: URLSearchParams | null): CampaignsSt
   const status = (Object.entries(STATUS_PARAM) as [FilterStatus, string][]).find(([, value]) => value === get('status'))?.[0] ?? null;
   const page = Number(get('strona'));
   const size = Number(get('ile'));
+  const sort = get('sort');
   return {
     status,
+    sort: (CAMPAIGN_SORTS as readonly string[]).includes(sort ?? '') ? (sort as CampaignSort) : null,
     page: Number.isInteger(page) && page >= 1 ? page : 1,
     pageSize: (PAGE_SIZES as readonly number[]).includes(size) ? (size as PageSize) : DEFAULT_PAGE_SIZE,
   };
@@ -34,6 +41,7 @@ export function parseCampaignsState(params: URLSearchParams | null): CampaignsSt
 export function campaignsSearch(state: CampaignsState): string {
   const params = new URLSearchParams();
   if (state.status) params.set('status', STATUS_PARAM[state.status]);
+  if (state.sort) params.set('sort', state.sort);
   if (state.page > 1) params.set('strona', String(state.page));
   if (state.pageSize !== DEFAULT_PAGE_SIZE) params.set('ile', String(state.pageSize));
   const text = params.toString();

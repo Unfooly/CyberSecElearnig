@@ -39,28 +39,31 @@ export default async function PhishingCampaignsPage() {
   return (
     <AppShell userEmail={userEmail}>
       <PageContainer size={1280}>
-        <PageHeader
-          title="Kampanie phishingowe"
-          actions={
-            <>
-              <Link href="/dashboard/phishing/templates" className={buttonClasses('secondary')}>
-                Szablony
-              </Link>
-              <Link href="/dashboard/phishing/campaigns/new" className={buttonClasses('primary')}>
-                Nowa kampania
-              </Link>
-            </>
-          }
-        />
+        {/* Lista ma własny nagłówek z filtrem statusu (makieta „kampanie”, D-302); przy błędzie - sam nagłówek z akcjami. */}
         {result.ok ? (
           <CampaignsList campaigns={result.data} timezone={timezone} />
         ) : (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
-            <span>Nie udało się załadować kampanii. Spróbuj ponownie za chwilę.</span>
-            <a href="/dashboard/phishing/campaigns" className={buttonClasses('secondary', 'sm')}>
-              Spróbuj ponownie
-            </a>
-          </div>
+          <>
+            <PageHeader
+              title="Kampanie"
+              actions={
+                <>
+                  <Link href="/dashboard/phishing/templates" className={buttonClasses('secondary')}>
+                    Szablony
+                  </Link>
+                  <Link href="/dashboard/phishing/campaigns/new" className={buttonClasses('primary')}>
+                    Nowa kampania
+                  </Link>
+                </>
+              }
+            />
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">
+              <span>Nie udało się załadować kampanii. Spróbuj ponownie za chwilę.</span>
+              <a href="/dashboard/phishing/campaigns" className={buttonClasses('secondary', 'sm')}>
+                Spróbuj ponownie
+              </a>
+            </div>
+          </>
         )}
       </PageContainer>
     </AppShell>

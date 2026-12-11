@@ -1,10 +1,7 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import AppShell from '@/components/shell/AppShell';
 import { HARNESS_ADMIN } from '../harness-org';
-import { buttonClasses } from '@/components/ui/Button';
 import PageContainer from '@/components/ui/PageContainer';
-import PageHeader from '@/components/ui/PageHeader';
 import type { Campaign, CampaignListResult } from '@/lib/phishing-types';
 import CampaignsList from '../../dashboard/phishing/campaigns/_components/CampaignsList';
 
@@ -66,19 +63,6 @@ export default function CampaignsHarnessPage({ searchParams }: { searchParams: R
   return (
     <AppShell userEmail={HARNESS_ADMIN.email} navPreview={HARNESS_ADMIN.nav} currentPath="/dashboard/phishing/campaigns">
       <PageContainer size={1280}>
-        <PageHeader
-          title="Kampanie phishingowe"
-          actions={
-            <>
-              <Link href="/dashboard/phishing/templates" className={buttonClasses('secondary')}>
-                Szablony
-              </Link>
-              <Link href="/dashboard/phishing/campaigns/new" className={buttonClasses('primary')}>
-                Nowa kampania
-              </Link>
-            </>
-          }
-        />
         <CampaignsList campaigns={campaigns} timezone="Europe/Warsaw" />
       </PageContainer>
     </AppShell>

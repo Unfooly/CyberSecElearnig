@@ -365,7 +365,8 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     expect(busy).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(busy);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' }); // nieaktywna pozycja nie zamyka menu
+    // Klik w nieaktywną pozycję zostawia menu otwarte - zamykamy je Escape przed kolejnym otwarciem.
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
     await act(async () => finish(ok({ status: 'IN_REVIEW', events: [] })));
 
     fetchMock.mockRejectedValueOnce(new Error('offline'));

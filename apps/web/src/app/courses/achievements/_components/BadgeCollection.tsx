@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Pin } from 'lucide-react';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
@@ -9,6 +9,12 @@ import { formatDateLong } from '@/lib/datetime';
 import { MAX_PINNED, RANK_LABELS, achievementImage, type AchievementRank, type Badge } from '@/lib/gamification-types';
 
 export const SECRET_TEXT = 'To osiągnięcie jest tajne. Szukaj uważnie.';
+
+/** Komunikat przypinania; `code` - odznaka, której zapis się nie udał (null = limit, tylko w otwartym panelu). */
+export interface PinMessage {
+  code: string | null;
+  text: string;
+}
 
 /** Grupy jak na makiecie: kamienie milowe, rzadkie, legendarne, tajne; odznaka bez rangi - na końcu „Pozostałe”. */
 const GROUPS: { rank: AchievementRank | null; label: string }[] = [
@@ -34,34 +40,60 @@ export default function BadgeCollection({
   message,
   onTogglePin,
   onMove,
-  onClearMessage,
+  onClearPanelMessage,
+  onDismissMessage,
 }: {
   badges: Badge[];
   pinned: string[];
   saving: boolean;
-  message: string | null;
+  message: PinMessage | null;
   onTogglePin: (code: string) => void;
   onMove: (from: number, to: number) => void;
-  /** Czyści komunikat (limit, błąd zapisu) - przy otwarciu i zamknięciu panelu, żeby nie przechodził do innej odznaki. */
-  onClearMessage: () => void;
+  /** Przy otwarciu i zamknięciu panelu: czyści komunikat tego panelu (limit, błąd tej odznaki), błąd innej odznaki zostawia w karcie. */
+  onClearPanelMessage: (openCode: string | null) => void;
+  /** „Zamknij komunikat” w karcie odznak. */
+  onDismissMessage: () => void;
 }) {
   const [openCode, setOpenCodeState] = useState<string | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const setOpenCode = (code: string | null) => {
-    onClearMessage();
+    onClearPanelMessage(openCode);
     setOpenCodeState(code);
   };
   const open = badges.find((badge) => badge.code === openCode) ?? null;
   const unlocked = badges.filter((badge) => badge.isUnlocked).length;
+  // Komunikat panelu: limit albo błąd odznaki z tego panelu. Każdy inny (zapis skończony po zamknięciu panelu albo przy panelu INNEJ
+  // odznaki) idzie do karty - nie znika bez śladu i nie wygląda jak błąd odznaki, którą akurat oglądasz. Otwarcie panelu odznaki z błędem
+  // w karcie przenosi komunikat do panelu (był już widoczny), a zamknięcie panelu go czyści.
+  const inPanel = message !== null && open !== null && (message.code === null || message.code === open.code);
+  const inCard = message !== null && !inPanel && message.code !== null;
 
   return (
     <Card className="p-6">
       <section aria-labelledby="badges-heading">
-        <h2 id="badges-heading" className="flex items-baseline justify-between gap-3 text-lg font-bold tracking-[-0.01em]">
+        <h2 ref={headingRef} tabIndex={-1} id="badges-heading" className="focus:outline-none flex items-baseline justify-between gap-3 text-lg font-bold tracking-[-0.01em]">
           Odznaki
           <span className="text-sm font-semibold text-muted [font-variant-numeric:tabular-nums]" data-testid="achievements-counter">
             {unlocked} z {badges.length}
           </span>
         </h2>
+        {inCard && (
+          <div className="mt-4 flex items-start justify-between gap-3 rounded-btn bg-danger-soft px-3 py-2 text-sm font-semibold text-danger-ink" data-testid="pin-message-inline">
+            <p role="alert">{message.text}</p>
+            <button
+              type="button"
+              aria-label="Zamknij komunikat"
+              onClick={() => {
+                onDismissMessage();
+                // Przycisk znika - fokus na nagłówek karty, nie na <body>.
+                headingRef.current?.focus();
+              }}
+              className="shrink-0 rounded underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              Zamknij
+            </button>
+          </div>
+        )}
         {badges.length === 0 && <p className="mt-4 text-sm text-muted">Brak osiągnięć do wyświetlenia.</p>}
         {GROUPS.map((group) => {
           const inGroup = badges.filter((badge) => (badge.rank ?? null) === group.rank);
@@ -130,7 +162,7 @@ export default function BadgeCollection({
           badge={open}
           pinned={pinned}
           saving={saving}
-          message={message}
+          message={inPanel ? message.text : null}
           onClose={() => setOpenCode(null)}
           onTogglePin={onTogglePin}
           onMove={onMove}

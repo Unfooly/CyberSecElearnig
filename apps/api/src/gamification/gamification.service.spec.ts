@@ -862,14 +862,30 @@ describe('GamificationService', () => {
       pinnedAchievements: [] as string[],
       ...extra,
     });
-    function boardTx(options: { enabled?: boolean; top?: ReturnType<typeof person>[]; me?: ReturnType<typeof person> | null; ahead?: number; owned?: unknown[]; departmentId?: string | null }) {
+    function boardTx(options: {
+      enabled?: boolean;
+      top?: ReturnType<typeof person>[];
+      me?: ReturnType<typeof person> | null;
+      ahead?: number;
+      owned?: unknown[];
+      departmentId?: string | null;
+      active?: number;
+      deptSizes?: Record<string, number>;
+    }) {
       return {
         organization: { findUniqueOrThrow: jest.fn().mockResolvedValue({ leaderboardEnabled: options.enabled ?? true }) },
         user: {
           findUniqueOrThrow: jest.fn().mockResolvedValue({ departmentId: options.departmentId ?? null }),
           findMany: jest.fn().mockResolvedValue(options.top ?? []),
           findFirst: jest.fn().mockResolvedValue(options.me ?? null),
-          count: jest.fn().mockResolvedValue(options.ahead ?? 0),
+          // Pierwsze count: aktywne konta organizacji (próg D-309), kolejne: osoby działu (scope=department) / wyprzedzający pytającego.
+          count: jest
+            .fn()
+            .mockResolvedValueOnce(options.active ?? 12)
+            .mockResolvedValue(options.ahead ?? 12),
+          groupBy: jest.fn(({ where }: { where: { departmentId: { in: string[] } } }) =>
+            Promise.resolve(where.departmentId.in.map((id) => ({ departmentId: id, _count: { _all: options.deptSizes?.[id] ?? 5 } }))),
+          ),
         },
         userBadge: { findMany: jest.fn().mockResolvedValue(options.owned ?? []) },
       };
@@ -894,14 +910,58 @@ describe('GamificationService', () => {
     it('ranking wyłączony przez admina: bez wpisów i bez zapytań o użytkowników', async () => {
       const tx = boardTx({ enabled: false });
       run(tx);
-      expect(await service.getLeaderboard('org-1', 'user-1', 'organization')).toEqual({ enabled: false, top: [], me: null });
+      expect(await service.getLeaderboard('org-1', 'user-1', 'organization')).toEqual({ enabled: false, available: false, top: [], me: null });
+      expect(tx.user.findMany).not.toHaveBeenCalled();
+    });
+
+    it('organizacja poniżej 5 aktywnych osób (D-309): ranking niedostępny, bez listy osób; od 5 - dostępny', async () => {
+      const small = boardTx({ active: 4, top: [person('user-1', 10)] });
+      run(small);
+      expect(await service.getLeaderboard('org-1', 'user-1', 'organization')).toEqual({ enabled: true, available: false, top: [], me: null });
+      // Operatorzy platformy nie dobijają do progu.
+      expect(small.user.count).toHaveBeenCalledWith({ where: { organizationId: 'org-1', status: 'ACTIVE', role: { not: 'SUPER_ADMIN' } } });
+      expect(small.user.findMany).not.toHaveBeenCalled();
+
+      run(boardTx({ active: 5, top: [person('user-1', 10)] }));
+      expect(await service.getLeaderboard('org-1', 'user-1', 'organization')).toMatchObject({ enabled: true, available: true, top: [{ userId: 'user-1' }] });
+    });
+
+    it('remis XP = to samo miejsce („1, 2, 2, 4”); pytający spoza dziesiątki w remisie z 10. - to samo miejsce', async () => {
+      run(boardTx({ top: [person('a', 50), person('b', 40), person('c', 40), person('d', 30)] }));
+      const board = await service.getLeaderboard('org-1', 'c', 'organization');
+      expect(board.top.map((entry) => entry.rank)).toEqual([1, 2, 2, 4]);
+      expect(board.me).toMatchObject({ userId: 'c', rank: 2 });
+    });
+
+    it('nazwa działu przy wpisie (bez id) tylko dla działu od 5 aktywnych osób; bez działu - null', async () => {
+      const tx = boardTx({
+        top: [
+          person('a', 50, { departmentId: 'd-it', department: { name: 'IT' } }),
+          person('b', 40, { departmentId: null, department: null }),
+          person('c', 30, { departmentId: 'd-small', department: { name: 'Zarząd' } }),
+        ],
+        deptSizes: { 'd-it': 5, 'd-small': 2 },
+      });
+      run(tx);
+      const board = await service.getLeaderboard('org-1', 'a', 'organization');
+      expect(board.top.map((entry) => entry.department)).toEqual(['IT', null, null]);
+      expect(JSON.stringify(board)).not.toMatch(/departmentId|d-it|Zarząd/);
+      expect(tx.user.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { organizationId: 'org-1', status: 'ACTIVE', role: { not: 'SUPER_ADMIN' }, departmentId: { in: ['d-it', 'd-small'] } } }),
+      );
+    });
+
+    it('scope=department w dziale poniżej 5 aktywnych osób - ranking niedostępny', async () => {
+      const tx = boardTx({ departmentId: 'dept-1', ahead: 3 });
+      run(tx);
+      expect(await service.getLeaderboard('org-1', 'user-1', 'department')).toEqual({ enabled: true, available: false, top: [], me: null });
       expect(tx.user.findMany).not.toHaveBeenCalled();
     });
 
     it('scope=department: dział REQUESTERA; brak działu - pusty ranking (nie błąd)', async () => {
       const noDept = boardTx({ departmentId: null });
       run(noDept);
-      expect(await service.getLeaderboard('org-1', 'user-1', 'department')).toEqual({ enabled: true, top: [], me: null });
+      expect(await service.getLeaderboard('org-1', 'user-1', 'department')).toEqual({ enabled: true, available: true, top: [], me: null });
       expect(noDept.user.findMany).not.toHaveBeenCalled();
 
       const withDept = boardTx({ departmentId: 'dept-1' });
@@ -919,23 +979,13 @@ describe('GamificationService', () => {
       expect(board.me).toMatchObject({ userId: 'user-1', rank: 1 });
     });
 
-    it('pytający spoza dziesiątki: jego pozycja = liczba wyprzedzających (xp, potem data konta) + 1', async () => {
+    it('pytający spoza dziesiątki: jego miejsce = liczba osób z WIĘKSZYM XP + 1 (remis - to samo miejsce, D-309)', async () => {
       const me = person('user-me', 3, { createdAt: new Date('2026-02-01') });
       const tx = boardTx({ top: [person('a', 100)], me, ahead: 14 });
       run(tx);
       const board = await service.getLeaderboard('org-1', 'user-me', 'organization');
       expect(board.me).toMatchObject({ userId: 'user-me', rank: 15 });
-      expect(tx.user.count).toHaveBeenCalledWith({
-        where: {
-          organizationId: 'org-1',
-          status: 'ACTIVE',
-          OR: [
-            { xp: { gt: 3 } },
-            { xp: 3, createdAt: { lt: new Date('2026-02-01') } },
-            { xp: 3, createdAt: new Date('2026-02-01'), id: { lt: 'user-me' } },
-          ],
-        },
-      });
+      expect(tx.user.count).toHaveBeenLastCalledWith({ where: { organizationId: 'org-1', status: 'ACTIVE', xp: { gt: 3 } } });
     });
 
     it('przypięte przy nazwisku: tylko nadal zdobyte, w kolejności z profilu (maks. 3)', async () => {
@@ -972,6 +1022,74 @@ describe('GamificationService', () => {
       run(boardTx({ top, owned }));
       const forViewerEn = await service.getLeaderboard('org-1', 'viewer', 'organization', 'en-GB');
       expect(forViewerEn.top[0].pinned).toEqual([{ code: 'secret-1', title: 'Secret achievement', icon: 'en/osiagniecie-tajne-zablokowane', rank: 'SECRET' }]);
+    });
+  });
+
+  describe('getDepartmentLeaderboard (D-309): liga działów dla pracownika', () => {
+    const NOW = new Date('2026-12-11T12:00:00.000Z');
+    function leagueTx(options: { enabled?: boolean; requesterDept?: string | null } = {}) {
+      const members = [
+        ...Array.from({ length: 5 }, (_, i) => ({ id: `it-${i}`, departmentId: 'd-it' })),
+        ...Array.from({ length: 6 }, (_, i) => ({ id: `hr-${i}`, departmentId: 'd-hr' })),
+        ...Array.from({ length: 2 }, (_, i) => ({ id: `small-${i}`, departmentId: 'd-small' })),
+      ];
+      return {
+        organization: { findUniqueOrThrow: jest.fn().mockResolvedValue({ leaderboardEnabled: options.enabled ?? true, timezone: 'Europe/Warsaw' }) },
+        user: {
+          findMany: jest.fn().mockResolvedValue(members),
+          findFirst: jest.fn().mockResolvedValue({ departmentId: options.requesterDept === undefined ? 'd-it' : options.requesterDept }),
+        },
+        department: {
+          findMany: jest.fn().mockResolvedValue([
+            { id: 'd-it', name: 'IT' },
+            { id: 'd-hr', name: 'HR' },
+            { id: 'd-small', name: 'Mały' },
+          ]),
+        },
+        courseAssignment: { findMany: jest.fn().mockResolvedValue([{ userId: 'it-0' }, { userId: 'it-1' }, { userId: 'hr-0' }, { userId: 'small-0' }]) },
+      };
+    }
+    const run = (tx: unknown) => runInOrgContext.mockImplementation((_orgId: string, fn: (t: unknown) => unknown) => fn(tx));
+
+    it('punkty na osobę (100 za ukończenie), działy od 5 osób, „Twój dział”; bez id w odpowiedzi; kwartał w strefie organizacji', async () => {
+      const tx = leagueTx();
+      run(tx);
+      const board = await service.getDepartmentLeaderboard('org-1', 'it-0', 'quarter', NOW);
+      expect(board).toEqual({
+        enabled: true,
+        period: 'quarter',
+        quarter: { label: 'Q4', year: 2026 },
+        departments: [
+          { name: 'IT', people: 5, pointsPerPerson: 40, mine: true },
+          { name: 'HR', people: 6, pointsPerPerson: 17, mine: false },
+        ],
+      });
+      expect(JSON.stringify(board)).not.toMatch(/d-it|it-0/);
+      const where = tx.courseAssignment.findMany.mock.calls[0][0].where;
+      expect(where).toMatchObject({ organizationId: 'org-1', status: 'COMPLETED', completedAt: { gte: expect.any(Date), lt: expect.any(Date) } });
+      expect(tx.user.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ organizationId: 'org-1', status: 'ACTIVE' }) }));
+      // Filtr organizacji jawnie w każdym zapytaniu (nie tylko RLS).
+      expect(tx.department.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { organizationId: 'org-1' } }));
+      expect(tx.user.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { organizationId: 'org-1', id: 'it-0' } }));
+      expect(tx.organization.findUniqueOrThrow).toHaveBeenCalledWith({ where: { id: 'org-1' }, select: { leaderboardEnabled: true, timezone: true } });
+    });
+
+    it('cały czas: wszystkie ukończenia; ranking wyłączony - pusto bez zapytań o osoby', async () => {
+      const tx = leagueTx();
+      run(tx);
+      await service.getDepartmentLeaderboard('org-1', 'it-0', 'all', NOW);
+      expect(tx.courseAssignment.findMany.mock.calls[0][0].where.completedAt).toEqual({ not: null });
+
+      const off = leagueTx({ enabled: false });
+      run(off);
+      expect(await service.getDepartmentLeaderboard('org-1', 'it-0', 'all', NOW)).toMatchObject({ enabled: false, departments: [] });
+      expect(off.user.findMany).not.toHaveBeenCalled();
+    });
+
+    it('pytający bez działu - żaden dział nie jest „Twój”', async () => {
+      run(leagueTx({ requesterDept: null }));
+      const board = await service.getDepartmentLeaderboard('org-1', 'x', 'quarter', NOW);
+      expect(board.departments.every((row) => !row.mine)).toBe(true);
     });
   });
 

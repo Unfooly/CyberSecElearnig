@@ -5,6 +5,8 @@ import ComplianceCard from './ComplianceCard';
 import DepartmentLeagueCard from './DepartmentLeagueCard';
 import EvidenceView from './EvidenceView';
 import {
+  COMPLETION_VS_COMPLIANCE,
+  COMPLIANCE_VS_COMPLETION,
   EVIDENCE_DISCLAIMER,
   FORBIDDEN_PHRASES,
   IN_UNFOOLY,
@@ -108,6 +110,9 @@ describe('Zgodność i audyt (D-240)', () => {
     expect(screen.queryByRole('tablist')).toBeNull();
     expect(screen.queryByText(/Wybierz normy firmy/)).toBeNull();
     expect(screen.getByRole('link', { name: 'Pobierz pakiet dowodów' })).toHaveAttribute('href', '/dashboard/evidence');
+    // D-305: dymek „i” - jedno zdanie, czym pasek różni się od „Ukończenia szkoleń”.
+    fireEvent.click(screen.getByRole('button', { name: 'Zgodność i audyt: co oznacza pasek' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent(COMPLIANCE_VS_COMPLETION);
   });
 
   it('brak danych - kreska dla oka i „brak danych” dla czytnika, bez procentu; opis paska po rozwinięciu; błąd API - komunikat', () => {
@@ -311,6 +316,8 @@ describe('Pakiet dowodów (D-240)', () => {
 
 describe('Zakazane sformułowania (decyzja właściciela, D-240)', () => {
   const allCopy = [
+    COMPLETION_VS_COMPLIANCE,
+    COMPLIANCE_VS_COMPLETION,
     IN_UNFOOLY,
     SAME_SCOPE_NOTE,
     EVIDENCE_DISCLAIMER,

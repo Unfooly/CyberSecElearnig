@@ -3,6 +3,7 @@ import { formatPercent } from '@/lib/dashboard-format';
 import { plural } from '@/lib/plural';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
 import KpiTile from './KpiTile';
+import { COMPLETION_VS_COMPLIANCE } from './compliance-copy';
 
 // Sześć liczb dashboardu wg makiety `dashboard-pelny` (D-299): 3 kolumny na komputerze, 2 na tablecie, 1 na telefonie. Phishing tylko po
 // progu (API zwraca null poniżej 3 dostarczonych wiadomości) - wtedy kreska, a próg w dymku „i”.
@@ -21,6 +22,7 @@ export default function KpiGrid({ kpis }: { kpis: DashboardSummary['kpis'] }) {
         icon={CircleCheck}
         label="Ukończenie szkoleń"
         value={pct(mandatoryCompletion.value)}
+        info={COMPLETION_VS_COMPLIANCE}
         emptyText="Pojawi się po przypisaniu szkoleń obowiązkowych."
       />
       <KpiTile

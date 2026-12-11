@@ -113,7 +113,7 @@ const BRIEFING_SCENE_VIEWS = [
 ];
 
 // Tylko wybrane sekcje (szybka iteracja lokalna): LAYOUT_CHECK_SECTION=board,dialogue. Bez zmiennej - wszystko (tak do opisu PR).
-const SECTIONS = ['hotspots', 'dialogue', 'catalog', 'reduced-motion', 'briefing', 'dossier', 'board', 'closing', 'motion', 'home', 'browser', 'bar', 'portrait', 'mobile-summary', 'easter', 'zoom-focus', 'mobile-module', 'single-next', 'achievements', 'module', 'hint', 'notes', 'modul2', 'prosty', 'monitor', 'koniec', 'jezyk', 'start', 'pseudo', 'coming-soon'];
+const SECTIONS = ['hotspots', 'dialogue', 'catalog', 'reduced-motion', 'briefing', 'dossier', 'board', 'closing', 'motion', 'home', 'browser', 'bar', 'portrait', 'mobile-summary', 'easter', 'zoom-focus', 'mobile-module', 'single-next', 'achievements', 'ranking', 'module', 'hint', 'notes', 'modul2', 'prosty', 'monitor', 'koniec', 'jezyk', 'start', 'pseudo', 'coming-soon'];
 // Sekcja `notes`: otwarty notatnik na każdym bloku obu modułów treści (niezależnie od LAYOUT_CHECK_MODULE).
 const NOTES_MODULES = ['dev-modul-1', 'glos-z-helpdesku'];
 
@@ -3417,7 +3417,7 @@ try {
   // przyciskach, na telefonie w pionie 3 odznaki w rzędzie; (a2) klik odznaki otwiera panel w granicach ekranu, „Przypnij” >= 44 px;
   // (a3) „Pokaż starsze” na osi czasu dokleja następną stronę (GET przechwycony), tytuły pozycji mieszczą się w karcie; (a4) pierwsza
   // strona osi i karty poziomu/doświadczenia bez wyjścia poza ekran; (a5) strona bez poziomego przewijania; (a6) przypięcie z panelu -
-  // pinezki na 2 odznakach (D-112); (a7) ranking: dziesiątka + „Ty”, miniatury 24 px, nazwa po stuknięciu w ekranie.
+  // pinezki na 2 odznakach (D-112). Ranking - osobna sekcja `ranking` (D-310).
   for (const viewport of runs('achievements') ? VIEWPORTS.filter((v) => v.name !== '1024x768') : []) {
     for (const reduced of [false, true]) {
       const context = await browser.newContext({
@@ -3512,25 +3512,124 @@ try {
       const pinMarks = await page.getByTestId('achievement-pin-mark').count();
       if (pinMarks !== 2) fail(`${label}: (a6) pinezki na ${pinMarks} odznakach zamiast 2.`);
 
-      // (a7) ranking: dziesiątka + „Ty” (14.), przy nazwiskach miniatury 24 px; stuknięcie miniatury pokazuje nazwę w ekranie.
-      const board = page.getByTestId('harness-leaderboard');
-      await board.scrollIntoViewIfNeeded();
-      const rows = board.locator('tbody tr');
-      if ((await rows.count()) !== 12) fail(`${label}: (a7) wierszy rankingu ${await rows.count()} zamiast 12 (10 + separator + Ty).`);
-      if (!((await rows.last().textContent()) ?? '').includes('Ola W.')) fail(`${label}: (a7) ostatni wiersz to nie „Ty”.`);
-      const miniWidths = await board.locator('[data-testid="pinned-badge"] img').evaluateAll((imgs) => imgs.map((img) => img.getBoundingClientRect().width));
-      if (miniWidths.length === 0 || miniWidths.some((w) => Math.abs(w - 24) > 0.5)) fail(`${label}: (a7) miniatury w rankingu: ${JSON.stringify(miniWidths.slice(0, 4))}.`);
-      await board.getByTestId('pinned-badge').first().click();
-      const tip = await board.getByRole('tooltip').boundingBox();
-      if (!tip || tip.x < -1 || tip.x + tip.width > viewport.width + 1) fail(`${label}: (a7) nazwa osiągnięcia po stuknięciu poza ekranem.`);
-      await shot(page, `${viewport.name}-ranking${reduced ? '-reduced' : ''}`);
-
       const overflowX = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (overflowX > 1) fail(`${label}: (a5) strona przewija się w poziomie o ${overflowX}px.`);
       if (consoleErrors.length > 0) fail(`${label}: błędy w konsoli: ${consoleErrors.join(' | ')}`);
-      step(`${label}: (a1-a7) OK`, true);
+      step(`${label}: (a1-a6) OK`, true);
       await context.close();
     }
+  }
+
+  // Ranking (D-310, /dev/ranking-harness): (k1) podium 3 karty, wiersze od 4. + separator + własny wiersz (Ty na 14.); w wariancie
+  // `podium` „Ty” w karcie 3. z ramką; (k2) przypięte odznaki 24 px, stuknięcie pokazuje nazwę w ekranie; (k3) liga działów - 4 wiersze,
+  // „Twój dział”, przełącznik okresu zmienia liczby, przyciski >= 44 px; (k4) karty podium i wiersze mieszczą się w szerokości (bez
+  // ucinania XP), strona bez poziomego przewijania; (k5) `unavailable` - komunikat zamiast rankingu osób; (k6) bez błędów konsoli.
+  // Wszystkie widoki, także 1024x768 (lg z menu bocznym - tam pierwsza wersja się rozjeżdżała, przegląd PR 11b) i 1280x800 (xl).
+  for (const viewport of runs('ranking') ? [...VIEWPORTS, { name: '1280x800', width: 1280, height: 800 }] : []) {
+    const context = await browser.newContext({
+      viewport: { width: viewport.width, height: viewport.height },
+      hasTouch: true,
+      isMobile: viewport.isMobile ?? false,
+    });
+    const page = await context.newPage();
+    await page.route('**/api/users/me/avatar', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"avatarUrl":null}' }));
+    let consoleErrors = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 200));
+    });
+    for (const state of ['', 'podium', 'tie', 'unavailable']) {
+      consoleErrors = [];
+      const label = `${viewport.name} / ranking${state ? ` (${state})` : ''}`;
+      await page.goto(`${WEB}/dev/ranking-harness${state ? `?state=${state}` : ''}`);
+      await page.getByTestId('department-league').waitFor();
+      if (state === 'unavailable') {
+        if (!(await page.getByTestId('ranking-unavailable').isVisible())) fail(`${label}: (k5) brak komunikatu „Ranking pojawi się wkrótce”.`);
+        if ((await page.getByTestId('podium-card').count()) > 0) fail(`${label}: (k5) podium mimo niedostępnego rankingu.`);
+        if (!(await page.getByTestId('department-league-empty').isVisible())) fail(`${label}: (k5) liga działów nie pokazuje braku danych.`);
+      } else {
+        const podium = page.getByTestId('podium-card');
+        if ((await podium.count()) !== 3) fail(`${label}: (k1) kart podium ${await podium.count()} zamiast 3.`);
+        const rows = page.getByTestId('ranking-row');
+        const expectedRows = state === 'podium' ? 7 : 8;
+        if ((await rows.count()) !== expectedRows) fail(`${label}: (k1) wierszy ${await rows.count()} zamiast ${expectedRows}.`);
+        const meHolder = state === 'podium' ? podium.nth(2) : rows.last();
+        if ((await meHolder.getAttribute('data-me')) !== 'true') fail(`${label}: (k1) „Ty” nie tam, gdzie powinien.`);
+        if (state === 'tie') {
+          const podiumRanks = await podium.evaluateAll((cards) => cards.map((card) => card.textContent?.match(/Miejsce\s*(\d+)/)?.[1]));
+          const firstRowRank = (await rows.first().locator('td').first().textContent())?.trim();
+          if (podiumRanks.join(',') !== '1,2,2' || firstRowRank !== '4') fail(`${label}: (k1) remis: podium ${podiumRanks.join(',')}, pierwszy wiersz ${firstRowRank}.`);
+        }
+        // (k4) nic nie ucięte i nic nie wchodzi pod sąsiednią kolumnę: imiona w całości, XP na podium w jednej linii i w karcie, tabela
+        // nie szersza niż sekcja rankingu i (gdy liga stoi obok) kończy się przed ligą.
+        const geometry = await page.evaluate(() => {
+          const issues = [];
+          const rect = (el) => el.getBoundingClientRect();
+          for (const name of document.querySelectorAll('[data-testid="leaderboard-name"]')) {
+            if (name.scrollWidth > name.clientWidth + 1) issues.push(`imię ucięte: ${name.textContent}`);
+          }
+          for (const card of document.querySelectorAll('[data-testid="podium-card"]')) {
+            const xp = card.querySelector('[data-testid="podium-xp"]');
+            if (!xp) continue;
+            const lineHeight = parseFloat(getComputedStyle(xp).lineHeight);
+            if (rect(xp).height > lineHeight * 1.5) issues.push(`XP w dwóch liniach: ${xp.textContent}`);
+            if (rect(xp).right > rect(card).right + 1) issues.push(`XP poza kartą: ${xp.textContent}`);
+          }
+          const board = document.querySelector('[data-testid="ranking-board"]');
+          const table = document.querySelector('[data-testid="ranking-table"]');
+          const league = document.querySelector('[data-testid="department-league"]');
+          if (board && table) {
+            if (table.scrollWidth > table.parentElement.clientWidth + 1) issues.push(`tabela szersza niż jej pudełko (${table.scrollWidth} > ${table.parentElement.clientWidth})`);
+            if (rect(table).right > rect(board).right + 1) issues.push('tabela wychodzi poza sekcję rankingu');
+            if (league && rect(league).top < rect(board).bottom && rect(league).left > rect(board).left && rect(table).right > rect(league).left - 1) {
+              issues.push('tabela wchodzi pod ligę działów');
+            }
+          }
+          return issues;
+        });
+        if (geometry.length > 0) fail(`${label}: (k4) ${geometry.join(' | ')}.`);
+        // (k2) miniatury 24 px i nazwa po stuknięciu w granicach ekranu.
+        const minis = await page.locator('[data-testid="pinned-badge"] img').evaluateAll((imgs) =>
+          imgs.filter((img) => img.getBoundingClientRect().width > 0).map((img) => img.getBoundingClientRect().width),
+        );
+        if (minis.length === 0 || minis.some((w) => Math.abs(w - 24) > 0.5)) fail(`${label}: (k2) miniatury: ${JSON.stringify(minis.slice(0, 4))}.`);
+        const firstBadge = podium.first().getByTestId('pinned-badge').first();
+        await firstBadge.click();
+        const tip = await podium.first().getByRole('tooltip').boundingBox();
+        if (!tip || tip.x < -1 || tip.x + tip.width > viewport.width + 1) fail(`${label}: (k2) nazwa odznaki po stuknięciu poza ekranem.`);
+        await page.keyboard.press('Escape');
+        // (k2) dymek odznaki w wierszu tabeli (kolumna Odznaki od lg): widoczny w całości, nie ucięty przez pudełko tabeli.
+        const rowBadge = rows.locator('[data-testid="pinned-badge"]').first();
+        if (await rowBadge.isVisible()) {
+          await rowBadge.click();
+          const rowTip = rows.getByRole('tooltip').first();
+          const visible = await rowTip.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return r.height > 0 && r.left >= -1 && r.right <= window.innerWidth + 1 && (el === hit || el.contains(hit));
+          });
+          if (!visible) fail(`${label}: (k2) dymek odznaki w wierszu tabeli ucięty albo zasłonięty.`);
+          await page.keyboard.press('Escape');
+        }
+        // (k3) liga działów i przełącznik okresu.
+        const league = page.getByTestId('department-league');
+        const deptRows = league.getByTestId('department-row');
+        if ((await deptRows.count()) !== 4) fail(`${label}: (k3) wierszy działów ${await deptRows.count()} zamiast 4.`);
+        if ((await league.getByText('Twój dział').count()) !== 1) fail(`${label}: (k3) brak jednego „Twój dział”.`);
+        const smallButtons = await league.locator('button').evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect()).filter((r) => r.height < 43.5).length);
+        if (smallButtons > 0) fail(`${label}: (k3) ${smallButtons} przycisków ligi niższych niż 44 px.`);
+        const before = await deptRows.first().textContent();
+        await league.getByRole('button', { name: 'Cały czas' }).click();
+        const after = await deptRows.first().textContent();
+        if (before === after) fail(`${label}: (k3) przełącznik „Cały czas” nie zmienił danych.`);
+        await league.getByRole('button', { name: 'Q4 2026' }).click();
+      }
+      await shot(page, `${viewport.name}-ranking${state ? `-${state}` : ''}`);
+      const overflowX = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (overflowX > 1) fail(`${label}: (k4) strona przewija się w poziomie o ${overflowX}px.`);
+      if (consoleErrors.length > 0) fail(`${label}: (k6) błędy w konsoli: ${consoleErrors.join(' | ')}`);
+      step(`${label}: (k1-k6) OK`, true);
+    }
+    await context.close();
   }
 
   // Animacje scen (D-084) przy reducedMotion:'reduce': (r1) KAŻDY obraz SVG w obszarze bloku (scena, zagnieżdżona scena

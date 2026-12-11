@@ -126,13 +126,36 @@ export interface LeaderboardEntry {
   level: number;
   xp: number;
   pinned: PinnedAchievement[];
+  /** Nazwa działu (D-309) - tylko dla działu od 5 aktywnych osób, inaczej null. */
+  department: string | null;
 }
 
-/** Ranking: pierwsza dziesiątka + pozycja pytającego; `enabled: false` - admin organizacji wyłączył ranking. */
+/**
+ * Ranking: pierwsza dziesiątka + pozycja pytającego; `enabled: false` - admin organizacji wyłączył ranking; `available: false` -
+ * organizacja (albo dział) poniżej 5 aktywnych osób (D-309). Remis XP = to samo miejsce.
+ */
 export interface Leaderboard {
   enabled: boolean;
+  available: boolean;
   top: LeaderboardEntry[];
   me: LeaderboardEntry | null;
+}
+
+export type DepartmentPeriod = 'quarter' | 'all';
+
+/** Wiersz ligi działów (GET /gamification/departments, D-309): bez id działu. */
+export interface DepartmentStanding {
+  name: string;
+  people: number;
+  pointsPerPerson: number;
+  mine: boolean;
+}
+
+export interface DepartmentLeaderboard {
+  enabled: boolean;
+  period: DepartmentPeriod;
+  quarter: { label: string; year: number };
+  departments: DepartmentStanding[];
 }
 
 export type LeaderboardScope = 'organization' | 'department';

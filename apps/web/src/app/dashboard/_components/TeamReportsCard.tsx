@@ -10,7 +10,7 @@ import type { RecentReport, ReportCardStatus, TeamReports } from '@/lib/dashboar
 // imion i e-maili; zgłoszenia symulacji tylko w liczbie „Wszystkie” (temat i czas wskazałyby odbiorcę małej kampanii). Dane z opóźnieniem
 // widoczności jak wyniki kampanii (API: visibilityDelayMinutes). Za zgłoszenia nie ma punktów. Pełna skrzynka zgłoszeń: /reports.
 
-// Status jako znacznik wg makiety (D-299): „Do oceny” - lila, „Prawdziwe zagrożenie” - pełny fiolet, „Niegroźne” - czerń (w ciemnym biel).
+// Status jako znacznik wg makiety (D-299), w kolorach stanu - zawsze ze słowem.
 const STATUS: Record<ReportCardStatus, { label: string; className: string }> = {
   // Kolory stanu (D-299): do oceny - pomarańcz, zagrożenie - czerwień, niegroźne - zieleń; zawsze ze słowem.
   TO_REVIEW: { label: 'Do oceny', className: 'bg-warning-soft text-warning-ink' },

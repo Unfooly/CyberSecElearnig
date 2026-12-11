@@ -21,6 +21,11 @@ const STEPS = [
   { label: 'Okno wysyłki', next: 'okno wysyłki', hint: 'Kiedy wysyłamy' },
   { label: 'Podgląd i uruchomienie', next: 'podgląd i uruchomienie', hint: 'Sprawdź przed startem' },
 ] as const;
+// Formularz wg wzoru `szablon-saas/Add-Customer` i `Create-Invoice` (redesign saas 4.5, D-311): etykieta nad polem, pole 48 px z ramką
+// (kontrast granicy pola 3:1 - samo wypełnienie bez ramki nie wystarcza), nagłówki kart 22 px, para przycisków na dole.
+const FIELD_LABEL = 'block text-[15px] font-semibold';
+const FIELD = 'mt-2 h-12 w-full rounded-btn border border-border-strong bg-field px-4 font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40';
+const CARD_TITLE = 'text-[22px] font-bold leading-tight tracking-[-0.02em]';
 const HOUR = 3_600_000;
 const LEAVE_WARNING = 'Kampania nie została uruchomiona. Jeśli wyjdziesz, wpisane dane przepadną. Wyjść z kreatora?';
 
@@ -447,8 +452,8 @@ export default function CampaignWizard({
           </ol>
         </nav>
 
-        <Card className="min-w-0 p-6">
-          <h2 ref={stepHeadingRef} tabIndex={-1} className="mb-4 text-lg font-bold tracking-[-0.01em] focus:outline-none">
+        <Card className="min-w-0 p-5 sm:p-8">
+          <h2 ref={stepHeadingRef} tabIndex={-1} className={`mb-6 ${CARD_TITLE} focus:outline-none`}>
             <span className="sr-only">
               Krok {step + 1} z {STEPS.length}:{' '}
             </span>
@@ -458,7 +463,7 @@ export default function CampaignWizard({
           {step === 0 && (
             <div className="space-y-5">
               <div>
-                <label htmlFor="campaign-name" className="block text-sm font-bold">
+                <label htmlFor="campaign-name" className={FIELD_LABEL}>
                   Nazwa kampanii
                 </label>
                 <input
@@ -470,7 +475,7 @@ export default function CampaignWizard({
                   autoComplete="off"
                   aria-invalid={attempted && !nameValid}
                   aria-describedby={attempted && !nameValid ? 'campaign-name-error' : undefined}
-                  className="mt-1 h-11 w-full rounded-btn border border-border-strong bg-field px-3 font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+                  className={FIELD}
                 />
                 {attempted && !nameValid && (
                   <p id="campaign-name-error" className="mt-1 text-sm font-semibold text-danger">
@@ -480,7 +485,7 @@ export default function CampaignWizard({
               </div>
               {/* min-w-0: fieldset ma domyślnie min-width: min-content - długa nazwa szablonu rozpychałaby układ. */}
               <fieldset className="min-w-0 space-y-2" aria-describedby={attempted && !template ? 'campaign-template-error' : undefined}>
-                <legend className="mb-2 text-sm font-bold">Szablon wiadomości</legend>
+                <legend className={`mb-2 ${FIELD_LABEL}`}>Szablon wiadomości</legend>
                 {templates.length === 0 && (
                   // Bez szablonów kreator nie ruszy - wskazujemy, gdzie je dodać (B-190), zamiast pustej listy.
                   <p className="text-sm text-muted">
@@ -532,7 +537,7 @@ export default function CampaignWizard({
           {step === 1 && (
             <div className="space-y-4">
               <fieldset className="space-y-2">
-                <legend className="mb-1 text-sm font-bold">Kto dostanie wiadomość</legend>
+                <legend className={`mb-1 ${FIELD_LABEL}`}>Kto dostanie wiadomość</legend>
                 {(
                   [
                     ['ALL', 'Wszyscy aktywni pracownicy organizacji'],
@@ -648,13 +653,13 @@ export default function CampaignWizard({
                 Każdy odbiorca dostanie wiadomość w losowym momencie w tym oknie (okno: od 10 minut do 30 dni). Godziny w strefie organizacji: {timeZone}.
               </p>
               <div className="grid gap-4 sm:grid-cols-2">
-                <label className="block text-sm font-bold">
+                <label className={FIELD_LABEL}>
                   Początek okna
-                  <input type="datetime-local" value={windowStart} onChange={(event) => setWindowStart(event.target.value)} className="mt-1 h-11 w-full rounded-btn border border-border-strong bg-field px-3 font-medium" />
+                  <input type="datetime-local" value={windowStart} onChange={(event) => setWindowStart(event.target.value)} className={FIELD} />
                 </label>
-                <label className="block text-sm font-bold">
+                <label className={FIELD_LABEL}>
                   Koniec okna
-                  <input type="datetime-local" value={windowEnd} onChange={(event) => setWindowEnd(event.target.value)} className="mt-1 h-11 w-full rounded-btn border border-border-strong bg-field px-3 font-medium" />
+                  <input type="datetime-local" value={windowEnd} onChange={(event) => setWindowEnd(event.target.value)} className={FIELD} />
                 </label>
               </div>
               {!windowValid && <p className="text-sm text-danger">Okno musi trwać od 10 minut do 30 dni i kończyć się w przyszłości.</p>}
@@ -694,28 +699,31 @@ export default function CampaignWizard({
             </div>
           )}
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            {step > 0 && (
-              <Button variant="secondary" onClick={goBack} disabled={submitting}>
+          {/* Para przycisków na dole karty (wzór Create-Invoice): Wstecz i krok dalej po równo; w kroku 1 tylko krok dalej. */}
+          <div className="mt-8 grid gap-3 sm:grid-cols-2" data-testid="wizard-actions">
+            {step > 0 ? (
+              <Button variant="secondary" size="lg" className="w-full" onClick={goBack} disabled={submitting}>
                 Wstecz
               </Button>
+            ) : (
+              <span aria-hidden="true" className="hidden sm:block" />
             )}
-            <span className="ml-auto">
-              {step < STEPS.length - 1 ? (
-                <Button onClick={goNext}>Dalej: {STEPS[step + 1].next}</Button>
-              ) : (
-                <Button onClick={launch} disabled={!acknowledged || !config.configured || submitting || count === 0 || count === null}>
-                  {submitting ? 'Uruchamianie…' : 'Uruchom kampanię'}
-                </Button>
-              )}
-            </span>
+            {step < STEPS.length - 1 ? (
+              <Button size="lg" className="w-full" onClick={goNext}>
+                Dalej: {STEPS[step + 1].next}
+              </Button>
+            ) : (
+              <Button size="lg" className="w-full" onClick={launch} disabled={!acknowledged || !config.configured || submitting || count === 0 || count === null}>
+                {submitting ? 'Uruchamianie…' : 'Uruchom kampanię'}
+              </Button>
+            )}
           </div>
         </Card>
 
         <aside aria-labelledby="wizard-preview-heading" className="min-w-0 lg:col-start-2 xl:col-start-3 xl:row-start-1">
-          <Card className="p-5">
+          <Card className="p-5 sm:p-7">
             <div className="flex items-center justify-between gap-3">
-              <h2 id="wizard-preview-heading" className="text-base font-bold tracking-[-0.01em] sm:text-lg">
+              <h2 id="wizard-preview-heading" className={CARD_TITLE}>
                 Tak zobaczy to pracownik
               </h2>
               {/* Telefon i tablet: podgląd zwinięty (długi mail odsuwałby przyciski kroku). */}

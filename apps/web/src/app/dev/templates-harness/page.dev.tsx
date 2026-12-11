@@ -1,16 +1,13 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import AppShell from '@/components/shell/AppShell';
 import { HARNESS_ADMIN } from '../harness-org';
-import { buttonClasses } from '@/components/ui/Button';
 import PageContainer from '@/components/ui/PageContainer';
-import PageHeader from '@/components/ui/PageHeader';
 import type { PhishingTemplate, TemplateGeneratorStatus } from '@/lib/phishing-types';
 import TemplatesGallery from '../../dashboard/phishing/templates/_components/TemplatesGallery';
 
 // Podgląd galerii szablonów (D-295) bez logowania i backendu - WYŁĄCZNIE do zrzutów i ręcznego przeglądu (plik `.dev.tsx` istnieje tylko
 // z NEXT_PUBLIC_DEV_HARNESS=1, notFound() to druga linia obrony). `?zestaw=limit` - wyczerpany limit generatora, `?zestaw=bez-generatora`,
-// `?zestaw=pusty` - same filtry bez szablonów. Parametry galerii jak na /dashboard/phishing/templates (?typ=&q=).
+// `?zestaw=pusty` - same filtry bez szablonów, `?zestaw=blad` - lista nie przyszła z API. Parametry galerii jak na /dashboard/phishing/templates (?typ=&q=).
 
 let next = 0;
 function template(scope: PhishingTemplate['scope'], name: string, senderName: string, local: string, subject: string, bodyPreview: string): PhishingTemplate {
@@ -59,16 +56,7 @@ export default function TemplatesHarnessPage({ searchParams }: { searchParams: R
   return (
     <AppShell userEmail={HARNESS_ADMIN.email} navPreview={set === 'bez-danych-menu' ? undefined : HARNESS_ADMIN.nav} currentPath="/dashboard/phishing/templates">
       <PageContainer size={1280}>
-        <PageHeader
-          title="Szablony symulacji"
-          info="Szablony globalne są tylko do odczytu. Sklonuj szablon, żeby zmienić temat, treść i nadawcę."
-          actions={
-            <Link href="/dashboard/phishing/campaigns" className={buttonClasses('secondary')}>
-              Kampanie
-            </Link>
-          }
-        />
-        <TemplatesGallery templates={set === 'pusty' ? [] : TEMPLATES} generator={generator} />
+        <TemplatesGallery templates={set === 'pusty' || set === 'blad' ? [] : TEMPLATES} generator={generator} loadError={set === 'blad'} />
       </PageContainer>
     </AppShell>
   );

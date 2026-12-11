@@ -32,11 +32,12 @@ export default function DashboardPreviewBody() {
       </div>
       <div className="min-w-0 flex-1 space-y-4 py-2 pr-1 text-left sm:space-y-5">
         <p className="text-[28px] font-extrabold tracking-[-0.02em] text-ink sm:text-[32px]">Dashboard</p>
+        {/* Ta sama kolejność co dashboard (D-258 pkt 6, D-299): sześć liczb, potem ryzyko i „co zrobić”. */}
+        <KpiGrid kpis={DEMO_SUMMARY.kpis} />
         <div className={RISK_ROW_GRID}>
-          <RiskCard risk={DEMO_RISK} days={90} today={DEMO_TODAY} />
+          <RiskCard risk={DEMO_RISK} today={DEMO_TODAY} />
           <Recommendations items={DEMO_SUMMARY.recommendations} preview />
         </div>
-        <KpiGrid kpis={DEMO_SUMMARY.kpis} />
       </div>
     </div>
   );

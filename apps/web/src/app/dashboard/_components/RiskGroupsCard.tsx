@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { BarChart3 } from 'lucide-react';
-import Card from '@/components/ui/Card';
 import { FOCUS_RING } from '@/components/ui/Button';
+import InfoTip from '@/components/ui/InfoTip';
+import DashCard, { Bar } from './DashCard';
 import { plural } from '@/lib/plural';
 import { visibilityDelayNote } from '@/lib/dashboard-format';
 import Pill from '@/components/ui/Pill';
@@ -30,52 +30,62 @@ function AutoBadge() {
   );
 }
 
+// Wiersz wg makiety (D-299): nazwa grupy, pasek (odsetek wszystkich osób), liczba. 1-2 osoby - „< 3”; kierownictwo bez danych - kreska, a
+// co zrobić - w dymku „i” z odnośnikiem.
+const ROW = 'grid min-h-[39px] grid-cols-[minmax(0,1fr)_minmax(60px,140px)_44px] items-center gap-3.5 text-[14.5px]';
+
 function GroupRow({ group, total, minCount, auto }: { group: RiskGroupRow; total: number; minCount: number; auto: boolean }) {
   const copy = GROUP_COPY[group.kind];
   if (!group.available) {
-    // Kierownictwo (D-241): brak ścieżki zarządu albo oznaczonego kierownictwa - wskazówka z odnośnikiem zamiast liczby.
+    // Kierownictwo (D-241): brak ścieżki zarządu albo oznaczonego kierownictwa - kreska, wskazówka z odnośnikiem w dymku.
     const setup = group.unavailableReason ? MANAGEMENT_SETUP[group.unavailableReason] : null;
     return (
-      <li className="grid grid-cols-1 gap-1 py-3" data-unavailable="true">
-        <span className="text-sm font-semibold text-ink-2">
-          {copy.label}
-          <span className="sr-only"> (niedostępne)</span>
+      <li className={ROW} data-unavailable="true">
+        <span className="flex min-w-0 items-center gap-1.5">
+          {copy.short}
+          <InfoTip label={`${copy.label}: brak danych`}>
+            {setup ? (
+              <Link href={setup.href} className={`rounded font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}>
+                {setup.text}
+              </Link>
+            ) : (
+              copy.detail
+            )}
+          </InfoTip>
         </span>
-        {setup ? (
-          <Link href={setup.href} className={`w-fit rounded text-xs font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}>
-            {setup.text}
-          </Link>
-        ) : (
-          <span className="text-xs text-muted">{copy.detail}</span>
-        )}
+        <Bar value={0} />
+        <b className="text-right font-extrabold">
+          <span aria-hidden="true">–</span>
+          <span className="sr-only">niedostępne</span>
+        </b>
       </li>
     );
   }
   const share = group.count !== null && total > 0 ? Math.round((group.count / total) * 100) : null;
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_7rem]">
-      <span className="min-w-0">
-        <span className="block text-sm font-semibold">
-          {copy.label}
-          {auto && <AutoBadge />}
-        </span>
-        <span className="block text-xs text-muted">{copy.detail}</span>
+    <li className={ROW}>
+      <span className="min-w-0" title={copy.detail}>
+        {copy.short}
+        {/* Opis grupy był widoczny pod nazwą - teraz w `title` dla myszy i tutaj dla czytnika (dotyk: dymek karty). */}
+        <span className="sr-only">: {copy.detail}</span>
+        {auto && <AutoBadge />}
       </span>
-      <span className="order-3 col-span-2 h-1.5 rounded-full bg-border sm:order-none sm:col-span-1" aria-hidden="true">
-        {share !== null && group.count !== 0 && <span className={`block h-1.5 rounded-full ${copy.bar}`} style={{ width: `${Math.max(share, 2)}%` }} />}
-      </span>
+      <Bar value={share !== null && group.count !== 0 ? Math.max(share, 3) : 0} />
       {group.count === null ? (
-        <span className="text-right text-xs text-muted">
-          mniej niż {minCount} {peopleWord(minCount)}
-        </span>
+        <b className="text-right font-extrabold">
+          <span aria-hidden="true">&lt; {minCount}</span>
+          <span className="sr-only">
+            mniej niż {minCount} {peopleWord(minCount)}
+          </span>
+        </b>
       ) : (
-        <span className="text-right text-base font-bold [font-variant-numeric:tabular-nums]">
+        <b className="text-right font-extrabold [font-variant-numeric:tabular-nums]">
           {group.count}
           <span className="sr-only">
             {` ${peopleWord(group.count)}`}
             {share !== null ? `, ${share}% wszystkich osób` : ''}
           </span>
-        </span>
+        </b>
       )}
     </li>
   );
@@ -100,49 +110,42 @@ export default function RiskGroupsCard({
   const delay = visibilityDelayNote(delayMinutes);
   const auto = new Set<string>(autoReactions);
   return (
-    <Card role="region" aria-labelledby="risk-groups-heading" className="flex min-w-0 flex-col gap-4 p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-2.5">
-          <BarChart3 size={20} className="mt-0.5 text-accent" aria-hidden="true" />
-          <div>
-            <h2 id="risk-groups-heading" className="text-lg font-bold tracking-[-0.01em]">
-              Grupy ryzyka
-            </h2>
-            <p className="text-xs text-muted">
-              {riskGroups
-                ? `Osoby z podobną potrzebą szkoleniową · pasek = odsetek wszystkich osób (${riskGroups.people})`
-                : 'Osoby z podobną potrzebą szkoleniową'}
-            </p>
-          </div>
-        </div>
-        {riskGroups !== null && (
-          <div className="print:hidden">
-            <RiskGroupReactionsButton
-              timezone={timezone}
-              initialData={reactionsPreview?.data}
-              initialHistory={reactionsPreview?.history}
-              defaultOpen={reactionsPreview?.open}
-            />
-          </div>
-        )}
-      </div>
+    <DashCard
+      title="Grupy ryzyka"
+      titleId="risk-groups-heading"
+      action={
+        riskGroups !== null && (
+          <>
+            <InfoTip label="Grupy ryzyka: jak czytać" align="right">
+              Osoby z podobną potrzebą szkoleniową; pasek to odsetek wszystkich osób ({riskGroups.people}). Liczbę pokazujemy od{' '}
+              {riskGroups.minCount} {plural(riskGroups.minCount, 'osoby', 'osób', 'osób')}, żeby nie wskazywać konkretnych ludzi. Grupy kliknięć
+              wypełnią się po kampaniach phishingowych, zaległości - po terminach szkoleń obowiązkowych.{delay ? ` ${delay}.` : ''} Reakcje
+              automatyczne (kurs, ścieżka, przypomnienie) są domyślnie wyłączone - „auto” przy grupie oznacza włączoną.
+            </InfoTip>
+            <span className="print:hidden">
+              <RiskGroupReactionsButton
+                timezone={timezone}
+                initialData={reactionsPreview?.data}
+                initialHistory={reactionsPreview?.history}
+                defaultOpen={reactionsPreview?.open}
+              />
+            </span>
+          </>
+        )
+      }
+    >
       {riskGroups === null ? (
         <p className="text-sm text-muted">Nie udało się wczytać grup ryzyka. Odśwież stronę za chwilę.</p>
       ) : (
         <>
-          <ul className="flex flex-col divide-y divide-border">
+          <ul className="flex flex-col">
             {riskGroups.groups.map((group) => (
               <GroupRow key={group.kind} group={group} total={riskGroups.people} minCount={riskGroups.minCount} auto={auto.has(group.kind)} />
             ))}
           </ul>
-          <p className="text-xs text-muted">
-            Liczbę pokazujemy od {riskGroups.minCount} {plural(riskGroups.minCount, 'osoby', 'osób', 'osób')}, żeby nie wskazywać konkretnych ludzi. Grupy kliknięć
-            wypełnią się po kampaniach phishingowych, zaległości - po terminach szkoleń obowiązkowych.{delay ? ` ${delay}.` : ''} Reakcje
-            automatyczne (kurs, ścieżka, przypomnienie) są domyślnie wyłączone - „auto” przy grupie oznacza włączoną.
-          </p>
           <RiskGroupPeople />
         </>
       )}
-    </Card>
+    </DashCard>
   );
 }

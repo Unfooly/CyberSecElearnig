@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { DashboardCompliance, DashboardEvidence, DepartmentLeague } from '@/lib/dashboard-standing-types';
-import ComplianceCard, { coverageBarClass } from './ComplianceCard';
+import ComplianceCard from './ComplianceCard';
 import DepartmentLeagueCard from './DepartmentLeagueCard';
 import EvidenceView from './EvidenceView';
 import {
@@ -40,27 +40,35 @@ const compliance: DashboardCompliance = {
 };
 
 describe('Liga działów (D-240)', () => {
-  it('ranking po punktach na osobę z liczbą osób działu; pasek względem lidera; kwartał; opis punktów bez wyników', () => {
+  it('ranking po punktach na osobę z liczbą osób działu; kwartał z rokiem w nagłówku; zasady punktów (bez wyników) w dymku', () => {
     render(<DepartmentLeagueCard league={league()} />);
     const card = screen.getByRole('region', { name: 'Liga działów' });
-    expect(card).toHaveTextContent('100 punktów za każde ukończone szkolenie w tym kwartale, na osobę');
-    expect(card).not.toHaveTextContent(/\+50|wynik 100% \(/);
-    expect(within(card).getByText('Q4')).toBeInTheDocument();
+    expect(within(card).getByText('Q4 2026')).toBeInTheDocument();
     const rows = within(screen.getByRole('list', { name: 'Ranking działów, Q4 2026' })).getAllByRole('listitem');
-    expect(rows[0]).toHaveTextContent(/1\.IT5 osób120 punktów na osobę/);
-    expect(rows[1]).toHaveTextContent(/2\.Sprzedaż12 osób60 punktów na osobę/);
-    // Pasek względem lidera: 60 / 120 = 50%.
-    expect(rows[1].querySelector('[style]')).toHaveStyle({ width: '50%' });
-    expect(rows[0].querySelector('[style]')).toHaveStyle({ width: '100%' });
+    expect(rows[0]).toHaveTextContent(/^1IT5 osób120 punktów na osobę$/);
+    expect(rows[1]).toHaveTextContent(/^2Sprzedaż12 osób60 punktów na osobę$/);
+    expect(within(rows[0]).getByText(/punktów na osobę/)).toHaveClass('sr-only');
+    // Bez paska w wierszu (makieta) - liczba punktów jest jedynym sygnałem.
+    expect(rows[0].querySelector('[style]')).toBeNull();
+    // Zasady punktów tylko w dymku „i”.
+    expect(card).not.toHaveTextContent('100 punktów za każde ukończone szkolenie');
+    fireEvent.click(within(card).getByRole('button', { name: 'Liga działów: zasady punktów' }));
+    const tip = within(card).getByRole('tooltip');
+    expect(tip).toHaveTextContent('100 punktów za każde ukończone szkolenie w tym kwartale, na osobę');
+    expect(tip).toHaveTextContent('Działy od 5 aktywnych osób.');
+    expect(card).not.toHaveTextContent(/\+50|wynik 100% \(/);
   });
 
-  it('kafelki organizacji: osiągnięcia (bez osiągnięć za wynik), easter eggi; serie bez liczby - „wkrótce”', () => {
+  it('kafelki organizacji: osiągnięcia (bez osiągnięć za wynik), easter eggi; serie bez liczby - kreska i „wkrótce” dla czytnika', () => {
     render(<DepartmentLeagueCard league={league()} />);
     const card = screen.getByRole('region', { name: 'Liga działów' });
-    expect(card).toHaveTextContent(/Osiągnięcia7/);
-    expect(card).toHaveTextContent(/Easter eggi2/);
-    expect(card).toHaveTextContent(/Serie 7\+ dniwkrótce/);
-    expect(card).toHaveTextContent('bez osiągnięć za wynik lub jakość rozwiązania');
+    expect(card).toHaveTextContent(/7Osiągnięcia/);
+    expect(card).toHaveTextContent(/2Easter eggi/);
+    expect(card).toHaveTextContent(/–wkrótceSerie 7\+ dni/);
+    expect(within(card).getByText('wkrótce')).toHaveClass('sr-only');
+    expect(within(card).getByText('–')).toHaveAttribute('aria-hidden', 'true');
+    fireEvent.click(within(card).getByRole('button', { name: 'Liga działów: zasady punktów' }));
+    expect(within(card).getByRole('tooltip')).toHaveTextContent('bez osiągnięć za wynik lub jakość rozwiązania');
   });
 
   it('ranking wyłączony w Ustawieniach: notka z linkiem, bez rankingu', () => {
@@ -80,118 +88,117 @@ describe('Liga działów (D-240)', () => {
 });
 
 describe('Zgodność i audyt (D-240)', () => {
-  it('zakładki norm z tagiem, odwołaniem i procentem; zapowiedź wyboru norm poza zakładkami; link do pakietu dowodów', () => {
+  const normButton = (name: RegExp) => within(screen.getByRole('list', { name: 'Normy i regulacje' })).getByRole('button', { name });
+
+  it('pięć norm jako przyciski (nazwa, odwołanie, procent), nic nie wybrane na starcie; link do pakietu dowodów', () => {
     render(<ComplianceCard compliance={compliance} />);
-    const tabs = within(screen.getByRole('tablist', { name: 'Normy i regulacje' })).getAllByRole('tab');
-    expect(tabs.map((tab) => tab.textContent)).toEqual([
-      'UENIS2 / KSCart. 21 ust. 2 lit. g46%',
-      'UERODOart. 32, art. 39 ust. 1 lit. b46%',
-      'ISOISO 27001załącznik A.6.346%',
-      'UEDORAart. 13 ust. 646%',
-      'FIRMAPolityka wewnętrznaroczne odświeżenie46%',
+    const buttons = within(screen.getByRole('list', { name: 'Normy i regulacje' })).getAllByRole('button');
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      'NIS2 / KSCart. 21 ust. 2 lit. g46%',
+      'RODOart. 32, art. 39 ust. 1 lit. b46%',
+      'ISO 27001załącznik A.6.346%',
+      'DORAart. 13 ust. 646%',
+      'Polityka wewnętrznaroczne odświeżenie46%',
     ]);
-    expect(screen.getByText('Wybór norm firmy - wkrótce w Ustawieniach.')).toHaveClass('sr-only');
-    expect(screen.getByText('Wybierz normy firmy').closest('[aria-hidden="true"]')).not.toBeNull();
+    for (const button of buttons) {
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      expect(button).not.toHaveAttribute('aria-controls');
+    }
+    expect(document.getElementById('compliance-detail')).toBeNull();
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.queryByText(/Wybierz normy firmy/)).toBeNull();
     expect(screen.getByRole('link', { name: 'Pobierz pakiet dowodów' })).toHaveAttribute('href', '/dashboard/evidence');
   });
 
-  it('kolor paska wg progu (poniżej 50 - ostrzeżenie, 50-89 - akcent, od 90 - sukces); brak danych - myślnik dla oka i „brak danych” dla czytnika', () => {
-    expect([coverageBarClass(49), coverageBarClass(50), coverageBarClass(89), coverageBarClass(90), coverageBarClass(100)]).toEqual([
-      'bg-warning',
-      'bg-accent',
-      'bg-accent',
-      'bg-success',
-      'bg-success',
-    ]);
-    render(<ComplianceCard compliance={compliance} />);
-    expect(screen.getAllByRole('tab')[0].querySelector('[data-bar]')).toHaveClass('bg-warning');
-    cleanup();
+  it('brak danych - kreska dla oka i „brak danych” dla czytnika, bez procentu; opis paska po rozwinięciu; błąd API - komunikat', () => {
     render(<ComplianceCard compliance={{ ...compliance, scopePeople: 0, covered: 0, rate: null, norms: compliance.norms.map((norm) => ({ ...norm, rate: null })) }} />);
-    const rodo = screen.getByRole('tab', { name: /RODO/ });
+    const rodo = normButton(/RODO/);
     expect(rodo).not.toHaveTextContent('%');
     expect(within(rodo).getByText('brak danych')).toHaveClass('sr-only');
-    expect(within(rodo).getByText('-')).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.getByText(/Pasek pojawi się, gdy w organizacji będą aktywne osoby/)).toBeInTheDocument();
+    expect(within(rodo).getByText('–')).toHaveAttribute('aria-hidden', 'true');
+    fireEvent.click(rodo);
+    expect(screen.getByRole('region', { name: 'RODO' })).toHaveTextContent(/Pasek pojawi się, gdy w organizacji będą aktywne osoby/);
     cleanup();
     render(<ComplianceCard compliance={null} />);
     expect(screen.getByText(/Nie udało się wczytać danych o szkoleniach wymaganych/)).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Normy i regulacje' })).toBeNull();
   });
 
-  it('panel: domyślnie NIS2 (art. 20 ust. 2 i art. 21 ust. 2 lit. g dyrektywy NIS2, linia kierownictwa); wzorzec zakładek bez aria-live', () => {
+  it('klik normy rozwija szczegóły (region nazwany tytułem normy, bez aria-live), drugi klik zwija, klik innej normy przełącza', () => {
     render(<ComplianceCard compliance={compliance} />);
-    const nis2 = screen.getByRole('tab', { name: /NIS2 \/ KSC/ });
-    expect(nis2).toHaveAttribute('aria-selected', 'true');
-    expect(nis2).toHaveAttribute('tabindex', '0');
+    const nis2 = normButton(/NIS2 \/ KSC/);
+    fireEvent.click(nis2);
+    expect(nis2).toHaveAttribute('aria-expanded', 'true');
     expect(nis2).toHaveAttribute('aria-controls', 'compliance-detail');
-    expect(nis2).not.toHaveAttribute('aria-expanded');
-    expect(screen.getByRole('tab', { name: /RODO/ })).toHaveAttribute('tabindex', '-1');
-    const panel = screen.getByRole('tabpanel');
+    const panel = screen.getByRole('region', { name: 'NIS2 i ustawa o KSC' });
     expect(panel).toHaveAttribute('id', 'compliance-detail');
-    expect(panel).toHaveAttribute('aria-labelledby', nis2.id);
+    expect(panel).toHaveAttribute('aria-labelledby', 'compliance-detail-title');
     expect(panel).not.toHaveAttribute('aria-live');
-    expect(panel).toHaveTextContent('NIS2 i ustawa o KSC');
+    expect(panel).toHaveTextContent('UE · dyrektywa');
     expect(panel).toHaveTextContent('Szkolenia kierownictwa oraz cyberhigiena i szkolenia pracowników (art. 20 ust. 2 i art. 21 ust. 2 lit. g dyrektywy NIS2).');
+    expect(panel).toHaveTextContent(IN_UNFOOLY);
     expect(panel).not.toHaveTextContent('nie pokazujemy');
-    // D-241: linia kierownictwa (X z Y, nazwa ścieżki) i wyjaśnienie, czego dotyczy pasek.
-    expect(panel).toHaveTextContent('Kierownictwo: 3 z 5 osób ma ukończoną ścieżkę NIS2 dla zarządu („NIS2 dla zarządu”).');
+    // D-241: wyjaśnienie, czego dotyczy pasek (NIS2 - osobno kierownictwo).
     expect(panel).toHaveTextContent('Pasek: 46% osób (7 z 15) ma ukończone wszystkie obowiązkowe szkolenia.');
     expect(panel).toHaveTextContent(NIS2_BAR_NOTE);
     expect(panel).toHaveTextContent(SAME_SCOPE_NOTE);
+
+    // Inna norma: przełącza szczegóły, poprzednia zwinięta; bez notki NIS2.
+    const rodo = normButton(/RODO/);
+    fireEvent.click(rodo);
+    expect(nis2).toHaveAttribute('aria-expanded', 'false');
+    expect(rodo).toHaveAttribute('aria-expanded', 'true');
+    const rodoPanel = screen.getByRole('region', { name: 'RODO' });
+    expect(rodoPanel).toHaveTextContent('art. 39 ust. 1 lit. b');
+    expect(rodoPanel).not.toHaveTextContent(NIS2_BAR_NOTE);
+    expect(rodoPanel).not.toHaveTextContent('Kierownictwo:');
+    fireEvent.click(normButton(/Polityka wewnętrzna/));
+    expect(screen.getByRole('region', { name: 'Polityka wewnętrzna' })).toHaveTextContent(
+      'Daty ukończeń w pakiecie pokazują, kto przeszedł szkolenie w ostatnich 12 miesiącach.',
+    );
+
+    // Drugi klik tej samej normy zwija szczegóły.
+    const internal = normButton(/Polityka wewnętrzna/);
+    fireEvent.click(internal);
+    expect(internal).toHaveAttribute('aria-expanded', 'false');
+    expect(document.getElementById('compliance-detail')).toBeNull();
   });
 
-  it('panel NIS2 (D-241): bez ścieżki zarządu - odnośnik do Przypisań; bez kierownictwa - do Zespołu; 1 osoba - „z 1 osoby”; inne normy bez linii', () => {
+  it('wiersz kierownictwa (D-241) zawsze pod normami: X z Y; bez ścieżki zarządu - „Wskaż ścieżkę” do Przypisań; bez kierownictwa - do Zespołu; 1 osoba - „z 1 osoby”', () => {
+    render(<ComplianceCard compliance={compliance} />);
+    expect(screen.getByText('Kierownictwo: 3 z 5 osób ma ukończoną ścieżkę NIS2 dla zarządu („NIS2 dla zarządu”).')).toBeInTheDocument();
+    fireEvent.click(normButton(/DORA/));
+    // Wiersz nie należy do szczegółów normy.
+    expect(screen.getByRole('region', { name: 'DORA' })).not.toHaveTextContent('Kierownictwo:');
+    expect(screen.getByText(/^Kierownictwo: 3 z 5 osób/)).toBeInTheDocument();
+    cleanup();
+
     render(<ComplianceCard compliance={{ ...compliance, management: { boardPath: null, people: 4, completed: 0 } }} />);
-    let panel = screen.getByRole('tabpanel');
-    expect(within(panel).getByRole('link', { name: 'Wskaż ścieżkę NIS2 dla zarządu w Przypisaniach' })).toHaveAttribute('href', '/dashboard/assignments');
-    expect(panel).not.toHaveTextContent(/Kierownictwo: \d/);
+    expect(screen.getByText('Kierownictwo: brak ścieżki NIS2')).toBeInTheDocument();
+    const setPath = screen.getByRole('link', { name: 'Wskaż ścieżkę NIS2 dla zarządu w Przypisaniach' });
+    expect(setPath).toHaveAttribute('href', '/dashboard/assignments');
+    expect(setPath).toHaveTextContent('Wskaż ścieżkę');
+    expect(screen.queryByText(/Kierownictwo: \d/)).toBeNull();
     cleanup();
 
     render(<ComplianceCard compliance={{ ...compliance, management: { boardPath: { id: 'p', name: 'Zarząd' }, people: 0, completed: 0 } }} />);
-    panel = screen.getByRole('tabpanel');
-    expect(within(panel).getByRole('link', { name: 'Oznacz kierownictwo w zakładce Zespół' })).toHaveAttribute('href', '/dashboard/users');
+    const mark = screen.getByRole('link', { name: 'Oznacz kierownictwo w zakładce Zespół' });
+    expect(mark).toHaveAttribute('href', '/dashboard/users');
+    expect(mark).toHaveTextContent('Oznacz kierownictwo');
+    expect(screen.queryByText(/Kierownictwo: \d/)).toBeNull();
     cleanup();
 
     render(<ComplianceCard compliance={{ ...compliance, management: { boardPath: { id: 'p', name: 'Zarząd' }, people: 1, completed: 0 } }} />);
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('Kierownictwo: 0 z 1 osoby ma ukończoną ścieżkę NIS2 dla zarządu („Zarząd”).');
-    fireEvent.click(screen.getByRole('tab', { name: /RODO/ }));
-    expect(screen.getByRole('tabpanel')).not.toHaveTextContent('Kierownictwo');
-    expect(screen.getByRole('tabpanel')).not.toHaveTextContent(NIS2_BAR_NOTE);
+    expect(screen.getByText('Kierownictwo: 0 z 1 osoby ma ukończoną ścieżkę NIS2 dla zarządu („Zarząd”).')).toBeInTheDocument();
   });
 
-  it('klawiatura bez kliknięcia: strzałki, Home i End przenoszą fokus i wybór (zawijanie)', () => {
+  it('klawiatura: normy to zwykłe przyciski w kolejności Tab, Enter/Spacja działają jak klik (natywny button)', () => {
     render(<ComplianceCard compliance={compliance} />);
-    const tablist = screen.getByRole('tablist');
-    const tab = (name: RegExp) => screen.getByRole('tab', { name });
-    tab(/NIS2/).focus();
-
-    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
-    expect(tab(/RODO/)).toHaveFocus();
-    expect(tab(/RODO/)).toHaveAttribute('aria-selected', 'true');
-    expect(tab(/NIS2/)).toHaveAttribute('aria-selected', 'false');
-    const panel = screen.getByRole('tabpanel');
-    expect(panel).toHaveAttribute('aria-labelledby', tab(/RODO/).id);
-    expect(panel).toHaveTextContent('art. 32');
-    expect(panel).toHaveTextContent('art. 39 ust. 1 lit. b');
-    expect(panel).not.toHaveTextContent('Kierownictwo:');
-
-    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
-    expect(tab(/ISO 27001/)).toHaveFocus();
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('Załącznik A, zabezpieczenie 6.3: świadomość, edukacja i szkolenia');
-    fireEvent.keyDown(document.activeElement!, { key: 'End' });
-    expect(tab(/Polityka wewnętrzna/)).toHaveFocus();
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('Coroczne odświeżenie szkoleń według polityki firmy.');
-    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
-    expect(tab(/NIS2/)).toHaveFocus();
-    fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' });
-    expect(tab(/Polityka wewnętrzna/)).toHaveFocus();
-    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' });
-    expect(tab(/DORA/)).toHaveFocus();
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('(art. 13 ust. 6)');
-    fireEvent.keyDown(document.activeElement!, { key: 'Home' });
-    expect(tab(/NIS2/)).toHaveFocus();
-    // Inne klawisze nic nie zmieniają.
-    fireEvent.keyDown(tablist, { key: 'a' });
-    expect(tab(/NIS2/)).toHaveAttribute('aria-selected', 'true');
+    for (const button of within(screen.getByRole('list', { name: 'Normy i regulacje' })).getAllByRole('button')) {
+      expect(button.tagName).toBe('BUTTON');
+      expect(button).toHaveAttribute('type', 'button');
+      expect(button).not.toHaveAttribute('tabindex');
+    }
   });
 });
 
@@ -342,13 +349,21 @@ describe('Zakazane sformułowania (decyzja właściciela, D-240)', () => {
     expect(EVIDENCE_DISCLAIMER).toBe('Pakiet pomaga udokumentować szkolenia; nie jest oceną zgodności i nie zastępuje audytu.');
   });
 
-  it('cały wyrenderowany tekst karty (każda norma) i strony pakietu', () => {
-    const { container } = render(<ComplianceCard compliance={compliance} />);
-    for (const norm of NORMS) {
-      fireEvent.click(screen.getByRole('tab', { name: new RegExp(norm.name.replace('/', '\\/')) }));
+  it('cały wyrenderowany tekst karty (szczegóły każdej normy, każdy stan wiersza kierownictwa) i strony pakietu', () => {
+    for (const management of [compliance.management, { boardPath: null, people: 4, completed: 0 }, { boardPath: { id: 'p', name: 'Zarząd' }, people: 0, completed: 0 }]) {
+      const { container } = render(<ComplianceCard compliance={{ ...compliance, management }} />);
       expect(forbidden(container.textContent ?? '')).toEqual([]);
+      const list = screen.getByRole('list', { name: 'Normy i regulacje' });
+      for (const norm of NORMS) {
+        fireEvent.click(within(list).getByRole('button', { name: new RegExp(norm.name.replace('/', '\\/')) }));
+        // Szczegóły są w DOM dopiero po kliknięciu - sprawdzamy, że to właśnie ta norma.
+        expect(screen.getByRole('region', { name: norm.title })).toHaveTextContent(norm.requires);
+        expect(forbidden(container.textContent ?? '')).toEqual([]);
+      }
+      // Etykiety dostępne (aria-label linków wiersza kierownictwa) też nie obiecują zgodności.
+      for (const link of screen.getAllByRole('link')) expect(forbidden(link.getAttribute('aria-label') ?? '')).toEqual([]);
+      cleanup();
     }
-    cleanup();
     const page = render(<EvidenceView evidence={evidence()} />);
     expect(page.container).toHaveTextContent(EVIDENCE_DISCLAIMER);
     expect(forbidden(page.container.textContent ?? '')).toEqual([]);

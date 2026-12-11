@@ -502,11 +502,10 @@ export class GamificationService {
 
       let departmentId: string | undefined;
       if (scope === 'department') {
-        const requester = await tx.user.findUniqueOrThrow({
-          where: { id: userId },
-          select: { departmentId: true },
-        });
-        if (!requester.departmentId) {
+        // Jawny filtr organizacji obok RLS (Zasada nr 1); pytający z JWT.
+        const requester = await tx.user.findFirst({ where: { organizationId, id: userId }, select: { departmentId: true } });
+        // Brak działu: ranking działu nie ma kogo pokazać - `available: true` z pustą listą (nie próg 5 osób).
+        if (!requester?.departmentId) {
           return { enabled: true, available: true, top: [], me: null };
         }
         departmentId = requester.departmentId;
@@ -516,8 +515,8 @@ export class GamificationService {
         }
       }
       // Tylko konta AKTYWNE: zaproszeni/zaimportowani, którzy nigdy nie weszli na platformę, nie trafiają do rankingu (minimum
-      // danych, D-112).
-      const scopeWhere = { organizationId, status: UserStatus.ACTIVE, ...(departmentId ? { departmentId } : {}) };
+      // danych, D-112). Ta sama grupa osób co próg (`countable`): konta operatorów platformy nie zajmują miejsc w rankingu klienta.
+      const scopeWhere = { ...countable, ...(departmentId ? { departmentId } : {}) };
       const select = {
         id: true,
         firstName: true,
@@ -624,6 +623,7 @@ export class GamificationService {
         }),
         tx.user.findFirst({ where: { organizationId, id: userId }, select: { departmentId: true } }),
       ]);
+      // `period=all`: jeden wiersz na każde ukończenie organizacji - przy dużej skali do zamiany na groupBy po userId (B-227).
       const league = buildLeague({ now, timeZone, enabled: true, members, departments, completions, badges: [] });
       return {
         ...base,

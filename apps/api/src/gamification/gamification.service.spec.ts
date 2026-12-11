@@ -870,19 +870,22 @@ describe('GamificationService', () => {
       owned?: unknown[];
       departmentId?: string | null;
       active?: number;
+      deptSize?: number;
       deptSizes?: Record<string, number>;
     }) {
       return {
         organization: { findUniqueOrThrow: jest.fn().mockResolvedValue({ leaderboardEnabled: options.enabled ?? true }) },
         user: {
-          findUniqueOrThrow: jest.fn().mockResolvedValue({ departmentId: options.departmentId ?? null }),
           findMany: jest.fn().mockResolvedValue(options.top ?? []),
-          findFirst: jest.fn().mockResolvedValue(options.me ?? null),
-          // Pierwsze count: aktywne konta organizacji (próg D-309), kolejne: osoby działu (scope=department) / wyprzedzający pytającego.
-          count: jest
-            .fn()
-            .mockResolvedValueOnce(options.active ?? 12)
-            .mockResolvedValue(options.ahead ?? 12),
+          // findFirst: dział pytającego (scope=department, select tylko departmentId) albo pytający spoza dziesiątki.
+          findFirst: jest.fn(({ select }: { select: Record<string, unknown> }) =>
+            Promise.resolve(Object.keys(select).length === 1 ? { departmentId: options.departmentId ?? null } : (options.me ?? null)),
+          ),
+          // count wg warunku: xp > X - wyprzedzający pytającego; departmentId - osoby działu (scope=department); inaczej - aktywne
+          // konta organizacji (próg D-309).
+          count: jest.fn(({ where }: { where: Record<string, unknown> }) =>
+            Promise.resolve('xp' in where ? (options.ahead ?? 0) : 'departmentId' in where ? (options.deptSize ?? 12) : (options.active ?? 12)),
+          ),
           groupBy: jest.fn(({ where }: { where: { departmentId: { in: string[] } } }) =>
             Promise.resolve(where.departmentId.in.map((id) => ({ departmentId: id, _count: { _all: options.deptSizes?.[id] ?? 5 } }))),
           ),
@@ -897,10 +900,10 @@ describe('GamificationService', () => {
       run(tx);
       await service.getLeaderboard('org-1', 'user-1', 'organization');
       expect(tx.organization.findUniqueOrThrow).toHaveBeenCalledWith({ where: { id: 'org-1' }, select: { leaderboardEnabled: true } });
-      // Tylko konta aktywne; pełny porządek (xp, data konta, id).
+      // Tylko konta aktywne, bez operatorów platformy (ta sama grupa co próg); pełny porządek (xp, data konta, id).
       expect(tx.user.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { organizationId: 'org-1', status: 'ACTIVE' },
+          where: { organizationId: 'org-1', status: 'ACTIVE', role: { not: 'SUPER_ADMIN' } },
           orderBy: [{ xp: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }],
           take: 10,
         }),
@@ -926,11 +929,20 @@ describe('GamificationService', () => {
       expect(await service.getLeaderboard('org-1', 'user-1', 'organization')).toMatchObject({ enabled: true, available: true, top: [{ userId: 'user-1' }] });
     });
 
-    it('remis XP = to samo miejsce („1, 2, 2, 4”); pytający spoza dziesiątki w remisie z 10. - to samo miejsce', async () => {
+    it('remis XP = to samo miejsce („1, 2, 2, 4”), także dla pytającego w dziesiątce', async () => {
       run(boardTx({ top: [person('a', 50), person('b', 40), person('c', 40), person('d', 30)] }));
       const board = await service.getLeaderboard('org-1', 'c', 'organization');
       expect(board.top.map((entry) => entry.rank)).toEqual([1, 2, 2, 4]);
       expect(board.me).toMatchObject({ userId: 'c', rank: 2 });
+    });
+
+    it('pytający spoza dziesiątki w remisie z 10. miejscem - to samo miejsce co 10.', async () => {
+      // Dziesiątka: 9 osób z większym XP, 10. z XP 5; pytający (XP 5) za nią w porządku daty konta.
+      const top = [...Array.from({ length: 9 }, (_, i) => person(`p${i}`, 100 - i)), person('tenth', 5)];
+      run(boardTx({ top, me: person('user-me', 5), ahead: 9 }));
+      const board = await service.getLeaderboard('org-1', 'user-me', 'organization');
+      expect(board.top[9]).toMatchObject({ userId: 'tenth', rank: 10 });
+      expect(board.me).toMatchObject({ userId: 'user-me', rank: 10 });
     });
 
     it('nazwa działu przy wpisie (bez id) tylko dla działu od 5 aktywnych osób; bez działu - null', async () => {
@@ -952,10 +964,12 @@ describe('GamificationService', () => {
     });
 
     it('scope=department w dziale poniżej 5 aktywnych osób - ranking niedostępny', async () => {
-      const tx = boardTx({ departmentId: 'dept-1', ahead: 3 });
+      const tx = boardTx({ departmentId: 'dept-1', deptSize: 3 });
       run(tx);
       expect(await service.getLeaderboard('org-1', 'user-1', 'department')).toEqual({ enabled: true, available: false, top: [], me: null });
       expect(tx.user.findMany).not.toHaveBeenCalled();
+      // Dział pytającego z jawnym filtrem organizacji (nie tylko RLS).
+      expect(tx.user.findFirst).toHaveBeenCalledWith({ where: { organizationId: 'org-1', id: 'user-1' }, select: { departmentId: true } });
     });
 
     it('scope=department: dział REQUESTERA; brak działu - pusty ranking (nie błąd)', async () => {
@@ -967,7 +981,7 @@ describe('GamificationService', () => {
       const withDept = boardTx({ departmentId: 'dept-1' });
       run(withDept);
       await service.getLeaderboard('org-1', 'user-1', 'department');
-      expect(withDept.user.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { organizationId: 'org-1', status: 'ACTIVE', departmentId: 'dept-1' } }));
+      expect(withDept.user.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { organizationId: 'org-1', status: 'ACTIVE', role: { not: 'SUPER_ADMIN' }, departmentId: 'dept-1' } }));
     });
 
     it('tylko imię i inicjał nazwiska; bez imienia - inicjały z e-maila', async () => {
@@ -985,7 +999,7 @@ describe('GamificationService', () => {
       run(tx);
       const board = await service.getLeaderboard('org-1', 'user-me', 'organization');
       expect(board.me).toMatchObject({ userId: 'user-me', rank: 15 });
-      expect(tx.user.count).toHaveBeenLastCalledWith({ where: { organizationId: 'org-1', status: 'ACTIVE', xp: { gt: 3 } } });
+      expect(tx.user.count).toHaveBeenLastCalledWith({ where: { organizationId: 'org-1', status: 'ACTIVE', role: { not: 'SUPER_ADMIN' }, xp: { gt: 3 } } });
     });
 
     it('przypięte przy nazwisku: tylko nadal zdobyte, w kolejności z profilu (maks. 3)', async () => {

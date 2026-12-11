@@ -14,19 +14,21 @@ afterEach(cleanup);
 const entry = (day: string, score: number) => ({ day, score, trainingScore: null, phishingScore: null });
 
 describe('RiskCard (makieta „dashboard-pelny”, D-299)', () => {
-  it('wynik /100, poziom, skala ze znacznikiem jako ozdoba; składowe z liczbami; bez zmiany względem okresu', () => {
+  it('wynik /100 i poziom w zegarze (ozdoba), pasma i składowe w kolorach poziomu; bez zmiany względem okresu', () => {
     render(<RiskCard risk={DEMO_RISK} today={DEMO_TODAY} />);
     const card = screen.getByRole('region', { name: 'Ryzyko ludzkie' });
-    expect(within(card).getByText('Średnie ryzyko')).toBeInTheDocument();
+    expect(within(card).getByText('Średnie ryzyko')).toHaveClass('text-warning-ink');
     expect(card.textContent).toContain('46/100');
-    // Skala poziomów i podpisy 0-34-67-100 - ozdoba (poziom jest tekstem obok).
-    const marker = card.querySelector<HTMLElement>('u[style]');
-    expect(marker?.style.left).toBe('46%');
-    expect(marker?.closest('[aria-hidden="true"]')).not.toBeNull();
-    // Składowe: Szkolenia 32, Phishing 54, Zgłaszanie = 100 - 38 = 62.
+    // Zegar (D-299): rysunek ukryty dla czytnika (wynik i poziom są tekstem), pasma 0-34 / 34-67 / 67-100 w kolorach ocen, kółko na wyniku.
+    const gauge = card.querySelector('svg[data-gauge]');
+    expect(gauge).toHaveAttribute('aria-hidden', 'true');
+    expect(Array.from(gauge!.querySelectorAll('path[data-tone]')).map((path) => path.getAttribute('data-tone'))).toEqual(['good', 'warn', 'bad']);
+    expect(gauge!.querySelector('[data-knob]')).not.toBeNull();
+    // Składowe: Szkolenia 32 (niskie - zieleń), Phishing 54, Zgłaszanie = 100 - 38 = 62 (średnie - pomarańcz).
     expect(card).toHaveTextContent(/Szkolenia\s*32/);
     expect(card).toHaveTextContent(/Phishing\s*54/);
     expect(card).toHaveTextContent(/Zgłaszanie\s*62/);
+    expect(Array.from(card.querySelectorAll('span[data-tone]')).map((bar) => bar.getAttribute('data-tone'))).toEqual(['good', 'warn', 'warn']);
     // Zmiana od początku okresu i 12-miesięczny wykres usunięte (makieta).
     expect(within(card).queryByText(/od początku okresu/)).toBeNull();
     expect(within(card).queryByRole('table')).toBeNull();

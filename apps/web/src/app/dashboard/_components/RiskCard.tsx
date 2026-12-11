@@ -1,26 +1,22 @@
 import { FOCUS_RING } from '@/components/ui/Button';
-import type { RiskLevel, RiskOverview } from '@/lib/dashboard-types';
+import type { RiskOverview } from '@/lib/dashboard-types';
+import Gauge from './Gauge';
+import { RISK_BANDS, riskTone, TONE_CHIP, TONE_FILL, TONE_TRACK } from './tone';
 import { formatMonthLabel, formatMonthShort } from '@/lib/datetime';
 import DashCard, { Bar, CARD_LINK } from './DashCard';
 import RiskPeople from './RiskPeople';
 import { LEVEL_LABEL } from './risk-labels';
 import { monthlyRisk } from './risk-trend';
 
-// Karta „Ryzyko ludzkie” wg makiety `dashboard-pelny` (D-299, wzór wskaźnika D-228): po lewej wynik 0-100 (wyżej = gorzej), poziom i skala
-// 0-34-67-100 ze znacznikiem; po prawej składowe Szkolenia / Phishing / Zgłaszanie z paskami i trend dwóch ostatnich miesięcy; na dole
+// Karta „Ryzyko ludzkie” wg makiety `dashboard-pelny` (D-299, wzór wskaźnika D-228): po lewej zegar z wynikiem 0-100 (wyżej = gorzej) i
+// poziomem, pasma w kolorach ocen; po prawej składowe Szkolenia / Phishing / Zgłaszanie z paskami i trend dwóch ostatnich miesięcy; na dole
 // „Osoby najbardziej narażone”. „Zgłaszanie” to 100 minus zgłaszalność - pokazujemy je osobno, choć we wzorze wchodzi do phishingu.
-
-const SEGMENTS: { level: RiskLevel; from: number; to: number }[] = [
-  { level: 'LOW', from: 0, to: 34 },
-  { level: 'MEDIUM', from: 34, to: 67 },
-  { level: 'HIGH', from: 67, to: 100 },
-];
 
 function Line({ label, value }: { label: string; value: number | null }) {
   return (
     <div className="grid min-h-[42px] grid-cols-[minmax(0,1fr)_minmax(80px,150px)_44px] items-center gap-3.5 text-[14.5px]">
       <span className="min-w-0">{label}</span>
-      {value === null ? <span className="text-xs text-muted">brak danych</span> : <Bar value={value} />}
+      {value === null ? <span className="text-xs text-muted">brak danych</span> : <Bar value={value} tone={riskTone(value)} />}
       {/* Przy braku danych czytnik słyszy już „brak danych” z kolumny paska - kreska tylko dla oka. */}
       <b aria-hidden={value === null ? true : undefined} className="text-right font-extrabold [font-variant-numeric:tabular-nums]">{value ?? '–'}</b>
     </div>
@@ -58,34 +54,18 @@ export default function RiskCard({ risk, today }: { risk: RiskOverview; today: s
               Za mało danych. Wskaźnik pojawi się po przypisaniu szkoleń obowiązkowych albo po pierwszej kampanii phishingowej.
             </p>
           ) : (
-            <>
-              <p className="text-[64px] font-extrabold leading-none tracking-[-0.03em] [font-variant-numeric:tabular-nums]">
+            // Zegar (D-299): pasma poziomów jak w API (D-228) - poniżej 34 niskie (zieleń), 34-66 średnie (pomarańcz), od 67 wysokie (czerwień).
+            <Gauge value={organization.score} bands={RISK_BANDS} size={220} ends>
+              <p className="text-[46px] font-extrabold leading-none tracking-[-0.03em] [font-variant-numeric:tabular-nums]">
                 {organization.score}
-                <span className="text-xl font-semibold tracking-normal text-muted">/100</span>
+                <span className="text-base font-semibold tracking-normal text-muted">/100</span>
               </p>
               {organization.level && (
-                <span className="mt-2 inline-block rounded-md bg-accent-soft px-2.5 py-1 text-[12.5px] font-bold text-accent-ink">
+                <span className={`mt-2 inline-block rounded-md px-2.5 py-1 text-[12.5px] font-bold ${TONE_CHIP[riskTone(organization.score)]}`}>
                   {LEVEL_LABEL[organization.level]}
                 </span>
               )}
-              {/* Skala poziomów jak w API (D-228): poniżej 34 niskie, 34-66 średnie, od 67 wysokie; znacznik na bieżącym wyniku. */}
-              <div className="relative mb-1.5 mt-[18px] flex h-2 gap-1" aria-hidden="true">
-                {SEGMENTS.map((segment) => (
-                  <i
-                    key={segment.level}
-                    className={`rounded-full ${segment.level === organization.level ? 'bg-accent' : 'bg-accent/20'}`}
-                    style={{ flex: segment.to - segment.from }}
-                  />
-                ))}
-                <u className="absolute -top-[5px] h-[18px] w-[3px] -translate-x-1/2 rounded-sm bg-ink" style={{ left: `${organization.score}%` }} />
-              </div>
-              <div className="flex justify-between text-[11.5px] text-muted" aria-hidden="true">
-                <span>0</span>
-                <span>34</span>
-                <span>67</span>
-                <span>100</span>
-              </div>
-            </>
+            </Gauge>
           )}
         </div>
         <div>
@@ -106,7 +86,7 @@ export default function RiskCard({ risk, today }: { risk: RiskOverview; today: s
               {lastMonths.map((point, index) => (
                 <i
                   key={point.month}
-                  className={`w-5 rounded ${index === lastMonths.length - 1 ? 'bg-accent' : 'bg-accent/20'}`}
+                  className={`w-5 rounded ${(index === lastMonths.length - 1 ? TONE_FILL : TONE_TRACK)[riskTone(point.score)]}`}
                   style={{ height: `${Math.max(6, Math.round((point.score / 100) * 22))}px` }}
                 />
               ))}

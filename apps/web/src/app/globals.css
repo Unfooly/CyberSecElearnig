@@ -350,20 +350,23 @@ body:has([data-theme='dark']) {
     --c-accent-ink: 124 58 237;
     --c-accent-deep: 91 33 182;
     --c-lilac: 124 58 237;
-    --c-success: 124 58 237;
-    --c-success-ink: 124 58 237;
-    --c-warning: 22 17 30;
-    --c-warning-ink: 22 17 30;
-    --c-danger: 22 17 30;
-    --c-danger-ink: 22 17 30;
-    --c-danger-fill: 124 58 237;
-    --c-danger-fill-hover: 109 40 217;
-    --c-series-bad: 124 58 237;
+    /* Kolory stanu (D-299, zmiana D-298 na prośbę właściciela): zieleń / bursztyn / czerwień dla ocen, statusów i wykresów.
+       Marka (akcent, menu, przyciski) zostaje fioletowa. */
+    --c-success: 21 128 61;
+    --c-success-ink: 22 101 52;
+    --c-warning: 234 88 12;
+    --c-warning-ink: 154 52 18;
+    --c-danger: 220 38 38;
+    --c-danger-ink: 185 28 28;
+    --c-danger-fill: 220 38 38;
+    --c-danger-fill-hover: 185 28 28;
+    /* Serie wykresu: „źle” (kliknięcia) czerwień, „dobrze” (zgłoszenia) czerń - czerwień i zieleń mają podobną jasność (daltonizm). */
+    --c-series-bad: 220 38 38;
     --c-series-good: 22 17 30;
     --accent-soft-c: #f1eafe;
-    --success-soft-c: #f1eafe;
-    --warning-soft-c: #efecf4;
-    --danger-soft-c: #efecf4;
+    --success-soft-c: #dcfce7;
+    --warning-soft-c: #ffedd5;
+    --danger-soft-c: #fee2e2;
 
     --ink: #16111e;
     --paper: #f8f7fb;
@@ -375,12 +378,12 @@ body:has([data-theme='dark']) {
     --accent-hover: #6d28d9;
     --accent-soft: #f1eafe;
     --accent-ink: #7c3aed;
-    --success: #7c3aed;
-    --success-soft: #f1eafe;
-    --warning: #16111e;
-    --warning-soft: #efecf4;
-    --danger: #16111e;
-    --danger-soft: #efecf4;
+    --success: #15803d;
+    --success-soft: #dcfce7;
+    --warning: #ea580c;
+    --warning-soft: #ffedd5;
+    --danger: #dc2626;
+    --danger-soft: #fee2e2;
 
     --r-card: 12px;
     --r-btn: 8px;
@@ -418,20 +421,20 @@ body:has([data-theme='dark']) {
     --c-accent-ink: 167 139 250;
     --c-accent-deep: 91 47 181;
     --c-lilac: 205 185 247;
-    --c-success: 167 139 250;
-    --c-success-ink: 167 139 250;
-    --c-warning: 255 255 255;
-    --c-warning-ink: 255 255 255;
-    --c-danger: 255 255 255;
-    --c-danger-ink: 255 255 255;
-    --c-danger-fill: 124 58 237;
-    --c-danger-fill-hover: 109 40 217;
-    --c-series-bad: 139 92 246;
+    --c-success: 74 222 128;
+    --c-success-ink: 74 222 128;
+    --c-warning: 251 146 60;
+    --c-warning-ink: 251 146 60;
+    --c-danger: 248 113 113;
+    --c-danger-ink: 248 113 113;
+    --c-danger-fill: 220 38 38;
+    --c-danger-fill-hover: 185 28 28;
+    --c-series-bad: 239 68 68;
     --c-series-good: 255 255 255;
     --accent-soft-c: rgb(139 92 246 / 0.18);
-    --success-soft-c: rgb(139 92 246 / 0.18);
-    --warning-soft-c: rgb(255 255 255 / 0.08);
-    --danger-soft-c: rgb(255 255 255 / 0.08);
+    --success-soft-c: rgb(74 222 128 / 0.16);
+    --warning-soft-c: rgb(251 146 60 / 0.16);
+    --danger-soft-c: rgb(248 113 113 / 0.16);
 
     --ink: #ffffff;
     --paper: #0b0810;
@@ -443,12 +446,12 @@ body:has([data-theme='dark']) {
     --accent-hover: #6d28d9;
     --accent-soft: rgb(139 92 246 / 0.18);
     --accent-ink: #a78bfa;
-    --success: #a78bfa;
-    --success-soft: rgb(139 92 246 / 0.18);
-    --warning: #ffffff;
-    --warning-soft: rgb(255 255 255 / 0.08);
-    --danger: #ffffff;
-    --danger-soft: rgb(255 255 255 / 0.08);
+    --success: #4ade80;
+    --success-soft: rgb(74 222 128 / 0.16);
+    --warning: #fb923c;
+    --warning-soft: rgb(251 146 60 / 0.16);
+    --danger: #f87171;
+    --danger-soft: rgb(248 113 113 / 0.16);
 
     --r-card: 12px;
     --r-btn: 8px;

@@ -6,6 +6,7 @@ import { CHART, CHART_TICK, CHART_TOOLTIP } from '@/lib/chart-theme';
 import { formatMonthLabel, formatMonthShort } from '@/lib/datetime';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
 import DashCard from './DashCard';
+import { scoreTone, TONE_VAR, type Tone } from './tone';
 
 // Dwa wykresy miesięczne dashboardu wg makiety `dashboard-pelny` (D-299): oś X od pierwszego miesiąca z danymi (bez pustych miesięcy na
 // początku - przegląd właściciela), linie proste 2,5 px, puste kółka z wartością przy punktach (każdy do 6 punktów, dalej ostatni), siatka przygaszona, legenda kwadratami
@@ -21,6 +22,25 @@ export function fromFirstData<T>(points: T[], hasData: (point: T) => boolean): T
 }
 
 const DOT = { r: 5, strokeWidth: 2.5, fill: 'rgb(var(--c-surface))' };
+
+// Obszar rysowania wykresu szkoleń w px (wysokość 260, margines górny 24, oś X 30) - gradient liczony w tych współrzędnych.
+const PLOT_TOP = 24;
+const PLOT_BOTTOM = 230;
+/** Kolory w osi wartości (D-299): od 90% zieleń, około 70% pomarańcz, do 50% czerwień - płynne przejście między nimi. */
+export const SCORE_GRADIENT: { value: number; tone: Tone }[] = [
+  { value: 90, tone: 'good' },
+  { value: 70, tone: 'warn' },
+  { value: 50, tone: 'bad' },
+];
+
+/** Kropka punktu w kolorze oceny wartości (ukończenie: do 60 / do 80 / powyżej). */
+function ToneDot(props: { cx?: number; cy?: number; index?: number; payload?: { completionRate?: number | null } }) {
+  // `value` w punkcie wykresu obszarowego to para [podstawa, wartość] - bierzemy liczbę z danych punktu.
+  const { cx, cy, index } = props;
+  const value = props.payload?.completionRate;
+  if (cx === undefined || cy === undefined || typeof value !== 'number') return <g key={index} />;
+  return <circle key={index} cx={cx} cy={cy} {...DOT} stroke={TONE_VAR[scoreTone(value)]} data-tone={scoreTone(value)} />;
+}
 /** Do tylu punktów podpisujemy każdy (jak na makiecie); przy dłuższej serii tylko ostatni - inaczej podpisy nachodzą na siebie (telefon, 12 mies.). */
 export const LABEL_ALL_MAX_POINTS = 6;
 
@@ -60,9 +80,17 @@ export function TrainingProgressChart({ points }: { points: DashboardSummary['tr
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart accessibilityLayer={false} data={data} margin={{ top: 24, right: 56, bottom: 0, left: -14 }}>
                 <defs>
-                  <linearGradient id="training-fill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={CHART.accent} stopOpacity={0.22} />
-                    <stop offset="100%" stopColor={CHART.accent} stopOpacity={0.02} />
+                  {/* Gradient w osi wartości (D-299): współrzędne obszaru wykresu, więc kolor zależy od wartości, nie od zakresu danych. */}
+                  <linearGradient id="training-stroke" gradientUnits="userSpaceOnUse" x1="0" y1={PLOT_TOP} x2="0" y2={PLOT_BOTTOM}>
+                    {SCORE_GRADIENT.map((stop) => (
+                      <stop key={stop.value} offset={`${100 - stop.value}%`} stopColor={TONE_VAR[stop.tone]} />
+                    ))}
+                  </linearGradient>
+                  <linearGradient id="training-fill" gradientUnits="userSpaceOnUse" x1="0" y1={PLOT_TOP} x2="0" y2={PLOT_BOTTOM}>
+                    {SCORE_GRADIENT.map((stop) => (
+                      <stop key={stop.value} offset={`${100 - stop.value}%`} stopColor={TONE_VAR[stop.tone]} stopOpacity={0.16} />
+                    ))}
+                    <stop offset="100%" stopColor={TONE_VAR.bad} stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} stroke={CHART.grid} />
@@ -78,13 +106,13 @@ export function TrainingProgressChart({ points }: { points: DashboardSummary['tr
                 <Area
                   type="linear"
                   dataKey="completionRate"
-                  stroke={CHART.accent}
+                  stroke="url(#training-stroke)"
                   strokeWidth={2.5}
                   fill="url(#training-fill)"
                   connectNulls={false}
                   isAnimationActive={false}
-                  dot={{ ...DOT, stroke: CHART.accent }}
-                  activeDot={{ ...DOT, stroke: CHART.accent }}
+                  dot={ToneDot}
+                  activeDot={ToneDot}
                   label={label}
                 />
               </AreaChart>

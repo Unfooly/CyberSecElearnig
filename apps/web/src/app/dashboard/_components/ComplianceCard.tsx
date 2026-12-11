@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { FOCUS_RING } from '@/components/ui/Button';
-import DashCard, { Bar, SOFT_BUTTON } from './DashCard';
+import DashCard, { SOFT_BUTTON } from './DashCard';
+import Gauge from './Gauge';
+import { SCORE_BANDS, scoreTone, TONE_TEXT } from './tone';
 import { plural } from '@/lib/plural';
 import type { ComplianceNormCode, DashboardCompliance, ManagementCoverage } from '@/lib/dashboard-standing-types';
 import { IN_UNFOOLY, managementSummary, NIS2_BAR_NOTE, NORM_BY_CODE, NORMS, SAME_SCOPE_NOTE } from './compliance-copy';
@@ -83,18 +85,20 @@ export default function ComplianceCard({ compliance }: { compliance: DashboardCo
                     className={`-m-2 flex w-[calc(100%+16px)] min-w-0 flex-col items-start rounded-lg p-2 text-left ${active ? 'bg-accent-soft' : 'hover:bg-raised'} ${FOCUS_RING}`}
                   >
                     <b className="text-[15.5px] font-bold">{item.name}</b>
-                    <span className="mb-3 mt-0.5 min-h-[34px] text-[12.5px] text-muted">{item.reference}</span>
-                    <Bar value={rate ?? 0} className="w-full" />
-                    <b className="mt-2 font-extrabold [font-variant-numeric:tabular-nums]">
-                      {rate === null ? (
-                        <>
-                          <span aria-hidden="true">–</span>
-                          <span className="sr-only">brak danych</span>
-                        </>
-                      ) : (
-                        `${rate}%`
-                      )}
-                    </b>
+                    <span className="mb-2 mt-0.5 min-h-[34px] text-[12.5px] text-muted">{item.reference}</span>
+                    {/* Zegar jak „ISO Scoring” z referencji właściciela (D-299): do 60% czerwień, 61-80% pomarańcz, od 81% zieleń. */}
+                    <Gauge value={rate} bands={SCORE_BANDS} size={150}>
+                      <b className={`text-[24px] font-extrabold leading-none [font-variant-numeric:tabular-nums] ${rate === null ? '' : TONE_TEXT[scoreTone(rate)]}`}>
+                        {rate === null ? (
+                          <>
+                            <span aria-hidden="true">–</span>
+                            <span className="sr-only">brak danych</span>
+                          </>
+                        ) : (
+                          `${rate}%`
+                        )}
+                      </b>
+                    </Gauge>
                   </button>
                 </li>
               );

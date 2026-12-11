@@ -1,6 +1,7 @@
 import InfoTip from '@/components/ui/InfoTip';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
 import DashCard, { Bar } from './DashCard';
+import { scoreTone } from './tone';
 
 // Moduły wg makiety `dashboard-pelny` (D-299; dane D-238): każdy kurs z przypisaniami w organizacji - nazwa, „ukończyło z przypisanych”,
 // pasek i % ukończenia. Typowego czasu nie pokazujemy, dopóki wyliczanie nie zostanie poprawione (przegląd właściciela, PR 8). Najtrudniejsze
@@ -45,7 +46,7 @@ export default function ModulesCard({ modules, hardest }: { modules: DashboardSu
                   <span className="sr-only"> ukończyło</span>
                 </span>
               </span>
-              <Bar value={module.completionRate ?? 0} />
+              <Bar value={module.completionRate ?? 0} tone={module.completionRate === null ? undefined : scoreTone(module.completionRate)} />
               <b className="text-right font-extrabold [font-variant-numeric:tabular-nums]">
                 {module.completionRate === null ? '–' : pct(module.completionRate)}
                 <span className="sr-only"> ukończenia</span>

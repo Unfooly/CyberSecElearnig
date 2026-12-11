@@ -62,6 +62,7 @@ export function RowList<T>({
   below,
   rowClassName,
   rowTestId,
+  actionsClassName = 'w-[52px] sm:w-[60px]',
 }: {
   /** Podpis tabeli dla czytnika ekranu. */
   label: string;
@@ -78,6 +79,8 @@ export function RowList<T>({
   rowClassName?: string;
   /** `data-testid` wiersza (testy). */
   rowTestId?: string;
+  /** Szerokość kolumny akcji (domyślnie na samo „•••”; szerzej, gdy akcje to widoczne przyciski). */
+  actionsClassName?: string;
 }) {
   const wide = useWideScreen();
   // colSpan liczy także kolumny schowane przez `display:none` - na telefonie za duży colSpan tworzy w `table-fixed` puste kolumny
@@ -120,7 +123,7 @@ export function RowList<T>({
             );
           })}
           {actions && (
-            <th scope="col" className="w-[52px] sm:w-[60px]">
+            <th scope="col" className={actionsClassName}>
               <span className="sr-only">Akcje</span>
             </th>
           )}

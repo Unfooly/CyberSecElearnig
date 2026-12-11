@@ -1,39 +1,15 @@
 'use client';
 
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import Button from '@/components/ui/Button';
-import Card from '@/components/ui/Card';
 import Pill from '@/components/ui/Pill';
 import ProgressBar from '@/components/ui/ProgressBar';
-import { Table, Td, Th, Tr } from '@/components/ui/Table';
+import { RowList, RowMenu, type RowColumn } from '@/components/ui/RowList';
 import type { CourseAssignmentOverview } from '@/lib/assignment-types';
-import { completionPercent, courseStatus, summarize } from './course-assignment-stats';
+import { completionPercent } from './course-assignment-stats';
 
-// Wygląd makiety 06 (D-262): kafelki z liczbami nad tabelą kursów (przypisania, ukończenie z paskiem, status, akcje). Dane - liczniki,
-// które API już podaje przy kursie. „Najbliższy termin” z makiety pominięty: przegląd kursów nie podaje terminów (B-207).
-
-/** Liczba kolumn tabeli (nagłówki niżej) - wiersz panelu osób ma `colSpan` na całą szerokość. */
-export const COLUMN_COUNT = 5;
-
-function Tile({ label, value }: { label: string; value: string }) {
-  return (
-    <Card className="px-3 py-3 sm:px-5 sm:py-4">
-      <p className="text-[13px] leading-tight text-muted sm:text-sm">{label}</p>
-      <p className="mt-1 text-[22px] font-extrabold leading-tight tracking-[-0.02em] [font-variant-numeric:tabular-nums] sm:text-[28px]">{value}</p>
-    </Card>
-  );
-}
-
-export function AssignmentsSummaryTiles({ courses }: { courses: readonly CourseAssignmentOverview[] }) {
-  const summary = summarize(courses);
-  return (
-    <div className="mb-4 grid grid-cols-3 gap-2 sm:gap-4" data-testid="assignments-summary">
-      <Tile label="Przypisania" value={String(summary.assigned)} />
-      <Tile label="Po terminie" value={String(summary.overdue)} />
-      <Tile label="Średnie ukończenie" value={summary.completionPercent === null ? '–' : `${summary.completionPercent}%`} />
-    </div>
-  );
-}
+// Lista „Kursy” wg makiety „przypisania” (D-303): wspólny wzór listy (`RowList`) - Kurs (+ czas), Przypisania, Ukończenie (pasek + %),
+// Po terminie (pigułka z liczbą), Osoby / Przypisz. Bez kafli z sumami (sekcja 4.6). Dane - liczniki, które API już podaje przy kursie.
 
 export default function CourseAssignmentsTable({
   courses,
@@ -46,79 +22,127 @@ export default function CourseAssignmentsTable({
   expanded: string | null;
   onToggle: (courseId: string) => void;
   onAssign: (course: CourseAssignmentOverview) => void;
-  /** Osoby przy kursie - wiersz pod kursem na całą szerokość tabeli. */
+  /** Osoby przy kursie - karta pod wierszem kursu na całą szerokość listy. */
   renderPanel: (course: CourseAssignmentOverview) => ReactNode;
 }) {
+  const columns: RowColumn<CourseAssignmentOverview>[] = [
+    {
+      key: 'course',
+      header: 'Kurs',
+      cell: (course) => {
+        const percent = completionPercent(course);
+        return (
+          <div className="min-w-0">
+            <p className="truncate font-semibold text-ink">{course.title}</p>
+            {/* Bez truncate: na telefonie podpis niesie liczby ze schowanych kolumn - zawija się, żadna nie znika. */}
+            <p className="mt-0.5 text-[13px] text-muted md:truncate">
+              {course.durationMinutes} min
+              {/* Telefon: schowane kolumny pod tytułem - żadna liczba nie znika. */}
+              <span className="md:hidden" data-testid="sub-assigned">
+                {' '}
+                · przypisania: {course.assigned}
+              </span>
+              {percent !== null && (
+                <span className="md:hidden" data-testid="sub-completion">
+                  {' '}
+                  · ukończenie: {percent}%
+                </span>
+              )}
+              {course.overdue > 0 && (
+                <span className="font-semibold text-danger-ink md:hidden" data-testid="sub-overdue">
+                  {' '}
+                  · po terminie: {course.overdue}
+                </span>
+              )}
+            </p>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'assigned',
+      header: 'Przypisania',
+      hideOnPhone: true,
+      className: 'md:w-[120px]',
+      cellClassName: 'font-bold tabular-nums',
+      cell: (course) => course.assigned,
+    },
+    {
+      key: 'completion',
+      header: 'Ukończenie',
+      hideOnPhone: true,
+      className: 'md:w-[25%]',
+      cell: (course) => {
+        const percent = completionPercent(course);
+        if (percent === null) return <span className="text-muted">–</span>;
+        return (
+          <div className="flex items-center gap-3">
+            <div className="w-full max-w-[120px]">
+              <ProgressBar value={percent} label={`Ukończenie: ${course.title}`} />
+            </div>
+            <span className="w-11 shrink-0 tabular-nums">{percent}%</span>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'overdue',
+      header: 'Po terminie',
+      hideOnPhone: true,
+      className: 'md:w-[130px]',
+      // Kolor stanu (D-299): po terminie - czerwień z liczbą; zero - cyfra wyszarzona (bez alarmu).
+      cell: (course) => (course.overdue > 0 ? <Pill tone="danger">{course.overdue}</Pill> : <span className="tabular-nums text-muted">0</span>),
+    },
+  ];
+
   return (
-    <Card className="overflow-hidden p-0">
-      <Table>
-        <thead>
-          <tr>
-            <Th>Kurs</Th>
-            <Th className="hidden md:table-cell">Przypisania</Th>
-            <Th className="hidden w-[220px] lg:table-cell">Ukończenie</Th>
-            <Th className="hidden sm:table-cell">Status</Th>
-            <Th className="text-right">Akcje</Th>
-          </tr>
-        </thead>
-        <tbody>
-          {courses.map((course) => {
-            const open = expanded === course.courseId;
-            const panelId = `osoby-${course.courseId}`;
-            const percent = completionPercent(course);
-            const status = courseStatus(course);
-            return (
-              <Fragment key={course.courseId}>
-                <Tr data-testid="course-row">
-                  <Td>
-                    <div className="font-bold">{course.title}</div>
-                    <div className="text-[13px] text-muted">
-                      {course.durationMinutes} min
-                      {/* Ukryte kolumny wracają pod tytułem na szerokościach, na których ich nie ma - żadna liczba nie znika. */}
-                      <span className="md:hidden" data-testid="sub-assigned"> · przypisania: {course.assigned}</span>
-                      {percent !== null && (
-                        <span className="lg:hidden" data-testid="sub-completion"> · ukończenie: {percent}%</span>
-                      )}
-                      <span className="sm:hidden" data-testid="sub-status"> · {status.label}</span>
-                    </div>
-                  </Td>
-                  <Td className="hidden md:table-cell [font-variant-numeric:tabular-nums]">{course.assigned}</Td>
-                  <Td className="hidden lg:table-cell">
-                    {percent === null ? (
-                      <span className="text-muted">–</span>
-                    ) : (
-                      <div className="flex items-center gap-3">
-                        <ProgressBar value={percent} label={`Ukończenie: ${course.title}`} />
-                        <span className="w-11 shrink-0 text-right font-bold [font-variant-numeric:tabular-nums]">{percent}%</span>
-                      </div>
-                    )}
-                  </Td>
-                  <Td className="hidden sm:table-cell">
-                    <Pill tone={status.tone}>{status.label}</Pill>
-                  </Td>
-                  <Td className="text-right">
-                    <div className="flex justify-end gap-2">
-                      <Button variant="secondary" size="sm" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => onToggle(course.courseId)}>
-                        {open ? 'Ukryj osoby' : 'Osoby'}
-                      </Button>
-                      <Button size="sm" onClick={() => onAssign(course)}>
-                        Przypisz
-                      </Button>
-                    </div>
-                  </Td>
-                </Tr>
-                {open && (
-                  <tr>
-                    <td id={panelId} colSpan={COLUMN_COUNT} className="border-b border-border p-0">
-                      {renderPanel(course)}
-                    </td>
-                  </tr>
-                )}
-              </Fragment>
-            );
-          })}
-        </tbody>
-      </Table>
-    </Card>
+    <RowList
+      label="Kursy i ich przypisania"
+      columns={columns}
+      rows={courses}
+      rowKey={(course) => course.courseId}
+      rowTestId="course-row"
+      actionsClassName="w-[52px] md:w-[196px]"
+      actions={(course) => {
+        const open = expanded === course.courseId;
+        const panelId = `osoby-${course.courseId}`;
+        return (
+          <>
+            <div className="hidden justify-end gap-2 md:flex">
+              <Button
+                variant="soft"
+                size="sm"
+                aria-expanded={open}
+                aria-controls={open ? panelId : undefined}
+                aria-label={`${open ? 'Ukryj osoby' : 'Osoby'}: ${course.title}`}
+                onClick={() => onToggle(course.courseId)}
+              >
+                {open ? 'Ukryj osoby' : 'Osoby'}
+              </Button>
+              <Button size="sm" aria-label={`Przypisz: ${course.title}`} onClick={() => onAssign(course)}>
+                Przypisz
+              </Button>
+            </div>
+            {/* Telefon: dwa przyciski nie mieszczą się obok tytułu - te same akcje pod „•••”. */}
+            <div className="md:hidden">
+              <RowMenu
+                label={course.title}
+                items={[
+                  { label: open ? 'Ukryj osoby' : 'Osoby', onSelect: () => onToggle(course.courseId) },
+                  { label: 'Przypisz', onSelect: () => onAssign(course) },
+                ]}
+              />
+            </div>
+          </>
+        );
+      }}
+      below={(course) =>
+        expanded === course.courseId ? (
+          <div id={`osoby-${course.courseId}`} className="-mx-4 -my-3 sm:-mx-[22px]">
+            {renderPanel(course)}
+          </div>
+        ) : null
+      }
+    />
   );
 }

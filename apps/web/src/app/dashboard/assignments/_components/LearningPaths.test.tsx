@@ -184,9 +184,22 @@ describe('Ścieżki szkoleń (D-235)', () => {
     render(<LearningPathsSection courses={courses} departments={[]} onAssigned={() => {}} />);
 
     expect(await screen.findByText('Onboarding')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Usuń ścieżkę: Onboarding' }));
-    expect(await screen.findByText('Nie masz jeszcze żadnej ścieżki.')).toBeInTheDocument();
+    // Makieta (D-303): opis ścieżki nie trafia na kartę (opis seeda demo to znacznik techniczny), Usuń pod „•••”.
+    expect(screen.queryByText('Pierwsze dni')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Usuń/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Akcje: ścieżka Onboarding' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Usuń ścieżkę' }));
+    expect(await screen.findByText('Nie masz jeszcze żadnej ścieżki')).toBeInTheDocument();
     expect(fetchMock.mock.calls[1]).toEqual(['/api/learning-paths/p1', { method: 'DELETE' }]);
+  });
+
+  it('„Nowa ścieżka” z nagłówka strony (licznik newPathRequest) otwiera edytor', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => [path] }));
+    const { rerender } = render(<LearningPathsSection courses={courses} departments={[]} onAssigned={() => {}} />);
+    expect(await screen.findByText('Onboarding')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    rerender(<LearningPathsSection courses={courses} departments={[]} onAssigned={() => {}} newPathRequest={1} />);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
   it('osoby i certyfikaty (D-236): komplet - przycisk certyfikatu, w toku - postęp; zwinięte domyślnie', async () => {

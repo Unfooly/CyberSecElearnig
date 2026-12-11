@@ -1,13 +1,15 @@
 import Link from 'next/link';
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'soft' | 'danger';
 
 const VARIANTS: Record<ButtonVariant, string> = {
   // shadow-glow: poświata przycisku głównego tylko w ciemnym panelu (D-257; w jasnym motywie i na wydruku `none`).
   primary: 'border-transparent bg-accent-solid text-white shadow-glow hover:bg-accent-hover disabled:shadow-none',
   secondary: 'border-border bg-surface text-ink hover:bg-hover',
   ghost: 'border-transparent bg-transparent text-accent-ink hover:bg-accent-soft',
+  // Akcja poboczna obok głównej (makiety dashboard-saas: „Edytuj”, „Osoby”): fioletowy tekst na miękkim fiolecie (jak aktywny segment filtra).
+  soft: 'border-transparent bg-accent-soft text-accent-ink hover:bg-hover',
   // Akcja nieodwracalna (anulowanie kampanii, usunięcie): ciemniejszy odcień czerwieni marki, biały tekst >= 4.5:1 (#B83A2F ~5.6:1).
   danger: 'border-transparent bg-danger-fill text-white hover:bg-danger-fill-hover',
 };

@@ -323,7 +323,7 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
         </p>
       )}
       {notice && (
-        <p ref={noticeRef} tabIndex={-1} role="status" className="mb-4 rounded-btn bg-success-soft px-3 py-2 text-sm font-semibold text-success-ink outline-none">
+        <p ref={noticeRef} tabIndex={-1} className="mb-4 rounded-btn bg-success-soft px-3 py-2 text-sm font-semibold text-success-ink outline-none">
           {notice}
         </p>
       )}

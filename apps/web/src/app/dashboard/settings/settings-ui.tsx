@@ -122,10 +122,11 @@ export function SettingsFooter({
   onCancel: () => void;
 }) {
   return (
-    <div className="mt-8 border-t border-border bg-surface pt-4 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-4 max-md:px-4 max-md:pb-[calc(12px+env(safe-area-inset-bottom))] sm:max-md:-mx-8 sm:max-md:px-8 md:mt-auto md:pt-5">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-end">
-        <LiveRegion message={message} className="md:mr-auto" />
-        <div className="flex gap-2.5 max-md:[&>*]:flex-1">
+    // Makieta „ustawienia” (D-304): „Zapisz” pod polami, po lewej, w karcie sekcji; na telefonie przyklejona stopka jak dotąd.
+    <div className="mt-8 bg-surface max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-4 max-md:border-t max-md:border-border max-md:px-4 max-md:pb-[calc(12px+env(safe-area-inset-bottom))] max-md:pt-4 sm:max-md:-mx-8 sm:max-md:px-8">
+      <div className="flex flex-col gap-3 md:flex-row-reverse md:items-center md:justify-end">
+        <LiveRegion message={message} />
+        <div className="flex gap-2.5 max-md:[&>*]:flex-1 md:[&>*]:min-w-[140px]">
           {dirty && (
             <Button variant="secondary" onClick={onCancel} disabled={saving}>
               Anuluj

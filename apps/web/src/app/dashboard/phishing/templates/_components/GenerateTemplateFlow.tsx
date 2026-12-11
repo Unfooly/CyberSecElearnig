@@ -90,8 +90,8 @@ function WhatYouGet() {
     </>,
   ];
   return (
-    <Card className="p-6">
-      <h2 className="text-lg font-bold tracking-[-0.01em]">Co powstanie</h2>
+    <Card className="p-5 sm:p-7">
+      <h2 className="text-[22px] font-bold leading-tight tracking-[-0.02em]">Co powstanie</h2>
       <ul className="mt-4 space-y-3 text-sm">
         {items.map((item, index) => (
           <li key={index} className="flex gap-3">
@@ -238,8 +238,8 @@ export default function GenerateTemplateFlow({ status, senderDomain }: { status:
     <div className="space-y-5">
       <FlowSteps current={0} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
-        <Card className="min-w-0 p-6">
-          <h2 className="text-lg font-bold tracking-[-0.01em]">Zrzut ekranu maila</h2>
+        <Card className="min-w-0 p-5 sm:p-8">
+          <h2 className="text-[22px] font-bold leading-tight tracking-[-0.02em]">Zrzut ekranu maila</h2>
           <p className="mt-1 text-sm text-muted">Wgraj zrzut prawdziwego maila phishingowego - z nadawcą, tematem i treścią.</p>
 
           <div

@@ -62,102 +62,149 @@ afterEach(() => {
   pushMock.mockReset();
 });
 
-const cardNames = () => screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+const rowNames = () => screen.getAllByTestId('template-name').map((name) => name.textContent);
 const filter = (label: string) => screen.getByRole('button', { name: new RegExp(`^${label} \\d+$`) });
+const rowOf = (name: string) => screen.getAllByTestId('template-row').find((row) => within(row).queryByTestId('template-name')?.textContent === name) as HTMLElement;
+const menuItems = (row: HTMLElement) => {
+  fireEvent.click(within(row).getByRole('button', { name: /^Akcje:/ }));
+  return within(row).getAllByRole('menuitem');
+};
 
-describe('Galeria szablonów (D-295)', () => {
-  it('filtr typu z liczbami (aria-pressed, adres ?typ=); karta generatora tylko poza „Globalne”', async () => {
+describe('Szablony symulacji - lista wspólnym wzorem (D-295, D-311)', () => {
+  it('filtr typu z liczbami w nagłówku (aria-pressed, adres ?typ=)', async () => {
     renderGallery();
+    expect(screen.getByRole('heading', { level: 1, name: 'Szablony symulacji' })).toBeInTheDocument();
     expect(filter('Wszystkie')).toHaveAttribute('aria-pressed', 'true');
     expect(filter('Wszystkie')).toHaveTextContent('3');
     expect(filter('Globalne')).toHaveTextContent('2');
     expect(filter('Własne')).toHaveTextContent('1');
-    expect(cardNames()).toEqual(['Szablon ze zrzutu maila', base.name, 'Faktura do zapłaty', 'Żółta kartka – własny']);
+    expect(rowNames()).toEqual([base.name, 'Faktura do zapłaty', 'Żółta kartka – własny']);
 
     fireEvent.click(filter('Globalne'));
     await flush();
-
     expect(window.location.search).toBe('?typ=globalne');
     expect(filter('Globalne')).toHaveAttribute('aria-pressed', 'true');
-    expect(cardNames()).toEqual([base.name, 'Faktura do zapłaty']);
+    expect(rowNames()).toEqual([base.name, 'Faktura do zapłaty']);
 
     fireEvent.click(filter('Własne'));
     await flush();
     expect(window.location.search).toBe('?typ=wlasne');
-    expect(cardNames()).toEqual(['Szablon ze zrzutu maila', 'Żółta kartka – własny']);
+    expect(rowNames()).toEqual(['Żółta kartka – własny']);
   });
 
   it('szukanie po nazwie i temacie bez wielkości liter i polskich znaków; stan ?q= z adresu; pusty wynik z „Wyczyść filtry”', async () => {
     renderGallery('/dashboard/phishing/templates?q=zolta');
     expect(screen.getByRole('searchbox', { name: /Szukaj szablonu/ })).toHaveValue('zolta');
-    expect(cardNames()).toEqual(['Żółta kartka – własny']);
+    expect(rowNames()).toEqual(['Żółta kartka – własny']);
 
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'FV/0412' } });
     await flush();
     expect(window.location.search).toBe('?q=FV%2F0412');
-    expect(cardNames()).toEqual(['Faktura do zapłaty']);
+    expect(rowNames()).toEqual(['Faktura do zapłaty']);
 
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'nic takiego' } });
     await flush();
-    expect(screen.getByText('Brak szablonów pasujących do filtrów.')).toBeInTheDocument();
+    expect(screen.getByText('Brak szablonów pasujących do filtrów')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Wyczyść filtry' }));
     await flush();
     expect(window.location.search).toBe('');
-    expect(cardNames()).toHaveLength(4);
+    expect(rowNames()).toHaveLength(3);
   });
 
-  it('karta: miniatura WYŁĄCZNIE z tekstu bodyPreview (HTML szablonu nigdy nie jest renderowany), nadawca skrócony, pełny adres w title', () => {
+  it('wiersz: kolumny Nazwa, Typ, Nadawca (część przed @, pełny adres w title), Temat; HTML szablonu nigdy nie jest renderowany', () => {
     const { container } = renderGallery();
-    const card = screen.getByRole('heading', { name: base.name }).closest('li') as HTMLElement;
-
-    expect(within(card).getByText(base.bodyPreview)).toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Nazwa', 'Typ', 'Nadawca', 'Temat', 'Akcje']);
+    const row = rowOf(base.name);
+    const [nameCell, typeCell, senderCell, subjectCell] = within(row).getAllByRole('cell');
+    expect(within(nameCell).getByText('Szybka Paczka')).toBeInTheDocument();
+    expect(typeCell).toHaveTextContent(/^Globalny$/);
+    expect(within(senderCell).getByTitle('powiadomienia@symulacje.example.test')).toHaveTextContent(/^Adres nadawcy: powiadomienia$/);
+    expect(subjectCell).toHaveTextContent(new RegExp(`^${base.subject}$`));
+    // Poniżej `xl` typ i temat są w komórce głównej (kolumny schowane CSS-em).
+    expect(within(nameCell).getByText('Globalny')).toBeInTheDocument();
     expect(container.innerHTML).not.toContain('ZNACZNIK-HTML');
+    expect(container.innerHTML).not.toContain('@domena');
     expect(container.querySelector('img, iframe')).toBeNull();
-    const address = within(card).getByText(/powiadomienia@domena symulacji/);
-    expect(address).toHaveAttribute('title', 'powiadomienia@symulacje.example.test');
-    expect(within(card).getByText('Globalny')).toBeInTheDocument();
+    expect(within(rowOf('Żółta kartka – własny')).getAllByRole('cell')[1]).toHaveTextContent(/^Własny$/);
   });
 
-  it('akcje: globalny - Podgląd, Klonuj, Użyj; własny - Podgląd, Edytuj, Użyj; „Użyj” prowadzi do kreatora z ?szablon=', () => {
+  it('akcje: „Użyj” prowadzi do kreatora z ?szablon=; pod „•••” globalny - Podgląd, Klonuj; własny - Podgląd, Edytuj', () => {
     renderGallery();
-    const globalCard = screen.getByRole('heading', { name: base.name }).closest('li') as HTMLElement;
-    const ownCard = screen.getByRole('heading', { name: 'Żółta kartka – własny' }).closest('li') as HTMLElement;
+    const globalRow = rowOf(base.name);
+    expect(within(globalRow).getByRole('link', { name: /^Użyj szablonu .* w nowej kampanii$/ })).toHaveAttribute('href', '/dashboard/phishing/campaigns/new?szablon=g1');
+    expect(menuItems(globalRow).map((item) => item.textContent)).toEqual(['Podgląd', 'Klonuj']);
+    fireEvent.click(within(globalRow).getByRole('menuitem', { name: 'Podgląd' }));
+    expect(pushMock).toHaveBeenCalledWith('/dashboard/phishing/templates/g1#podglad');
 
-    expect(within(globalCard).getByRole('link', { name: /^Podgląd/ })).toHaveAttribute('href', '/dashboard/phishing/templates/g1#podglad');
-    expect(within(globalCard).getByRole('button', { name: /^Klonuj/ })).toBeInTheDocument();
-    expect(within(globalCard).getByRole('link', { name: /^Użyj szablonu .* w nowej kampanii$/ })).toHaveAttribute('href', '/dashboard/phishing/campaigns/new?szablon=g1');
-    expect(within(ownCard).getByRole('link', { name: /^Edytuj/ })).toHaveAttribute('href', '/dashboard/phishing/templates/o1');
-    expect(within(ownCard).queryByRole('button', { name: /^Klonuj/ })).toBeNull();
-    expect(within(ownCard).getByText('Własny')).toBeInTheDocument();
+    const ownRow = rowOf('Żółta kartka – własny');
+    expect(menuItems(ownRow).map((item) => item.textContent)).toEqual(['Podgląd', 'Edytuj']);
+    fireEvent.click(within(ownRow).getByRole('menuitem', { name: 'Edytuj' }));
+    expect(pushMock).toHaveBeenCalledWith('/dashboard/phishing/templates/o1');
   });
 
-  it('Klonuj: POST i przejście do edytora kopii; błąd (np. limit) w alercie', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ id: 'nowy' }) });
+  it('Klonuj: komunikat w trakcie, POST i przejście do edytora kopii; błąd (np. limit) w alercie', async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    const fetchMock = vi.fn().mockReturnValue(new Promise((resolve) => (finish = resolve)));
     vi.stubGlobal('fetch', fetchMock);
     renderGallery();
-    fireEvent.click(screen.getAllByRole('button', { name: /^Klonuj/ })[0]);
+    menuItems(rowOf(base.name));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Klonuj' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Klonowanie szablonu…');
+    finish({ ok: true, json: async () => ({ id: 'nowy' }) });
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/phishing/templates/nowy'));
     expect(fetchMock).toHaveBeenCalledWith('/api/phishing/templates/g1/clone', expect.objectContaining({ method: 'POST' }));
 
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({ message: 'Osiągnięto limit 100 własnych szablonów.' }) }));
-    fireEvent.click(screen.getAllByRole('button', { name: /^Klonuj/ })[0]);
+    menuItems(rowOf(base.name));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Klonuj' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Osiągnięto limit 100 własnych szablonów.');
   });
 
-  it('karta generatora: prowadzi do generatora; przy wyczerpanym limicie zostaje z informacją; generator wyłączony - bez karty', () => {
+  it('„Szablon ze zrzutu maila” jako przycisk w nagłówku; limit w dymku „i”; generator wyłączony - bez przycisku', () => {
     const { unmount } = renderGallery('/dashboard/phishing/templates', { ...generator, remaining: 0 });
-    expect(screen.getByText(/Limit 5 generowań w ciągu 24 godzin jest wykorzystany/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Sprawdź limit' })).toHaveAttribute('href', '/dashboard/phishing/templates/generate');
+    expect(screen.getByRole('link', { name: 'Szablon ze zrzutu maila' })).toHaveAttribute('href', '/dashboard/phishing/templates/generate');
+    fireEvent.click(screen.getByRole('button', { name: 'O tej stronie' }));
+    expect(document.body.textContent).toMatch(/limit 5 generowań w ciągu 24 godzin jest wykorzystany/);
     unmount();
 
     renderGallery('/dashboard/phishing/templates', null);
-    expect(screen.queryByText('Szablon ze zrzutu maila')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Szablon ze zrzutu maila' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'O tej stronie' }));
+    expect(document.body.textContent).not.toMatch(/generowań/);
+  });
+
+  it('stan pusty: brak szablonów i pusty filtr „Własne” podpowiadają klonowanie albo zrzut; błąd API - alert z ponowieniem', async () => {
+    const { unmount } = renderGallery('/dashboard/phishing/templates', generator, []);
+    expect(screen.getByTestId('templates-empty')).toHaveTextContent('Nie ma jeszcze żadnych szablonów');
+    expect(screen.getByTestId('templates-empty')).toHaveTextContent('Sklonuj szablon globalny');
+    unmount();
+
+    const own = renderGallery('/dashboard/phishing/templates?typ=wlasne', generator, [base]);
+    expect(screen.getByTestId('templates-empty')).toHaveTextContent('Sklonuj szablon globalny albo przygotuj szkic ze zrzutu maila.');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Brak szablonów pasujących do filtrów');
+    own.unmount();
+
+    // Generator wyłączony - pusty stan nie podsuwa zrzutu, którego nie ma.
+    const noGenerator = renderGallery('/dashboard/phishing/templates?typ=wlasne', null, [base]);
+    expect(screen.getByTestId('templates-empty')).toHaveTextContent('Sklonuj szablon globalny i dostosuj go do swojej firmy.');
+    expect(screen.getByTestId('templates-empty')).not.toHaveTextContent(/zrzut/);
+    noGenerator.unmount();
+
+    originalReplace(null, '', '/dashboard/phishing/templates');
+    render(<TemplatesGallery templates={[]} generator={generator} loadError />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Nie udało się załadować szablonów.');
+    expect(screen.queryByTestId('templates-empty')).toBeNull();
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    // Przy błędzie liczby są nieznane, a szukanie nie ma czego filtrować.
+    expect(screen.getByRole('button', { name: /^Wszystkie/ })).toHaveTextContent('–');
+    expect(screen.queryByRole('searchbox')).toBeNull();
   });
 
   it('nazwy z cudzych danych: znaki sterujące i wymuszające kierunek są usuwane', () => {
     const rlo = String.fromCharCode(0x202e);
-    renderGallery('/dashboard/phishing/templates', null, [{ ...base, name: `Zły${rlo} szablon${String.fromCharCode(7)}` }]);
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(/^Zły szablon$/);
+    renderGallery('/dashboard/phishing/templates', null, [{ ...base, name: `Zły${rlo} szablon${String.fromCharCode(7)}`, senderLocalPart: `zly${rlo}` }]);
+    expect(screen.getByTestId('template-name')).toHaveTextContent(/^Zły szablon$/);
+    expect(document.body.textContent).not.toContain(rlo);
   });
 });
 

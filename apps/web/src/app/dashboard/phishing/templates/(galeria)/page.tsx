@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ACCESS_TOKEN_COOKIE, API_URL } from '@/lib/config';
@@ -8,8 +7,6 @@ import { redirectIfPending } from '@/lib/organization';
 import type { PhishingTemplate, TemplateGeneratorStatus } from '@/lib/phishing-types';
 import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
-import { buttonClasses } from '@/components/ui/Button';
-import PageHeader from '@/components/ui/PageHeader';
 import TemplatesGallery from '../_components/TemplatesGallery';
 
 // Galeria szablonów symulacji phishingowych (D-295; ORG_ADMIN - middleware.ts /dashboard + apps/api RolesGuard).
@@ -37,25 +34,8 @@ export default async function PhishingTemplatesPage() {
   return (
     <AppShell userEmail={userEmail}>
       <PageContainer size={1280}>
-        <PageHeader
-          title="Szablony symulacji"
-          info="Szablony globalne są tylko do odczytu. Sklonuj szablon, żeby zmienić temat, treść i nadawcę."
-          actions={
-            <Link href="/dashboard/phishing/campaigns" className={buttonClasses('secondary')}>
-              Kampanie
-            </Link>
-          }
-        />
-        {result.ok ? (
-          <TemplatesGallery templates={result.data} generator={generator} />
-        ) : (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
-            <span>Nie udało się załadować szablonów. Spróbuj ponownie za chwilę.</span>
-            <a href="/dashboard/phishing/templates" className={buttonClasses('secondary', 'sm')}>
-              Spróbuj ponownie
-            </a>
-          </div>
-        )}
+        {/* Nagłówek (filtr, szukanie, generator, Kampanie) w komponencie listy - jak w Kampaniach (D-302, D-311). */}
+        <TemplatesGallery templates={result.ok ? result.data : []} generator={generator} loadError={!result.ok} />
       </PageContainer>
     </AppShell>
   );

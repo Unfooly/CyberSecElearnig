@@ -4,19 +4,13 @@ import type { CourseAssignmentSummary } from '@/lib/courses-types';
 import { LOCAL_CONTENT_BASE, contentAssetUrl } from '@/lib/content-assets';
 import CourseCategoryIcon, { type CourseIconTone } from './CourseCategoryIcon';
 import CourseThumbnail from './CourseThumbnail';
+import { blocksProgress, isStarted } from './NextCaseHero';
 import StatusBadge from './StatusBadge';
 
-function actionLabel(status: CourseAssignmentSummary['status']): string {
-  switch (status) {
-    case 'NOT_STARTED':
-      return 'Zacznij moduł';
-    case 'IN_PROGRESS':
-    case 'OVERDUE':
-      return 'Kontynuuj moduł';
-    case 'COMPLETED':
-      // Nie "Powtórz" - API nie zapisuje postępu po COMPLETED, więc kliknięcie pokazuje tylko podsumowanie, nigdy nowej próby.
-      return 'Zobacz podsumowanie';
-  }
+function actionLabel(course: CourseAssignmentSummary): string {
+  // Nie "Powtórz" - API nie zapisuje postępu po COMPLETED, więc kliknięcie pokazuje tylko podsumowanie, nigdy nowej próby.
+  if (course.status === 'COMPLETED') return 'Zobacz podsumowanie';
+  return isStarted(course) ? 'Kontynuuj moduł' : 'Zacznij moduł';
 }
 
 function toneFor(status: CourseAssignmentSummary['status']): CourseIconTone {
@@ -28,10 +22,7 @@ function toneFor(status: CourseAssignmentSummary['status']): CourseIconTone {
 /** Liczba przy prawej krawędzi: ukończony - wynik (%), rozpoczęty - postęp w procentach bloków; nowy - nic. */
 function sideValue(course: CourseAssignmentSummary): { text: string; spoken: string } | null {
   if (course.status === 'COMPLETED') return course.score === null ? null : { text: `${course.score}%`, spoken: 'wynik' };
-  if ((course.status === 'IN_PROGRESS' || course.status === 'OVERDUE') && course.totalBlocks > 0) {
-    const percent = Math.round((Math.min(course.currentBlockIndex, course.totalBlocks) / course.totalBlocks) * 100);
-    return { text: `${percent}%`, spoken: 'ukończone' };
-  }
+  if (isStarted(course) && course.totalBlocks > 0) return { text: `${blocksProgress(course).percent}%`, spoken: 'ukończone' };
   return null;
 }
 
@@ -69,9 +60,9 @@ export default function CourseCard({ course, contentBase = LOCAL_CONTENT_BASE }:
           variant={course.status === 'COMPLETED' ? 'soft' : 'primary'}
           className="mt-auto w-full"
           // Kilka kart ma ten sam napis - nazwa z tytułem odróżnia je czytnikowi ekranu (B-190).
-          aria-label={`${actionLabel(course.status)}: ${course.title}`}
+          aria-label={`${actionLabel(course)}: ${course.title}`}
         >
-          {actionLabel(course.status)}
+          {actionLabel(course)}
         </ButtonLink>
       </div>
     </Card>

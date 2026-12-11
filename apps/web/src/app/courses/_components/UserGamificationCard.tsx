@@ -8,7 +8,7 @@ import { achievementImage, type GamificationOverview, type PinnedAchievement } f
 const XP = new Intl.NumberFormat('pl-PL');
 
 // Karta poziomu wg makiety `start` (redesign saas, D-306): numer poziomu w kole, „Poziom N” i XP, pasek do następnego poziomu, odznaki
-// przypięte przez pracownika (D-112, tylko przypięte - D-268), link „Osiągnięcia” i „Ukończone moduły X z Y”. Avatar jest w menu bocznym.
+// przypięte przez pracownika (D-112, tylko przypięte - D-268), link „Osiągnięcia” i „Ukończone moduły X z Y”. Bez avatara (jest na stronie osiągnięć i w rankingu; menu ma inicjały).
 export default function UserGamificationCard({
   overview,
   pinned = [],
@@ -24,8 +24,8 @@ export default function UserGamificationCard({
   const percent = Math.round(Math.min(100, Math.max(0, overview.currentLevelProgressPercent)));
 
   return (
-    <Card className="flex flex-col gap-5 p-[26px]">
-      <section aria-labelledby="level-heading" className="contents">
+    <Card className="p-[26px]">
+      <section aria-labelledby="level-heading" className="flex flex-col gap-5">
         <div className="flex items-center gap-[18px]">
           <span
             aria-hidden="true"
@@ -58,7 +58,7 @@ export default function UserGamificationCard({
                       // eslint-disable-next-line @next/next/no-img-element -- statyczna grafika z public/achievements; heksagon bez tła (D-261)
                       <img src={image} alt={badge.title} className="h-11 w-11 object-contain" />
                     ) : (
-                      <Award size={20} strokeWidth={2} aria-label={badge.title} />
+                      <Award size={20} strokeWidth={2} role="img" aria-label={badge.title} />
                     )}
                   </li>
                 );
@@ -73,7 +73,8 @@ export default function UserGamificationCard({
           </Link>
         </div>
 
-        {totalCourses !== undefined && completedCourses !== undefined && (
+        {/* Bez przypisań „0 z 0” nic nie mówi - karta modułu obok już to wyjaśnia. */}
+        {totalCourses !== undefined && totalCourses > 0 && completedCourses !== undefined && (
           <dl className="flex items-center justify-between border-t border-border pt-4 text-sm">
             <dt className="text-muted">Ukończone moduły</dt>
             <dd className="font-extrabold [font-variant-numeric:tabular-nums]">

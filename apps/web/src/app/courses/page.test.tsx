@@ -50,7 +50,6 @@ const gamificationResponse = {
   badges: [],
 };
 
-
 describe('CoursesPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals();

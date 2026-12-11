@@ -56,10 +56,12 @@ describe('Oś czasu osiągnięć /gamification/activity (e2e)', () => {
     const campaignA = await addCampaign(orgA);
     const campaignB = await addCampaign(orgB);
 
-    // Organizacja A, administrator: moduł na 100% (3 dni temu), odznaka (2 dni), 25 zgłoszeń symulacji - po 6 w tej samej chwili, więc
-    // granica strony (20) wypada w środku grupy remisów (pozycje 19-24); przy remisie decyduje typ, potem id.
-    await completeCourse(orgA, orgA.adminId, new Date(now - 3 * DAY), 100);
-    await unlockBadge(orgA, orgA.adminId, firstCase.id, new Date(now - 2 * DAY));
+    // Organizacja A, administrator: 25 zgłoszeń symulacji po 6 w tej samej chwili, więc granica strony (20) wypada w środku najstarszej
+    // grupy remisów (pozycje 19-24 od zera). W TEJ SAMEJ chwili co ta grupa: moduł na 100% (cuid) i odznaka (uuid) - remis między typami
+    // (decyduje typ, potem id) na granicy strony, na prawdziwych id z bazy.
+    const boundary = new Date(now - DAY);
+    await completeCourse(orgA, orgA.adminId, boundary, 100);
+    await unlockBadge(orgA, orgA.adminId, firstCase.id, boundary);
     for (let i = 0; i < 25; i += 1) {
       await addReport(orgA, campaignA, orgA.adminId, `a-${i}`, new Date(now - DAY + Math.floor(i / 6) * 60_000));
     }
@@ -69,6 +71,8 @@ describe('Oś czasu osiągnięć /gamification/activity (e2e)', () => {
     await completeCourse(orgB, orgB.adminId, new Date(now - DAY / 4), 70);
     await unlockBadge(orgB, orgB.adminId, firstCase.id, new Date(now - DAY / 5));
     await addReport(orgB, campaignB, orgB.adminId, 'b-0', new Date(now - DAY / 6));
+    // Zdarzenie B starsze niż granica strony A - test kursora z cudzej osi ma czego „nie zgubić”.
+    await addReport(orgB, campaignB, orgB.adminId, 'b-stare', new Date(now - 2 * DAY));
   });
 
   afterAll(async () => {
@@ -169,6 +173,8 @@ describe('Oś czasu osiągnięć /gamification/activity (e2e)', () => {
     const times = items.map((item) => new Date(item.at).getTime());
     expect([...times].sort((x, y) => y - x)).toEqual(times);
     expect(items.filter((item) => item.type === 'SIMULATION_REPORTED')).toHaveLength(25);
+    // Najstarsza chwila: najpierw 6 zgłoszeń, potem moduł, na końcu odznaka (klucz malejąco: S > M > B).
+    expect(items.slice(-8).map((item) => item.type)).toEqual([...Array(6).fill('SIMULATION_REPORTED'), 'MODULE_COMPLETED', 'BADGE']);
 
     const badge = items.find((item) => item.type === 'BADGE');
     expect(badge).toMatchObject({ title: 'Pierwszy moduł ukończony', icon: 'pl/osiagniecie-pierwsza-sprawa', xp: 50, courseId: null });
@@ -184,9 +190,9 @@ describe('Oś czasu osiągnięć /gamification/activity (e2e)', () => {
     expect(JSON.stringify(body)).not.toMatch(/Szablon tajny|Temat, którego|Kampania osi czasu/);
   });
 
-  it('izolacja: organizacja B widzi wyłącznie swoje trzy zdarzenia; żadne id z A nie przecieka (i odwrotnie)', async () => {
+  it('izolacja: organizacja B widzi wyłącznie swoje cztery zdarzenia; żadne id z A nie przecieka (i odwrotnie)', async () => {
     const b = await allPages(orgB.adminToken);
-    expect(b.items.map((item) => item.type).sort()).toEqual(['BADGE', 'MODULE_COMPLETED', 'SIMULATION_REPORTED']);
+    expect(b.items.map((item) => item.type).sort()).toEqual(['BADGE', 'MODULE_COMPLETED', 'SIMULATION_REPORTED', 'SIMULATION_REPORTED']);
 
     const a = await allPages(orgA.adminToken);
     const aKeys = new Set(a.items.map((item) => item.key));
@@ -197,8 +203,12 @@ describe('Oś czasu osiągnięć /gamification/activity (e2e)', () => {
     const { body: first } = await get(orgA.adminToken, '/gamification/activity').expect(200);
     const foreignCursor = first.nextCursor as string;
     const { body } = await get(orgB.adminToken, `/gamification/activity?before=${encodeURIComponent(foreignCursor)}`).expect(200);
-    const bKeys = new Set((await allPages(orgB.adminToken)).items.map((item) => item.key));
-    for (const item of body.items) expect(bKeys.has(item.key)).toBe(true);
+    const bItems = (await allPages(orgB.adminToken)).items;
+    // Dokładnie jedno zdarzenie B jest starsze niż chwila kursora A (zgłoszenie sprzed 2 dni) - wraca tylko ono, nic z A.
+    const older = bItems.filter((item) => new Date(item.at).getTime() < now - DAY);
+    expect(older).toHaveLength(1);
+    expect(body.items).toEqual(older);
+    expect(body.nextCursor).toBeNull();
   });
 
   it('błędny kursor i obce parametry - 400; bez sesji - 401', async () => {

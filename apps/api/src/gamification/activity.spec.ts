@@ -21,7 +21,7 @@ describe('oś czasu osiągnięć - kursor i scalanie (D-307)', () => {
     expect(parseActivityCursor(undefined)).toBeNull();
   });
 
-  it.each(['', 'wczoraj', '2026-12-01|BADGE:x', '2026-12-01T10:00:00.000Z|LEVEL:x', "2026-12-01T10:00:00.000Z|BADGE:x' OR 1=1", '2026-13-45T99:00:00.000Z|BADGE:x'])(
+  it.each(['', 'wczoraj', '2026-12-01|BADGE:x', '2026-12-01T10:00:00.000Z|LEVEL:x', "2026-12-01T10:00:00.000Z|BADGE:x' OR 1=1", '2026-13-45T99:00:00.000Z|BADGE:x', '2026-02-30T10:00:00.000Z|BADGE:x'])(
     'błędny kursor %p - 400',
     (raw) => {
       expect(() => parseActivityCursor(raw)).toThrow(BadRequestException);
@@ -57,7 +57,7 @@ describe('oś czasu osiągnięć - kursor i scalanie (D-307)', () => {
       ['m1', 'm2'].map((id) => item('MODULE_COMPLETED', id, '2026-12-01T10:00:00.000Z')),
       ['s1', 's2', 's3', 's4'].map((id, index) => item('SIMULATION_REPORTED', id, index < 2 ? '2026-12-01T10:00:00.000Z' : '2026-11-30T10:00:00.000Z')),
     ];
-    const fields = ['unlockedAt', 'completedAt', 'reportedAt'];
+    const fields = ['unlockedAt', 'completedAt', 'reportedAt'] as const;
     const seen: string[] = [];
     let cursor: string | null = null;
     for (let page = 0; page < 10; page += 1) {
@@ -82,7 +82,17 @@ describe('oś czasu osiągnięć - kursor i scalanie (D-307)', () => {
       cursor = result.nextCursor;
       if (!cursor) break;
     }
-    expect(seen).toHaveLength(9);
-    expect(new Set(seen).size).toBe(9);
+    // Każda pozycja raz i w porządku (chwila malejąco, przy remisie klucz malejąco: S > M > B).
+    expect(seen).toEqual([
+      'SIMULATION_REPORTED:s2',
+      'SIMULATION_REPORTED:s1',
+      'MODULE_COMPLETED:m2',
+      'MODULE_COMPLETED:m1',
+      'BADGE:b3',
+      'BADGE:b2',
+      'BADGE:b1',
+      'SIMULATION_REPORTED:s4',
+      'SIMULATION_REPORTED:s3',
+    ]);
   });
 });

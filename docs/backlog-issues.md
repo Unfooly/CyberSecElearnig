@@ -1112,6 +1112,15 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   decyzja: zostawić czy `accent-solid` (dawniej `accent-fill`, D-290) jak w panelu; okna bloków są portalem do `<body>` (poza ramką) - motyw nadać im osobno.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
+### B-226 Indeks na odbiorcach kampanii pod oś czasu osiągnięć (D-307)
+- Etykiety: `P3`, `api`, `perf`, `migracja` · Źródło: security review PR 10a przebudowy, 2026-12-11.
+- Opis: `GET /gamification/activity` szuka zgłoszeń symulacji po `userId` i sortuje po `reportedAt`, a `phishing_campaign_recipients` ma
+  indeksy tylko `organizationId`, `campaignId`, `scheduledAt` i unikalny `(campaignId, userId)` - każde wejście na stronę osiągnięć czyta
+  wszystkich odbiorców organizacji. Przy dzisiejszej skali bez znaczenia; przy kilku tysiącach osób i dziesiątkach kampanii - dziesiątki
+  tysięcy wierszy na żądanie. Propozycja: indeks `(organizationId, userId, reportedAt DESC, id DESC)` osobną migracją (do człowieka, reguła 11).
+  Pozostałe źródła osi (`user_badges`, `course_assignments`) mają indeks na `userId` i kilkanaście wierszy na osobę.
+- Akceptacja: migracja z indeksem, `EXPLAIN` zapytania osi na danych demo używa indeksu; e2e osi bez zmian.
+
 ### B-225 Zmiana statusu zgłoszenia nie sprawdza statusu widzianego przez admina (D-301)
 - Etykiety: `P3`, `api`, `mod:threat-reports` · Źródło: code review PR 3 przebudowy, 2026-12-11.
 - Opis: `POST /threat-reports/inbox/:id/status` porównuje z aktualnym statusem w bazie, nie z tym, który admin widział. „Oznacz: Zagrożenie”

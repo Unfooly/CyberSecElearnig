@@ -6,6 +6,10 @@ import { BadRequestException } from '@nestjs/common';
  * (`phishing_campaign_recipients.reportedAt`). „Nowy poziom” nie ma zapisanej daty - nie pokazujemy go (specyfikacja: typów,
  * których system nie zbiera, nie pokazuj).
  */
+// Porządek przy remisie: klucz `<typ>:<id>` porównywany jako tekst. Typy różnią się już pierwszą literą (B < M < S) i żaden nie jest
+// prefiksem innego - nowy typ (np. `BADGE_X` obok `BADGE`) zepsułby zgodność `olderThan` z sortowaniem kluczy. Id to uuid albo cuid
+// (małe litery, cyfry, myślniki zawsze w tych samych miejscach): `ORDER BY id`/`id < x` w domyślnej kolacji bazy daje ten sam porządek
+// co porównanie w JS. Inny format id wymaga `COLLATE "C"`.
 export const ACTIVITY_TYPES = ['BADGE', 'MODULE_COMPLETED', 'SIMULATION_REPORTED'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
@@ -42,7 +46,8 @@ export function parseActivityCursor(raw: string | undefined): ActivityCursor | n
   if (raw === undefined) return null;
   const match = CURSOR.exec(raw);
   const at = match ? new Date(match[1]) : null;
-  if (!match || !at || Number.isNaN(at.getTime())) throw new BadRequestException('Nieprawidłowy kursor.');
+  // `toISOString() === tekst`: odrzuca też daty „przeskakujące” (30 lutego → 2 marca), nie tylko nieparsowalne.
+  if (!match || !at || Number.isNaN(at.getTime()) || at.toISOString() !== match[1]) throw new BadRequestException('Nieprawidłowy kursor.');
   return { at, key: match[2] };
 }
 
@@ -50,7 +55,9 @@ export function parseActivityCursor(raw: string | undefined): ActivityCursor | n
  * Warunek „starsze niż kursor” dla jednego źródła (porządek malejąco po (chwila, klucz)). Przy tej samej chwili o kolejności
  * decyduje klucz `<typ>:<id>`: źródło o „mniejszym” typie bierze całą chwilę, „większym” - nic, ten sam typ - id mniejsze od kursora.
  */
-export function olderThan<F extends string>(type: ActivityType, field: F, cursor: ActivityCursor | null): Record<string, unknown> {
+export type ActivityTimeField = 'unlockedAt' | 'completedAt' | 'reportedAt';
+
+export function olderThan(type: ActivityType, field: ActivityTimeField, cursor: ActivityCursor | null): Record<string, unknown> {
   if (!cursor) return {};
   const [cursorType, cursorId] = [cursor.key.slice(0, cursor.key.indexOf(':')), cursor.key.slice(cursor.key.indexOf(':') + 1)];
   const sameMoment: Record<string, unknown>[] = [];

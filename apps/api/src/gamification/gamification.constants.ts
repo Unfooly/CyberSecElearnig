@@ -44,6 +44,8 @@ export const PERFECT_SCORE_XP = 50;
 
 // Ranking organizacji (D-112): pierwsza dziesiątka + pozycja pytającego.
 export const LEADERBOARD_LIMIT = 10;
+// Ranking osób od tylu AKTYWNYCH kont w organizacji (D-309); poniżej - niedostępny (prywatność małych zespołów).
+export const LEADERBOARD_MIN_PEOPLE = 5;
 
 // Przypięte osiągnięcia na profilu i przy nazwisku w rankingu (D-112).
 export const MAX_PINNED_ACHIEVEMENTS = 3;

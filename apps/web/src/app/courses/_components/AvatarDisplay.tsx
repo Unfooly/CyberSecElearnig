@@ -12,7 +12,7 @@ const SIZE_CLASSES = {
 const ICON_SIZES = { sm: 16, md: 24, lg: 40 } as const;
 
 // Współdzielone między UserGamificationCard, ustawieniami konta, Topbar i
-// LeaderboardTable - jeden punkt prawdy o tym, jak rysujemy avatar (preset
+// ranking (RankingBoard) - jeden punkt prawdy o tym, jak rysujemy avatar (preset
 // -> ikona Lucide, URL -> <img>, brak -> inicjały albo ikona domyślna),
 // żeby te miejsca się nie rozjechały.
 export default function AvatarDisplay({

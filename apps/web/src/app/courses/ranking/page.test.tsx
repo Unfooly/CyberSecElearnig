@@ -26,34 +26,82 @@ function mockCookie(value: string | undefined) {
   } as unknown as ReturnType<typeof cookies>);
 }
 
+const league = (period: string) => ({
+  enabled: true,
+  period,
+  quarter: { label: 'Q4', year: 2026 },
+  departments: [
+    { name: 'IT', people: 7, pointsPerPerson: period === 'all' ? 900 : 243, mine: true },
+    { name: 'HR', people: 5, pointsPerPerson: 100, mine: false },
+  ],
+});
+
 function mockFetch(leaderboard: unknown, ok = true) {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn((url: string) =>
-      Promise.resolve(
-        url.endsWith('/gamification/leaderboard')
-          ? { ok, status: ok ? 200 : 500, json: async () => leaderboard }
-          : { ok: false, status: 404, json: async () => ({}) },
-      ),
-    ),
-  );
+  const fetchMock = vi.fn((url: string) => {
+    if (url.endsWith('/gamification/leaderboard')) return Promise.resolve({ ok, status: ok ? 200 : 500, json: async () => leaderboard });
+    const period = /\/gamification\/departments\?period=(quarter|all)$/.exec(url)?.[1];
+    if (period) return Promise.resolve({ ok: true, status: 200, json: async () => league(period) });
+    return Promise.resolve({ ok: false, status: 404, json: async () => ({}) });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
 }
 
-const entry = (rank: number, userId: string, firstName: string) => ({ rank, userId, firstName, lastInitial: 'K', avatarUrl: null, level: 2, xp: 500 - rank, pinned: [] });
+const entry = (rank: number, userId: string, firstName: string) => ({
+  rank,
+  userId,
+  firstName,
+  lastInitial: 'K',
+  avatarUrl: null,
+  level: 2,
+  xp: 500 - rank,
+  pinned: [],
+  department: 'IT',
+});
+const TOP = ['Kasia', 'Ola', 'Jan', 'Ewa', 'Piotr'].map((name, index) => entry(index + 1, name === 'Ola' ? 'me' : `u${index}`, name));
 
-describe('RankingPage (D-298)', () => {
+describe('RankingPage (D-298, D-310)', () => {
   beforeEach(() => mockCookie(TOKEN));
 
-  it('tabela z danymi z API i wierszem zalogowanej osoby', async () => {
-    mockFetch({ enabled: true, top: [entry(1, 'a', 'Kasia'), entry(2, 'me', 'Ola')], me: entry(2, 'me', 'Ola') });
+  it('podium, wiersze i liga działów z API; wyróżniona wyłącznie osoba z tokena', async () => {
+    const fetchMock = mockFetch({ enabled: true, available: true, top: TOP, me: TOP[1] });
     render(await RankingPage());
     expect(screen.getByRole('heading', { level: 1, name: 'Ranking' })).toBeInTheDocument();
-    const table = screen.getByRole('table');
-    expect(within(table).getByText(/Kasia/)).toBeInTheDocument();
-    // Wyróżniony („Ty”) jest wyłącznie wiersz osoby z tokena (sub=me).
-    const own = within(table).getByText('Ty').closest('tr')!;
-    expect(own).toHaveTextContent(/Ola/);
-    expect(within(table).getAllByText('Ty')).toHaveLength(1);
+    expect(screen.getAllByTestId('podium-card')).toHaveLength(3);
+    expect(within(screen.getByRole('table')).getByText('Piotr K.')).toBeInTheDocument();
+    // Wyróżniona („Ty”) jest wyłącznie osoba z tokena (sub=me) - tu na podium.
+    expect(screen.getAllByText('Ty')).toHaveLength(1);
+    expect(screen.getByText('Ty').closest('li')).toHaveTextContent(/Ola/);
+    // Oba okresy ligi działów pobrane od razu; organizacja wyłącznie z tokena (bez parametrów w adresie).
+    const urls = fetchMock.mock.calls.map(([url]) => url);
+    expect(urls.filter((url) => url.includes('/gamification/departments'))).toEqual([
+      expect.stringMatching(/\/gamification\/departments\?period=quarter$/),
+      expect.stringMatching(/\/gamification\/departments\?period=all$/),
+    ]);
+    expect(within(screen.getByTestId('department-league')).getByText('Twój dział')).toBeInTheDocument();
+  });
+
+  it('błąd samej ligi działów: ranking osób widoczny, liga z alertem', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url.endsWith('/gamification/leaderboard')
+            ? { ok: true, status: 200, json: async () => ({ enabled: true, available: true, top: TOP, me: TOP[1] }) }
+            : { ok: false, status: 500, json: async () => ({}) },
+        ),
+      ),
+    );
+    render(await RankingPage());
+    expect(screen.getAllByTestId('podium-card')).toHaveLength(3);
+    expect(within(screen.getByTestId('department-league')).getByRole('alert')).toHaveTextContent('Nie udało się załadować rankingu działów.');
+  });
+
+  it('organizacja poniżej 5 osób - komunikat zamiast rankingu osób', async () => {
+    mockFetch({ enabled: true, available: false, top: [], me: null });
+    render(await RankingPage());
+    expect(screen.getByTestId('ranking-unavailable')).toHaveTextContent('Ranking pojawi się wkrótce');
+    expect(screen.queryByTestId('podium-card')).not.toBeInTheDocument();
   });
 
   it('401 z API - przekierowanie na logowanie; 403 - sprawdzenie organizacji PENDING', async () => {
@@ -66,7 +114,7 @@ describe('RankingPage (D-298)', () => {
   });
 
   it('ranking wyłączony w organizacji - komunikat zamiast tabeli', async () => {
-    mockFetch({ enabled: false, top: [], me: null });
+    mockFetch({ enabled: false, available: false, top: [], me: null });
     render(await RankingPage());
     expect(screen.getByText('Ranking jest wyłączony w Twojej organizacji.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();

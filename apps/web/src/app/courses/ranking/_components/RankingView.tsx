@@ -1,0 +1,52 @@
+import { Users } from 'lucide-react';
+import Card from '@/components/ui/Card';
+import EmptyState from '@/components/ui/EmptyState';
+import type { DepartmentLeaderboard, Leaderboard } from '@/lib/gamification-types';
+import DepartmentLeague from './DepartmentLeague';
+import RankingBoard from './RankingBoard';
+
+// Treść strony „Ranking” (makieta „ranking”, D-310) - wspólna dla strony i podglądu /dev/ranking-harness: ranking osób po lewej, liga
+// działów po prawej (od 1400 px okna; niżej pod spodem). Ranking wyłączony przez admina - sam komunikat; organizacja poniżej 5 aktywnych osób
+// (`available: false`, D-309) - komunikat zamiast rankingu osób.
+export default function RankingView({
+  leaderboard,
+  currentUserId,
+  quarter,
+  all,
+}: {
+  leaderboard: Leaderboard | null;
+  currentUserId: string | null;
+  quarter: DepartmentLeaderboard | null;
+  all: DepartmentLeaderboard | null;
+}) {
+  if (!leaderboard || currentUserId === null) {
+    return (
+      <p role="alert" className="rounded-card bg-danger-soft p-4 text-sm font-semibold text-danger">
+        Nie udało się załadować rankingu. Spróbuj odświeżyć stronę za chwilę.
+      </p>
+    );
+  }
+  if (!leaderboard.enabled) {
+    return <Card className="p-5 text-sm text-muted">Ranking jest wyłączony w Twojej organizacji.</Card>;
+  }
+  return (
+    // Dwie kolumny dopiero od 1400 px okna: obok menu (od lg) i ligi 400 px ranking osób potrzebuje ~680 px na podium i pełną tabelę
+    // (przy lg-xl rozjeżdżał się - przegląd PR 11b). Niżej liga pod rankingiem, na pełnej szerokości.
+    <div className="grid items-start gap-6 min-[1400px]:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
+      {leaderboard.available ? (
+        <RankingBoard leaderboard={leaderboard} currentUserId={currentUserId} />
+      ) : (
+        <Card data-testid="ranking-unavailable">
+          {/* Nagłówek sekcji dla czytników (tytuł EmptyState to h3) - kolejność nagłówków h1 → h2 → h3. */}
+          <h2 className="sr-only">Ranking osób</h2>
+          <EmptyState
+            icon={Users}
+            title="Ranking pojawi się wkrótce"
+            description="Ranking pokazujemy, gdy w organizacji jest co najmniej 5 aktywnych osób."
+          />
+        </Card>
+      )}
+      <DepartmentLeague quarter={quarter} all={all} />
+    </div>
+  );
+}

@@ -1,18 +1,16 @@
 import { notFound } from 'next/navigation';
 import { Role } from '@cyberszkolo/shared';
 import AppShell from '@/components/shell/AppShell';
-import Card from '@/components/ui/Card';
 import PageContainer from '@/components/ui/PageContainer';
-import type { ActivityItem, ActivityPage, Badge, Leaderboard, LeaderboardEntry } from '@/lib/gamification-types';
+import type { ActivityItem, ActivityPage, Badge } from '@/lib/gamification-types';
 import type { CourseAssignmentSummary } from '@/lib/courses-types';
 import AchievementsProfile from '../../courses/achievements/_components/AchievementsProfile';
-import LeaderboardTable from '../../courses/_components/LeaderboardTable';
 import { HARNESS_EMPLOYEE } from '../harness-org';
 
-// Podgląd profilu osiągnięć (D-111, D-112) i rankingu organizacji bez backendu i logowania - WYŁĄCZNIE do scripts/layout-check.mjs
-// (sekcja `achievements`) i ręcznego podglądu. Jak courses-harness: plik `.dev.tsx` istnieje w routingu tylko z
-// NEXT_PUBLIC_DEV_HARNESS=1 (next.config.mjs), notFound() to druga linia obrony. Dane jak z GET /gamification/badges i
-// /gamification/leaderboard: dwa zdobyte (jedno przypięte), jedno tajne niezdobyte; ranking - dziesiątka + „Ty” na 14. miejscu.
+// Podgląd profilu osiągnięć (D-111, D-112, D-308) bez backendu i logowania - WYŁĄCZNIE do scripts/layout-check.mjs (sekcja
+// `achievements`) i ręcznego podglądu. Jak courses-harness: plik `.dev.tsx` istnieje w routingu tylko z NEXT_PUBLIC_DEV_HARNESS=1
+// (next.config.mjs), notFound() to druga linia obrony. Dane jak z GET /gamification/badges: dwa zdobyte (jedno przypięte), jedno
+// tajne niezdobyte. Ranking ma własny podgląd (/dev/ranking-harness, D-310).
 // Zapis przypięć (PUT /api/gamification/pinned) layout-check przechwytuje w przeglądarce (page.route). Nazwy i grafiki jak dla gracza
 // z językiem szkoleń PL (poprawki m3, pkt c: API podaje grafiki z katalogiem języka, „pl/…”).
 const BADGES: Badge[] = [
@@ -124,34 +122,6 @@ const BADGES: Badge[] = [
   },
 ];
 
-const PINNED = [
-  { code: 'flawless-case', title: 'Moduł bez skazy', icon: 'pl/osiagniecie-perfekcyjne-sledztwo', rank: 'LEGENDARY' as const },
-  { code: 'curious-detective', title: 'Ciekawski detektyw', icon: 'pl/osiagniecie-ciekawski-detektyw-4409e316', rank: 'SECRET' as const },
-  { code: 'first-case-closed', title: 'Pierwszy moduł ukończony', icon: 'pl/osiagniecie-pierwsza-sprawa', rank: 'MILESTONE' as const },
-];
-const NAMES = ['Katarzyna', 'Bartłomiej', 'Anna', 'Jan', 'Małgorzata', 'Piotr', 'Zofia', 'Krzysztof', 'Ewa', 'Tomasz'];
-const TOP: LeaderboardEntry[] = NAMES.map((firstName, index) => ({
-  rank: index + 1,
-  userId: `dev-${index + 1}`,
-  firstName,
-  lastInitial: 'ABCDEFGHIJ'[index],
-  avatarUrl: index % 3 === 0 ? 'fox' : null,
-  level: 8 - Math.floor(index / 2),
-  xp: 2400 - index * 170,
-  pinned: PINNED.slice(0, 3 - (index % 4)),
-}));
-const ME: LeaderboardEntry = {
-  rank: 14,
-  userId: 'dev-me',
-  firstName: HARNESS_EMPLOYEE.firstName,
-  lastInitial: HARNESS_EMPLOYEE.lastInitial,
-  avatarUrl: null,
-  level: HARNESS_EMPLOYEE.level,
-  xp: HARNESS_EMPLOYEE.xp,
-  pinned: [PINNED[2]],
-};
-const LEADERBOARD: Leaderboard = { enabled: true, top: TOP, me: ME };
-
 // Stała chwila „teraz” podglądu - zrzuty i layout-check nie zależą od zegara („Dziś”, „Wczoraj”, daty).
 const NOW = '2026-12-11T12:00:00.000Z';
 const course = (index: number, title: string, category: string, status: CourseAssignmentSummary['status'], currentBlockIndex = 0): CourseAssignmentSummary => ({
@@ -216,12 +186,6 @@ export default function AchievementsHarnessPage({ searchParams = {} }: { searchP
           contentBase="/content"
           now={NOW}
         />
-        <Card className="mt-8" data-testid="harness-leaderboard">
-          <div className="flex items-center justify-between border-b border-border px-5 py-[18px]">
-            <h2 className="text-lg font-bold tracking-[-0.01em]">Ranking organizacji</h2>
-          </div>
-          <LeaderboardTable leaderboard={LEADERBOARD} currentUserId="dev-me" />
-        </Card>
       </PageContainer>
     </AppShell>
   );

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Check } from 'lucide-react';
+import { formatPercent } from '@/lib/dashboard-format';
 import { plural } from '@/lib/plural';
 import DashCard, { CARD_LINK } from './DashCard';
 import type { DashboardRecommendation } from '@/lib/dashboard-summary-types';
@@ -40,7 +41,7 @@ export function recommendationCopy(item: DashboardRecommendation): Copy {
       };
     case 'LOW_REPORTING':
       return {
-        title: `Tylko ${value}% symulacji zostało zgłoszonych`,
+        title: `Tylko ${formatPercent(value)} symulacji zostało zgłoszonych`,
         action: { label: 'Wyniki kampanii', href: '/dashboard/phishing/campaigns' },
       };
     case 'NO_MANDATORY_TRAINING':
@@ -50,7 +51,7 @@ export function recommendationCopy(item: DashboardRecommendation): Copy {
       };
     case 'LOW_COMPLETION':
       return {
-        title: `Szkolenia obowiązkowe ukończone w ${value}%`,
+        title: `Szkolenia obowiązkowe ukończone w ${formatPercent(value)}`,
         action: { label: 'Przypisania', href: '/dashboard/assignments' },
       };
     case 'ALL_GOOD':
@@ -61,7 +62,8 @@ export function recommendationCopy(item: DashboardRecommendation): Copy {
 const ACTION_LINK = `${CARD_LINK} shrink-0 whitespace-nowrap`;
 
 // Wg makiety `dashboard-pelny` (D-299): wiersz = kółko z kolejnym numerem (priorytet 1 - pełny fiolet, pozostałe lila), tytuł i link akcji;
-// bez zdania pod tytułem („bez dopisków”). Numeracja kolejna 1..n, nie numer priorytetu (dwa „1” myliły - przegląd właściciela).
+// bez zdania pod tytułem („bez dopisków”). Numeracja kolejna 1..n, nie numer priorytetu (dwa „1” myliły - przegląd właściciela); czytnik
+// dostaje tę samą kolejność z <ol>, bez „Priorytet 1” powtarzanego przy kilku pozycjach (D-305). Priorytet 1 - pełne kółko.
 export default function Recommendations({
   items,
   preview = false,
@@ -92,10 +94,7 @@ export default function Recommendations({
                 >
                   {done ? <Check size={15} strokeWidth={2.8} /> : index + 1}
                 </span>
-                <span className="min-w-0 flex-1 font-semibold leading-[1.3]">
-                  {!done && <span className="sr-only">Priorytet {item.priority}: </span>}
-                  {copy.title}
-                </span>
+                <span className="min-w-0 flex-1 font-semibold leading-[1.3]">{copy.title}</span>
                 {copy.action &&
                   (preview ? (
                     <span className={ACTION_LINK}>{copy.action.label}</span>

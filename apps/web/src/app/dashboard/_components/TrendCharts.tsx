@@ -7,13 +7,14 @@ import { formatMonthLabel, formatMonthShort } from '@/lib/datetime';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
 import DashCard from './DashCard';
 import { scoreTone, TONE_VAR, type Tone } from './tone';
+import { formatPercent } from '@/lib/dashboard-format';
 
 // Dwa wykresy miesięczne dashboardu wg makiety `dashboard-pelny` (D-299): oś X od pierwszego miesiąca z danymi (bez pustych miesięcy na
 // początku - przegląd właściciela), linie proste 2,5 px, puste kółka z wartością przy punktach (każdy do 6 punktów, dalej ostatni), siatka przygaszona, legenda kwadratami
 // w nagłówku przy dwóch seriach, podpowiedź pod kursorem i tabela dla czytnika ekranu. Brak danych - zdanie, kiedy wykres się pojawi.
 
 export const COMPLETION_TARGET = 90;
-const percent = (value: unknown) => (value === null || value === undefined ? 'brak danych' : `${String(value).replace('.', ',')}%`);
+const percent = (value: unknown) => (value === null || value === undefined ? 'brak danych' : formatPercent(Number(value)));
 
 /** Miesiące od pierwszego z jakąkolwiek wartością (wcześniejsze puste odcinamy); brak danych - pusta lista. */
 export function fromFirstData<T>(points: T[], hasData: (point: T) => boolean): T[] {

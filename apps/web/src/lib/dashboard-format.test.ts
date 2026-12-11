@@ -1,5 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { parsePeriod, visibilityDelayNote } from './dashboard-format';
+import { formatPercent, parsePeriod, visibilityDelayNote } from './dashboard-format';
+
+describe('formatPercent (D-305)', () => {
+  it('polski zapis przez Intl: przecinek, najwyżej jedno miejsce po przecinku, bez separatora tysięcy', () => {
+    expect(formatPercent(24.1)).toBe('24,1%');
+    expect(formatPercent(38)).toBe('38%');
+    expect(formatPercent(12.46)).toBe('12,5%');
+    expect(formatPercent(0)).toBe('0%');
+    expect(formatPercent(1000)).toBe('1000%');
+  });
+});
 
 describe('visibilityDelayNote (D-239)', () => {
   it('godziny, minuty, brak opóźnienia - brak notki', () => {

@@ -2,13 +2,14 @@ import InfoTip from '@/components/ui/InfoTip';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
 import DashCard, { Bar } from './DashCard';
 import { scoreTone } from './tone';
+import { formatPercent } from '@/lib/dashboard-format';
 
 // Moduły wg makiety `dashboard-pelny` (D-299; dane D-238): każdy kurs z przypisaniami w organizacji - nazwa, „ukończyło z przypisanych”,
 // pasek i % ukończenia. Typowego czasu nie pokazujemy, dopóki wyliczanie nie zostanie poprawione (przegląd właściciela, PR 8). Najtrudniejsze
 // pytanie (najniższy % poprawnych, min. 5 odpowiedzi, zaokrąglone do 10 - API) w dymku „i”. Bez wyników quizów (decyzja właściciela „Bez
 // wyników w modułach”): admin widzi imiennie, kto ukończył, więc ze zmiany średniej wyliczyłby wynik konkretnej osoby.
 
-const pct = (value: number) => `${String(value).replace('.', ',')}%`;
+const pct = formatPercent;
 
 export default function ModulesCard({ modules, hardest }: { modules: DashboardSummary['modules'] | null; hardest: DashboardSummary['hardestQuestion'] }) {
   return (

@@ -1,14 +1,13 @@
 import type { PillTone } from '@/components/ui/Pill';
 import { plural } from '@/lib/plural';
 import type { RiskDriver, RiskLevel } from '@/lib/dashboard-types';
+import { formatPercent } from '@/lib/dashboard-format';
 
 // Wspólne etykiety wskaźnika ryzyka (D-228/D-230) dla karty ryzyka (RiskCard), tabeli działów (DepartmentsRiskTable) i listy osób (RiskPeople).
 
 export const LEVEL_LABEL: Record<RiskLevel, string> = { LOW: 'Niskie ryzyko', MEDIUM: 'Średnie ryzyko', HIGH: 'Wysokie ryzyko' };
 export const LEVEL_SHORT: Record<RiskLevel, string> = { LOW: 'niskie', MEDIUM: 'średnie', HIGH: 'wysokie' };
 export const LEVEL_TONE: Record<RiskLevel, PillTone> = { LOW: 'ok', MEDIUM: 'warn', HIGH: 'danger' };
-
-const formatPercent = (value: number) => `${String(value).replace('.', ',')}%`;
 
 /** Czynnik ryzyka grupy (organizacja, dział) jako zdanie dla admina. */
 export function driverText(driver: RiskDriver): string {

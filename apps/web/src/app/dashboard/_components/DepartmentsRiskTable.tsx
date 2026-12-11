@@ -7,13 +7,14 @@ import DashCard from './DashCard';
 import DepartmentDifficultyButton from './DepartmentDifficultyButton';
 import { LEVEL_SHORT } from './risk-labels';
 import { clickTone, riskTone, scoreTone, TONE_CHIP, TONE_TEXT } from './tone';
+import { formatPercent } from '@/lib/dashboard-format';
 
 // Działy wg makiety `dashboard-pelny` (D-299; dane D-238): osoby, ukończenie (kolor oceny), kliknięcia (pigułka w kolorze oceny), zgłoszenia,
 // trudność symulacji (D-242 - ustawienie działu, nie wynik), ryzyko (pigułka w kolorze poziomu). Wiersze na przemian z tłem. Te same progi prywatności co wskaźnik ryzyka: dział od
 // minDepartmentSize osób (mniejsze razem jako „Pozostałe działy”), phishing od 3 dostarczonych wiadomości (poniżej - kreska, nigdy liczba).
 // Na telefonie tabela przewija się poziomo we własnej karcie.
 
-const pct = (value: number | null | undefined) => (value === null || value === undefined ? null : `${String(value).replace('.', ',')}%`);
+const pct = (value: number | null | undefined) => (value === null || value === undefined ? null : formatPercent(value));
 
 function Dash({ text }: { text: string }) {
   return (

@@ -108,8 +108,9 @@ describe('AchievementsPage', () => {
     render(jsx);
 
     expect(screen.getAllByTestId('achievement-card')).toHaveLength(3);
-    expect(screen.getByRole('button', { name: /^First Case Closed \(Kamień milowy\), zdobyte/ })).toBeInTheDocument();
-    expect(screen.getByTestId('achievements-counter')).toHaveTextContent('1 / 3');
+    expect(screen.getByRole('button', { name: 'First Case Closed' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tajne osiągnięcie, niezdobyte' })).toBeInTheDocument();
+    expect(screen.getByTestId('achievements-counter')).toHaveTextContent('1 z 3');
   });
 
   it('karta poziomu z GET /users/me/gamification (D-264); niepoprawne dane albo błąd - strona bez karty, osiągnięcia dalej widać', async () => {
@@ -149,6 +150,30 @@ describe('AchievementsPage', () => {
     // Nawigacja wyłącznie z menu bocznego (D-298); token bez roli = menu administratora.
     expect(screen.getByRole('complementary', { name: 'Menu' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /wróć do kursów/i })).not.toBeInTheDocument();
-    expect(container.querySelector('main')).toHaveClass('max-w-[1280px]');
+    // Trzy kolumny makiety potrzebują pełnej szerokości (D-308).
+    expect(container.querySelector('main')).toHaveClass('max-w-none');
+  });
+
+  it('pobiera moduły i pierwszą stronę osi czasu (D-307/D-308); błąd osi - komunikat w karcie, reszta strony działa', async () => {
+    mockCookieValue('some-token');
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (url.endsWith('/gamification/activity')) return { ok: false, status: 500, json: async () => ({}) };
+      if (url.endsWith('/courses/my'))
+        return {
+          ok: true,
+          status: 200,
+          json: async () => [
+            { assignmentId: 'a1', courseId: 'c1', title: 'Vishing', category: 'EMAIL_SECURITY', durationMinutes: 5, mandatory: true, status: 'NOT_STARTED', score: null, dueDate: null, completedAt: null, currentBlockIndex: 0, totalBlocks: 8 },
+          ],
+        };
+      return { ok: true, status: 200, json: async () => [] };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(await AchievementsPage());
+    const urls = fetchMock.mock.calls.map(([url]) => String(url));
+    for (const path of ['/gamification/badges', '/courses/my', '/gamification/activity']) expect(urls.some((url) => url.endsWith(path))).toBe(true);
+    expect(screen.getByRole('heading', { name: 'Doświadczenie' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Nie udało się wczytać działań');
   });
 });

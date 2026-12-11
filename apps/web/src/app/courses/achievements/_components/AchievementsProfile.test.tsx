@@ -3,14 +3,14 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import AchievementsProfile from './AchievementsProfile';
 import type { Badge } from '@/lib/gamification-types';
 
-const earned = (code: string, title: string, pinned: number | null = null): Badge => ({
+const earned = (code: string, title: string, pinned: number | null = null, rank: Badge['rank'] = 'MILESTONE'): Badge => ({
   code,
   title,
   description: `${title} - opis.`,
   conditionText: 'Warunek.',
   icon: `ikona-${code}`,
   lockedIcon: `ikona-${code}-zablokowane`,
-  rank: 'MILESTONE',
+  rank,
   hidden: false,
   scope: 'GLOBAL',
   xpReward: 50,
@@ -18,112 +18,159 @@ const earned = (code: string, title: string, pinned: number | null = null): Badg
   unlockedAt: '2026-09-28T10:00:00.000Z',
   pinned,
 });
-const locked: Badge = { ...earned('flawless-case', 'Flawless Case'), isUnlocked: false, unlockedAt: null };
+const locked: Badge = { ...earned('flawless-case', 'Flawless Case', null, 'LEGENDARY'), isUnlocked: false, unlockedAt: null };
+const secret: Badge = {
+  ...earned('secret-x', 'Tajny tytuł', null, 'SECRET'),
+  hidden: true,
+  isUnlocked: false,
+  unlockedAt: null,
+  title: null,
+  description: null,
+  conditionText: null,
+};
 
+const props = { contentBase: '/content', now: '2026-12-11T12:00:00.000Z', activity: { items: [], nextCursor: null } };
 const card = (code: string) => screen.getAllByTestId('achievement-card').find((el) => el.dataset.code === code)!;
-const pinnedTitles = () => screen.queryAllByTestId('pinned-item').map((item) => item.textContent?.replace(/^\d+\.\s*/, '').split('Odepnij')[0].trim());
+const pinnedCodes = () =>
+  screen
+    .getAllByTestId('achievement-card')
+    .filter((el) => within(el).queryByTestId('achievement-pin-mark'))
+    .map((el) => el.dataset.code);
 const ok = () => vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
 
-describe('AchievementsProfile (D-112, przypinanie)', () => {
+describe('AchievementsProfile (D-308: trzy kolumny, przypinanie z panelu odznaki)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('nagłówek: imię i przypięte miniatury w kolejności; sekcja „Przypięte (1 / 3)”', () => {
-    render(<AchievementsProfile badges={[earned('a', 'Alfa', 1), earned('b', 'Beta')]} displayName="Ola W." />);
-    const header = screen.getByTestId('profile-name');
-    expect(header).toHaveTextContent('Ola W.');
-    expect(within(header).getAllByTestId('pinned-badge').map((badge) => badge.getAttribute('title'))).toEqual(['Alfa']);
-    expect(screen.getByRole('heading', { name: /Przypięte \(1 \/ 3\)/ })).toBeInTheDocument();
+  it('odznaki w grupach wg rangi z licznikami „a z b”; łączny licznik; tajna niezdobyta bez nazwy', () => {
+    render(<AchievementsProfile {...props} badges={[earned('a', 'Alfa', 1), earned('b', 'Beta'), locked, secret]} />);
+    expect(screen.getByTestId('achievements-counter')).toHaveTextContent('2 z 4');
+    expect(screen.getAllByRole('heading', { level: 3 }).filter((h) => h.id.startsWith('badges-')).map((h) => h.textContent)).toEqual([
+      'Kamienie milowe2 z 2',
+      'Legendarne0 z 1',
+      'Tajne0 z 1',
+    ]);
+    expect(card('secret-x')).toHaveAccessibleName('Tajne osiągnięcie, niezdobyte');
+    expect(card('a')).toHaveAccessibleName('Alfa, przypięte');
+    expect(pinnedCodes()).toEqual(['a']);
   });
 
-  it('przycisk „Przypnij do profilu” jest tylko na rewersie ZDOBYTEJ karty; przypięcie zapisuje całą listę', async () => {
+  it('panel odznaki: data zdobycia, „Przypnij” zapisuje całą listę; niezdobyta - warunek, bez przycisku', async () => {
     const fetchMock = ok();
     vi.stubGlobal('fetch', fetchMock);
-    render(<AchievementsProfile badges={[earned('a', 'Alfa', 1), earned('b', 'Beta'), locked]} displayName={null} />);
+    render(<AchievementsProfile {...props} badges={[earned('a', 'Alfa', 1), earned('b', 'Beta'), locked]} />);
 
-    expect(screen.queryByTestId('achievement-pin')).not.toBeInTheDocument();
     fireEvent.click(card('flawless-case'));
-    expect(screen.queryByTestId('achievement-pin')).not.toBeInTheDocument();
-    fireEvent.click(card('b'));
-    fireEvent.click(screen.getByRole('button', { name: 'Przypnij do profilu: Beta' }));
+    let dialog = screen.getByRole('dialog', { name: 'Flawless Case' });
+    expect(dialog).toHaveTextContent('Warunek.');
+    expect(within(dialog).queryByTestId('achievement-pin')).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Zamknij' }));
 
+    fireEvent.click(card('b'));
+    dialog = screen.getByRole('dialog', { name: 'Beta' });
+    expect(dialog).toHaveTextContent('Zdobyto 28 września 2026');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Przypnij' }));
     expect(fetchMock).toHaveBeenCalledWith('/api/gamification/pinned', expect.objectContaining({ method: 'PUT', body: JSON.stringify({ codes: ['a', 'b'] }) }));
-    await waitFor(() => expect(pinnedTitles()).toEqual(['Alfa', 'Beta']));
-    expect(screen.getByRole('button', { name: 'Odepnij: Beta' })).toBeInTheDocument();
+    await waitFor(() => expect(pinnedCodes()).toEqual(['a', 'b']));
+    expect(within(dialog).getByRole('button', { name: 'Odepnij' })).toBeInTheDocument();
+    expect(dialog).toHaveTextContent('Przypięta: pozycja 2 z 2');
+    expect(screen.getByTestId('pin-announcement')).toHaveTextContent('Beta: przypięta, pozycja 2 z 2.');
+  });
+
+  it('tajna niezdobyta: panel bez nazwy i opisu, z tekstem o tajnym osiągnięciu', () => {
+    render(<AchievementsProfile {...props} badges={[secret]} />);
+    fireEvent.click(card('secret-x'));
+    const dialog = screen.getByRole('dialog', { name: 'Tajne osiągnięcie' });
+    expect(dialog).toHaveTextContent('To osiągnięcie jest tajne. Szukaj uważnie.');
+    expect(within(dialog).queryByTestId('achievement-pin')).not.toBeInTheDocument();
   });
 
   it('czwarta odznaka: komunikat „Możesz przypiąć maksymalnie 3 odznaki.” bez zapisu', () => {
     const fetchMock = ok();
     vi.stubGlobal('fetch', fetchMock);
-    render(
-      <AchievementsProfile
-        badges={[earned('a', 'Alfa', 1), earned('b', 'Beta', 2), earned('c', 'Gamma', 3), earned('d', 'Delta')]}
-        displayName={null}
-      />,
-    );
+    render(<AchievementsProfile {...props} badges={[earned('a', 'Alfa', 1), earned('b', 'Beta', 2), earned('c', 'Gamma', 3), earned('d', 'Delta')]} />);
     fireEvent.click(card('d'));
-    fireEvent.click(screen.getByRole('button', { name: 'Przypnij do profilu: Delta' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Przypnij' }));
     expect(screen.getByTestId('pin-message')).toHaveTextContent('Możesz przypiąć maksymalnie 3 odznaki.');
     expect(fetchMock).not.toHaveBeenCalled();
+    // Komunikat nie przechodzi do panelu innej odznaki.
+    fireEvent.click(screen.getByRole('button', { name: 'Zamknij' }));
+    fireEvent.click(card('a'));
+    expect(screen.getByRole('dialog', { name: 'Alfa' })).toBeInTheDocument();
+    expect(screen.queryByTestId('pin-message')).not.toBeInTheDocument();
   });
 
-  it('kolejność strzałkami i odpinanie w sekcji „Przypięte”', async () => {
+  it('kolejność przyciskami w panelu i odpinanie', async () => {
     const fetchMock = ok();
     vi.stubGlobal('fetch', fetchMock);
-    render(<AchievementsProfile badges={[earned('a', 'Alfa', 1), earned('b', 'Beta', 2)]} displayName={null} />);
-
-    expect(screen.getByRole('button', { name: 'Przesuń Alfa w lewo' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Przesuń Alfa w prawo' }));
-    await waitFor(() => expect(pinnedTitles()).toEqual(['Beta', 'Alfa']));
+    render(<AchievementsProfile {...props} badges={[earned('a', 'Alfa', 1), earned('b', 'Beta', 2)]} />);
+    fireEvent.click(card('a'));
+    const dialog = screen.getByRole('dialog', { name: 'Alfa' });
+    expect(within(dialog).getByRole('button', { name: 'Przesuń Alfa wcześniej' })).toHaveAttribute('aria-disabled', 'true');
+    const later = within(dialog).getByRole('button', { name: 'Przesuń Alfa dalej' });
+    later.focus();
+    fireEvent.click(later);
+    await waitFor(() => expect(dialog).toHaveTextContent('Przypięta: pozycja 2 z 2'));
+    // Na skraju przycisk tylko aria-disabled (nie disabled) - fokus zostaje w panelu, a klik nic nie zapisuje.
+    expect(later).toHaveAttribute('aria-disabled', 'true');
+    expect(later).not.toBeDisabled();
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    fireEvent.click(later);
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ codes: ['b', 'a'] });
-    // Nowa pozycja ogłoszona czytnikom; strzałka „w prawo” na skraju nieaktywna - fokus na strzałce „w lewo” tej pozycji.
     expect(screen.getByTestId('pin-announcement')).toHaveTextContent('Alfa: pozycja 2 z 2.');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Przesuń Alfa w lewo' })).toHaveFocus());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Odepnij Beta' }));
-    await waitFor(() => expect(pinnedTitles()).toEqual(['Alfa']));
-    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ codes: ['a'] });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Odepnij' }));
+    await waitFor(() => expect(pinnedCodes()).toEqual(['b']));
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ codes: ['b'] });
   });
 
-  it('fokus zostaje na strzałce także wtedy, gdy zapis trwa (odpowiedź po przeniesieniu fokusu); błąd czyści ogłoszenie', async () => {
+  it('zapis w toku blokuje kolejny; błąd: poprzedni stan wraca, komunikat z serwera, ogłoszenie wyczyszczone', async () => {
     let respond: (value: unknown) => void = () => {};
     vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve) => (respond = resolve))));
-    render(<AchievementsProfile badges={[earned('a', 'Alfa', 1), earned('b', 'Beta', 2)]} displayName={null} />);
-
-    const right = screen.getByRole('button', { name: 'Przesuń Alfa w prawo' });
-    right.focus();
-    fireEvent.click(right);
-    // Zapis w toku: strzałki bez natywnego disabled (tylko aria-disabled), fokus na strzałce „w lewo” przesuniętej pozycji.
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Przesuń Alfa w lewo' })).toHaveFocus());
-    expect(screen.getByRole('button', { name: 'Przesuń Alfa w lewo' })).toHaveAttribute('aria-disabled', 'true');
-    // Drugi klik w czasie zapisu nic nie wysyła.
-    fireEvent.click(screen.getByRole('button', { name: 'Przesuń Alfa w lewo' }));
+    render(<AchievementsProfile {...props} badges={[earned('a', 'Alfa', 1), earned('b', 'Beta')]} />);
+    fireEvent.click(card('b'));
+    fireEvent.click(screen.getByRole('button', { name: 'Przypnij' }));
+    expect(screen.getByRole('button', { name: 'Odepnij' })).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Odepnij' }));
     expect(fetch).toHaveBeenCalledTimes(1);
 
-    respond({ ok: false, json: async () => ({ message: 'Błąd zapisu.' }) });
-    expect(await screen.findByTestId('pin-message')).toHaveTextContent('Błąd zapisu.');
-    expect(pinnedTitles()).toEqual(['Alfa', 'Beta']);
+    respond({ ok: false, json: async () => ({ message: 'Możesz przypiąć tylko zdobyte osiągnięcia.' }) });
+    expect(await screen.findByTestId('pin-message')).toHaveTextContent('Możesz przypiąć tylko zdobyte osiągnięcia.');
+    expect(pinnedCodes()).toEqual(['a']);
     expect(screen.getByTestId('pin-announcement')).toBeEmptyDOMElement();
   });
 
-  it('przeciąganie zmienia kolejność', async () => {
-    const fetchMock = ok();
-    vi.stubGlobal('fetch', fetchMock);
-    render(<AchievementsProfile badges={[earned('a', 'Alfa', 1), earned('b', 'Beta', 2), earned('c', 'Gamma', 3)]} displayName={null} />);
-    const items = screen.getAllByTestId('pinned-item');
-    const dataTransfer = { effectAllowed: '' };
-    fireEvent.dragStart(items[2], { dataTransfer });
-    fireEvent.dragOver(items[0], { dataTransfer });
-    fireEvent.drop(items[0], { dataTransfer });
-    await waitFor(() => expect(pinnedTitles()).toEqual(['Gamma', 'Alfa', 'Beta']));
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ codes: ['c', 'a', 'b'] });
-  });
-
-  it('błąd zapisu: poprzedni stan wraca, komunikat z serwera', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({ message: 'Możesz przypiąć tylko zdobyte osiągnięcia.' }) }));
-    render(<AchievementsProfile badges={[earned('a', 'Alfa', 1), earned('b', 'Beta')]} displayName={null} />);
-    fireEvent.click(card('b'));
-    fireEvent.click(screen.getByRole('button', { name: 'Przypnij do profilu: Beta' }));
-    expect(await screen.findByTestId('pin-message')).toHaveTextContent('Możesz przypiąć tylko zdobyte osiągnięcia.');
-    expect(pinnedTitles()).toEqual(['Alfa']);
+  it('trzy kolumny: poziom z przyciskiem do następnego modułu, doświadczenie, działania; bez danych - bez kart', () => {
+    const { unmount } = render(
+      <AchievementsProfile
+        {...props}
+        badges={[]}
+        overview={{ xp: 300, level: 2, nextLevelXp: 450, currentLevelProgressPercent: 40 }}
+        courses={[
+          {
+            assignmentId: 'a1',
+            courseId: 'c1',
+            title: 'Vishing',
+            category: 'EMAIL_SECURITY',
+            durationMinutes: 5,
+            mandatory: true,
+            status: 'IN_PROGRESS',
+            score: null,
+            dueDate: null,
+            completedAt: null,
+            currentBlockIndex: 2,
+            totalBlocks: 10,
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Osiągnięcia' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Kontynuuj „Vishing”' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Doświadczenie' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Działania' })).toBeInTheDocument();
+    unmount();
+    render(<AchievementsProfile {...props} badges={[]} />);
+    expect(screen.queryByTestId('level-card')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Doświadczenie' })).not.toBeInTheDocument();
+    expect(screen.getByText('Brak osiągnięć do wyświetlenia.')).toBeInTheDocument();
   });
 });

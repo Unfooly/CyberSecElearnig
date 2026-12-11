@@ -3413,11 +3413,11 @@ try {
     await context.close();
   }
 
-  // Karty osiągnięć (D-111, /dev/achievements-harness): (a1) trofea załadowane i w kartach, na telefonie w pionie 2 karty w
-  // rzędzie; (a2) klik obraca kartę - po obrocie w środku karty widać rewers, rewers w granicach karty, tekst rewersu >= 15 px
-  // (dłuższy przewija się w karcie); (a3) klik innej karty odwraca poprzednią z powrotem (jedna naraz); (a4) reduced-motion:
-  // bez obrotu (crossfade), rewers widoczny; (a5) strona bez poziomego przewijania; (a6) przypinanie z rewersu, sekcja „Przypięte” i
-  // miniatury w nagłówku profilu (D-112); (a7) ranking: dziesiątka + „Ty”, miniatury 24 px, nazwa po stuknięciu w ekranie.
+  // Osiągnięcia (D-308, /dev/achievements-harness; karty z obrotem z D-111 zastąpione): (a1) grafiki odznak załadowane i w swoich
+  // przyciskach, na telefonie w pionie 3 odznaki w rzędzie; (a2) klik odznaki otwiera panel w granicach ekranu, „Przypnij” >= 44 px;
+  // (a3) „Pokaż starsze” na osi czasu dokleja następną stronę (GET przechwycony), tytuły pozycji mieszczą się w karcie; (a4) pierwsza
+  // strona osi i karty poziomu/doświadczenia bez wyjścia poza ekran; (a5) strona bez poziomego przewijania; (a6) przypięcie z panelu -
+  // pinezki na 2 odznakach (D-112); (a7) ranking: dziesiątka + „Ty”, miniatury 24 px, nazwa po stuknięciu w ekranie.
   for (const viewport of runs('achievements') ? VIEWPORTS.filter((v) => v.name !== '1024x768') : []) {
     for (const reduced of [false, true]) {
       const context = await browser.newContext({
@@ -3440,7 +3440,6 @@ try {
       const cards = page.getByTestId('achievement-card');
       await cards.first().waitFor();
       await page.waitForFunction(() => [...document.querySelectorAll('img')].every((img) => img.complete && img.naturalWidth > 0));
-      const boxes = await cards.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
       const imagesInside = await cards.evaluateAll((els) =>
         els.every((el) => {
           const img = el.querySelector('img');
@@ -3450,78 +3449,68 @@ try {
           return r.left >= c.left - 1 && r.right <= c.right + 1 && r.top >= c.top - 1 && r.bottom <= c.bottom + 1;
         }),
       );
-      if (!imagesInside) fail(`${label}: (a1) trofeum wychodzi poza kartę.`);
+      if (!imagesInside) fail(`${label}: (a1) grafika odznaki wychodzi poza swój przycisk.`);
       if (PORTRAIT_VIEWPORT_NAMES.has(viewport.name)) {
-        if (!(Math.abs(boxes[0].top - boxes[1].top) < 1 && boxes[2].top > boxes[0].bottom - 1)) fail(`${label}: (a1) na telefonie nie 2 karty w rzędzie.`);
+        // Rzadkie: 2 odznaki w jednym rzędzie (siatka 3 kolumn) - sprawdzamy pierwszą grupę z co najmniej 2 odznakami.
+        const rowOk = await page.evaluate(() =>
+          [...document.querySelectorAll('[data-testid="achievement-card"]')]
+            .map((el) => el.getBoundingClientRect())
+            .some((r, i, all) => i > 0 && Math.abs(all[i - 1].top - r.top) < 1 && r.left > all[i - 1].right - 1),
+        );
+        if (!rowOk) fail(`${label}: (a1) na telefonie odznaki nie układają się obok siebie.`);
       }
 
-      const flip = async (index) => {
-        await cards.nth(index).click();
-        await page.waitForTimeout(reduced ? 250 : 650);
-      };
-      const backShown = (index) =>
-        cards.nth(index).evaluate((card) => {
-          const r = card.getBoundingClientRect();
-          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-          const back = card.querySelector('[data-testid="achievement-back"]');
-          const scroll = card.querySelector('[data-testid="achievement-back-scroll"]');
-          const b = back.getBoundingClientRect();
-          const texts = [...scroll.querySelectorAll('span')].filter((s) => s.textContent.trim().length > 0 && !/uppercase/.test(s.className));
-          return {
-            hitBack: !!hit && back.contains(hit),
-            inside: b.left >= r.left - 1 && b.right <= r.right + 1 && b.top >= r.top - 1 && b.bottom <= r.bottom + 1,
-            minFont: Math.min(...texts.map((s) => parseFloat(getComputedStyle(s).fontSize))),
-            scrollable: scroll.scrollHeight <= scroll.clientHeight + 1 || getComputedStyle(scroll).overflowY === 'auto',
-            opacity: parseFloat(getComputedStyle(back).opacity),
-            innerTransform: getComputedStyle(back.parentElement).transform,
-          };
-        });
+      // (a4) karty kolumn (poziom, doświadczenie, działania, odznaki) w granicach ekranu.
+      const outside = await page.evaluate(() =>
+        ['level-card', 'experience-radar', 'activity-item']
+          .flatMap((id) => [...document.querySelectorAll(`[data-testid="${id}"]`)])
+          .map((el) => el.getBoundingClientRect())
+          .filter((r) => r.left < -1 || r.right > document.documentElement.clientWidth + 1).length,
+      );
+      if (outside > 0) fail(`${label}: (a4) ${outside} elementów kart wychodzi poza ekran.`);
 
-      await flip(1);
-      const back = await backShown(1);
-      if ((await cards.nth(1).getAttribute('aria-pressed')) !== 'true') fail(`${label}: (a2) karta po kliknięciu bez aria-pressed=true.`);
-      if (!back.hitBack) fail(`${label}: (a2) po obrocie w środku karty nie widać rewersu.`);
-      if (!back.inside) fail(`${label}: (a2) rewers wychodzi poza kartę.`);
-      if (back.minFont < 15) fail(`${label}: (a2) tekst rewersu ${back.minFont}px (< 15 px).`);
-      if (!back.scrollable) fail(`${label}: (a2) dłuższy tekst rewersu nie przewija się w karcie.`);
-      if (reduced && (back.innerTransform !== 'none' || back.opacity < 0.99)) fail(`${label}: (a4) reduced-motion: obrót ${back.innerTransform}, krycie rewersu ${back.opacity}.`);
-      if (!reduced && back.innerTransform === 'none') fail(`${label}: (a2) karta bez obrotu (transform none).`);
+      // (a3) „Pokaż starsze”: następna strona przechwycona, pozycji przybywa, tytuły w granicach pozycji.
+      await page.route('**/api/gamification/activity?*', (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            items: [{ key: 'BADGE:old', type: 'BADGE', at: '2026-06-01T10:00:00.000Z', title: 'Bardzo długa nazwa starszej odznaki na dwie linie', icon: 'pl/osiagniecie-pierwsza-sprawa', thumbnail: null, courseId: null, xp: 50 }],
+            nextCursor: null,
+          }),
+        }),
+      );
+      const before = await page.getByTestId('activity-item').count();
+      await page.getByRole('button', { name: 'Pokaż starsze' }).click();
+      await page.waitForFunction((n) => document.querySelectorAll('[data-testid="activity-item"]').length > n, before);
+      const titleOverflow = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-testid="activity-item"]')].filter((li) => {
+          const r = li.getBoundingClientRect();
+          return [...li.querySelectorAll('p')].some((p) => p.getBoundingClientRect().right > r.right + 1);
+        }).length,
+      );
+      if (titleOverflow > 0) fail(`${label}: (a3) ${titleOverflow} tytułów na osi wychodzi poza pozycję.`);
       await shot(page, `${viewport.name}-osiagniecia${reduced ? '-reduced' : ''}`);
 
-      await flip(0);
-      if ((await cards.nth(1).getAttribute('aria-pressed')) !== 'false' || (await cards.nth(0).getAttribute('aria-pressed')) !== 'true') {
-        fail(`${label}: (a3) odwrócona więcej niż jedna karta.`);
-      }
-      if ((await backShown(1)).hitBack) fail(`${label}: (a3) poprzednia karta nie wróciła na awers.`);
-
-      // (a6) przypinanie (D-112): na rewersie zdobytej karty „Przypnij do profilu” (>= 44 px, w karcie) -> sekcja „Przypięte” ma 2
-      // pozycje w ekranie, nagłówek profilu 2 miniatury 24 px. Zapis przechwycony (harness bez backendu).
+      // (a2) + (a6) panel odznaki i przypięcie (D-112): zapis przechwycony (harness bez backendu).
       await page.route('**/api/gamification/pinned', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"pinned":[]}' }));
-      await flip(1);
+      const target = cards.filter({ hasNot: page.getByTestId('achievement-pin-mark') }).and(page.locator('[data-unlocked="true"]')).first();
+      await target.click();
+      const dialog = page.getByTestId('badge-dialog');
+      await dialog.waitFor();
+      const dialogBox = await dialog.boundingBox();
+      if (!dialogBox || dialogBox.x < -1 || dialogBox.x + dialogBox.width > viewport.width + 1) fail(`${label}: (a2) panel odznaki poza ekranem.`);
       const pinButton = page.getByTestId('achievement-pin');
-      const pinBox = await pinButton.boundingBox();
-      const cardBox = await cards.nth(1).boundingBox();
-      if (!pinBox || pinBox.height < 43.5) fail(`${label}: (a6) przycisk przypięcia niższy niż 44 px.`);
-      if (pinBox && cardBox && (pinBox.x < cardBox.x - 1 || pinBox.x + pinBox.width > cardBox.x + cardBox.width + 1 || pinBox.y + pinBox.height > cardBox.y + cardBox.height + 1)) {
-        fail(`${label}: (a6) przycisk przypięcia wychodzi poza kartę.`);
-      }
-      // Przycisk nie zasłania tekstu rewersu: przewijana część kończy się nad nim.
-      const scrollBottom = await cards.nth(1).locator('[data-testid="achievement-back-scroll"]').evaluate((el) => el.getBoundingClientRect().bottom);
-      if (pinBox && scrollBottom > pinBox.y + 1) fail(`${label}: (a6) przycisk przypięcia zasłania tekst rewersu (${Math.round(scrollBottom - pinBox.y)}px).`);
       await pinButton.click();
-      await page.getByTestId('pinned-item').nth(1).waitFor();
-      const pinnedInfo = await page.evaluate(() => ({
-        items: [...document.querySelectorAll('[data-testid="pinned-item"]')].map((el) => el.getBoundingClientRect().toJSON()),
-        header: [...document.querySelectorAll('[data-testid="profile-name"] [data-testid="pinned-badge"] img')].map((img) => img.getBoundingClientRect().width),
-        width: document.documentElement.clientWidth,
-      }));
-      if (pinnedInfo.items.length !== 2) fail(`${label}: (a6) w sekcji „Przypięte” ${pinnedInfo.items.length} zamiast 2.`);
-      const smallControls = await page.locator('[data-testid="pinned-item"] button').evaluateAll((buttons) =>
-        buttons.map((b) => b.getBoundingClientRect()).filter((r) => r.width < 43.5 || r.height < 43.5).length,
+      await page.getByRole('button', { name: 'Odepnij' }).waitFor();
+      // Po przypięciu (2 przypięte) panel ma też strzałki kolejności - mierzymy wszystkie przyciski panelu.
+      const smallDialogButtons = await page.locator('[data-testid="badge-dialog"] button').evaluateAll((buttons) =>
+        buttons.map((b) => b.getBoundingClientRect()).filter((r) => r.height < 43.5).length,
       );
-      if (smallControls > 0) fail(`${label}: (a6) ${smallControls} przycisków w sekcji „Przypięte” mniejszych niż 44 × 44 px.`);
-      if (pinnedInfo.items.some((r) => r.left < -1 || r.right > pinnedInfo.width + 1)) fail(`${label}: (a6) przypięta pozycja wychodzi poza ekran.`);
-      if (pinnedInfo.header.length !== 2 || pinnedInfo.header.some((w) => Math.abs(w - 24) > 0.5)) fail(`${label}: (a6) nagłówek profilu: miniatury ${JSON.stringify(pinnedInfo.header)} zamiast 2 × 24 px.`);
+      if (smallDialogButtons > 0) fail(`${label}: (a2) ${smallDialogButtons} przycisków panelu odznaki niższych niż 44 px.`);
+      await page.keyboard.press('Escape');
+      const pinMarks = await page.getByTestId('achievement-pin-mark').count();
+      if (pinMarks !== 2) fail(`${label}: (a6) pinezki na ${pinMarks} odznakach zamiast 2.`);
 
       // (a7) ranking: dziesiątka + „Ty” (14.), przy nazwiskach miniatury 24 px; stuknięcie miniatury pokazuje nazwę w ekranie.
       const board = page.getByTestId('harness-leaderboard');

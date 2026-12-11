@@ -133,10 +133,68 @@ describe('AchievementsProfile (D-308: trzy kolumny, przypinanie z panelu odznaki
     fireEvent.click(screen.getByRole('button', { name: 'Odepnij' }));
     expect(fetch).toHaveBeenCalledTimes(1);
 
-    respond({ ok: false, json: async () => ({ message: 'Możesz przypiąć tylko zdobyte osiągnięcia.' }) });
-    expect(await screen.findByTestId('pin-message')).toHaveTextContent('Możesz przypiąć tylko zdobyte osiągnięcia.');
+    respond({ ok: false, status: 400, json: async () => ({ message: 'Możesz przypiąć tylko zdobyte osiągnięcia.' }) });
+    expect(await screen.findByTestId('pin-message')).toHaveTextContent('Możesz przypiąć tylko zdobyte osiągnięcia. Przywróciliśmy poprzednie przypięte odznaki.');
     expect(pinnedCodes()).toEqual(['a']);
     expect(screen.getByTestId('pin-announcement')).toBeEmptyDOMElement();
+  });
+
+  it('błąd zapisu po zamknięciu panelu: komunikat w karcie odznak (nie znika bez śladu), „Zamknij” go chowa', async () => {
+    let respond: (value: unknown) => void = () => {};
+    vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve) => (respond = resolve))));
+    render(<AchievementsProfile {...props} badges={[earned('a', 'Alfa', 1), earned('b', 'Beta')]} />);
+    fireEvent.click(card('b'));
+    fireEvent.click(screen.getByRole('button', { name: 'Przypnij' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Zamknij' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(pinnedCodes()).toEqual(['a', 'b']);
+
+    respond({ ok: false, status: 500, json: async () => ({ message: 'Internal server error' }) });
+    const inline = await screen.findByTestId('pin-message-inline');
+    expect(within(inline).getByRole('alert')).toHaveTextContent(/^Nie udało się zapisać przypiętych odznak\. Przywróciliśmy poprzednie przypięte odznaki\.$/);
+    expect(pinnedCodes()).toEqual(['a']);
+
+    fireEvent.click(within(inline).getByRole('button', { name: 'Zamknij komunikat' }));
+    expect(screen.queryByTestId('pin-message-inline')).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: /^Odznaki/ }));
+  });
+
+  it('błąd zapisu, gdy otwarty jest panel INNEJ odznaki: komunikat w karcie, nie w cudzym panelu; zamknięcie tamtego panelu go nie gubi', async () => {
+    let respond: (value: unknown) => void = () => {};
+    vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve) => (respond = resolve))));
+    render(<AchievementsProfile {...props} badges={[earned('a', 'Alfa', 1), earned('b', 'Beta'), earned('c', 'Gamma')]} />);
+    fireEvent.click(card('b'));
+    fireEvent.click(screen.getByRole('button', { name: 'Przypnij' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Zamknij' }));
+    fireEvent.click(card('c'));
+
+    respond({ ok: false, status: 400, json: async () => ({ message: 'Osiągnięcie jest już przypięte.' }) });
+    const inline = await screen.findByTestId('pin-message-inline');
+    expect(inline).toHaveTextContent('Osiągnięcie jest już przypięte. Przywróciliśmy poprzednie przypięte odznaki.');
+    expect(within(screen.getByRole('dialog', { name: 'Gamma' })).queryByTestId('pin-message')).not.toBeInTheDocument();
+
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Zamknij' }));
+    expect(screen.getByTestId('pin-message-inline')).toBeInTheDocument();
+  });
+
+  it('komunikat limitu nie trafia do karty po zamknięciu panelu', () => {
+    vi.stubGlobal('fetch', ok());
+    render(<AchievementsProfile {...props} badges={[earned('a', 'Alfa', 1), earned('b', 'Beta', 2), earned('c', 'Gamma', 3), earned('d', 'Delta')]} />);
+    fireEvent.click(card('d'));
+    fireEvent.click(screen.getByRole('button', { name: 'Przypnij' }));
+    expect(screen.getByTestId('pin-message')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Zamknij' }));
+    expect(screen.queryByTestId('pin-message-inline')).not.toBeInTheDocument();
+  });
+
+  it('udany zapis po zamknięciu panelu: bez komunikatu w karcie', async () => {
+    vi.stubGlobal('fetch', ok());
+    render(<AchievementsProfile {...props} badges={[earned('a', 'Alfa', 1), earned('b', 'Beta')]} />);
+    fireEvent.click(card('b'));
+    fireEvent.click(screen.getByRole('button', { name: 'Przypnij' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Zamknij' }));
+    await waitFor(() => expect(screen.getByTestId('pin-announcement')).toHaveTextContent('Beta: przypięta'));
+    expect(screen.queryByTestId('pin-message-inline')).not.toBeInTheDocument();
   });
 
   it('trzy kolumny: poziom z przyciskiem do następnego modułu, doświadczenie, działania; bez danych - bez kart', () => {

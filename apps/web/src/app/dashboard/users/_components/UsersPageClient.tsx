@@ -1,34 +1,61 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
 import type { DepartmentOption, InviteUserResult, UserListItem, UsersListResponse } from '@/lib/users-types';
 import { Plus, Upload } from 'lucide-react';
 import Button from '@/components/ui/Button';
-import Card from '@/components/ui/Card';
 import { SearchInput, SelectField } from '@/components/ui/Fields';
+import { Pagination } from '@/components/ui/ListControls';
 import PageHeader from '@/components/ui/PageHeader';
 import UsersTable from './UsersTable';
 import InviteUserModal from './InviteUserModal';
 import EditUserModal from './EditUserModal';
 import ImportUsersModal from './ImportUsersModal';
-import { plural } from '@/lib/plural';
 
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 300;
+// Zgodne z USER_SORTS w API (apps/api/src/users/dto/list-users-query.dto.ts) - inna wartość z adresu jest pomijana (lista bez sortowania).
+const SORTS = ['name', '-name', 'email', '-email', 'department', '-department', 'role', '-role', 'status', '-status'] as const;
+
+/** Stan listy z adresu (`?q=&dzial=&sort=&strona=`) - odświeżenie strony i link zachowują filtry, sortowanie i stronę. */
+// Wartości przycięte do limitów API (szukanie do 100 znaków, strona do 100 000) - ręcznie zmieniony adres nie kończy się błędem 400.
+function readState(params: URLSearchParams | null) {
+  const sort = params?.get('sort') ?? null;
+  const page = Number(params?.get('strona'));
+  return {
+    q: (params?.get('q') ?? '').trim().slice(0, 100),
+    departmentId: params?.get('dzial') ?? '',
+    sort: sort && (SORTS as readonly string[]).includes(sort) ? sort : null,
+    page: Number.isInteger(page) && page >= 1 ? Math.min(page, 100_000) : 1,
+  };
+}
 
 export default function UsersPageClient() {
+  const pathname = usePathname() ?? '/dashboard/users';
+  const params = useSearchParams();
+  const [initial] = useState(() => readState(params));
+
   const [users, setUsers] = useState<UserListItem[]>([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
-  const [departmentId, setDepartmentId] = useState('');
+  const [page, setPage] = useState(initial.page);
+  const [searchInput, setSearchInput] = useState(initial.q);
+  const [search, setSearch] = useState(initial.q);
+  const [departmentId, setDepartmentId] = useState(initial.departmentId);
+  const [sort, setSort] = useState<string | null>(initial.sort);
   const [departments, setDepartments] = useState<DepartmentOption[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: 'success' | 'warning'; text: string } | null>(null);
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
+  // Ponowne pobranie listy z BIEŻĄCYMI filtrami (licznik w zależnościach efektu) - handler zamknięty w starym renderze (np. DELETE
+  // w toku, a w międzyczasie zmiana strony) nie pobierze nieaktualnej strony.
+  const [reloadKey, setReloadKey] = useState(0);
+  const lastWrittenQuery = useRef<string | null>(null);
+  const reload = () => setReloadKey((value) => value + 1);
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  const [focusNotice, setFocusNotice] = useState(false);
   // Numer ostatniego żądania - odpowiedź wolniejszego, starszego żądania nie
   // może nadpisać stanu nowszego (szybka zmiana wyszukiwania/strony).
   const latestRequestId = useRef(0);
@@ -40,13 +67,53 @@ export default function UsersPageClient() {
   // Debounce: nie odpytujemy backendu na każde naciśnięcie klawisza, tylko
   // po chwili ciszy - i wracamy na stronę 1, bo wynik nowego wyszukiwania
   // może mieć mniej stron niż poprzedni.
+  // Bez zmiany frazy (pierwszy render ze stroną z adresu) nic się nie dzieje - strona z linku zostaje.
   useEffect(() => {
+    if (searchInput.trim() === search.trim()) return;
     const timeout = setTimeout(() => {
       setSearch(searchInput);
       setPage(1);
     }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reaguje tylko na pisanie, nie na zatwierdzoną frazę
   }, [searchInput]);
+
+  // Stan w adresie bez wpisu w historii (replaceState - Next 14.2 synchronizuje z nim useSearchParams, D-291) i bez rundy do serwera.
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (search.trim()) next.set('q', search.trim());
+    if (departmentId) next.set('dzial', departmentId);
+    if (sort) next.set('sort', sort);
+    if (page > 1) next.set('strona', String(page));
+    const query = next.toString();
+    const url = `${pathname}${query ? `?${query}` : ''}`;
+    lastWrittenQuery.current = query;
+    if (`${window.location.pathname}${window.location.search}` !== url) window.history.replaceState(window.history.state, '', url);
+  }, [pathname, search, departmentId, sort, page]);
+
+  // Adres zmieniony z zewnątrz (np. klik „Zespół” w menu na tej samej stronie, wstecz) - stan idzie za adresem. Zależność od tekstu
+  // adresu, nie od obiektu: własny replaceState daje ten sam tekst co stan, więc nic się nie zmienia (bez pętli).
+  const paramsText = params?.toString() ?? '';
+  useEffect(() => {
+    // Echo własnego zapisu (także pośredni adres przy dwóch szybkich zmianach) - nie cofa stanu.
+    if (paramsText === lastWrittenQuery.current) return;
+    const next = readState(new URLSearchParams(paramsText));
+    if (next.q !== search.trim()) {
+      setSearch(next.q);
+      setSearchInput(next.q);
+    }
+    if (next.departmentId !== departmentId) setDepartmentId(next.departmentId);
+    if (next.sort !== sort) setSort(next.sort);
+    if (next.page !== page) setPage(next.page);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tylko zmiana adresu
+  }, [paramsText]);
+
+  useEffect(() => {
+    if (focusNotice) {
+      noticeRef.current?.focus();
+      setFocusNotice(false);
+    }
+  }, [focusNotice]);
 
   const fetchUsers = useCallback(async () => {
     const requestId = latestRequestId.current + 1;
@@ -54,14 +121,11 @@ export default function UsersPageClient() {
     setIsLoading(true);
     setLoadError(null);
     try {
-      const params = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
-      if (search.trim()) {
-        params.set('search', search.trim());
-      }
-      if (departmentId) {
-        params.set('departmentId', departmentId);
-      }
-      const response = await fetch(`/api/users?${params.toString()}`);
+      const query = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
+      if (search.trim()) query.set('search', search.trim());
+      if (departmentId) query.set('departmentId', departmentId);
+      if (sort) query.set('sort', sort);
+      const response = await fetch(`/api/users?${query.toString()}`);
       if (requestId !== latestRequestId.current) {
         return;
       }
@@ -81,7 +145,7 @@ export default function UsersPageClient() {
       if (requestId !== latestRequestId.current) {
         return;
       }
-      // Usunięcie ostatniego elementu ostatniej strony zostawiłoby pustą,
+      // Usunięcie ostatniego elementu ostatniej strony (albo strona ze starego linku) zostawiłoby pustą,
       // nieistniejącą stronę - wracamy na ostatnią, która ma dane.
       const lastPage = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
       if (page > lastPage) {
@@ -99,11 +163,11 @@ export default function UsersPageClient() {
         setIsLoading(false);
       }
     }
-  }, [page, search, departmentId]);
+  }, [page, search, departmentId, sort]);
 
   useEffect(() => {
     void fetchUsers();
-  }, [fetchUsers]);
+  }, [fetchUsers, reloadKey]);
 
   useEffect(() => {
     fetch('/api/users/departments')
@@ -125,7 +189,10 @@ export default function UsersPageClient() {
         setUsers((current) => current.filter((item) => item.id !== user.id));
         setTotal((current) => Math.max(0, current - 1));
         setNotice({ kind: 'success', text: `Usunięto konto ${user.email}.` });
-        void fetchUsers();
+        // Wiersz z fokusem zniknął - fokus na komunikat (nie spada na stronę). Do odpowiedzi listy szkielet zamiast „zespół jest pusty”.
+        setFocusNotice(true);
+        setIsLoading(true);
+        reload();
         return;
       }
       const data = await response.json().catch(() => null);
@@ -174,7 +241,7 @@ export default function UsersPageClient() {
             text: `Konto ${result.email} zostało utworzone, ale wiadomość z zaproszeniem NIE została wysłana. Sprawdź poprawność adresu (użyj "Wyślij zaproszenie ponownie" albo usuń konto i zaproś ponownie).`,
           },
     );
-    void fetchUsers();
+    reload();
   }
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -188,52 +255,54 @@ export default function UsersPageClient() {
 
   return (
     <div>
+      {/* Nagłówek wg makiety „zespol”: tytuł, po prawej wyszukiwarka, filtr działu, import i jeden przycisk główny. */}
       <PageHeader
         title="Zespół"
         actions={
           <>
-            <Button
-              variant="secondary"
-              onClick={() => setShowImportCsv(true)}
-              icon={<Upload size={16} strokeWidth={2.2} aria-hidden="true" />}
+            <SearchInput
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="Szukaj…"
+              aria-label="Szukaj pracowników po imieniu, nazwisku lub e-mailu"
+              name="q"
+              maxLength={100}
+              autoComplete="off"
+              // Telefon: szukanie w osobnym wierszu na całą szerokość (`!` - PageHeader daje dzieciom flex-1).
+              className="!basis-full sm:w-[250px] sm:!basis-auto"
+            />
+            <SelectField
+              aria-label="Filtruj po dziale"
+              name="dzial"
+              value={departmentId}
+              onChange={(event) => {
+                setDepartmentId(event.target.value);
+                setPage(1);
+              }}
+              className="sm:w-auto"
             >
-              Importuj z CSV
+              <option value="">Wszystkie działy</option>
+              {departments.map((department) => (
+                <option key={department.id} value={department.id}>
+                  {department.name}
+                </option>
+              ))}
+            </SelectField>
+            <Button variant="secondary" onClick={() => setShowImportCsv(true)} icon={<Upload size={16} strokeWidth={2.2} aria-hidden="true" />}>
+              Importuj CSV
             </Button>
             {inviteButton}
           </>
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <SearchInput
-          value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
-          placeholder="Szukaj po imieniu, nazwisku lub e-mailu…"
-          aria-label="Szukaj pracowników"
-          className="w-80 max-w-full"
-        />
-        <SelectField
-          aria-label="Filtruj po dziale"
-          value={departmentId}
-          onChange={(event) => {
-            setDepartmentId(event.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="">Wszystkie działy</option>
-          {departments.map((department) => (
-            <option key={department.id} value={department.id}>
-              {department.name}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-
       {notice && (
         <p
+          ref={noticeRef}
+          tabIndex={-1}
           role={notice.kind === 'warning' ? 'alert' : 'status'}
-          className={`mb-4 rounded-btn px-3 py-2 text-sm font-semibold ${
-            notice.kind === 'warning' ? 'bg-warning-soft text-warning' : 'bg-success-soft text-success'
+          className={`mb-4 rounded-btn px-3 py-2 text-sm font-semibold outline-none ${
+            notice.kind === 'warning' ? 'bg-warning-soft text-warning-ink' : 'bg-success-soft text-success-ink'
           }`}
         >
           {notice.text}
@@ -241,67 +310,46 @@ export default function UsersPageClient() {
       )}
 
       {actionError && (
-        <p role="alert" className="mb-4 rounded-btn bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">
+        <p role="alert" className="mb-4 rounded-btn bg-danger-soft px-3 py-2 text-sm font-semibold text-danger-ink">
           {actionError}
         </p>
       )}
 
       {loadError ? (
-        // Błąd ładowania zamiast tabeli: wcześniej pod alertem stał pusty stan „Twój zespół jest jeszcze pusty” (B-190).
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-btn bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
+        // Błąd ładowania zamiast listy: wcześniej pod alertem stał pusty stan „Twój zespół jest jeszcze pusty” (B-190).
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-btn bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">
           <span>{loadError}</span>
-          <Button variant="secondary" size="sm" onClick={() => void fetchUsers()}>
+          <Button variant="secondary" size="sm" onClick={reload}>
             Spróbuj ponownie
           </Button>
         </div>
       ) : (
-      <Card>
-        <UsersTable
-          users={users}
-          isLoading={isLoading}
-          onEdit={setEditingUser}
-          onDelete={handleDelete}
-          onResendInvite={handleResendInvite}
-          busyUserId={busyUserId}
-          isFiltered={isFiltered}
-          emptyAction={inviteButton}
-        />
-
-        {total > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 text-[13px] text-muted">
-            <span>
-              Strona {page} z {totalPages} ({total} {plural(total, 'pracownik', 'pracowników', 'pracowników')})
-            </span>
-            <div className="flex gap-1.5">
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
-              >
-                Poprzednia
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={page >= totalPages}
-                onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
-              >
-                Następna
-              </Button>
+        <>
+          <UsersTable
+            users={users}
+            isLoading={isLoading}
+            onEdit={setEditingUser}
+            onDelete={handleDelete}
+            onResendInvite={handleResendInvite}
+            busyUserId={busyUserId}
+            isFiltered={isFiltered}
+            emptyAction={inviteButton}
+            sort={sort}
+            onSort={(next) => {
+              setSort(next);
+              setPage(1);
+            }}
+          />
+          {/* Stronicowanie tylko, gdy jest więcej niż jedna strona (wspólny wzór listy). */}
+          {totalPages > 1 && (
+            <div className="mt-5 flex justify-end">
+              <Pagination page={Math.min(page, totalPages)} pages={totalPages} onPage={setPage} label="Strony listy pracowników" />
             </div>
-          </div>
-        )}
-      </Card>
+          )}
+        </>
       )}
 
-      {showInvite && (
-        <InviteUserModal
-          departments={departments}
-          onClose={() => setShowInvite(false)}
-          onCreated={handleInvited}
-        />
-      )}
+      {showInvite && <InviteUserModal departments={departments} onClose={() => setShowInvite(false)} onCreated={handleInvited} />}
 
       {editingUser && (
         <EditUserModal
@@ -310,14 +358,12 @@ export default function UsersPageClient() {
           onClose={() => setEditingUser(null)}
           onSaved={() => {
             setEditingUser(null);
-            void fetchUsers();
+            reload();
           }}
         />
       )}
 
-      {showImportCsv && (
-        <ImportUsersModal onClose={() => setShowImportCsv(false)} onChanged={() => void fetchUsers()} />
-      )}
+      {showImportCsv && <ImportUsersModal onClose={() => setShowImportCsv(false)} onChanged={reload} />}
     </div>
   );
 }

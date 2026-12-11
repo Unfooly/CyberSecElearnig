@@ -29,107 +29,176 @@ const users: UserListItem[] = [
   },
 ];
 
-describe('UsersTable', () => {
-  it('pokazuje komunikat, gdy lista jest pusta', () => {
-    render(<UsersTable users={[]} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />);
+const openMenu = (name: string) => fireEvent.click(screen.getByRole('button', { name: `Akcje: ${name}` }));
+
+describe('UsersTable (wspólny wzór listy)', () => {
+  it('pusta lista: komunikat z akcją; przy filtrze inny komunikat bez akcji', () => {
+    const { rerender } = render(<UsersTable users={[]} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} emptyAction={<button>Zaproś</button>} />);
     expect(screen.getByRole('heading', { name: 'Twój zespół jest jeszcze pusty' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Zaproś' })).toBeInTheDocument();
+    rerender(<UsersTable users={[]} isLoading={false} isFiltered onEdit={vi.fn()} onDelete={vi.fn()} emptyAction={<button>Zaproś</button>} />);
+    expect(screen.getByRole('heading', { name: 'Brak pasujących pracowników' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Zaproś' })).not.toBeInTheDocument();
   });
 
-  it('pokazuje stan ładowania', () => {
-    render(<UsersTable users={[]} isLoading={true} onEdit={vi.fn()} onDelete={vi.fn()} />);
-    expect(screen.getByText('Ładowanie…')).toBeInTheDocument();
+  it('pierwsze wczytanie: szkielet z ogłoszeniem dla czytnika', () => {
+    render(<UsersTable users={[]} isLoading onEdit={vi.fn()} onDelete={vi.fn()} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Ładowanie…');
   });
 
-  it('renderuje status Aktywny/Zaproszony i dział/rolę dla każdego wiersza', () => {
+  it('kolumny wg makiety „zespol”: Pracownik, E-mail, Dział, Rola, Status i akcje; statusy słowem', () => {
     render(<UsersTable users={users} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />);
-
+    expect(screen.getByRole('table', { name: 'Pracownicy' })).toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Pracownik', 'E-mail', 'Dział', 'Rola', 'Status', 'Akcje']);
     expect(screen.getByText('Aktywny')).toBeInTheDocument();
     expect(screen.getByText('Zaproszony')).toBeInTheDocument();
-    expect(screen.getByText('IT')).toBeInTheDocument();
     expect(screen.getByText('Brak działu')).toBeInTheDocument();
-    expect(screen.getByText('jan@test.pl')).toBeInTheDocument();
   });
 
-  it('kierownictwo (D-241): pigułka „Kierownictwo” tylko przy oznaczonej osobie, widoczna także na telefonie', () => {
+  it('kierownictwo (D-241): pigułka tylko przy oznaczonej osobie, w komórce widocznej na telefonie', () => {
     render(<UsersTable users={users} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />);
     const pills = screen.getAllByText('Kierownictwo');
     expect(pills).toHaveLength(1);
     expect(pills[0].closest('tr')).toHaveTextContent('Jan Kowalski');
     expect(pills[0].closest('td')?.className.split(' ')).not.toContain('hidden');
+    // Telefon: pigułka chowa się obok nazwiska, a oznaczenie idzie do drugiej linii.
+    expect(pills[0].closest('span.hidden')?.className).toContain('md:inline-flex');
+    expect(screen.getByText(/Kierownictwo ·/).closest('.md\\:hidden')).toHaveTextContent('Kierownictwo · jan@test.pl · IT');
   });
 
-  it('kolejność kolumn jak na makiecie 05 (D-262): Pracownik, Dział, Rola, Status, Akcje - bez osobnej kolumny E-mail', () => {
+  it('poniżej md chowa E-mail, Dział i Rolę (nagłówek i komórki); e-mail i dział idą pod nazwisko', () => {
     render(<UsersTable users={users} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />);
-    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Pracownik', 'Dział', 'Rola', 'Status', 'Akcje']);
-  });
-
-  it('poniżej md ukrywa Dział i Rolę (nagłówek ORAZ każda komórka); Status, Pracownik i Akcje zostają', () => {
-    render(<UsersTable users={users} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />);
-
-    for (const header of ['Dział', 'Rola']) {
+    for (const header of ['E-mail', 'Dział', 'Rola']) {
       const classes = screen.getByRole('columnheader', { name: header }).className.split(' ');
-      expect(classes).toContain('hidden');
-      expect(classes).toContain('md:table-cell');
+      expect(classes).toEqual(expect.arrayContaining(['hidden', 'md:table-cell']));
     }
-    for (const header of ['Status', 'Pracownik', 'Akcje']) {
-      expect(screen.getByRole('columnheader', { name: header }).className.split(' ')).not.toContain('hidden');
-    }
-
-    // Nagłówek "hidden" bez odpowiadającej komórki (albo odwrotnie) przesuwałby kolumny na telefonie - stąd
-    // sprawdzenie obu, nie tylko <th>.
-    const deptCell = screen.getByText('IT').closest('td') as HTMLElement;
-    const roleCell = screen.getByText('Pracownik', { selector: 'td' });
-    for (const cell of [deptCell, roleCell]) {
-      const classes = cell.className.split(' ');
-      expect(classes).toContain('hidden');
-      expect(classes).toContain('md:table-cell');
-    }
+    const row = screen.getByText('Jan Kowalski').closest('tr') as HTMLElement;
+    const cells = within(row).getAllByRole('cell');
+    expect(cells.filter((cell) => cell.className.split(' ').includes('hidden'))).toHaveLength(3);
+    const mobileLine = within(cells[0]).getByText('jan@test.pl', { exact: false });
+    expect(mobileLine.className.split(' ')).toContain('md:hidden');
+    expect(mobileLine).toHaveTextContent('jan@test.pl · IT');
   });
 
-  it('e-mail jako podlinia pod imieniem (D-262); na telefonie tylko w wierszu bez imienia i nazwiska (rozróżnia wiersze)', () => {
-    const noName: UserListItem = { ...users[1], firstName: null, lastName: null };
-    render(<UsersTable users={[users[0], noName]} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />);
+  it('sortowanie: aria-sort na nagłówkach, klik = rosnąco, drugi klik tej samej kolumny = malejąco', () => {
+    const onSort = vi.fn();
+    const { rerender } = render(<UsersTable users={users} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} sort={null} onSort={onSort} />);
+    expect(screen.getByRole('columnheader', { name: /Pracownik/ })).toHaveAttribute('aria-sort', 'none');
+    fireEvent.click(screen.getByRole('button', { name: 'Pracownik' }));
+    expect(onSort).toHaveBeenLastCalledWith('name');
 
-    expect(screen.getByText('Nie uzupełniono')).toBeInTheDocument();
-    const nameCell = screen.getByText('Nie uzupełniono').closest('td') as HTMLElement;
-    expect(within(nameCell).getByText('anna@test.pl').className.split(' ')).not.toContain('hidden');
-    const named = screen.getByText('jan@test.pl');
-    expect(named.closest('td')).toBe(screen.getByText('Jan Kowalski', { exact: false }).closest('td'));
-    expect(named.className.split(' ')).toEqual(expect.arrayContaining(['hidden', 'sm:block']));
+    rerender(<UsersTable users={users} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} sort="name" onSort={onSort} />);
+    expect(screen.getByRole('columnheader', { name: /Pracownik/ })).toHaveAttribute('aria-sort', 'ascending');
+    fireEvent.click(screen.getByRole('button', { name: 'Pracownik' }));
+    expect(onSort).toHaveBeenLastCalledWith('-name');
+    fireEvent.click(screen.getByRole('button', { name: 'Dział' }));
+    expect(onSort).toHaveBeenLastCalledWith('department');
   });
 
-  it('woła onEdit z klikniętym userem', () => {
+  it('menu „•••”: Edytuj woła onEdit; „Wyślij zaproszenie ponownie” tylko dla zaproszonych', () => {
     const onEdit = vi.fn();
-    render(<UsersTable users={users} isLoading={false} onEdit={onEdit} onDelete={vi.fn()} />);
-
-    fireEvent.click(screen.getAllByText('Edytuj')[0]);
-
+    render(<UsersTable users={users} isLoading={false} onEdit={onEdit} onDelete={vi.fn()} onResendInvite={vi.fn()} />);
+    openMenu('Jan Kowalski');
+    expect(screen.queryByRole('menuitem', { name: 'Wyślij zaproszenie ponownie' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edytuj' }));
     expect(onEdit).toHaveBeenCalledWith(users[0]);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    openMenu('Anna Nowak');
+    expect(screen.getByRole('menuitem', { name: 'Wyślij zaproszenie ponownie' })).toBeInTheDocument();
   });
 
-  it('usuwanie wymaga potwierdzenia inline (z e-mailem osoby, żeby nie pomylić kogo) przed wywołaniem onDelete', () => {
+  it('menu z klawiatury: fokus na pierwszej pozycji, strzałki, Escape wraca na „•••”', () => {
+    render(<UsersTable users={users} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    const trigger = screen.getByRole('button', { name: 'Akcje: Jan Kowalski' });
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    const menu = screen.getByRole('menu');
+    expect(screen.getByRole('menuitem', { name: 'Edytuj' })).toHaveFocus();
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(screen.getByRole('menuitem', { name: 'Usuń' })).toHaveFocus();
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(screen.getByRole('menuitem', { name: 'Edytuj' })).toHaveFocus();
+    fireEvent.keyDown(menu, { key: 'End' });
+    expect(screen.getByRole('menuitem', { name: 'Usuń' })).toHaveFocus();
+    fireEvent.keyDown(menu, { key: 'Home' });
+    expect(screen.getByRole('menuitem', { name: 'Edytuj' })).toHaveFocus();
+    fireEvent.keyDown(menu, { key: 'ArrowUp' });
+    expect(screen.getByRole('menuitem', { name: 'Usuń' })).toHaveFocus();
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
+  it('menu: strzałka w górę na „•••” otwiera na ostatniej pozycji; Tab i klik obok zamykają', () => {
+    render(<UsersTable users={users} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    const trigger = screen.getByRole('button', { name: 'Akcje: Jan Kowalski' });
+    fireEvent.keyDown(trigger, { key: 'ArrowUp' });
+    expect(screen.getByRole('menuitem', { name: 'Usuń' })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Tab' });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    fireEvent.click(trigger);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('usuwanie wymaga potwierdzenia pod wierszem (z e-mailem osoby) przed wywołaniem onDelete', () => {
     const onDelete = vi.fn();
     render(<UsersTable users={[users[0]]} isLoading={false} onEdit={vi.fn()} onDelete={onDelete} />);
-
-    fireEvent.click(screen.getByText('Usuń'));
+    openMenu('Jan Kowalski');
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Usuń' }));
     expect(onDelete).not.toHaveBeenCalled();
-
-    // Usunięcie konta jest nieodwracalne - pytanie pokazuje e-mail, nie samo "Na pewno?", na każdej szerokości
-    // (na telefonie kolumna E-mail jest ukryta).
-    expect(screen.getByText('Usunąć jan@test.pl?')).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Usuń'));
-
+    const confirm = screen.getByRole('group', { name: 'Potwierdzenie usunięcia' });
+    expect(confirm).toHaveTextContent('Usunąć jan@test.pl?');
+    expect(within(confirm).getByRole('button', { name: 'Anuluj' })).toHaveFocus();
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Usuń' }));
     expect(onDelete).toHaveBeenCalledWith(users[0]);
+    // Potwierdzenie znika - fokus na „•••” wiersza (przy błędzie wiersz zostaje i fokus też; po sukcesie przejmuje go komunikat strony).
+    expect(screen.getByRole('button', { name: 'Akcje: Jan Kowalski' })).toHaveFocus();
   });
 
-  it('anulowanie usuwania chowa potwierdzenie bez wywołania onDelete', () => {
+  it('Escape w potwierdzeniu anuluje usuwanie', () => {
     const onDelete = vi.fn();
     render(<UsersTable users={[users[0]]} isLoading={false} onEdit={vi.fn()} onDelete={onDelete} />);
+    openMenu('Jan Kowalski');
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Usuń' }));
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Anuluj' }), { key: 'Escape' });
+    expect(screen.queryByRole('group', { name: 'Potwierdzenie usunięcia' })).not.toBeInTheDocument();
+    expect(onDelete).not.toHaveBeenCalled();
+  });
 
-    fireEvent.click(screen.getByText('Usuń'));
-    fireEvent.click(screen.getByText('Anuluj'));
+  it('wiersz potwierdzenia obejmuje tylko kolumny widoczne na telefonie (colSpan z ukrytymi psuł układ table-fixed)', () => {
+    const matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    vi.stubGlobal('matchMedia', matchMedia);
+    render(<UsersTable users={[users[0]]} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    openMenu('Jan Kowalski');
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Usuń' }));
+    expect(screen.getByRole('group', { name: 'Potwierdzenie usunięcia' }).closest('td')).toHaveAttribute('colspan', '3');
+    vi.unstubAllGlobals();
+  });
 
+  it('anulowanie chowa potwierdzenie bez onDelete i oddaje fokus „•••” wiersza (B-190)', () => {
+    const onDelete = vi.fn();
+    render(<UsersTable users={[users[0]]} isLoading={false} onEdit={vi.fn()} onDelete={onDelete} />);
+    openMenu('Jan Kowalski');
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Usuń' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Anuluj' }));
     expect(screen.queryByText('Usunąć jan@test.pl?')).not.toBeInTheDocument();
     expect(onDelete).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Akcje: Jan Kowalski' })).toHaveFocus();
+  });
+
+  it('akcja w toku: pozycje ponownego zaproszenia i usuwania nieaktywne', () => {
+    render(<UsersTable users={users} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} onResendInvite={vi.fn()} busyUserId="u2" />);
+    openMenu('Anna Nowak');
+    // aria-disabled (pozycja zostaje fokusowalna, wzorzec APG); klik nic nie robi.
+    expect(screen.getByRole('menuitem', { name: 'Wysyłanie…' })).toHaveAttribute('aria-disabled', 'true');
+    const remove = screen.getByRole('menuitem', { name: 'Usuń' });
+    expect(remove).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('menuitem', { name: 'Edytuj' })).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(remove);
+    expect(screen.queryByRole('group', { name: 'Potwierdzenie usunięcia' })).not.toBeInTheDocument();
   });
 });

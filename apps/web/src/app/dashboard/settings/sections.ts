@@ -1,9 +1,10 @@
 // Sekcje strony ustawień v3 - parametr `?sekcja=` w adresie (D-291). Kolejność = kolejność w nawigacji.
 export const SECTIONS = [
   { id: 'organizacja', label: 'Organizacja', dot: 'bg-accent' },
-  { id: 'pracownicy', label: 'Pracownicy', dot: 'bg-success' },
-  { id: 'powiadomienia', label: 'Powiadomienia', dot: 'bg-warning' },
-  { id: 'prywatnosc', label: 'Prywatność wyników', dot: 'bg-danger' },
+  // Kropki to ozdoba w barwach marki - nie kolory stanu (zieleń/pomarańcz/czerwień znaczą ocenę, D-299; czerwona „Prywatność” sugerowałaby błąd).
+  { id: 'pracownicy', label: 'Pracownicy', dot: 'bg-accent-deep' },
+  { id: 'powiadomienia', label: 'Powiadomienia', dot: 'bg-lilac' },
+  { id: 'prywatnosc', label: 'Prywatność wyników', dot: 'bg-ink' },
   { id: 'konto', label: 'Twoje konto', dot: 'bg-info' },
 ] as const;
 

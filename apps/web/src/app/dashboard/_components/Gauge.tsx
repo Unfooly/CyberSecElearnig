@@ -7,7 +7,10 @@ import { TONE_STROKE, type Tone } from './tone';
 const START = 150; // stopnie, zgodnie ze wskazówkami zegara od osi X (SVG)
 const SWEEP = 240;
 const R = 40;
-const GAP = 7; // przerwa między pasmami (stopnie) - przy zaokrąglonych końcach musi być większa niż grubość linii
+const STROKE = 7;
+// Przerwa między pasmami w stopniach: zaokrąglone końce dwóch pasm zajmują razem grubość linii (jednostki rysunku), do tego 2 jednostki
+// widocznej przerwy - przeliczone na stopnie łuku o promieniu R.
+const GAP = ((STROKE + 2) * 180) / (Math.PI * R);
 
 function point(angle: number) {
   const rad = (angle * Math.PI) / 180;
@@ -50,17 +53,18 @@ export default function Gauge({
   const knob = value === null ? null : point(angleOf(value));
 
   return (
-    <div className="relative mx-auto" style={{ width: size, maxWidth: '100%' }}>
+    // Same `span` (blokowe przez klasy): zegar bywa wewnątrz <button> (normy w „Zgodności”), gdzie wolno tylko treść frazową.
+    <span className="relative mx-auto block" style={{ width: size, maxWidth: '100%' }}>
       <svg viewBox="0 0 100 84" className="block w-full" aria-hidden="true" data-gauge="">
         {value === null ? (
-          <path d={arc(START, START + SWEEP)} fill="none" strokeWidth={7} strokeLinecap="round" className="stroke-border" />
+          <path d={arc(START, START + SWEEP)} fill="none" strokeWidth={STROKE} strokeLinecap="round" className="stroke-border" />
         ) : (
-          segments.map((segment) => (
+          segments.map((segment, index) => (
             <path
-              key={segment.tone}
+              key={index}
               d={arc(segment.start, segment.end)}
               fill="none"
-              strokeWidth={7}
+              strokeWidth={STROKE}
               strokeLinecap="round"
               data-tone={segment.tone}
               className={TONE_STROKE[segment.tone]}
@@ -81,8 +85,8 @@ export default function Gauge({
       </svg>
       {/* Środek okręgu łuku leży na 50/84 wysokości rysunku - treść wyśrodkowana dokładnie tam, wewnątrz łuku. */}
       {children && (
-        <div className="absolute inset-x-0 top-[59.5%] flex -translate-y-1/2 flex-col items-center text-center">{children}</div>
+        <span className="absolute inset-x-0 top-[59.5%] flex -translate-y-1/2 flex-col items-center text-center">{children}</span>
       )}
-    </div>
+    </span>
   );
 }

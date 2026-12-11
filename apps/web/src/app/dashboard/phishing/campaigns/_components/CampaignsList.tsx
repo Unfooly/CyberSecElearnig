@@ -283,8 +283,9 @@ function ResultBar({ delivered, clicked, submitted, reported }: { delivered: num
   return (
     <div>
       <div aria-hidden="true" className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-raised">
-        {clicked > 0 && <span className="h-full bg-danger" style={{ width: width(clicked) }} />}
-        {reported > 0 && <span className="h-full bg-success" style={{ width: width(reported) }} />}
+        {/* Para serii jak na wykresie phishingu (D-299): kliknięcia czerwień, zgłoszenia czerń/biel - czerwień i zieleń mają podobną jasność. */}
+        {clicked > 0 && <span className="h-full bg-[rgb(var(--c-series-bad))]" style={{ width: width(clicked) }} />}
+        {reported > 0 && <span className="h-full bg-[rgb(var(--c-series-good))]" style={{ width: width(reported) }} />}
       </div>
       <p className="mt-1.5 flex flex-wrap gap-x-3.5 text-[13px] text-muted">
         <span>

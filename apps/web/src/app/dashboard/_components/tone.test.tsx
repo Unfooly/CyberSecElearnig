@@ -33,6 +33,31 @@ describe('Gauge', () => {
     expect(getByText('77%').closest('[aria-hidden]')).toBeNull();
   });
 
+  it('geometria: 0 i 100 na końcach łuku (dół po bokach), 50 na szczycie; wartości spoza 0-100 przycięte', () => {
+    const knobAt = (value: number) => {
+      const { container } = render(<Gauge value={value} bands={SCORE_BANDS} size={150} />);
+      const knob = container.querySelector('[data-knob]')!;
+      const position = [Number(knob.getAttribute('cx')).toFixed(2), Number(knob.getAttribute('cy')).toFixed(2)];
+      cleanup();
+      return position;
+    };
+    expect(knobAt(0)).toEqual(['15.36', '70.00']);
+    expect(knobAt(50)).toEqual(['50.00', '10.00']);
+    expect(knobAt(100)).toEqual(['84.64', '70.00']);
+    expect(knobAt(130)).toEqual(knobAt(100));
+  });
+
+  it('wewnątrz przycisku tylko treść frazowa (bez div)', () => {
+    const { container } = render(
+      <button type="button">
+        <Gauge value={40} bands={SCORE_BANDS} size={150}>
+          <b>40%</b>
+        </Gauge>
+      </button>,
+    );
+    expect(container.querySelector('button div')).toBeNull();
+  });
+
   it('brak wartości - szary łuk bez kółka i bez kolorów', () => {
     const { container } = render(<Gauge value={null} bands={SCORE_BANDS} size={150} />);
     const paths = container.querySelectorAll('path');

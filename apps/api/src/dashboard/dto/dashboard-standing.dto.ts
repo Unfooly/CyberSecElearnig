@@ -16,15 +16,6 @@ export interface LeagueDepartment {
   pointsPerPerson: number;
 }
 
-export interface LeagueTotals {
-  /** Osiągnięcia zdobyte w kwartale (cała organizacja), bez zależnych od wyniku (SCORE_BASED_ACHIEVEMENTS). */
-  achievements: number;
-  /** W tym tajne (easter eggi: `hidden` albo ranga SECRET). */
-  easterEggs: number;
-  /** Serie 7+ dni - w danych nie ma serii aktywności, zawsze null („wkrótce”). */
-  streaks: null;
-}
-
 export interface DepartmentLeagueDto {
   /** Bieżący kwartał kalendarzowy w strefie organizacji. */
   quarter: { label: string; year: number; from: string; to: string };
@@ -36,7 +27,6 @@ export interface DepartmentLeagueDto {
   minDepartments: number;
   /** Malejąco wg punktów na osobę (remis - nazwa). Puste, gdy ranking wyłączony albo mniej niż `minDepartments` działów. */
   departments: LeagueDepartment[];
-  totals: LeagueTotals;
 }
 
 // --- Zgodność i audyt ----------------------------------------------------------------------------------------------------------

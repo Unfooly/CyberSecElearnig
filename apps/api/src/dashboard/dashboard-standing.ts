@@ -5,12 +5,11 @@
 // wynik 100% i BEZ punktów osiągnięć. Premia za wynik (albo osiągnięcie przyznawane za wynik) zmieniałaby średnią działu inaczej przy
 // 100% niż przy słabszym wyniku, więc z różnicy przed i po czyimś ukończeniu dałoby się odczytać wynik tej osoby (ryzyko różnicowe, D-238).
 // Działy mają różną liczebność, więc ranking jest po punktach NA OSOBĘ, a dział liczy się od 5 aktywnych osób (jak tabela działów, D-228).
-// Kafelki organizacji („Osiągnięcia”, „Easter eggi”) też pomijają osiągnięcia zależne od wyniku (SCORE_BASED_ACHIEVEMENTS). Bez imion.
+// Bez imion. Kafelków organizacji („Osiągnięcia”, „Easter eggi”, „Serie”) już nie ma (D-313, B-228) - liga nie czyta osiągnięć.
 //
 // Zgodność - zakres: konta ACTIVE bez operatorów platformy; „ma wymagane szkolenia” = co najmniej jedno aktywne obowiązkowe przypisanie
 // i wszystkie aktywne obowiązkowe ukończone. Ten sam zakres dla każdej normy (wybór zakresu per norma - wkrótce).
 
-import { ACHIEVEMENT_CODES } from '../gamification/gamification.constants';
 import { MIN_GROUP_SIZE, rate } from '../phishing/results/results-aggregation';
 import { zonedDateKey, zonedMonthStart } from '../common/zoned-day';
 import type { BoardPathMember } from './board-path';
@@ -32,23 +31,6 @@ export const LEAGUE_MIN_DEPARTMENT_SIZE = 5;
 export const LEAGUE_MIN_DEPARTMENTS = 2;
 /** Punkty za jedno ukończone szkolenie (bez premii za wynik - decyzja właściciela, D-240). */
 export const LEAGUE_POINTS_PER_COMPLETION = 100;
-/**
- * Osiągnięcia zależne od wyniku albo jakości rozwiązania (warunki w gamification/achievements.ts) - poza kafelkami ligi (D-240):
- *  - FLAWLESS_CASE, FULL_TRANSCRIPT, ASK_IT_FIRST: wynik 100% w module 1 / 2 / 4 (`completionAchievements`, `score === 100`);
- *  - PERFECT_PITCH: wszystkie sygnały nagrania trafione bez fałszywych tapnięć (`module2Facts`);
- *  - DEAD_AIR: rozmowa na żywo zakończona dobrze, bez oddania informacji, w najwyżej 3 krokach (`module2Facts`) - też ocena przebiegu;
- *  - PERFECT_SCORE: stara, wycofana odznaka za 100% (sprzed D-111) - na wypadek starych wierszy.
- * Zostają: za ukończenie i postęp (FIRST_CASE_CLOSED, THREE_CASES, ALL_CASES) i easter eggi (CURIOUS_DETECTIVE, OFF_THE_RECORD).
- * Nowe osiągnięcie zależne od wyniku MUSI trafić na tę listę.
- */
-export const SCORE_BASED_ACHIEVEMENTS: readonly string[] = [
-  ACHIEVEMENT_CODES.FLAWLESS_CASE,
-  ACHIEVEMENT_CODES.FULL_TRANSCRIPT,
-  ACHIEVEMENT_CODES.ASK_IT_FIRST,
-  ACHIEVEMENT_CODES.PERFECT_PITCH,
-  ACHIEVEMENT_CODES.DEAD_AIR,
-  'PERFECT_SCORE',
-];
 /** Kolejność kafelków norm na karcie. */
 export const COMPLIANCE_NORMS: ComplianceNormCode[] = ['NIS2', 'RODO', 'ISO27001', 'DORA', 'INTERNAL'];
 /** Najwyżej tyle wierszy ukończeń w pakiecie dowodów (dalej - „lista skrócona”). */
@@ -77,12 +59,6 @@ export interface LeagueMember {
   departmentId: string | null;
 }
 
-export interface LeagueBadge {
-  code: string;
-  /** Tajne osiągnięcie (easter egg): `Badge.hidden` albo ranga SECRET. */
-  secret: boolean;
-}
-
 /** Wynik `courseAssignment.groupBy({ by: ['userId'], _count: { _all: true } })` jako wejście `completions` ligi (B-227) - wspólne dla obu lig. */
 export function leagueCompletions(groups: readonly { userId: string; _count: { _all: number } }[]): { userId: string; count: number }[] {
   return groups.map((group) => ({ userId: group.userId, count: group._count._all }));
@@ -100,18 +76,13 @@ export function buildLeague(input: {
    * wpis = jedno ukończenie (`count` pominięte = 1).
    */
   completions: readonly { userId: string; count?: number }[];
-  /** Osiągnięcia zdobyte w kwartale (cała organizacja) - do kafelków, nie do punktów. */
-  badges: readonly LeagueBadge[];
 }): DepartmentLeagueDto {
   const quarter = quarterRange(input.now, input.timeZone);
-  const counted = input.badges.filter((badge) => !SCORE_BASED_ACHIEVEMENTS.includes(badge.code));
-  const totals = { achievements: counted.length, easterEggs: counted.filter((badge) => badge.secret).length, streaks: null };
   const base = {
     quarter: { label: quarter.label, year: quarter.year, from: quarter.from.toISOString(), to: quarter.to.toISOString() },
     enabled: input.enabled,
     minDepartmentSize: LEAGUE_MIN_DEPARTMENT_SIZE,
     minDepartments: LEAGUE_MIN_DEPARTMENTS,
-    totals,
   };
   if (!input.enabled) return { ...base, departments: [] };
 

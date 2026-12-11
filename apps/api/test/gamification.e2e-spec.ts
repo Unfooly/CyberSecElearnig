@@ -2,6 +2,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { ThrottlerStorage } from '@nestjs/throttler';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -153,6 +154,12 @@ describe('Grywalizacja: XP, odznaki, leaderboard, avatar (e2e)', () => {
         data: { organizationId: orgAId, userId: orgAUser1Id, courseId: perfectScoreCourseId },
       }),
     );
+  });
+
+  // Globalny limit 20 żądań/min na adres (ThrottlerModule) - plik robi więcej żądań z jednego adresu (liga działów, D-309); każdy test
+  // zaczyna z czystym licznikiem, jak w address-claims/achievements-module2.
+  beforeEach(() => {
+    (app.get(ThrottlerStorage) as unknown as { storage?: Map<string, unknown> }).storage?.clear();
   });
 
   afterAll(async () => {

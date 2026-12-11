@@ -1,11 +1,10 @@
-// Sekcje strony ustawień v3 - parametr `?sekcja=` w adresie (D-291). Kolejność = kolejność w nawigacji.
+// Sekcje strony ustawień - parametr `?sekcja=` w adresie (D-291; przełącznik w nagłówku od D-304). Kolejność = kolejność w przełączniku.
 export const SECTIONS = [
-  { id: 'organizacja', label: 'Organizacja', dot: 'bg-accent' },
-  // Kropki to ozdoba w barwach marki - nie kolory stanu (zieleń/pomarańcz/czerwień znaczą ocenę, D-299; czerwona „Prywatność” sugerowałaby błąd).
-  { id: 'pracownicy', label: 'Pracownicy', dot: 'bg-accent-deep' },
-  { id: 'powiadomienia', label: 'Powiadomienia', dot: 'bg-lilac' },
-  { id: 'prywatnosc', label: 'Prywatność wyników', dot: 'bg-ink' },
-  { id: 'konto', label: 'Twoje konto', dot: 'bg-info' },
+  { id: 'organizacja', label: 'Organizacja' },
+  { id: 'pracownicy', label: 'Pracownicy' },
+  { id: 'powiadomienia', label: 'Powiadomienia' },
+  { id: 'prywatnosc', label: 'Prywatność wyników' },
+  { id: 'konto', label: 'Twoje konto' },
 ] as const;
 
 export type SectionId = (typeof SECTIONS)[number]['id'];

@@ -8,7 +8,8 @@ import Gauge from './Gauge';
 import { SCORE_BANDS, scoreTone, TONE_TEXT } from './tone';
 import { plural } from '@/lib/plural';
 import type { ComplianceNormCode, DashboardCompliance, ManagementCoverage } from '@/lib/dashboard-standing-types';
-import { IN_UNFOOLY, managementSummary, NIS2_BAR_NOTE, NORM_BY_CODE, NORMS, SAME_SCOPE_NOTE } from './compliance-copy';
+import InfoTip from '@/components/ui/InfoTip';
+import { COMPLIANCE_VS_COMPLETION, IN_UNFOOLY, managementSummary, NIS2_BAR_NOTE, NORM_BY_CODE, NORMS, SAME_SCOPE_NOTE } from './compliance-copy';
 import { MANAGEMENT_SETUP } from './risk-groups-copy';
 
 // „Zgodność i audyt” (D-240, układ D-299): pięć norm obok siebie z paskiem = % osób w zakresie z ukończonymi wymaganymi szkoleniami (dziś
@@ -58,12 +59,17 @@ export default function ComplianceCard({ compliance }: { compliance: DashboardCo
       title="Zgodność i audyt"
       titleId="compliance-heading"
       action={
-        <Link
-          href="/dashboard/evidence"
-          className={`inline-flex min-h-[34px] items-center rounded-lg bg-accent-solid px-4 text-[13px] font-bold text-white hover:bg-accent-hover [@media(pointer:coarse)]:min-h-11 ${FOCUS_RING}`}
-        >
-          Pobierz pakiet dowodów
-        </Link>
+        <span className="flex items-center gap-2">
+          <InfoTip label="Zgodność i audyt: co oznacza pasek" align="right">
+            {COMPLIANCE_VS_COMPLETION}
+          </InfoTip>
+          <Link
+            href="/dashboard/evidence"
+            className={`inline-flex min-h-[34px] items-center rounded-lg bg-accent-solid px-4 text-[13px] font-bold text-white hover:bg-accent-hover [@media(pointer:coarse)]:min-h-11 ${FOCUS_RING}`}
+          >
+            Pobierz pakiet dowodów
+          </Link>
+        </span>
       }
     >
       {compliance === null ? (

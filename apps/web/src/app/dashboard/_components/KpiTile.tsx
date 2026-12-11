@@ -11,6 +11,7 @@ export default function KpiTile({
   dark = false,
   side,
   detail,
+  info,
   emptyText,
 }: {
   label: string;
@@ -22,6 +23,8 @@ export default function KpiTile({
   side?: { value: string; label: string } | null;
   /** Wartość dodatkowa pod etykietą, z jednostką (zaległe: „45 zaległych przypisań” przy liczbie osób, D-305). */
   detail?: string | null;
+  /** Dymek „i” przy liczbie - jedno zdanie, czym liczba różni się od podobnej (ukończenie kontra zgodność, D-305). */
+  info?: string;
   emptyText: string;
 }) {
   return (
@@ -48,6 +51,7 @@ export default function KpiTile({
         <p className="flex items-center gap-1.5 text-[15px] leading-snug text-muted">
           {label}
           {value === null && <InfoTip label={`${label}: kiedy pojawi się liczba`}>{emptyText}</InfoTip>}
+          {value !== null && info && <InfoTip label={`${label}: co oznacza liczba`}>{info}</InfoTip>}
         </p>
         {value !== null && detail && <p className="text-[12.5px] leading-snug text-muted [font-variant-numeric:tabular-nums]">{detail}</p>}
       </div>

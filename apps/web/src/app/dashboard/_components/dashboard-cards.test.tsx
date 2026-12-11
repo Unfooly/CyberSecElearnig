@@ -354,6 +354,10 @@ describe('KpiGrid', () => {
       'Mediana czasu zgłoszenia',
     ]);
     expect(screen.getByRole('group', { name: 'Ukończenie szkoleń' })).toHaveTextContent('80%');
+    // D-305: przy liczbie dymek „i” z różnicą względem zgodności; inne kafelki z liczbą - bez dymku.
+    fireEvent.click(screen.getByRole('button', { name: 'Ukończenie szkoleń: co oznacza liczba' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/każde szkolenie liczy się osobno.*Zgodność i audyt/);
+    expect(screen.queryByRole('button', { name: 'Aktywni użytkownicy: co oznacza liczba' })).toBeNull();
     expect(screen.getByRole('group', { name: 'Aktywni użytkownicy' })).toHaveTextContent('3/5');
     // Zero zaległych to „0 osób”, bez przypisań i „najstarsze”.
     const overdue = screen.getByRole('group', { name: 'Zaległe szkolenia' });

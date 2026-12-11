@@ -78,7 +78,16 @@ export const NORM_BY_CODE: Record<ComplianceNormCode, NormCopy> = Object.fromEnt
 export const IN_UNFOOLY =
   'Dowody szkoleń: ukończenia z datą dla każdej osoby, zbiorcze wyniki symulacji i ścieżki z certyfikatami (pakiet do druku lub PDF). Pomaga udokumentować szkolenia przed audytem.';
 
-export const SAME_SCOPE_NOTE = 'Ten sam zakres dla wszystkich norm - wybór zakresu per norma wkrótce.';
+/**
+ * Dymki „i” kafelka „Ukończenie szkoleń” i karty „Zgodność i audyt” (D-305): obie liczby zostają, jedno zdanie, czym się różnią
+ * (np. 69% ukończonych przypisań przy 38% osób z kompletem).
+ */
+export const COMPLETION_VS_COMPLIANCE =
+  'Odsetek ukończonych przypisań obowiązkowych (każde szkolenie liczy się osobno), a pasek w „Zgodność i audyt” liczy tylko osoby, które ukończyły wszystkie swoje obowiązkowe szkolenia, więc zwykle jest niższy.';
+export const COMPLIANCE_VS_COMPLETION =
+  'Pasek to odsetek osób, które ukończyły wszystkie swoje obowiązkowe szkolenia, a „Ukończenie szkoleń” u góry liczy każde przypisanie osobno, więc zwykle jest wyższe.';
+
+export const SAME_SCOPE_NOTE ='Ten sam zakres dla wszystkich norm - wybór zakresu per norma wkrótce.';
 
 /** Zastrzeżenie sekcji zarządu w pakiecie dowodów (D-241) - widoczne też na wydruku. */
 export const MANAGEMENT_EVIDENCE_NOTE = 'Listę kierownictwa ustala administrator organizacji (oznaczenie w zakładce Zespół); liczone są aktywne konta.';

@@ -8,12 +8,14 @@ Licensed under the Apache License, Version 2.0 (full text below).
 Komponenty wykresów Unfooly AreaChart, SparkAreaChart i CategoryBar są oparte na komponentach Tremor
 AreaChart [v1.0.0], SparkAreaChart [v1.0.0] i CategoryBar [v0.0.3] i zostały zmienione przez Unfooly
 (jedna seria danych, kolory z motywu Unfooly, bez legendy i zdarzeń kliknięcia, linia celu, dostosowanie
-do recharts 3, podpisy przedziałów zamiast sum narastających, bez dymka znacznika).
+do recharts 3, podpisy przedziałów zamiast sum narastających, bez dymka znacznika). Komponenty były używane
+w panelu do grudnia 2026; obecny panel ich nie zawiera, nota zostaje dla wcześniejszych wersji.
 
 The Unfooly chart components AreaChart, SparkAreaChart and CategoryBar are based on the Tremor components
 AreaChart [v1.0.0], SparkAreaChart [v1.0.0] and CategoryBar [v0.0.3] and were modified by Unfooly
 (single data series, Unfooly theme colours, no legend or click events, target line, recharts 3
-adaptation, interval labels instead of cumulative sums, no marker tooltip).
+adaptation, interval labels instead of cumulative sums, no marker tooltip). The components were used in
+the dashboard until December 2026; the current dashboard no longer contains them, the notice stays for earlier versions.
 
 ---------------------------------------------------------------------
 

@@ -50,8 +50,6 @@ const gamificationResponse = {
   badges: [],
 };
 
-const leaderboardEntry = { rank: 1, userId: 'user-1', firstName: 'J', lastInitial: 'K', avatarUrl: 'fox', level: 2, xp: 150, pinned: [] };
-const leaderboardResponse = { enabled: true, top: [leaderboardEntry], me: leaderboardEntry };
 
 describe('CoursesPage', () => {
   afterEach(() => {
@@ -148,7 +146,6 @@ describe('CoursesPage', () => {
         .mockResolvedValueOnce(okEmpty)
         .mockResolvedValueOnce(okEmpty)
         .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
-        .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
         .mockResolvedValueOnce({ ok: true, json: async () => ({ firstName, lastInitial: 'K' }) });
 
     vi.stubGlobal('fetch', withName('Anna'));
@@ -161,28 +158,22 @@ describe('CoursesPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Twoje szkolenia' })).toBeInTheDocument();
   });
 
-  it('renderuje UserGamificationCard i LeaderboardTable, gdy oba API odpowiadają poprawnie', async () => {
+  it('karta poziomu (numer, XP, pasek); bez rankingu na Starcie - ma własną stronę w menu (D-306)', async () => {
     mockCookieValue(VALID_TOKEN);
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce({ ok: true, json: async () => [] })
-        .mockResolvedValueOnce({ ok: true, json: async () => [] })
-        .mockResolvedValueOnce({ ok: true, json: async () => gamificationResponse })
-        .mockResolvedValueOnce({ ok: true, json: async () => leaderboardResponse }),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => [] })
+      .mockResolvedValueOnce({ ok: true, json: async () => [] })
+      .mockResolvedValueOnce({ ok: true, json: async () => gamificationResponse });
+    vi.stubGlobal('fetch', fetchMock);
 
-    const jsx = await CoursesPage();
-    render(jsx);
+    render(await CoursesPage());
 
-    expect(screen.getByText('Poziom 2')).toBeInTheDocument();
-    // Karta gracza bez XP i „ile brakuje” (D-268) - sam pierścień postępu.
-    expect(screen.queryByText(/Jeszcze .* XP/)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Poziom 2' })).toBeInTheDocument();
+    expect(screen.getByText(`${gamificationResponse.xp} XP`)).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Postęp do poziomu 3' })).toBeInTheDocument();
-    expect(screen.getByText('Ranking organizacji')).toBeInTheDocument();
-    // user-1 z leaderboardu to ten sam `sub` co w VALID_TOKEN - podświetlone jako "Ty".
-    expect(screen.getByText('Ty')).toBeInTheDocument();
+    expect(screen.queryByText('Ranking organizacji')).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.map(([url]) => String(url)).some((url) => url.includes('/gamification/leaderboard'))).toBe(false);
   });
 
   it('D-268: karta gracza pokazuje tylko odznaki przypięte w profilu (GET /gamification/badges), w kolejności przypięcia', async () => {
@@ -207,7 +198,6 @@ describe('CoursesPage', () => {
       .mockResolvedValueOnce({ ok: true, json: async () => [] })
       .mockResolvedValueOnce({ ok: true, json: async () => [] })
       .mockResolvedValueOnce({ ok: true, json: async () => gamificationResponse })
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ enabled: false, top: [], me: null }) })
       .mockResolvedValueOnce({ ok: true, json: async () => ({}) })
       .mockResolvedValueOnce({ ok: true, json: async () => [] })
       .mockResolvedValueOnce({
@@ -225,7 +215,7 @@ describe('CoursesPage', () => {
 
     render(await CoursesPage());
 
-    expect(String(fetchMock.mock.calls[6][0])).toMatch(/\/gamification\/badges$/);
+    expect(String(fetchMock.mock.calls[5][0])).toMatch(/\/gamification\/badges$/);
     const list = screen.getByRole('list', { name: 'Przypięte odznaki' });
     expect(Array.from(list.querySelectorAll('img')).map((img) => img.getAttribute('alt'))).toEqual(['Tytuł pierwszy', 'Tytuł drugi']);
   });
@@ -239,7 +229,6 @@ describe('CoursesPage', () => {
         .mockResolvedValueOnce({ ok: true, json: async () => [] })
         .mockResolvedValueOnce({ ok: true, json: async () => [] })
         .mockResolvedValueOnce({ ok: true, json: async () => gamificationResponse })
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ enabled: false, top: [], me: null }) })
         .mockResolvedValueOnce({ ok: true, json: async () => ({}) })
         .mockResolvedValueOnce({ ok: true, json: async () => [] })
         .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) }),
@@ -251,24 +240,6 @@ describe('CoursesPage', () => {
     expect(screen.queryByRole('list', { name: 'Przypięte odznaki' })).not.toBeInTheDocument();
   });
 
-  it('D-112: ranking wyłączony przez admina organizacji - bez sekcji rankingu', async () => {
-    mockCookieValue(VALID_TOKEN);
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce({ ok: true, json: async () => [] })
-        .mockResolvedValueOnce({ ok: true, json: async () => [] })
-        .mockResolvedValueOnce({ ok: true, json: async () => gamificationResponse })
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ enabled: false, top: [], me: null }) }),
-    );
-
-    render(await CoursesPage());
-
-    expect(screen.getByText('Poziom 2')).toBeInTheDocument();
-    expect(screen.queryByText('Ranking organizacji')).not.toBeInTheDocument();
-  });
-
   it('nie renderuje sekcji gamifikacji, gdy GET /users/me/gamification zawiedzie', async () => {
     mockCookieValue(VALID_TOKEN);
     vi.stubGlobal(
@@ -277,8 +248,7 @@ describe('CoursesPage', () => {
         .fn()
         .mockResolvedValueOnce({ ok: true, json: async () => [] })
         .mockResolvedValueOnce({ ok: true, json: async () => [] })
-        .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
-        .mockResolvedValueOnce({ ok: true, json: async () => leaderboardResponse }),
+        .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) }),
     );
 
     const jsx = await CoursesPage();

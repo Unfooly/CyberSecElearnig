@@ -1,24 +1,20 @@
 import { ButtonLink } from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
-import Pill from '@/components/ui/Pill';
 import type { CourseAssignmentSummary } from '@/lib/courses-types';
 import { LOCAL_CONTENT_BASE, contentAssetUrl } from '@/lib/content-assets';
 import CourseCategoryIcon, { type CourseIconTone } from './CourseCategoryIcon';
 import CourseThumbnail from './CourseThumbnail';
-import ProgressBar, { blocksCaption } from './ProgressBar';
 import StatusBadge from './StatusBadge';
 
 function actionLabel(status: CourseAssignmentSummary['status']): string {
   switch (status) {
     case 'NOT_STARTED':
-      return 'Start';
+      return 'Zacznij moduł';
     case 'IN_PROGRESS':
     case 'OVERDUE':
-      return 'Kontynuuj';
+      return 'Kontynuuj moduł';
     case 'COMPLETED':
-      // Nie "Powtórz" - apps/api nie pozwala zapisywać postępu po COMPLETED
-      // (świadoma poprawka z poprzedniego zadania), więc kliknięcie i tak
-      // pokaże tylko podsumowanie, nigdy nowej próby.
+      // Nie "Powtórz" - API nie zapisuje postępu po COMPLETED, więc kliknięcie pokazuje tylko podsumowanie, nigdy nowej próby.
       return 'Zobacz podsumowanie';
   }
 }
@@ -29,47 +25,55 @@ function toneFor(status: CourseAssignmentSummary['status']): CourseIconTone {
   return 'acc';
 }
 
+/** Liczba przy prawej krawędzi: ukończony - wynik (%), rozpoczęty - postęp w procentach bloków; nowy - nic. */
+function sideValue(course: CourseAssignmentSummary): { text: string; spoken: string } | null {
+  if (course.status === 'COMPLETED') return course.score === null ? null : { text: `${course.score}%`, spoken: 'wynik' };
+  if ((course.status === 'IN_PROGRESS' || course.status === 'OVERDUE') && course.totalBlocks > 0) {
+    const percent = Math.round((Math.min(course.currentBlockIndex, course.totalBlocks) / course.totalBlocks) * 100);
+    return { text: `${percent}%`, spoken: 'ukończone' };
+  }
+  return null;
+}
+
+// Karta modułu wg makiety `start` (redesign saas, D-306): okładka na całą szerokość karty, tytuł, czas, status, wynik (albo postęp) i jeden
+// przycisk. Bez pigułki „Obowiązkowy” - obowiązkowe pokazuje filtr nad listą. Kurs bez okładki - ikona kategorii (D-084).
 export default function CourseCard({ course, contentBase = LOCAL_CONTENT_BASE }: { course: CourseAssignmentSummary; contentBase?: string }) {
-  const showProgress = course.status === 'IN_PROGRESS' || course.status === 'OVERDUE';
+  const value = sideValue(course);
 
   return (
-    <Card className="flex h-full flex-col gap-3.5 p-4 sm:p-5">
-      {/* Miniatura modułu (D-084) zamiast ikony kategorii; kurs bez miniatury - dotychczasowy wygląd. */}
+    <Card className="flex h-full flex-col overflow-hidden">
       {contentAssetUrl(contentBase, course.thumbnail, 'image') ? (
-        <CourseThumbnail contentBase={contentBase} thumbnail={course.thumbnail} title={course.title} />
+        <div className="h-[150px] overflow-hidden bg-raised [&_img]:aspect-auto [&_img]:h-full [&_img]:rounded-none [&_img]:border-0">
+          <CourseThumbnail contentBase={contentBase} thumbnail={course.thumbnail} title={course.title} />
+        </div>
       ) : (
-        <CourseCategoryIcon category={course.category} tone={toneFor(course.status)} />
-      )}
-
-      <h3 className="mt-1 line-clamp-2 px-1 text-lg font-bold leading-snug tracking-[-0.01em] sm:text-xl">{course.title}</h3>
-
-      {/* Wygląd „fiolet” (D-260, makieta 02): czas, status i „Obowiązkowy” po lewej; wynik albo postęp w blokach przy prawej krawędzi. */}
-      <div className="flex flex-wrap items-center gap-2.5 px-1 text-sm text-muted">
-        <span>{course.durationMinutes} min</span>
-        <StatusBadge status={course.status} />
-        {course.mandatory && <Pill tone="warn">Obowiązkowy</Pill>}
-        {showProgress && course.totalBlocks > 0 && (
-          <span className="ml-auto [font-variant-numeric:tabular-nums]">{blocksCaption(course.currentBlockIndex, course.totalBlocks)}</span>
-        )}
-        {course.status === 'COMPLETED' && course.score !== null && <span className="ml-auto">Wynik: {course.score}%</span>}
-      </div>
-
-      {showProgress && course.totalBlocks > 0 && (
-        <div className="px-1">
-          <ProgressBar currentBlockIndex={course.currentBlockIndex} totalBlocks={course.totalBlocks} label={`Postęp: ${course.title}`} caption={false} thick />
+        <div className="[&>div]:h-[150px] [&>div]:rounded-none">
+          <CourseCategoryIcon category={course.category} tone={toneFor(course.status)} />
         </div>
       )}
 
-      <ButtonLink
-        href={`/courses/${course.courseId}`}
-        variant={course.status === 'COMPLETED' ? 'secondary' : 'primary'}
-        size="lg"
-        className="mt-auto w-full"
-        // Kilka kart ma ten sam napis „Start” / „Kontynuuj” - nazwa z tytułem odróżnia je czytnikowi ekranu (B-190).
-        aria-label={`${actionLabel(course.status)}: ${course.title}`}
-      >
-        {actionLabel(course.status)}
-      </ButtonLink>
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <h3 className="line-clamp-2 text-lg font-bold leading-snug tracking-[-0.01em]">{course.title}</h3>
+        <div className="flex flex-wrap items-center gap-2.5 text-sm text-muted">
+          <span>{course.durationMinutes} min</span>
+          <StatusBadge status={course.status} />
+          {value && (
+            <span className="ml-auto font-extrabold text-ink [font-variant-numeric:tabular-nums]">
+              {value.text}
+              <span className="sr-only"> {value.spoken}</span>
+            </span>
+          )}
+        </div>
+        <ButtonLink
+          href={`/courses/${course.courseId}`}
+          variant={course.status === 'COMPLETED' ? 'soft' : 'primary'}
+          className="mt-auto w-full"
+          // Kilka kart ma ten sam napis - nazwa z tytułem odróżnia je czytnikowi ekranu (B-190).
+          aria-label={`${actionLabel(course.status)}: ${course.title}`}
+        >
+          {actionLabel(course.status)}
+        </ButtonLink>
+      </div>
     </Card>
   );
 }

@@ -6,7 +6,7 @@ import { requestAcceptLanguage } from '@/lib/bff';
 import { contentAssetBase } from '@/lib/content-assets';
 import { decodeJwtPayload } from '@/lib/jwt';
 import type { CourseAssignmentSummary, CourseCatalogItem } from '@/lib/courses-types';
-import { pinnedFromBadges, type Badge, type GamificationOverview, type Leaderboard } from '@/lib/gamification-types';
+import { pinnedFromBadges, type Badge, type GamificationOverview } from '@/lib/gamification-types';
 import type { MyLearningPath } from '@/lib/assignment-types';
 import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
@@ -23,15 +23,12 @@ export default async function CoursesPage() {
 
   const payload = decodeJwtPayload(accessToken);
   const userEmail = payload?.email ?? null;
-  // Wyłącznie do podświetlenia "to Ty" w LeaderboardTable - front NIE
-  // weryfikuje podpisu (to nie jest linia obrony), tylko odczytuje `sub`,
-  // dokładnie jak middleware.ts.
-  const currentUserId = payload?.sub ?? null;
 
   // Baza adresów zasobów treści (miniatury kursów, D-084) - ta sama co w odtwarzaczu (courses/[courseId]/page.tsx).
   const contentBase = contentAssetBase(process.env.CONTENT_BASE_URL, process.env.NODE_ENV === 'development');
 
-  const [coursesResult, catalogResult, gamificationResult, leaderboardResult, displayNameResult, pathsResult, badgesResult] = await Promise.all([
+  // Bez rankingu (D-306): Start wg makiety go nie ma - ranking ma własną stronę w menu (/courses/ranking).
+  const [coursesResult, catalogResult, gamificationResult, displayNameResult, pathsResult, badgesResult] = await Promise.all([
     fetchJson<CourseAssignmentSummary[]>(`${API_URL}/courses/my`, {
       headers: { Authorization: `Bearer ${accessToken}` },
       cache: 'no-store',
@@ -42,10 +39,6 @@ export default async function CoursesPage() {
     }),
     // Accept-Language: nazwy osiągnięć w języku szkoleń (poprawki m3, pkt c) - API wybiera konto > przeglądarka > EN.
     fetchJson<GamificationOverview>(`${API_URL}/users/me/gamification`, {
-      headers: { Authorization: `Bearer ${accessToken}`, ...requestAcceptLanguage() },
-      cache: 'no-store',
-    }),
-    fetchJson<Leaderboard>(`${API_URL}/gamification/leaderboard`, {
       headers: { Authorization: `Bearer ${accessToken}`, ...requestAcceptLanguage() },
       cache: 'no-store',
     }),
@@ -81,8 +74,6 @@ export default async function CoursesPage() {
           catalog={catalogResult.ok ? catalogResult.data : null}
           gamification={gamificationResult.ok ? gamificationResult.data : null}
           pinned={badgesResult.ok && Array.isArray(badgesResult.data) ? pinnedFromBadges(badgesResult.data) : null}
-          leaderboard={leaderboardResult.ok ? leaderboardResult.data : null}
-          currentUserId={currentUserId}
           firstName={firstNameOf(displayNameResult.ok ? displayNameResult.data : null)}
           contentBase={contentBase}
           paths={pathsResult.ok && Array.isArray(pathsResult.data) ? pathsResult.data : null}

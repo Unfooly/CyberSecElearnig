@@ -171,6 +171,8 @@ describe('SettingsClient v3: zapis', () => {
     const fetchMock = vi.fn().mockResolvedValue(ok({ selfJoinEnabled: true, leaderboardEnabled: false, mailAnalysisAiEnabled: true }));
     vi.stubGlobal('fetch', fetchMock);
     renderSettings({ initialSection: 'pracownicy' });
+    // B-190: samodzielne dołączanie jeszcze nie działa - opis musi to mówić (D-313).
+    expect(screen.getByRole('switch', { name: 'Pozwól pracownikom dołączać samodzielnie' })).toHaveAccessibleDescription(/Zacznie działać wkrótce/);
 
     fireEvent.click(screen.getByRole('switch', { name: 'Pozwól pracownikom dołączać samodzielnie' }));
     fireEvent.click(screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' }));
@@ -457,6 +459,8 @@ describe('SettingsClient v3: treść sekcji', () => {
     expect(screen.getByLabelText('Domena')).toHaveValue('acme.pl');
     expect(screen.getByLabelText('Domena')).toHaveAttribute('translate', 'no');
     expect(screen.getByText('zweryfikowana')).toBeInTheDocument();
+    // B-190: strefa czasowa jeszcze nie działa na ekranach - opis musi to mówić (D-313 skrócił, nie usunął).
+    expect(screen.getByLabelText('Strefa czasowa')).toHaveAccessibleDescription(/Na razie aplikacja pokazuje czas w strefie .*zacznie obowiązywać wkrótce/);
     unmount();
 
     renderSettings({ organization: { ...BASE, billing: null } });

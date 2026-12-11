@@ -11,7 +11,9 @@ describe('OutlookAddinSettings (D-285, ustawienia v3)', () => {
   it('plik dodatku do pobrania i instrukcja wdrożenia w Microsoft 365', () => {
     render(<OutlookAddinSettings aiEnabled={false} onAiChange={() => undefined} />);
     expect(screen.getByRole('link', { name: 'Pobierz plik dodatku' })).toHaveAttribute('href', '/outlook/manifest.xml');
-    expect(screen.getByText(/Zintegrowane aplikacje/)).toBeInTheDocument();
+    // Instrukcja zwinięta pod „Jak wdrożyć?” (D-313).
+    expect(screen.getByText('Jak wdrożyć?').closest('details')).not.toHaveAttribute('open');
+    expect(screen.getByText(/Zintegrowane aplikacje/).closest('details')).not.toBeNull();
     expect(screen.getByRole('heading', { level: 3, name: 'Przycisk „Zgłoś phishing” w Outlooku' })).toBeInTheDocument();
   });
 
@@ -52,7 +54,7 @@ describe('OutlookAddinSettings (D-285, ustawienia v3)', () => {
 
     const toggle = screen.getByRole('switch', { name: 'Ocena AI w „Sprawdź maila”' });
     expect(toggle).not.toBeChecked();
-    expect(screen.getByText(/dostawcy AI\s+\(Anthropic, przetwarzanie w USA\)/)).toBeInTheDocument();
+    expect(screen.getByText(/linki \(pełne adresy\).*dostawcy AI\s+\(Anthropic,\s+USA\)\. My ich nie zapisujemy\. Ocena AI może się mylić\./s)).toBeInTheDocument();
     expect(toggle).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText('Brak uprawnień.')).toBeInTheDocument();
     fireEvent.click(toggle);

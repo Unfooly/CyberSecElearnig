@@ -511,6 +511,39 @@ describe('buildSummary', () => {
     expect(summary.recommendations).toContainEqual({ kind: 'OVERDUE', priority: 1, value: 1, detailValue: 20 });
   });
 
+  it('bez przypisań na początek okresu: porównanie null („brak porównania”), nie 0 → „wzrost o 69 pp / o 43 / o 45” (D-305)', () => {
+    const late = (overrides: Partial<SummaryAssignment>) => assignment({ createdAt: daysAgo(20), ...overrides });
+    const summary = buildSummary(
+      input({
+        days: 30,
+        assignments: [
+          late({ userId: 'a', status: 'COMPLETED', startedAt: daysAgo(15), completedAt: daysAgo(10) }),
+          late({ userId: 'b', dueDate: daysAgo(5) }),
+        ],
+      }),
+    );
+    const { mandatoryCompletion, activeUsers, overdue } = summary.kpis;
+    expect(mandatoryCompletion.value).toBe(50);
+    expect(mandatoryCompletion.previous).toBeNull();
+    expect(activeUsers.value).toBe(1);
+    expect(activeUsers.previous).toBeNull();
+    expect(overdue.value).toBe(1);
+    expect(overdue.previous).toBeNull();
+  });
+
+  it('przypisanie zarchiwizowane przed początkiem okresu nie liczy się jako dane do porównania', () => {
+    const summary = buildSummary(
+      input({
+        days: 30,
+        assignments: [
+          assignment({ userId: 'a', createdAt: daysAgo(60), archivedAt: daysAgo(45) }),
+          assignment({ userId: 'b', createdAt: daysAgo(10) }),
+        ],
+      }),
+    );
+    expect(summary.kpis.activeUsers.previous).toBeNull();
+  });
+
   it('osoby z zaległym szkoleniem obowiązkowym: każda osoba raz, bez opcjonalnych i bez terminów w przyszłości', () => {
     const summary = buildSummary(
       input({

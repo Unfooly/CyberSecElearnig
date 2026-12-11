@@ -27,47 +27,5 @@ export function visibilityDelayNote(minutes: number): string | null {
   return minutes % 60 === 0 ? `Dane z opóźnieniem do ${minutes / 60} h` : `Dane z opóźnieniem do ${minutes} min`;
 }
 
-export type DeltaUnit = 'pp' | 'count' | 'min';
-
-export interface Delta {
-  /** Tekst bez znaku kierunku, np. „9 pp”, „4 os.”, „3”. */
-  text: string;
-  direction: 'up' | 'down' | 'flat';
-  /** Czy zmiana to poprawa (true), pogorszenie (false); null - bez zmiany. */
-  improved: boolean | null;
-  /** Pełne zdanie dla czytnika ekranu. */
-  spoken: string;
-}
-
-// Polski zapis dziesiętny (przecinek).
-const num = (n: number) => String(n).replace('.', ',');
-const UNIT_TEXT: Record<DeltaUnit, (n: number) => string> = {
-  pp: (n) => `${num(n)} pp`,
-  count: (n) => num(n),
-  min: (n) => `${num(n)} min`,
-};
-
-/**
- * Zmiana względem poprzedniego okresu. `betterWhen` - kierunek, który jest poprawą (zaległości: mniej = lepiej).
- * `spokenSuffix` - punkt odniesienia w zdaniu dla czytnika ekranu (karta ryzyka: „od początku okresu”).
- * Brak którejkolwiek wartości - null (nie pokazujemy zmiany).
- */
-export function delta(
-  current: number | null,
-  previous: number | null,
-  unit: DeltaUnit,
-  betterWhen: 'up' | 'down',
-  spokenSuffix = 'względem poprzedniego okresu',
-): Delta | null {
-  if (current === null || previous === null) return null;
-  const diff = Math.round((current - previous) * 10) / 10;
-  if (diff === 0) return { text: UNIT_TEXT[unit](0), direction: 'flat', improved: null, spoken: `bez zmian ${spokenSuffix}` };
-  const direction = diff > 0 ? 'up' : 'down';
-  const amount = UNIT_TEXT[unit](Math.abs(diff));
-  return {
-    text: amount,
-    direction,
-    improved: direction === betterWhen,
-    spoken: `${direction === 'up' ? 'wzrost' : 'spadek'} o ${amount} ${spokenSuffix}`,
-  };
-}
+// Zmiana względem poprzedniego okresu (`delta`) usunięta (D-305): kafelki wg makiety dashboard-pelny (D-299) jej nie pokazują, a API
+// zwraca `previous: null`, gdy w poprzednim okresie nie było danych - przy powrocie porównania pokazuj wtedy „brak porównania”.

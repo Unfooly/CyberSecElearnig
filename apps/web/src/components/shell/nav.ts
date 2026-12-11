@@ -1,5 +1,5 @@
 import { Role } from '@cyberszkolo/shared';
-import { FileText, Flag, GraduationCap, LayoutGrid, Send, Settings, ShieldCheck, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { BookOpen, FileText, Flag, GraduationCap, LayoutGrid, Send, Settings, ShieldCheck, Trophy, Users, type LucideIcon } from 'lucide-react';
 
 // Menu boczne (D-298, styl „dashboard-saas”): jedno menu 228 px dla administratora i pracownika; na telefonie to samo menu w panelu
 // pod przyciskiem. Kolejność = kolejność w menu. Widoczność po roli to wyłącznie UX - dostęp egzekwują middleware.ts i apps/api.
@@ -11,7 +11,15 @@ export interface NavItem {
   badge?: 'newReports';
 }
 
+// Pozycje wspólne dla administratora i pracownika (jedno miejsce etykiety, adresu i ikony).
+const MODULES_NAV: NavItem = { label: 'Moduły', href: '/courses', icon: BookOpen };
+const ACHIEVEMENTS_NAV: NavItem = { label: 'Osiągnięcia', href: '/courses/achievements', icon: ShieldCheck };
+// Ranking - u pracownika tylko gdy organizacja go włączyła (`rankingEnabled` z GET /users/me/nav; nieznane = bez pozycji).
+export const RANKING_NAV: NavItem = { label: 'Ranking', href: '/courses/ranking', icon: Trophy };
+
 // Administrator organizacji (i strony /dashboard/**, które nie przekazują roli - middleware wpuszcza tam tylko ORG_ADMIN).
+// Moduły, Osiągnięcia i Ranking (D-312): administrator też przechodzi szkolenia i widzi ranking swojej organizacji. Ranking zawsze -
+// to administrator go włącza i wyłącza; strona przy wyłączonym rankingu mówi, że jest wyłączony.
 export const ADMIN_NAV: NavItem[] = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutGrid },
   { label: 'Zespół', href: '/dashboard/users', icon: Users },
@@ -19,17 +27,14 @@ export const ADMIN_NAV: NavItem[] = [
   { label: 'Kampanie', href: '/dashboard/phishing/campaigns', icon: Send },
   { label: 'Szablony', href: '/dashboard/phishing/templates', icon: FileText },
   { label: 'Zgłoszenia', href: '/reports', icon: Flag, badge: 'newReports' },
+  MODULES_NAV,
+  ACHIEVEMENTS_NAV,
+  RANKING_NAV,
   { label: 'Ustawienia', href: '/dashboard/settings', icon: Settings },
 ];
 
 // Pracownik.
-export const EMPLOYEE_NAV: NavItem[] = [
-  { label: 'Moduły', href: '/courses', icon: LayoutGrid },
-  { label: 'Osiągnięcia', href: '/courses/achievements', icon: ShieldCheck },
-];
-
-// Ranking - tylko gdy organizacja go włączyła (`rankingEnabled` z GET /users/me/nav; nieznane = bez pozycji).
-export const RANKING_NAV: NavItem = { label: 'Ranking', href: '/courses/ranking', icon: Trophy };
+export const EMPLOYEE_NAV: NavItem[] = [MODULES_NAV, ACHIEVEMENTS_NAV];
 
 // Kierownik działu: menu pracownika + skrzynka zgłoszeń własnego działu (bez licznika - widzi wyłącznie ograniczoną listę).
 const MANAGER_REPORTS: NavItem = { label: 'Zgłoszenia', href: '/reports', icon: Flag };

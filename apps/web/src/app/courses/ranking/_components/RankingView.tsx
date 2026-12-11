@@ -1,4 +1,6 @@
+import Link from 'next/link';
 import { Users } from 'lucide-react';
+import { FOCUS_RING } from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import EmptyState from '@/components/ui/EmptyState';
 import type { DepartmentLeaderboard, Leaderboard } from '@/lib/gamification-types';
@@ -13,11 +15,14 @@ export default function RankingView({
   currentUserId,
   quarter,
   all,
+  isAdmin = false,
 }: {
   leaderboard: Leaderboard | null;
   currentUserId: string | null;
   quarter: DepartmentLeaderboard | null;
   all: DepartmentLeaderboard | null;
+  /** Administrator organizacji - przy wyłączonym rankingu dostaje odnośnik do ustawień. */
+  isAdmin?: boolean;
 }) {
   if (!leaderboard || currentUserId === null) {
     return (
@@ -27,7 +32,22 @@ export default function RankingView({
     );
   }
   if (!leaderboard.enabled) {
-    return <Card className="p-5 text-sm text-muted">Ranking jest wyłączony w Twojej organizacji.</Card>;
+    return (
+      <Card className="p-5 text-sm text-muted">
+        Ranking jest wyłączony w Twojej organizacji.
+        {/* Administrator widzi „Ranking” w menu zawsze (D-312) - wskazówka, gdzie go włączyć. */}
+        {isAdmin && (
+          <>
+            {' '}
+            Włączysz go w{' '}
+            <Link href="/dashboard/settings" className={`rounded font-semibold text-accent-ink underline underline-offset-2 ${FOCUS_RING}`}>
+              Ustawieniach
+            </Link>
+            .
+          </>
+        )}
+      </Card>
+    );
   }
   return (
     // Dwie kolumny dopiero od 1400 px okna: obok menu (od lg) i ligi 400 px ranking osób potrzebuje ~680 px na podium i pełną tabelę

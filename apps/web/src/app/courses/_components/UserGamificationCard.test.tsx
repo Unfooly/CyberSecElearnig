@@ -7,67 +7,60 @@ const badge = (code: string, unlockedAt: string) => ({ code, title: code, descri
 
 const overview: GamificationOverview = {
   avatarUrl: 'fox',
-  xp: 150,
-  level: 2,
-  nextLevelXp: 400,
-  currentLevelProgressPercent: 25,
+  xp: 15700,
+  level: 13,
+  nextLevelXp: 18000,
+  currentLevelProgressPercent: 52.4,
   badges: [badge('first-case-closed', '2026-09-28T00:00:00.000Z'), badge('second', '2026-09-29T00:00:00.000Z')],
 };
 
 const pin = (code: string): PinnedAchievement => ({ code, title: `Odznaka ${code}`, icon: 'pl/osiagniecie-pierwsza-sprawa', rank: null });
 
-describe('UserGamificationCard', () => {
-  it('pokazuje poziom i link do osiągnięć - bez XP, „ile brakuje” i licznika odznak (D-268)', () => {
+describe('UserGamificationCard (makieta „start”, D-306)', () => {
+  it('numer poziomu, nagłówek „Poziom N”, XP po polsku (spacja tysięcy) i link „Osiągnięcia”', () => {
     render(<UserGamificationCard overview={overview} />);
 
-    expect(screen.getByText('Poziom 2')).toBeInTheDocument();
-    expect(screen.queryByText(/XP/)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Poziom 13' })).toBeInTheDocument();
+    expect(screen.getByText(/^15\s700 XP$/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Osiągnięcia' })).toHaveAttribute('href', '/courses/achievements');
+    // Bez „ile brakuje” i licznika odznak (D-268).
     expect(screen.queryByText(/Jeszcze/)).not.toBeInTheDocument();
-    expect(screen.queryByText('Odznaki')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Wszystkie osiągnięcia' })).toHaveAttribute('href', '/courses/achievements');
   });
 
-  it('pierścień poziomu jest paskiem postępu z nazwą i wartością (jeden, bez drugiego paska z tym samym procentem)', () => {
+  it('jeden pasek postępu do następnego poziomu, z nazwą i zaokrągloną wartością', () => {
     render(<UserGamificationCard overview={overview} />);
 
     const bars = screen.getAllByRole('progressbar');
     expect(bars).toHaveLength(1);
-    expect(bars[0]).toHaveAccessibleName('Postęp do poziomu 3');
-    expect(bars[0]).toHaveAttribute('aria-valuenow', '25');
+    expect(bars[0]).toHaveAccessibleName('Postęp do poziomu 14');
+    expect(bars[0]).toHaveAttribute('aria-valuenow', '52');
   });
 
-  it('pokazuje ukończone moduły, gdy strona poda liczby; bez nieaktywnego „Wystaw certyfikat”', () => {
-    render(<UserGamificationCard overview={overview} completedCourses={2} totalCourses={5} />);
-
+  it('„Ukończone moduły X z Y”, gdy strona poda liczby; bez liczb - bez wiersza', () => {
+    const { unmount } = render(<UserGamificationCard overview={overview} completedCourses={4} totalCourses={5} />);
     expect(screen.getByText('Ukończone moduły')).toBeInTheDocument();
-    expect(screen.getByText('2 z 5')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /certyfikat/i })).not.toBeInTheDocument();
-  });
-
-  it('pokazuje wyłącznie przypięte odznaki, w kolejności przypięcia (D-268)', () => {
-    render(<UserGamificationCard overview={overview} pinned={[pin('b'), pin('a')]} />);
-
-    const list = screen.getByRole('list', { name: 'Przypięte odznaki' });
-    expect(Array.from(list.querySelectorAll('img')).map((img) => img.getAttribute('alt'))).toEqual(['Odznaka b', 'Odznaka a']);
-    // Zdobyte, ale nieprzypięte odznaki z `overview.badges` się nie pokazują.
-    expect(screen.queryByAltText('first-case-closed')).not.toBeInTheDocument();
-  });
-
-  it('bez przypiętych odznak - bez listy; bez żadnej odznaki zachęca do zdobywania', () => {
-    const { unmount } = render(<UserGamificationCard overview={overview} />);
-    expect(screen.queryByRole('list', { name: 'Przypięte odznaki' })).not.toBeInTheDocument();
+    expect(screen.getByText('4 z 5')).toBeInTheDocument();
     unmount();
 
-    render(<UserGamificationCard overview={{ ...overview, badges: [] }} />);
-    expect(screen.getByRole('link', { name: 'Zobacz, co możesz zdobyć' })).toBeInTheDocument();
+    render(<UserGamificationCard overview={overview} />);
+    expect(screen.queryByText('Ukończone moduły')).not.toBeInTheDocument();
   });
 
-  it('pokazuje avatar użytkownika, ale BEZ możliwości zmiany (ta jest w ustawieniach konta)', () => {
-    render(<UserGamificationCard overview={overview} />);
+  it('wyłącznie przypięte odznaki, w kolejności przypięcia (D-268); bez przypiętych - bez listy', () => {
+    const { unmount } = render(<UserGamificationCard overview={overview} pinned={[pin('b'), pin('a')]} />);
+    const list = screen.getByRole('list', { name: 'Przypięte odznaki' });
+    expect(Array.from(list.querySelectorAll('img')).map((img) => img.getAttribute('alt'))).toEqual(['Odznaka b', 'Odznaka a']);
+    expect(screen.queryByAltText('first-case-closed')).not.toBeInTheDocument();
+    unmount();
 
-    expect(screen.getByRole('img', { name: 'Avatar' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /zmień avatar/i })).not.toBeInTheDocument();
+    render(<UserGamificationCard overview={overview} />);
+    expect(screen.queryByRole('list', { name: 'Przypięte odznaki' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Osiągnięcia' })).toBeInTheDocument();
+  });
+
+  it('bez avatara i bez zmiany avatara (avatar jest w menu bocznym, zmiana w ustawieniach konta)', () => {
+    render(<UserGamificationCard overview={overview} />);
+    expect(screen.queryByRole('img', { name: 'Avatar' })).not.toBeInTheDocument();
     expect(screen.queryByText(/zmień avatar/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

@@ -1,17 +1,14 @@
-'use client';
-
 import Link from 'next/link';
 import { Award } from 'lucide-react';
 import Card from '@/components/ui/Card';
+import { FOCUS_RING } from '@/components/ui/Button';
+import UiProgressBar from '@/components/ui/ProgressBar';
 import { achievementImage, type GamificationOverview, type PinnedAchievement } from '@/lib/gamification-types';
-import AvatarDisplay from './AvatarDisplay';
 
-const RING_RADIUS = 40;
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+const XP = new Intl.NumberFormat('pl-PL');
 
-// Karta gracza na stronie kursów (B-190 pkt b, D-222, uproszczona D-268): poziom na pierścieniu (sam pierścień pokazuje postęp - bez
-// liczby XP i „ile brakuje”, decyzja właściciela 2026-12-06), ukończone moduły i WYŁĄCZNIE odznaki przypięte przez pracownika (bez
-// licznika odznak i bez „ostatnich”). Szczegóły - XP, wszystkie odznaki, przypinanie - na stronie osiągnięć.
+// Karta poziomu wg makiety `start` (redesign saas, D-306): numer poziomu w kole, „Poziom N” i XP, pasek do następnego poziomu, odznaki
+// przypięte przez pracownika (D-112, tylko przypięte - D-268), link „Osiągnięcia” i „Ukończone moduły X z Y”. Avatar jest w menu bocznym.
 export default function UserGamificationCard({
   overview,
   pinned = [],
@@ -19,81 +16,72 @@ export default function UserGamificationCard({
   totalCourses,
 }: {
   overview: GamificationOverview;
-  /** Przypięte osiągnięcia (GET /gamification/badges, D-112), w kolejności przypięcia; puste - sekcji nie ma. */
+  /** Przypięte osiągnięcia (GET /gamification/badges, D-112), w kolejności przypięcia; puste - bez rzędu odznak. */
   pinned?: PinnedAchievement[];
   completedCourses?: number;
   totalCourses?: number;
 }) {
-  const percent = Math.min(100, Math.max(0, overview.currentLevelProgressPercent));
+  const percent = Math.round(Math.min(100, Math.max(0, overview.currentLevelProgressPercent)));
 
   return (
-    <Card className="flex flex-col gap-4 p-[22px]">
-      <div className="flex items-center gap-4">
-        <div
-          className="relative h-[96px] w-[96px] shrink-0"
-          role="progressbar"
-          aria-label={`Postęp do poziomu ${overview.level + 1}`}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(percent)}
-        >
-          <svg viewBox="0 0 96 96" width="96" height="96" aria-hidden="true">
-            <circle cx="48" cy="48" r={RING_RADIUS} fill="none" className="stroke-border" strokeWidth="8" />
-            <circle
-              cx="48"
-              cy="48"
-              r={RING_RADIUS}
-              fill="none"
-              className="stroke-accent"
-              strokeWidth="8"
-              strokeLinecap="round"
-              strokeDasharray={RING_CIRCUMFERENCE}
-              strokeDashoffset={RING_CIRCUMFERENCE * (1 - percent / 100)}
-              transform="rotate(-90 48 48)"
-            />
-          </svg>
-          <div className="absolute inset-0 flex items-center justify-center">
-            {/* Avatar tylko do oglądania - zmienia się go w ustawieniach konta (/account, D-066). */}
-            <AvatarDisplay avatarUrl={overview.avatarUrl} size="sm" />
+    <Card className="flex flex-col gap-5 p-[26px]">
+      <section aria-labelledby="level-heading" className="contents">
+        <div className="flex items-center gap-[18px]">
+          <span
+            aria-hidden="true"
+            className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-accent-solid text-[26px] font-extrabold text-white [font-variant-numeric:tabular-nums]"
+          >
+            {overview.level}
+          </span>
+          <div className="min-w-0">
+            <h2 id="level-heading" className="text-[23px] font-extrabold leading-tight tracking-[-0.01em]">
+              Poziom {overview.level}
+            </h2>
+            <p className="text-[13px] text-muted [font-variant-numeric:tabular-nums]">{XP.format(overview.xp)} XP</p>
           </div>
         </div>
-        <p className="min-w-0 text-[26px] font-extrabold leading-none tracking-[-0.02em]">Poziom {overview.level}</p>
-      </div>
 
-      {totalCourses !== undefined && completedCourses !== undefined && (
-        <dl className="rounded-xl bg-paper px-3 py-2.5 text-center">
-          <dt className="text-xs font-semibold text-muted">Ukończone moduły</dt>
-          <dd className="text-lg font-extrabold [font-variant-numeric:tabular-nums]">
-            {completedCourses} z {totalCourses}
-          </dd>
-        </dl>
-      )}
+        <UiProgressBar value={percent} label={`Postęp do poziomu ${overview.level + 1}`} thick />
 
-      {pinned.length > 0 && (
-        <ul className="flex flex-wrap gap-2" aria-label="Przypięte odznaki">
-          {pinned.map((badge) => {
-            const image = achievementImage(badge.icon);
-            return (
-              <li
-                key={badge.code}
-                title={badge.title}
-                className={`flex h-11 w-11 items-center justify-center ${image ? '' : 'rounded-full bg-warning-soft text-warning'}`}
-              >
-                {image ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- statyczna grafika z public/achievements; heksagon bez tła (D-261)
-                  <img src={image} alt={badge.title} className="h-11 w-11 object-contain" />
-                ) : (
-                  <Award size={20} strokeWidth={2} aria-label={badge.title} />
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+        <div className="flex min-h-11 items-center gap-3">
+          {pinned.length > 0 && (
+            <ul className="flex flex-wrap gap-2.5" aria-label="Przypięte odznaki">
+              {pinned.map((badge) => {
+                const image = achievementImage(badge.icon);
+                return (
+                  <li
+                    key={badge.code}
+                    title={badge.title}
+                    className={`grid h-11 w-11 place-items-center ${image ? '' : 'rounded-full bg-warning-soft text-warning-ink'}`}
+                  >
+                    {image ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- statyczna grafika z public/achievements; heksagon bez tła (D-261)
+                      <img src={image} alt={badge.title} className="h-11 w-11 object-contain" />
+                    ) : (
+                      <Award size={20} strokeWidth={2} aria-label={badge.title} />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <Link
+            href="/courses/achievements"
+            className={`ml-auto inline-flex min-h-11 items-center rounded-lg px-1 text-sm font-bold text-accent-ink hover:underline ${FOCUS_RING}`}
+          >
+            Osiągnięcia
+          </Link>
+        </div>
 
-      <Link href="/courses/achievements" className="flex min-h-11 items-center font-semibold text-accent-ink hover:underline">
-        {overview.badges.length > 0 ? 'Wszystkie osiągnięcia' : 'Zobacz, co możesz zdobyć'}
-      </Link>
+        {totalCourses !== undefined && completedCourses !== undefined && (
+          <dl className="flex items-center justify-between border-t border-border pt-4 text-sm">
+            <dt className="text-muted">Ukończone moduły</dt>
+            <dd className="font-extrabold [font-variant-numeric:tabular-nums]">
+              {completedCourses} z {totalCourses}
+            </dd>
+          </dl>
+        )}
+      </section>
     </Card>
   );
 }

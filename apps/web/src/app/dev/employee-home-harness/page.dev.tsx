@@ -3,7 +3,7 @@ import path from 'node:path';
 import { notFound } from 'next/navigation';
 import { DEFAULT_CONTENT_LOCALE, localizeContent, moduleSchema } from '@cyberszkolo/content';
 import type { CourseAssignmentSummary, CourseCatalogItem } from '@/lib/courses-types';
-import type { GamificationOverview, Leaderboard } from '@/lib/gamification-types';
+import type { GamificationOverview } from '@/lib/gamification-types';
 import { Role } from '@cyberszkolo/shared';
 import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
@@ -64,26 +64,6 @@ export default function EmployeeHomeHarnessPage({ searchParams = {} }: { searchP
       { code: 'cisza-na-linii', title: 'Cisza na linii', description: '', icon: 'pl/osiagniecie-cisza-na-linii', xpReward: 50, unlockedAt: '2026-11-22T10:00:00.000Z' },
     ],
   };
-  const me = {
-    rank: 4,
-    userId: 'dev-user',
-    firstName: HARNESS_EMPLOYEE.firstName,
-    lastInitial: HARNESS_EMPLOYEE.lastInitial,
-    avatarUrl: 'fox',
-    level: HARNESS_EMPLOYEE.level,
-    xp: HARNESS_EMPLOYEE.xp,
-    pinned: [],
-  };
-  const leaderboard: Leaderboard = {
-    enabled: true,
-    top: [
-      { rank: 1, userId: 'u1', firstName: 'Tomasz', lastInitial: 'W', avatarUrl: 'wolf', level: 5, xp: 720, pinned: [] },
-      { rank: 2, userId: 'u2', firstName: 'Kasia', lastInitial: 'L', avatarUrl: 'eagle', level: 4, xp: 610, pinned: [] },
-      { rank: 3, userId: 'u3', firstName: 'Bartek', lastInitial: 'L', avatarUrl: 'fox', level: 4, xp: 515, pinned: [] },
-      me,
-    ],
-    me,
-  } as Leaderboard;
 
   return (
     // Ten sam szkielet co /courses (AppShell z rolą pracownika) - ta sama osoba demo w menu i na stronie.
@@ -97,8 +77,6 @@ export default function EmployeeHomeHarnessPage({ searchParams = {} }: { searchP
             { code: 'najpierw-pytam-it', title: 'Najpierw pytam IT', icon: 'pl/osiagniecie-najpierw-pytam-it', rank: null },
             { code: 'pierwsza-sprawa', title: 'Pierwszy moduł ukończony', icon: 'pl/osiagniecie-pierwsza-sprawa', rank: null },
           ]}
-          leaderboard={leaderboard}
-          currentUserId="dev-user"
           firstName={HARNESS_EMPLOYEE.firstName}
           contentBase="/dev/module-assets"
         />

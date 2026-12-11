@@ -82,12 +82,16 @@ describe('CourseLibrary - filtrowanie klienckie po zakładkach', () => {
     expect(screen.getByRole('heading', { name: 'Brak modułów w tym widoku' })).toBeInTheDocument();
   });
 
-  it('liczniki w nazwach zakładek odzwierciedlają liczbę pasujących kursów', () => {
+  it('filtr segmentowy z licznikami (D-306): Wszystkie / Obowiązkowe / Zaległe; klik w aktywny zdejmuje filtr', () => {
     render(<CourseLibrary courses={courses} />);
 
-    expect(screen.getByRole('button', { name: 'Wszystkie (3)' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Obowiązkowe (2)' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Zaległe (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Pokaż moduły' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Wszystkie 3' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Obowiązkowe 2' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Zaległe 1' }));
+    expect(screen.getByRole('button', { name: 'Zaległe 1' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Zaległe 1' }));
+    expect(screen.getByRole('button', { name: 'Wszystkie 3' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('selektor kategorii filtruje TEN SAM zestaw danych (bez dodatkowego zapytania)', () => {

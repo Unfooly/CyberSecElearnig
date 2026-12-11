@@ -36,6 +36,8 @@ function service(ttlSeconds?: string, leaderboardEnabled = true) {
         return [{ userId: 'u1' }];
       }),
       count: jest.fn().mockResolvedValue(1),
+      // Ukończenia ligi zliczane w bazie po osobie (B-227).
+      groupBy: jest.fn().mockResolvedValue([{ userId: 'u1', _count: { _all: 1 } }]),
     },
     userBadge: {
       findMany: jest.fn().mockResolvedValue([
@@ -90,13 +92,19 @@ describe('StandingService.getStanding (D-240)', () => {
     expect(tenantPrisma.runInOrgContext).toHaveBeenCalledTimes(1);
     expect(tenantPrisma.runInOrgContext).toHaveBeenCalledWith('org-a', expect.any(Function), { maxWait: 5_000, timeout: 15_000 });
     expect(tx.organization.findUnique).toHaveBeenCalledWith({ where: { id: 'org-a' }, select: { timezone: true, leaderboardEnabled: true } });
-    for (const call of [...tx.user.findMany.mock.calls, ...tx.department.findMany.mock.calls, ...tx.courseAssignment.findMany.mock.calls, ...tx.userBadge.findMany.mock.calls]) {
+    for (const call of [
+      ...tx.user.findMany.mock.calls,
+      ...tx.department.findMany.mock.calls,
+      ...tx.courseAssignment.findMany.mock.calls,
+      ...tx.courseAssignment.groupBy.mock.calls,
+      ...tx.userBadge.findMany.mock.calls,
+    ]) {
       expect(call[0]).toEqual(scoped);
     }
     expect(tx.user.findMany).toHaveBeenCalledWith({ where: { organizationId: 'org-a', status: 'ACTIVE', role: { not: 'SUPER_ADMIN' } }, select: { id: true, departmentId: true } });
     const quarter = { gte: new Date('2026-09-30T22:00:00Z'), lt: new Date('2026-12-31T23:00:00Z') };
-    // Ukończenia z kwartału bez wyniku (premii za 100% nie ma - D-240).
-    expect(tx.courseAssignment.findMany).toHaveBeenCalledWith({ where: { organizationId: 'org-a', status: 'COMPLETED', completedAt: quarter }, select: { userId: true } });
+    // Ukończenia z kwartału bez wyniku (premii za 100% nie ma - D-240), jednym zapytaniem zagregowanym po osobie (B-227).
+    expect(tx.courseAssignment.groupBy).toHaveBeenCalledWith({ by: ['userId'], where: { organizationId: 'org-a', status: 'COMPLETED', completedAt: quarter }, _count: { _all: true } });
     expect(tx.userBadge.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ organizationId: 'org-a', unlockedAt: quarter }) }));
     expect(tx.courseAssignment.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { organizationId: 'org-a', mandatory: true, archivedAt: null } }));
 

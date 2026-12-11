@@ -28,7 +28,7 @@ import { ACTIVITY_PAGE_SIZE, ActivityItem, mergeActivity, olderThan, parseActivi
 import { BadgeListItemDto } from './dto/badge-list-item.dto';
 import { LeaderboardDto, LeaderboardEntryDto, PinnedAchievementDto } from './dto/leaderboard-entry.dto';
 import { DepartmentLeaderboardDto, DepartmentPeriod } from './dto/department-leaderboard.dto';
-import { buildLeague, quarterRange } from '../dashboard/dashboard-standing';
+import { buildLeague, leagueCompletions, quarterRange } from '../dashboard/dashboard-standing';
 import { safeTimeZone } from '../common/zoned-day';
 import { UserGamificationSummaryDto } from './dto/user-gamification-summary.dto';
 
@@ -609,22 +609,23 @@ export class GamificationService {
       const base = { period, quarter: { label: quarter.label, year: quarter.year } };
       if (!organization.leaderboardEnabled) return { ...base, enabled: false, departments: [] };
 
-      const [members, departments, completions, requester] = await Promise.all([
+      const [members, departments, perUser, requester] = await Promise.all([
         tx.user.findMany({ where: { organizationId, status: UserStatus.ACTIVE, role: { not: Role.SUPER_ADMIN } }, select: { id: true, departmentId: true } }),
         tx.department.findMany({ where: { organizationId }, select: { id: true, name: true } }),
-        // Ukończenia (także zarchiwizowane po powtórce), jak liga admina; w kwartale albo wszystkie.
-        tx.courseAssignment.findMany({
+        // Ukończenia (także zarchiwizowane po powtórce), jak liga admina; w kwartale albo wszystkie. Zliczane w bazie po osobie (B-227):
+        // wiersz na osobę zamiast wiersza na każde ukończenie organizacji (`period=all` nie ma granicy czasu).
+        tx.courseAssignment.groupBy({
+          by: ['userId'],
           where: {
             organizationId,
             status: AssignmentStatus.COMPLETED,
             ...(period === 'quarter' ? { completedAt: { gte: quarter.from, lt: quarter.to } } : { completedAt: { not: null } }),
           },
-          select: { userId: true },
+          _count: { _all: true },
         }),
         tx.user.findFirst({ where: { organizationId, id: userId }, select: { departmentId: true } }),
       ]);
-      // `period=all`: jeden wiersz na każde ukończenie organizacji - przy dużej skali do zamiany na groupBy po userId (B-227).
-      const league = buildLeague({ now, timeZone, enabled: true, members, departments, completions, badges: [] });
+      const league = buildLeague({ now, timeZone, enabled: true, members, departments, completions: leagueCompletions(perUser), badges: [] });
       return {
         ...base,
         enabled: true,

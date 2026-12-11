@@ -1060,7 +1060,15 @@ describe('GamificationService', () => {
             { id: 'd-small', name: 'Mały' },
           ]),
         },
-        courseAssignment: { findMany: jest.fn().mockResolvedValue([{ userId: 'it-0' }, { userId: 'it-1' }, { userId: 'hr-0' }, { userId: 'small-0' }]) },
+        // Liczby ukończeń na osobę z bazy (B-227): it-0 dwa razy - 300 pkt IT / 5 osób = 60.
+        courseAssignment: {
+          groupBy: jest.fn().mockResolvedValue([
+            { userId: 'it-0', _count: { _all: 2 } },
+            { userId: 'it-1', _count: { _all: 1 } },
+            { userId: 'hr-0', _count: { _all: 1 } },
+            { userId: 'small-0', _count: { _all: 1 } },
+          ]),
+        },
       };
     }
     const run = (tx: unknown) => runInOrgContext.mockImplementation((_orgId: string, fn: (t: unknown) => unknown) => fn(tx));
@@ -1074,13 +1082,15 @@ describe('GamificationService', () => {
         period: 'quarter',
         quarter: { label: 'Q4', year: 2026 },
         departments: [
-          { name: 'IT', people: 5, pointsPerPerson: 40, mine: true },
+          { name: 'IT', people: 5, pointsPerPerson: 60, mine: true },
           { name: 'HR', people: 6, pointsPerPerson: 17, mine: false },
         ],
       });
       expect(JSON.stringify(board)).not.toMatch(/d-it|it-0/);
-      const where = tx.courseAssignment.findMany.mock.calls[0][0].where;
-      expect(where).toMatchObject({ organizationId: 'org-1', status: 'COMPLETED', completedAt: { gte: expect.any(Date), lt: expect.any(Date) } });
+      // Jedno zapytanie zagregowane po osobie (B-227), nie lista ukończeń.
+      const args = tx.courseAssignment.groupBy.mock.calls[0][0];
+      expect(args).toMatchObject({ by: ['userId'], _count: { _all: true } });
+      expect(args.where).toMatchObject({ organizationId: 'org-1', status: 'COMPLETED', completedAt: { gte: expect.any(Date), lt: expect.any(Date) } });
       expect(tx.user.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ organizationId: 'org-1', status: 'ACTIVE' }) }));
       // Filtr organizacji jawnie w każdym zapytaniu (nie tylko RLS).
       expect(tx.department.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { organizationId: 'org-1' } }));
@@ -1092,7 +1102,7 @@ describe('GamificationService', () => {
       const tx = leagueTx();
       run(tx);
       await service.getDepartmentLeaderboard('org-1', 'it-0', 'all', NOW);
-      expect(tx.courseAssignment.findMany.mock.calls[0][0].where.completedAt).toEqual({ not: null });
+      expect(tx.courseAssignment.groupBy.mock.calls[0][0].where.completedAt).toEqual({ not: null });
 
       const off = leagueTx({ enabled: false });
       run(off);

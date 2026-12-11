@@ -53,9 +53,6 @@ describe('Oś czasu osiągnięć /gamification/activity (e2e)', () => {
     );
 
     const firstCase = await prisma.badge.findUniqueOrThrow({ where: { code: 'first-case-closed' } });
-    const campaignA = await addCampaign(orgA);
-    const campaignB = await addCampaign(orgB);
-
     // Organizacja A, administrator: 25 zgłoszeń symulacji po 6 w tej samej chwili, więc granica strony (20) wypada w środku najstarszej
     // grupy remisów (pozycje 19-24 od zera). W TEJ SAMEJ chwili co ta grupa: moduł na 100% (cuid) i odznaka (uuid) - remis między typami
     // (decyduje typ, potem id) na granicy strony, na prawdziwych id z bazy.
@@ -63,16 +60,16 @@ describe('Oś czasu osiągnięć /gamification/activity (e2e)', () => {
     await completeCourse(orgA, orgA.adminId, boundary, 100);
     await unlockBadge(orgA, orgA.adminId, firstCase.id, boundary);
     for (let i = 0; i < 25; i += 1) {
-      await addReport(orgA, campaignA, orgA.adminId, `a-${i}`, new Date(now - DAY + Math.floor(i / 6) * 60_000));
+      await addReport(orgA, orgA.adminId, `a-${i}`, new Date(now - DAY + Math.floor(i / 6) * 60_000));
     }
     // Kolega z tej samej organizacji i osoba z organizacji B: ich zdarzeń administrator A nie widzi.
     await completeCourse(orgA, colleagueId, new Date(now - DAY / 2), 80);
-    await addReport(orgA, campaignA, colleagueId, 'a-kolega', new Date(now - DAY / 3));
+    await addReport(orgA, colleagueId, 'a-kolega', new Date(now - DAY / 3));
     await completeCourse(orgB, orgB.adminId, new Date(now - DAY / 4), 70);
     await unlockBadge(orgB, orgB.adminId, firstCase.id, new Date(now - DAY / 5));
-    await addReport(orgB, campaignB, orgB.adminId, 'b-0', new Date(now - DAY / 6));
+    await addReport(orgB, orgB.adminId, 'b-0', new Date(now - DAY / 6));
     // Zdarzenie B starsze niż granica strony A - test kursora z cudzej osi ma czego „nie zgubić”.
-    await addReport(orgB, campaignB, orgB.adminId, 'b-stare', new Date(now - 2 * DAY));
+    await addReport(orgB, orgB.adminId, 'b-stare', new Date(now - 2 * DAY));
   });
 
   afterAll(async () => {
@@ -127,7 +124,9 @@ describe('Oś czasu osiągnięć /gamification/activity (e2e)', () => {
     return campaign.id;
   }
 
-  async function addReport(org: Org, campaignId: string, userId: string, label: string, reportedAt: Date) {
+  // Każde zgłoszenie we własnej kampanii: odbiorca jest unikalny w parze (kampania, osoba) - jedna osoba, jedno zgłoszenie na kampanię.
+  async function addReport(org: Org, userId: string, label: string, reportedAt: Date) {
+    const campaignId = await addCampaign(org);
     const sentAt = new Date(reportedAt.getTime() - 10 * 60_000);
     await tenantPrisma.runInOrgContext(org.organizationId, (tx) =>
       tx.phishingCampaignRecipient.create({

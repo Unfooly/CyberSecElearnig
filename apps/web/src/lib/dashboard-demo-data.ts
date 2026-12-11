@@ -82,7 +82,8 @@ export const DEMO_RISK: RiskOverview = {
     { ...dept('o', 'Pozostałe działy (poniżej 5 osób)', 7, 30, 'MEDIUM', 50, null, null), kind: 'OTHER' as const, departmentId: null, simulationDifficulty: null },
   ],
   recommendations: [],
-  history: history(63, 47),
+  // Jak w API (risk.service): na końcu dzisiejszy punkt z bieżącego wyniku - trend kończy się wynikiem z zegara (D-305).
+  history: [...history(63, 47), { day: DEMO_TODAY, score: 46, trainingScore: 32, phishingScore: 54 }],
   minDepartmentSize: 5,
   phishingWindowDays: 90,
 };

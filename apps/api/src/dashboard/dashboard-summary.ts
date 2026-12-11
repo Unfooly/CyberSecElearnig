@@ -555,7 +555,8 @@ export function buildSummary(input: SummaryInput): DashboardSummaryDto {
   const windows = seriesWindows(now, days);
 
   // Porównanie z poprzednim okresem tylko, gdy organizacja miała wtedy jakiekolwiek przypisanie (D-305). Bez tego „stan na początek
-  // okresu” to 0 osób / 0 zaległych / 0% zamiast „brak danych” i zmiana wychodziła jako „wzrost o 43 / o 45 / o 69 pp”.
+  // okresu” to 0 osób / 0 zaległych / 0% zamiast „brak danych” i zmiana wychodziła jako „wzrost o 43 / o 45 / o 69 pp”. Przypisania
+  // zarchiwizowane przed początkiem okresu się nie liczą (także dla „aktywnych”, które archiwizacji nie patrzą) - wtedy też „brak porównania”.
   const previousOrNull = <T>(value: T): T | null => (hasAssignmentsAt(assignments, periodStart) ? value : null);
 
   const mandatoryNow = mandatoryCompletionAt(assignments, end);

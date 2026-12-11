@@ -448,7 +448,8 @@ describe('Recommendations', () => {
     expect(items).toHaveLength(3);
     expect(items.map((item) => item.querySelector('[aria-hidden="true"]')?.textContent)).toEqual(['1', '2', '3']);
     expect(screen.queryByText(/Priorytet/)).toBeNull();
-    // Priorytet 1 (dwie pierwsze) - pełne kółko, pozostałe lila.
+    // Priorytet 1 (dwie pierwsze) - pełne kółko i „Pilne:” dla czytnika, pozostałe lila bez dopisku.
+    expect(items.map((item) => item.querySelector('.sr-only')?.textContent ?? null)).toEqual(['Pilne: ', 'Pilne: ', null]);
     expect(items.map((item) => item.querySelector('[aria-hidden="true"]')?.classList.contains('bg-accent-solid'))).toEqual([true, true, false]);
     expect(screen.queryByText(/Najstarsza zaległość/)).toBeNull();
     expect(within(items[1]).getByRole('link', { name: 'Zobacz zaległe' })).toHaveAttribute('href', '#status-pracownikow');

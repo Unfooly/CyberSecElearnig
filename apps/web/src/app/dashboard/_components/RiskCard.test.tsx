@@ -50,6 +50,18 @@ describe('RiskCard (makieta „dashboard-pelny”, D-299)', () => {
     expect(card.textContent).toContain('46/100');
   });
 
+  it('bez wyniku na dziś bieżący miesiąc nie bierze starszego zapisu (zegar „Za mało danych” obok „gru 70”)', () => {
+    const risk = {
+      ...DEMO_RISK,
+      organization: { ...DEMO_RISK.organization, score: null },
+      history: [entry('2026-11-20', 86), entry('2026-12-02', 70), { day: '2026-12-15', score: null, trainingScore: null, phishingScore: null }],
+    };
+    render(<RiskCard risk={risk} today="2026-12-15" />);
+    const card = screen.getByRole('region', { name: 'Ryzyko ludzkie' });
+    expect(within(card).getByText('lis 86')).toBeInTheDocument();
+    expect(card).not.toHaveTextContent('gru 70');
+  });
+
   it('trend bez historii - kreska i „Trend: brak danych.” dla czytnika; składowa bez danych - „brak danych”', () => {
     const risk = { ...DEMO_RISK, history: [], organization: { ...DEMO_RISK.organization, phishingScore: null, reportRate: null } };
     render(<RiskCard risk={risk} today={DEMO_TODAY} />);

@@ -7,6 +7,7 @@ export type SummaryPeriodDays = 30 | 90 | 365;
 /** Wartość KPI w wybranym okresie, wartość w poprzednim okresie tej samej długości i punkty mini wykresu (rosnąco w czasie, ostatni = bieżący). */
 export interface KpiSeries {
   value: number | null;
+  /** Stan na początek okresu; null = brak danych do porównania („brak porównania”, nie zmiana od zera - D-305). */
   previous: number | null;
   series: (number | null)[];
 }

@@ -63,7 +63,8 @@ const ACTION_LINK = `${CARD_LINK} shrink-0 whitespace-nowrap`;
 
 // Wg makiety `dashboard-pelny` (D-299): wiersz = kółko z kolejnym numerem (priorytet 1 - pełny fiolet, pozostałe lila), tytuł i link akcji;
 // bez zdania pod tytułem („bez dopisków”). Numeracja kolejna 1..n, nie numer priorytetu (dwa „1” myliły - przegląd właściciela); czytnik
-// dostaje tę samą kolejność z <ol>, bez „Priorytet 1” powtarzanego przy kilku pozycjach (D-305). Priorytet 1 - pełne kółko.
+// dostaje tę samą kolejność z <ol>, bez „Priorytet 1” powtarzanego przy kilku pozycjach (D-305). Priorytet 1 - pełne kółko, a dla czytnika
+// „Pilne:” przed tytułem (ta sama informacja co kolor, WCAG 1.3.1).
 export default function Recommendations({
   items,
   preview = false,
@@ -94,7 +95,10 @@ export default function Recommendations({
                 >
                   {done ? <Check size={15} strokeWidth={2.8} /> : index + 1}
                 </span>
-                <span className="min-w-0 flex-1 font-semibold leading-[1.3]">{copy.title}</span>
+                <span className="min-w-0 flex-1 font-semibold leading-[1.3]">
+                  {!done && item.priority === 1 && <span className="sr-only">Pilne: </span>}
+                  {copy.title}
+                </span>
                 {copy.action &&
                   (preview ? (
                     <span className={ACTION_LINK}>{copy.action.label}</span>

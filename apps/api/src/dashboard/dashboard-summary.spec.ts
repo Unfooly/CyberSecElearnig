@@ -7,6 +7,7 @@ import {
   buildSummary,
   DAY_MS,
   hardestCandidates,
+  hasAssignmentsAt,
   isOverdueNow,
   mandatoryCompletionAt,
   median,
@@ -542,6 +543,13 @@ describe('buildSummary', () => {
       }),
     );
     expect(summary.kpis.activeUsers.previous).toBeNull();
+  });
+
+  it('granica: przypisanie utworzone dokładnie na początek okresu to już dane do porównania', () => {
+    const periodStart = daysAgo(30);
+    expect(hasAssignmentsAt([assignment({ createdAt: periodStart })], periodStart.getTime())).toBe(true);
+    expect(hasAssignmentsAt([assignment({ createdAt: new Date(periodStart.getTime() + 1) })], periodStart.getTime())).toBe(false);
+    expect(hasAssignmentsAt([assignment({ archivedAt: periodStart })], periodStart.getTime())).toBe(false);
   });
 
   it('osoby z zaległym szkoleniem obowiązkowym: każda osoba raz, bez opcjonalnych i bez terminów w przyszłości', () => {

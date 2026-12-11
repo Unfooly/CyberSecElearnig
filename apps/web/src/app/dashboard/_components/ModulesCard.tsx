@@ -9,8 +9,6 @@ import { formatPercent } from '@/lib/dashboard-format';
 // pytanie (najniższy % poprawnych, min. 5 odpowiedzi, zaokrąglone do 10 - API) w dymku „i”. Bez wyników quizów (decyzja właściciela „Bez
 // wyników w modułach”): admin widzi imiennie, kto ukończył, więc ze zmiany średniej wyliczyłby wynik konkretnej osoby.
 
-const pct = formatPercent;
-
 export default function ModulesCard({ modules, hardest }: { modules: DashboardSummary['modules'] | null; hardest: DashboardSummary['hardestQuestion'] }) {
   return (
     <DashCard
@@ -23,7 +21,7 @@ export default function ModulesCard({ modules, hardest }: { modules: DashboardSu
             Ukończenie modułu wśród osób, którym go przypisano. Wyników quizów nie pokazujemy, żeby nie dało się wyliczyć wyniku konkretnej osoby.{' '}
             {hardest ? (
               <>
-                Najtrudniejsze pytanie: <q>{hardest.prompt}</q> ({hardest.courseTitle}), około {pct(hardest.correctRate)} poprawnych odpowiedzi.
+                Najtrudniejsze pytanie: <q>{hardest.prompt}</q> ({hardest.courseTitle}), około {formatPercent(hardest.correctRate)} poprawnych odpowiedzi.
               </>
             ) : (
               'Najtrudniejsze pytanie pokażemy, gdy któreś pytanie dostanie co najmniej 5 odpowiedzi.'
@@ -49,7 +47,7 @@ export default function ModulesCard({ modules, hardest }: { modules: DashboardSu
               </span>
               <Bar value={module.completionRate ?? 0} tone={module.completionRate === null ? undefined : scoreTone(module.completionRate)} />
               <b className="text-right font-extrabold [font-variant-numeric:tabular-nums]">
-                {module.completionRate === null ? '–' : pct(module.completionRate)}
+                {module.completionRate === null ? '–' : formatPercent(module.completionRate)}
                 <span className="sr-only"> ukończenia</span>
               </b>
             </li>

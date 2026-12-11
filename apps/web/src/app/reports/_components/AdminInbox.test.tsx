@@ -11,7 +11,9 @@ const originalReplace = window.history.replaceState.bind(window.history);
 const pushMock = vi.fn();
 const replaceMock = vi.fn();
 const later = () => void Promise.resolve().then(() => act(() => rerenderApp()));
+const routerPush = vi.fn();
 vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: routerPush }),
   usePathname: () => '/reports',
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
@@ -325,12 +327,52 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     expect(url).toBe('/api/threat-reports/inbox/r1/status');
     expect(init).toMatchObject({ method: 'POST', body: JSON.stringify({ status: 'THREAT' }) });
     expect(String(fetchMock.mock.calls[1][0])).toContain('/api/threat-reports/inbox?');
+    const notice = await screen.findByText('Oznaczono: Zagrożenie');
+    await waitFor(() => expect(notice).toHaveFocus()); // wiersz mógł zniknąć z listy - fokus nie spada na <body>
 
     fetchMock.mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ message: 'Status zmienił się w międzyczasie' }) }).mockResolvedValue(ok(inbox([item()])));
     const [again] = await screen.findAllByTestId('report-row');
     fireEvent.click(within(again).getByRole('button', { name: /^Akcje: / }));
     fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Oznacz: Bezpieczne' }));
     expect(await screen.findByText('Status zmienił się w międzyczasie')).toHaveAttribute('role', 'alert');
+    expect(screen.queryByText('Oznaczono: Zagrożenie')).not.toBeInTheDocument();
+
+    // Zmiana listy (filtr) zdejmuje komunikat, który dotyczył innego widoku.
+    fireEvent.click(within(screen.getByRole('group', { name: 'Filtr statusu' })).getByRole('button', { name: /Nowe/ }));
+    expect(screen.queryByText('Status zmienił się w międzyczasie')).not.toBeInTheDocument();
+  });
+
+  it('menu „•••”: bez bieżącego statusu i bez „Nowe”; „Otwórz zgłoszenie” nawiguje routerem', async () => {
+    renderInbox();
+    const rows = await screen.findAllByTestId('report-row');
+    fireEvent.click(within(rows[1]).getByRole('button', { name: /^Akcje: / })); // r2: THREAT
+    expect(within(screen.getByRole('menu')).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Otwórz zgłoszenie', 'Oznacz: W analizie', 'Oznacz: Bezpieczne']);
+    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Otwórz zgłoszenie' }));
+    expect(routerPush).toHaveBeenCalledWith('/reports/r2');
+  });
+
+  it('menu „•••” w trakcie zapisu: pozycje aria-disabled, drugi klik nie wysyła drugiego POST; błąd sieci w role=alert', async () => {
+    renderInbox();
+    const [row] = await screen.findAllByTestId('report-row');
+    let finish: (value: unknown) => void = () => undefined;
+    fetchMock.mockClear();
+    fetchMock.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    fireEvent.click(within(row).getByRole('button', { name: /^Akcje: / }));
+    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Oznacz: W analizie' }));
+    await flush();
+    fireEvent.click(within(row).getByRole('button', { name: /^Akcje: / }));
+    const busy = within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Oznacz: Bezpieczne' });
+    expect(busy).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(busy);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' }); // nieaktywna pozycja nie zamyka menu
+    await act(async () => finish(ok({ status: 'IN_REVIEW', events: [] })));
+
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    const [again] = await screen.findAllByTestId('report-row');
+    fireEvent.click(within(again).getByRole('button', { name: /^Akcje: / }));
+    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Oznacz: Bezpieczne' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nie udało się połączyć z serwerem');
   });
 
   it('stronicowanie: numery stron, aktywna z aria-current, następna strona w adresie', async () => {

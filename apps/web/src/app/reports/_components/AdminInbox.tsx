@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import Button, { FOCUS_RING } from '@/components/ui/Button';
@@ -9,6 +9,7 @@ import { FilterChips, Pagination, type FilterChip } from '@/components/ui/ListCo
 import PageHeader from '@/components/ui/PageHeader';
 import Pill from '@/components/ui/Pill';
 import { RowList, RowListSkeleton, RowMenu, type RowColumn, type RowMenuItem } from '@/components/ui/RowList';
+import SegmentFilter from '@/components/ui/SegmentFilter';
 import { formatDateTime } from '@/lib/datetime';
 import {
   INBOX_SEARCH_MAX,
@@ -39,9 +40,6 @@ const SEARCH_DEBOUNCE_MS = 300;
 const PURGED_SUBJECT = '(treść usunięta po 90 dniach)';
 
 const CONTROL = `h-11 rounded-btn border border-border-strong bg-field px-3.5 text-[15px] text-ink ${FOCUS_RING}`;
-// Status jako przełącznik w nagłówku (makieta „zgloszenia”, redesign saas): przyciski z licznikami, aria-pressed.
-const SEGMENT = `inline-flex h-11 shrink-0 items-center gap-2 rounded-[8px] px-3.5 text-sm font-semibold ${FOCUS_RING}`;
-
 /**
  * Skrzynka zgłoszeń ORG_ADMIN (D-292; wygląd wg makiety „zgloszenia”, D-301): przełącznik statusu z licznikami w nagłówku (liczby
  * w wybranym okresie), szukanie po temacie i nadawcy, źródło, okres, sortowanie i stronicowanie po stronie serwera, stan w adresie;
@@ -66,6 +64,12 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Ostatnie q wysłane do adresu przez sam komponent - jego dotarcie do useSearchParams nie jest zmianą „z zewnątrz”. */
   const sentQuery = useRef(state.q);
+  // Szybka zmiana statusu z menu „•••”: blokada drugiego zapisu, błąd i komunikat sukcesu (oba znikają przy zmianie listy).
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  const router = useRouter();
 
   function cancelPendingSearch() {
     if (searchTimer.current) clearTimeout(searchTimer.current);
@@ -77,6 +81,9 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
    */
   function navigate(next: InboxState, mode: 'push' | 'replace' = 'push') {
     sentQuery.current = next.q.trim();
+    // Tylko gdy jest co zdjąć - zbędny setState z timera szukania (poza zdarzeniem) dokładałby render przed zmianą adresu.
+    if (actionError) setActionError(null);
+    if (notice) setNotice(null);
     const url = `${pathname}${inboxSearch(next)}`;
     if (mode === 'push') window.history.pushState(null, '', url);
     else window.history.replaceState(null, '', url);
@@ -172,13 +179,12 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
   const items = data?.items ?? [];
   const showSkeleton = (loading && !data && !error) || pageOutOfRange;
 
-  // Szybka zmiana statusu z menu „•••” - to samo API co w szczegółach (zapis z dziennikiem, 409 przy zmianie w międzyczasie).
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  // To samo API co w szczegółach (zapis z dziennikiem; 409, gdy status już jest taki albo zmienił się w trakcie zapisu).
   async function changeStatus(item: AdminInboxItem, status: ReportStatus) {
     if (busyId) return;
     setBusyId(item.id);
     setActionError(null);
+    setNotice(null);
     try {
       const response = await fetch(`/api/threat-reports/inbox/${item.id}/status`, {
         method: 'POST',
@@ -186,8 +192,14 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
         body: JSON.stringify({ status }),
       });
       const body = await response.json().catch(() => null);
-      if (!response.ok) setActionError(typeof body?.message === 'string' ? body.message : 'Nie udało się zmienić statusu.');
-      // Sukces i konflikt: lista i liczniki od nowa (konflikt = ktoś zmienił status w międzyczasie - pokazujemy aktualny).
+      if (!response.ok) {
+        setActionError(typeof body?.message === 'string' ? body.message : 'Nie udało się zmienić statusu.');
+      } else {
+        // Wiersz może zniknąć z listy (filtr statusu) - fokus na komunikat, nie na <body>.
+        setNotice(`Oznaczono: ${STATUS_LABELS[status]}`);
+        requestAnimationFrame(() => noticeRef.current?.focus());
+      }
+      // Sukces i konflikt: lista i liczniki od nowa (konflikt = pokazujemy aktualny stan).
       setReloadKey((key) => key + 1);
     } catch {
       setActionError('Nie udało się połączyć z serwerem. Spróbuj ponownie.');
@@ -224,22 +236,6 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
     },
   ];
 
-  const segment = (status: ReportStatus | null, label: string, count: number | null | undefined) => {
-    const active = state.status === status;
-    return (
-      <button
-        key={status ?? 'all'}
-        type="button"
-        aria-pressed={active}
-        onClick={() => filter({ status: active && status !== null ? null : status })}
-        className={`${SEGMENT} ${active ? 'bg-accent-soft text-accent-ink' : 'text-ink hover:bg-raised'}`}
-      >
-        {label}{' '}
-        <span className="font-extrabold tabular-nums">{count ?? '–'}</span>
-      </button>
-    );
-  };
-
   return (
     <div>
       {/* Nagłówek wg makiety „zgloszenia”: tytuł, przełącznik statusu z licznikami (w wybranym okresie, niezależne od szukania i źródła),
@@ -249,10 +245,13 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
         info="Zgłoszenia pracowników do analizy. Liczby przy statusach dotyczą wybranego okresu. Zgłoszenia ćwiczebnych symulacji nie trafiają do tej listy."
         actions={
           <>
-            <div role="group" aria-label="Filtr statusu" className="flex !basis-full gap-0.5 overflow-x-auto rounded-[10px] bg-surface p-0.5 sm:!basis-auto">
-              {segment(null, 'Wszystkie', periodTotal)}
-              {REPORT_STATUSES.map((status) => segment(status, STATUS_LABELS[status], data?.counts?.[status]))}
-            </div>
+            <SegmentFilter
+              label="Filtr statusu"
+              value={state.status}
+              onChange={(status) => filter({ status })}
+              segments={[{ key: null, label: 'Wszystkie', count: periodTotal }, ...REPORT_STATUSES.map((status) => ({ key: status, label: STATUS_LABELS[status], count: data?.counts?.[status] }))]}
+            />
+            {/* !basis-full / sm:!basis-auto: nadpisują [&>*]:flex-1 akcji PageHeader (pełna linia na telefonie). */}
             <div className="relative !basis-full sm:w-[250px] sm:!basis-auto">
               <label htmlFor="zgloszenia-szukaj" className="sr-only">
                 Szukaj po temacie lub nadawcy
@@ -276,45 +275,45 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2.5">
-            <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto">
-              <label className="sr-only" htmlFor="zgloszenia-zrodlo">
-                Źródło
-              </label>
-              <select
-                id="zgloszenia-zrodlo"
-                name="zrodlo"
-                autoComplete="off"
-                value={state.source ?? ''}
-                onChange={(event) => filter({ source: (event.target.value || null) as ReportSource | null })}
-                className={`${CONTROL} min-w-0 md:w-auto`}
-              >
-                <option value="" className="bg-field text-ink">
-                  Źródło: wszystkie
-                </option>
-                {(Object.keys(SOURCE_LABELS) as ReportSource[]).map((source) => (
-                  <option key={source} value={source} className="bg-field text-ink">
-                    {SOURCE_LABELS[source]}
-                  </option>
-                ))}
-              </select>
-              <label className="sr-only" htmlFor="zgloszenia-okres">
-                Okres
-              </label>
-              <select
-                id="zgloszenia-okres"
-                name="okres"
-                autoComplete="off"
-                value={state.period}
-                onChange={(event) => filter({ period: event.target.value as InboxPeriod })}
-                className={`${CONTROL} min-w-0 md:w-auto`}
-              >
-                {(Object.keys(PERIOD_LABELS) as InboxPeriod[]).map((period) => (
-                  <option key={period} value={period} className="bg-field text-ink">
-                    {PERIOD_LABELS[period]}
-                  </option>
-                ))}
-              </select>
-            </div>
+        <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto">
+          <label className="sr-only" htmlFor="zgloszenia-zrodlo">
+            Źródło
+          </label>
+          <select
+            id="zgloszenia-zrodlo"
+            name="zrodlo"
+            autoComplete="off"
+            value={state.source ?? ''}
+            onChange={(event) => filter({ source: (event.target.value || null) as ReportSource | null })}
+            className={`${CONTROL} min-w-0 md:w-auto`}
+          >
+            <option value="" className="bg-field text-ink">
+              Źródło: wszystkie
+            </option>
+            {(Object.keys(SOURCE_LABELS) as ReportSource[]).map((source) => (
+              <option key={source} value={source} className="bg-field text-ink">
+                {SOURCE_LABELS[source]}
+              </option>
+            ))}
+          </select>
+          <label className="sr-only" htmlFor="zgloszenia-okres">
+            Okres
+          </label>
+          <select
+            id="zgloszenia-okres"
+            name="okres"
+            autoComplete="off"
+            value={state.period}
+            onChange={(event) => filter({ period: event.target.value as InboxPeriod })}
+            className={`${CONTROL} min-w-0 md:w-auto`}
+          >
+            {(Object.keys(PERIOD_LABELS) as InboxPeriod[]).map((period) => (
+              <option key={period} value={period} className="bg-field text-ink">
+                {PERIOD_LABELS[period]}
+              </option>
+            ))}
+          </select>
+        </div>
         <FilterChips chips={chips} onClear={clearFilters} />
       </div>
 
@@ -323,51 +322,57 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
           {actionError}
         </p>
       )}
-
-        {error ? (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-btn bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">
-            <span>{error}</span>
-            <Button variant="secondary" size="sm" onClick={() => setReloadKey((key) => key + 1)}>
-              Spróbuj ponownie
-            </Button>
-          </div>
-        ) : showSkeleton ? (
-          <RowListSkeleton label="Wczytywanie zgłoszeń…" />
-        ) : data && items.length === 0 ? (
-          <div aria-busy={loading} className={`rounded-card bg-surface ${loading ? 'opacity-60 transition-opacity motion-reduce:transition-none' : ''}`}>
-            <EmptyState hasAny={data.hasAny} filtersActive={filtersActive} onClear={clearFilters} onAllTime={() => filter({ period: 'all' })} period={state.period} />
-          </div>
-        ) : (
-          <div aria-busy={loading} className={loading ? 'opacity-60 transition-opacity motion-reduce:transition-none' : undefined}>
-            <RowList
-              label="Zgłoszenia podejrzanych wiadomości"
-              columns={columns}
-              rows={items}
-              rowKey={(item) => item.id}
-              rowClassName="relative hover:[&>td]:bg-raised"
-              rowTestId="report-row"
-              sort={state.sort}
-              onSort={(next) => navigate({ ...state, sort: next as InboxSort, page: 1 })}
-              actions={(item) => {
-                const menu: RowMenuItem[] = [{ label: 'Otwórz zgłoszenie', onSelect: () => window.location.assign(`/reports/${item.id}`) }];
-                for (const status of REPORT_STATUSES) {
-                  if (status === item.status || status === 'NEW') continue;
-                  menu.push({ label: `Oznacz: ${STATUS_LABELS[status]}`, disabled: busyId !== null, onSelect: () => void changeStatus(item, status) });
-                }
-                return <RowMenu label={item.subject ? untrustedText(item.subject) : PURGED_SUBJECT} items={menu} />;
-              }}
-            />
-          </div>
-        )}
-        {/* Liczba wyników tylko dla czytnika ekranu (na ekranie liczby są w przełączniku statusu - bez powtórzeń). */}
-        <p role="status" aria-live="polite" className="sr-only">
-          {data && !error ? (periodTotal !== null && periodTotal !== data.total ? `${data.total} z ${periodTotal} zgłoszeń` : `${data.total} ${plural(data.total)}`) : ''}
+      {notice && (
+        <p ref={noticeRef} tabIndex={-1} role="status" className="mb-4 rounded-btn bg-success-soft px-3 py-2 text-sm font-semibold text-success-ink outline-none">
+          {notice}
         </p>
-        {data && !error && pages > 1 && (
-          <div className="mt-5 flex justify-end">
-            <Pagination page={Math.min(state.page, pages)} pages={pages} onPage={(page) => navigate({ ...state, page })} label="Strony listy zgłoszeń" />
-          </div>
-        )}
+      )}
+
+      {error ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-btn bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">
+          <span>{error}</span>
+          <Button variant="secondary" size="sm" onClick={() => setReloadKey((key) => key + 1)}>
+            Spróbuj ponownie
+          </Button>
+        </div>
+      ) : showSkeleton ? (
+        <RowListSkeleton label="Wczytywanie zgłoszeń…" />
+      ) : data && items.length === 0 ? (
+        <div aria-busy={loading} className={`rounded-card bg-surface ${loading ? 'opacity-60 transition-opacity motion-reduce:transition-none' : ''}`}>
+          <EmptyState hasAny={data.hasAny} filtersActive={filtersActive} onClear={clearFilters} onAllTime={() => filter({ period: 'all' })} period={state.period} />
+        </div>
+      ) : (
+        <div aria-busy={loading} className={loading ? 'opacity-60 transition-opacity motion-reduce:transition-none' : undefined}>
+          <RowList
+            label="Zgłoszenia podejrzanych wiadomości"
+            columns={columns}
+            rows={items}
+            rowKey={(item) => item.id}
+            rowClassName="relative hover:[&>td]:bg-raised"
+            rowTestId="report-row"
+            sort={state.sort}
+            onSort={(next) => navigate({ ...state, sort: next as InboxSort, page: 1 })}
+            actions={(item) => {
+              const menu: RowMenuItem[] = [{ label: 'Otwórz zgłoszenie', onSelect: () => router.push(`/reports/${item.id}`) }];
+              // Bez bieżącego statusu i bez „Nowe” (powrót do nowego to nie krok analizy).
+              for (const status of REPORT_STATUSES) {
+                if (status === item.status || status === 'NEW') continue;
+                menu.push({ label: `Oznacz: ${STATUS_LABELS[status]}`, disabled: busyId !== null, onSelect: () => void changeStatus(item, status) });
+              }
+              return <RowMenu label={item.subject ? untrustedText(item.subject) : PURGED_SUBJECT} items={menu} />;
+            }}
+          />
+        </div>
+      )}
+      {/* Liczba wyników tylko dla czytnika ekranu (na ekranie liczby są w przełączniku statusu - bez powtórzeń). */}
+      <p role="status" aria-live="polite" className="sr-only">
+        {data && !error ? (periodTotal !== null && periodTotal !== data.total ? `${data.total} z ${periodTotal} zgłoszeń` : `${data.total} ${plural(data.total)}`) : ''}
+      </p>
+      {data && !error && pages > 1 && (
+        <div className="mt-5 flex justify-end">
+          <Pagination page={Math.min(state.page, pages)} pages={pages} onPage={(page) => navigate({ ...state, page })} label="Strony listy zgłoszeń" />
+        </div>
+      )}
     </div>
   );
 }

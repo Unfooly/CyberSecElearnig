@@ -35,10 +35,15 @@ export function CampaignStatusPill({ status }: { status: CampaignStatus }) {
 
 /** Na liście: zakończona kampania bez ani jednej wysłanej wiadomości dostaje „Nie wysłano” (makieta „kampanie”, D-302). */
 function ListStatusPill({ campaign }: { campaign: Campaign }) {
-  if (campaign.status === 'COMPLETED' && campaign.counts.sent === 0) {
+  if (campaign.status === 'COMPLETED' && nothingSent(campaign)) {
     return <Pill tone="danger">Nie wysłano</Pill>;
   }
   return <CampaignStatusPill status={campaign.status} />;
+}
+
+/** Nic nie wyszło - ani potwierdzone, ani niepewne (timeout dostawcy mógł jednak dostarczyć część wiadomości). */
+function nothingSent({ counts }: Campaign): boolean {
+  return counts.sent === 0 && counts.uncertain === 0;
 }
 
 const FILTER_LABELS: Record<FilterStatus, string> = { RUNNING: 'Trwające', SCHEDULED: 'Zaplanowane', COMPLETED: 'Zakończone' };
@@ -120,7 +125,8 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
         title="Kampanie"
         info={
           <>
-            Wyniki to same sumy całej kampanii, bez nazwisk; przy mniej niż {minGroup} odbiorcach są ukryte („–”, powód w dymku).
+            Wyniki to same sumy całej kampanii, bez nazwisk; gdy wiadomość dostało mniej niż {minGroup} osoby, są ukryte („–”, powód w dymku po
+            najechaniu).
             {firstResult?.dataAsOf ? ` Wyniki z ${formatDateTime(firstResult.dataAsOf, timezone)}, odświeżane co godzinę.` : ''}
             {truncated ? ` Lista obejmuje ${MAX_LISTED_CAMPAIGNS} najnowszych kampanii.` : ''}
           </>
@@ -181,6 +187,10 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
           )}
         />
       )}
+      {/* Liczba wyników dla czytnika ekranu po zmianie filtra (na ekranie liczby są w przełączniku statusu). */}
+      <p role="status" aria-live="polite" className="sr-only">
+        {campaigns.length > 0 ? (state.status ? `${filtered.length} z ${campaigns.length} kampanii` : `${campaigns.length} kampanii`) : ''}
+      </p>
       {pages > 1 && (
         <div className="mt-5 flex justify-end">
           <Pagination page={page} pages={pages} onPage={(next) => navigate({ ...state, page: next })} label="Strony listy kampanii" />
@@ -242,14 +252,20 @@ function CampaignName({ campaign, timezone }: { campaign: Campaign; timezone?: s
       <p className="mt-0.5 truncate text-[13px] text-muted">
         <bdi>{untrustedText(campaign.templateName)}</bdi>
       </p>
+      {/* Telefon: wynik (albo powód jego braku) w osobnej linii, żeby obcięcie okna wysyłki go nie zjadało. */}
+      <p className="mt-0.5 truncate text-[13px] text-muted md:hidden" data-testid="phone-result">
+        {shown ? (
+          <span className="tabular-nums">
+            {shown.clicked ?? 0} kliknęło · {shown.reported ?? 0} zgłosiło
+          </span>
+        ) : (
+          shortHiddenReason(campaign)
+        )}
+      </p>
       <p className="mt-0.5 truncate text-[13px] text-muted md:hidden">
         <span className="tabular-nums">{formatDateRange(campaign.windowStart, campaign.windowEnd, timezone)}</span>
         {' · '}
-        <span className="tabular-nums">
-          {shown
-            ? `${shown.clicked ?? 0} kliknęło · ${shown.reported ?? 0} zgłosiło`
-            : `${campaign.counts.total} ${campaign.counts.total === 1 ? 'odbiorca' : 'odbiorców'}`}
-        </span>
+        <span className="tabular-nums">{campaign.counts.total}</span> {campaign.counts.total === 1 ? 'odbiorca' : 'odbiorców'}
       </p>
     </div>
   );
@@ -261,18 +277,27 @@ function MetricCell({ campaign, metric }: { campaign: Campaign; metric: Metric }
   if (shown) return <>{shown[metric] ?? 0}</>;
   const reason = hiddenReason(campaign);
   return (
-    <span title={reason} className="font-normal text-muted">
+    // relative z-10: ponad nakładką linku wiersza (after:inset-0) - inaczej dymek `title` nie pokazuje się pod kursorem.
+    <span title={reason} className="relative z-10 cursor-help font-normal text-muted">
       <span aria-hidden="true">–</span>
       <span className="sr-only">{reason}</span>
     </span>
   );
 }
 
+/** Skrót powodu na wąski podpis telefonu (pełny powód: dymek na komputerze, szczegóły kampanii). */
+function shortHiddenReason(campaign: Campaign): string {
+  if (campaign.status === 'SCHEDULED') return 'Jeszcze się nie zaczęła';
+  if (campaign.status !== 'RUNNING' && nothingSent(campaign)) return 'Nic nie wysłano';
+  return 'Wynik ukryty';
+}
+
 /** Dlaczego wyniku nie widać. */
-function hiddenReason({ status, counts, results }: Campaign): string {
+function hiddenReason(campaign: Campaign): string {
+  const { status, counts, results } = campaign;
   const min = results?.minGroupSize ?? FALLBACK_MIN_GROUP;
   if (status === 'SCHEDULED') return 'Kampania jeszcze się nie zaczęła';
-  if (status !== 'RUNNING' && counts.sent === 0) return 'Nie wysłano żadnej wiadomości';
+  if (status !== 'RUNNING' && nothingSent(campaign)) return 'Nie wysłano żadnej wiadomości';
   if (counts.total < min) return `Wynik ukryty: mniej niż ${min} odbiorców`;
   if (counts.sent < min) return status === 'RUNNING' ? `Wynik pojawi się, gdy wiadomość dostaną co najmniej ${min} osoby` : `Wynik ukryty: dostarczono mniej niż ${min} wiadomości`;
   return 'Wynik pojawi się w ciągu godziny';

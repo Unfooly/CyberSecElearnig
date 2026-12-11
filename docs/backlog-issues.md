@@ -1112,6 +1112,13 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   decyzja: zostawić czy `accent-solid` (dawniej `accent-fill`, D-290) jak w panelu; okna bloków są portalem do `<body>` (poza ramką) - motyw nadać im osobno.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
+### B-225 Zmiana statusu zgłoszenia nie sprawdza statusu widzianego przez admina (D-301)
+- Etykiety: `P3`, `api`, `mod:threat-reports` · Źródło: code review PR 3 przebudowy, 2026-12-11.
+- Opis: `POST /threat-reports/inbox/:id/status` porównuje z aktualnym statusem w bazie, nie z tym, który admin widział. „Oznacz: Zagrożenie”
+  z listy (albo ze szczegółów) nadpisze bez 409 status, który ktoś inny w międzyczasie zmienił na „Bezpieczne”. Propozycja: opcjonalne
+  `expectedStatus` w `ChangeStatusDto` (warunek w `updateMany`), wysyłane z listy i szczegółów. Zachowanie istniało przed D-301.
+- Akceptacja: test e2e - zmiana z nieaktualnym `expectedStatus` daje 409 i nie dopisuje zdarzenia; izolacja A/B bez zmian.
+
 ### B-224 Wspólna lista (`RowList`) i Zespół: odłożone po review (D-300)
 - Etykiety: `P3`, `tech-debt`, `mod:web` · Źródło: code review PR 2 przebudowy, 2026-12-11.
 - Opis:

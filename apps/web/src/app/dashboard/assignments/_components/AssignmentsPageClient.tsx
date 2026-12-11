@@ -1,12 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
+import Button from '@/components/ui/Button';
 import PageHeader from '@/components/ui/PageHeader';
 import type { DepartmentOption } from '@/lib/users-types';
 import type { AssignCourseResult, CourseAssignmentOverview } from '@/lib/assignment-types';
 import AssignCourseModal, { assignSummary } from './AssignCourseModal';
 import CourseAssignmentsPanel from './CourseAssignmentsPanel';
-import CourseAssignmentsTable, { AssignmentsSummaryTiles } from './CourseAssignmentsTable';
+import CourseAssignmentsTable from './CourseAssignmentsTable';
 import LearningPathsSection from './LearningPathsSection';
 
 /** Przypisania kursów (D-232): lista kursów z licznikami dla organizacji, przypisanie, osoby przy kursie. */
@@ -19,6 +21,8 @@ export default function AssignmentsPageClient() {
   const [notice, setNotice] = useState<string | null>(null);
   // Klucz panelu osób: po przypisaniu panel otwartego kursu ładuje się od nowa.
   const [panelVersion, setPanelVersion] = useState(0);
+  // „Nowa ścieżka” w nagłówku strony otwiera edytor w sekcji ścieżek (licznik - każde kliknięcie to nowe otwarcie).
+  const [newPathRequest, setNewPathRequest] = useState(0);
 
   const loadCourses = useCallback(async () => {
     try {
@@ -58,7 +62,14 @@ export default function AssignmentsPageClient() {
 
   return (
     <>
-      <PageHeader title="Przypisania kursów" />
+      <PageHeader
+        title="Przypisania"
+        actions={
+          <Button icon={<Plus aria-hidden="true" size={16} strokeWidth={2.4} />} disabled={!courses || courses.length === 0} onClick={() => setNewPathRequest((value) => value + 1)}>
+            Nowa ścieżka
+          </Button>
+        }
+      />
 
       {notice && (
         <p role="status" className="mb-4 rounded-btn bg-success-soft px-3 py-2 text-sm text-success-ink">
@@ -76,6 +87,7 @@ export default function AssignmentsPageClient() {
         <LearningPathsSection
           courses={courses}
           departments={departments}
+          newPathRequest={newPathRequest}
           onAssigned={(message) => {
             setNotice(message);
             setPanelVersion((value) => value + 1);
@@ -86,8 +98,7 @@ export default function AssignmentsPageClient() {
 
       {courses && (
         <>
-          <h2 className="mb-3 text-lg font-bold">Kursy</h2>
-          <AssignmentsSummaryTiles courses={courses} />
+          <h2 className="mb-2 text-lg font-bold">Kursy</h2>
           <CourseAssignmentsTable
             courses={courses}
             expanded={expanded}

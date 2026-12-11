@@ -55,6 +55,26 @@ describe('localizedIcon: tajne trofea pod nazwą z hashem treści (B-155; D-261:
     }
   });
 
+  it('każde osiągnięcie ma plik grafiki: każda grafika z migracji katalogu (źródło na wdrożeniu) jest na liście i ma plik', () => {
+    // Nazwy grafik czytane wprost z migracji - nowa odznaka dodana migracją bez pliku (albo bez wpisu tutaj) wywala test, zamiast
+    // pokazać pracownikowi pusty heksagon. `-zablokowane` (poza neutralną grafiką tajnych) to nazwy historyczne bez plików (D-174).
+    const migrations = join(__dirname, '..', '..', 'prisma', 'migrations');
+    const fromMigrations = new Set<string>();
+    for (const dir of readdirSync(migrations)) {
+      const file = join(migrations, dir, 'migration.sql');
+      if (!existsSync(file)) continue;
+      for (const match of readFileSync(file, 'utf8').matchAll(/'(osiagniecie-[a-z0-9-]+)'/g)) {
+        if (!match[1].endsWith('-zablokowane') || match[1] === SECRET_LOCKED_ICON) fromMigrations.add(match[1]);
+      }
+    }
+    expect([...fromMigrations].sort()).toEqual([...CATALOG_ICONS].sort());
+    for (const locale of LOCALES) {
+      for (const icon of fromMigrations) {
+        expect(existsSync(join(achievements, `${localizedIcon(icon, locale)}.svg`))).toBe(true);
+      }
+    }
+  });
+
   it('każda odznaka z katalogu ma grafikę w obu językach (po nazwie, którą poda API)', () => {
     expect(CATALOG_ICONS.length).toBe(Object.keys(ACHIEVEMENT_TEXTS).length + 1);
     for (const locale of LOCALES) {

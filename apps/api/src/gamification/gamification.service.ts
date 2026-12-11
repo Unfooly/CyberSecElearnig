@@ -23,6 +23,7 @@ import {
 } from './gamification.constants';
 import { ContentLocale, choosePlayerLocale, localizeContent, parseAcceptLanguage } from '@cyberszkolo/content';
 import { SECRET_ACHIEVEMENT_LABEL, localizedBadgeTexts, localizedIcon } from './achievement-texts';
+import { ACTIVITY_PAGE_SIZE, ActivityItem, mergeActivity, olderThan, parseActivityCursor } from './activity';
 import { BadgeListItemDto } from './dto/badge-list-item.dto';
 import { LeaderboardDto, LeaderboardEntryDto, PinnedAchievementDto } from './dto/leaderboard-entry.dto';
 import { UserGamificationSummaryDto } from './dto/user-gamification-summary.dto';
@@ -186,6 +187,76 @@ export class GamificationService {
           unlockedAt: userBadge.unlockedAt,
         })),
       };
+    });
+  }
+
+  /**
+   * Oś czasu „Działania” WŁASNEGO profilu (D-307): zdobyte odznaki, ukończone moduły i zgłoszone symulacje, od najnowszych, po
+   * ACTIVITY_PAGE_SIZE na stronę. organizationId i userId wyłącznie z JWT; każde źródło filtrowane po obu (plus RLS). Z symulacji
+   * tylko typ i chwila zgłoszenia - bez kampanii, szablonu i treści maila (pracownik wie już, że to była symulacja: odpowiedź
+   * zgłoszenia, isSimulation). XP: moduł - jak przy ukończeniu (100 + 50 za 100%); odznaka - jej nagroda (odznaki przyznane wstecznie
+   * XP nie dały, ale tego system nie zapisuje).
+   */
+  async listActivity(organizationId: string, userId: string, before: string | undefined, acceptLanguage?: string): Promise<{ items: ActivityItem[]; nextCursor: string | null }> {
+    const cursor = parseActivityCursor(before);
+    const take = ACTIVITY_PAGE_SIZE + 1;
+    return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+      const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { contentLocale: true } });
+      const locale = choosePlayerLocale(user.contentLocale, parseAcceptLanguage(acceptLanguage));
+      const [badges, completions, reports] = await Promise.all([
+        tx.userBadge.findMany({
+          where: { organizationId, userId, badge: { retiredAt: null }, ...olderThan('BADGE', 'unlockedAt', cursor) },
+          select: { id: true, unlockedAt: true, badge: true },
+          orderBy: [{ unlockedAt: 'desc' }, { id: 'desc' }],
+          take,
+        }),
+        // Bez filtra archivedAt (D-069): ukończenie sprzed restartu to też historia.
+        tx.courseAssignment.findMany({
+          where: { organizationId, userId, status: AssignmentStatus.COMPLETED, completedAt: { not: null }, ...olderThan('MODULE_COMPLETED', 'completedAt', cursor) },
+          select: { id: true, completedAt: true, score: true, course: { select: { id: true, title: true, thumbnail: true } } },
+          orderBy: [{ completedAt: 'desc' }, { id: 'desc' }],
+          take,
+        }),
+        tx.phishingCampaignRecipient.findMany({
+          where: { organizationId, userId, reportedAt: { not: null }, ...olderThan('SIMULATION_REPORTED', 'reportedAt', cursor) },
+          select: { id: true, reportedAt: true },
+          orderBy: [{ reportedAt: 'desc' }, { id: 'desc' }],
+          take,
+        }),
+      ]);
+
+      return mergeActivity([
+        badges.map((row) => ({
+          key: `BADGE:${row.id}`,
+          type: 'BADGE' as const,
+          at: row.unlockedAt,
+          title: localizedBadgeTexts(row.badge, locale).title,
+          icon: localizedIcon(row.badge.icon, locale) ?? row.badge.icon,
+          thumbnail: null,
+          courseId: null,
+          xp: row.badge.xpReward > 0 ? row.badge.xpReward : null,
+        })),
+        completions.map((row) => ({
+          key: `MODULE_COMPLETED:${row.id}`,
+          type: 'MODULE_COMPLETED' as const,
+          at: row.completedAt as Date,
+          title: row.course.title,
+          icon: null,
+          thumbnail: row.course.thumbnail,
+          courseId: row.course.id,
+          xp: COURSE_COMPLETION_XP + (row.score === 100 ? PERFECT_SCORE_XP : 0),
+        })),
+        reports.map((row) => ({
+          key: `SIMULATION_REPORTED:${row.id}`,
+          type: 'SIMULATION_REPORTED' as const,
+          at: row.reportedAt as Date,
+          title: null,
+          icon: null,
+          thumbnail: null,
+          courseId: null,
+          xp: null,
+        })),
+      ]);
     });
   }
 

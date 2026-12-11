@@ -31,11 +31,15 @@ export default async function ReportsPage() {
   return (
     <AppShell userEmail={payload.email ?? null} role={payload.role}>
       <PageContainer size={isAdmin ? 1280 : 1080}>
-        <PageHeader
-          title="Zgłoszenia podejrzanych wiadomości"
-          info={isAdmin ? 'Zgłoszenia pracowników do analizy. Zgłoszenia ćwiczebnych symulacji nie trafiają do tej listy.' : 'Zgłoszenia z Twojego działu (widok ograniczony).'}
-        />
-        {isAdmin ? <AdminInbox timezone={timezone} /> : <DepartmentInbox />}
+        {/* Widok administratora ma własny nagłówek z filtrem statusu i szukaniem (makieta „zgloszenia”, D-301). */}
+        {isAdmin ? (
+          <AdminInbox timezone={timezone} />
+        ) : (
+          <>
+            <PageHeader title="Zgłoszenia" info="Zgłoszenia z Twojego działu (widok ograniczony)." />
+            <DepartmentInbox />
+          </>
+        )}
       </PageContainer>
     </AppShell>
   );

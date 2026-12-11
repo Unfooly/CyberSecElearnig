@@ -60,6 +60,8 @@ export function RowList<T>({
   onSort,
   actions,
   below,
+  rowClassName,
+  rowTestId,
 }: {
   /** Podpis tabeli dla czytnika ekranu. */
   label: string;
@@ -72,6 +74,10 @@ export function RowList<T>({
   actions?: (row: T) => ReactNode;
   /** Dodatkowa karta pod wierszem na całą szerokość (np. potwierdzenie usunięcia); `null` = brak. */
   below?: (row: T) => ReactNode;
+  /** Klasy wiersza (np. `relative` dla linku na cały wiersz). */
+  rowClassName?: string;
+  /** `data-testid` wiersza (testy). */
+  rowTestId?: string;
 }) {
   const wide = useWideScreen();
   // colSpan liczy także kolumny schowane przez `display:none` - na telefonie za duży colSpan tworzy w `table-fixed` puste kolumny
@@ -125,7 +131,7 @@ export function RowList<T>({
           const extra = below?.(row);
           return (
             <Fragment key={rowKey(row)}>
-              <tr>
+              <tr className={rowClassName} data-testid={rowTestId}>
                 {columns.map((column) => (
                   <td key={column.key} className={`${CELL} ${hideClass(column)} ${column.className ?? ''} ${column.cellClassName ?? ''}`}>
                     {column.cell(row)}

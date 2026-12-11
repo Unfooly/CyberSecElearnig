@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import SettingsClient, { type SettingsClientProps } from './SettingsClient';
 import type { OrganizationOverview } from '@/lib/organization';
 
@@ -469,13 +469,28 @@ describe('SettingsClient v3: treść sekcji', () => {
     expect(screen.queryByRole('button', { name: 'Zapisz' })).not.toBeInTheDocument();
   });
 
-  it('długa domena (60+ znaków) zawija się w nagłówku nawigacji, nie rozpycha układu', () => {
+  it('długa domena (60+ znaków): pole domeny ucina tekst (pełna nazwa w title), nie rozpycha układu', () => {
     const long = `${'bardzo-dluga-nazwa-domeny-firmy-'.repeat(2)}przyklad.com.pl`;
     expect(long.length).toBeGreaterThan(60);
     renderSettings({ organization: { ...BASE, domain: { ...BASE.domain!, name: long } } });
-    const header = screen.getAllByText(long).find((element) => element.tagName === 'P') as HTMLElement;
-    expect(header.className).toContain('[overflow-wrap:anywhere]');
-    expect(header).toHaveAttribute('translate', 'no');
+    const field = screen.getByLabelText('Domena');
+    expect(field.className).toContain('truncate');
+    expect(field).toHaveAttribute('title', long);
+    expect(field).toHaveAttribute('translate', 'no');
+  });
+
+  it('nagłówek wg makiety (D-304): tytuł i sekcje jako przełącznik; historia zmian jako osobna karta poza sekcją', () => {
+    const { unmount } = renderSettings({ history: { items: [], nextCursor: null } });
+    expect(screen.getByRole('heading', { level: 1, name: 'Ustawienia' })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Sekcje ustawień' });
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Organizacja', 'Pracownicy', 'Powiadomienia', 'Prywatność wyników', 'Twoje konto']);
+    expect(within(nav).getByRole('link', { name: 'Organizacja' })).toHaveAttribute('aria-current', 'page');
+    const history = screen.getByRole('region', { name: 'Historia zmian' });
+    expect(screen.getByRole('region', { name: 'Organizacja' })).not.toContainElement(history);
+    unmount();
+    // „Twoje konto” to ustawienia osoby, nie organizacji - bez karty historii.
+    renderSettings({ initialSection: 'konto', history: { items: [], nextCursor: null } });
+    expect(screen.queryByRole('region', { name: 'Historia zmian' })).toBeNull();
   });
 });
 

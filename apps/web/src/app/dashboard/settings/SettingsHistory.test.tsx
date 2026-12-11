@@ -63,19 +63,21 @@ describe('SettingsHistory (B-199, D-246)', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<SettingsHistory initial={{ items: [entry('a', 'SELF_JOIN', { newValue: { enabled: false } })], nextCursor: 'a' }} timezone="Europe/Warsaw" />);
 
-    expect(screen.getByText('Samodzielne dołączanie pracowników')).toBeInTheDocument();
-    expect(screen.getByText(/admin@firma\.pl/)).toBeInTheDocument();
-    expect(screen.getByText(/11:00/)).toBeInTheDocument();
+    // Wiersz wg makiety (D-304): „zdarzenie: zmiana” po lewej, „data, osoba” po prawej.
+    expect(screen.getByText('Samodzielne dołączanie pracowników: wyłączono')).toBeInTheDocument();
+    const row = screen.getByText('Samodzielne dołączanie pracowników: wyłączono').closest('li') as HTMLElement;
+    expect(row).toHaveTextContent(/11:00, admin@firma\.pl/);
 
     fireEvent.click(screen.getByRole('button', { name: 'Pokaż starsze zmiany' }));
-    expect(await screen.findByText('Ranking pracowników')).toBeInTheDocument();
+    expect(await screen.findByText('Ranking pracowników: włączono')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/organization/settings/history?cursor=a', { cache: 'no-store' });
     expect(screen.queryByRole('button', { name: 'Pokaż starsze zmiany' })).toBeNull();
   });
 
-  it('nagłówek h3 „Historia zmian” (ustawienia v3: h3 w sekcji „Organizacja”)', () => {
+  it('osobna karta: region z nagłówkiem h2 „Historia zmian” (D-304)', () => {
     render(<SettingsHistory initial={{ items: [], nextCursor: null }} />);
-    expect(screen.getByRole('heading', { level: 3, name: 'Historia zmian' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Historia zmian' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Historia zmian' })).toBeInTheDocument();
   });
 
   it('błąd dociągania: komunikat w regionie aria-live, lista bez zmian, przycisk zostaje', async () => {

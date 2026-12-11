@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNo
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Button, { FOCUS_RING } from '@/components/ui/Button';
+import { PAGE_TITLE } from '@/components/ui/PageHeader';
 import { DEFAULT_TIMEZONE } from '@/lib/datetime';
 import type { OrganizationOverview } from '@/lib/organization';
 import type { PersonalResultsSettings, VisibilityAuditEntry } from '@/lib/phishing-types';
@@ -422,17 +423,6 @@ export default function SettingsClient({ organization, initialSection, reminders
             </div>
           </div>
         </Subsection>
-
-        {history ? (
-          // key = najnowszy wpis: po zapisie (router.refresh) nowa pierwsza strona zastępuje stan listy (także dociągnięte starsze).
-          <SettingsHistory key={history.items[0]?.id ?? 'pusto'} initial={history} timezone={timezoneForDates} />
-        ) : (
-          !isPending && (
-            <Subsection title="Historia zmian" description="Kto i kiedy zmienił ustawienia organizacji.">
-              <p className="text-sm text-muted">Nie udało się wczytać historii zmian. Odśwież stronę za chwilę.</p>
-            </Subsection>
-          )
-        )}
       </>
     ),
     pracownicy: (
@@ -516,18 +506,18 @@ export default function SettingsClient({ organization, initialSection, reminders
     konto: <AccountSection />,
   };
 
+  // „Historia zmian” (D-246) dotyczy ustawień organizacji - osobna karta pod sekcjami organizacji (nie pod „Twoje konto” ani „Prywatność
+  // wyników”, która ma własny dziennik wglądów).
+  const showHistory = section === 'organizacja' || section === 'pracownicy' || section === 'powiadomienia';
+
   return (
     // data-settings-v3: zaczepienie stylów strony (scroll-padding pod przyklejoną stopką, touch-action) w globals.css.
-    <div data-settings-v3 className="overflow-hidden rounded-[26px] border border-border bg-surface md:grid md:grid-cols-[290px_minmax(0,1fr)]">
-      <div className="bg-nav-panel px-4 pb-4 pt-6 sm:px-8 md:px-[22px] md:py-10">
-        <h1 className="px-3 text-[25px] font-bold leading-tight tracking-[-0.02em]">Ustawienia</h1>
-        {domain && (
-          <p translate="no" className="px-3 pt-0.5 text-[13px] text-muted [overflow-wrap:anywhere]">
-            {domain.name}
-          </p>
-        )}
-        <nav aria-label="Sekcje ustawień" data-settings-nav className="mt-4 md:mt-6">
-          <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-8 sm:px-8 md:mx-0 md:flex-col md:gap-1 md:overflow-visible md:px-0 md:pb-0">
+    <div data-settings-v3>
+      {/* Makieta „ustawienia” (D-304): tytuł i sekcje jako przełącznik w nagłówku; linki z `?sekcja=` (nawigacja, nie filtr). */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className={PAGE_TITLE}>Ustawienia</h1>
+        <nav aria-label="Sekcje ustawień" data-settings-nav className="w-full min-w-0 sm:w-auto">
+          <ul className="flex gap-0.5 overflow-x-auto rounded-[10px] bg-surface p-0.5">
             {SECTIONS.map((item) => {
               const active = item.id === section;
               return (
@@ -536,14 +526,10 @@ export default function SettingsClient({ organization, initialSection, reminders
                     href={sectionHref(item.id)}
                     aria-current={active ? 'page' : undefined}
                     onClick={(event) => onNavClick(event, item.id)}
-                    className={`flex h-11 items-center gap-3 whitespace-nowrap rounded-pill px-4 font-semibold md:rounded-[10px] md:px-3.5 ${FOCUS_RING} ${
-                      active ? 'bg-accent-solid text-white' : 'text-muted hover:bg-hover hover:text-ink max-md:bg-raised'
+                    className={`inline-flex h-11 items-center whitespace-nowrap rounded-[8px] px-3.5 text-sm font-semibold ${FOCUS_RING} focus-visible:outline-offset-[-2px] ${
+                      active ? 'bg-accent-soft text-accent-ink' : 'text-ink hover:bg-raised'
                     }`}
                   >
-                    <span
-                      aria-hidden="true"
-                      className={`h-2.5 w-2.5 shrink-0 rounded-full ${active ? 'bg-white ring-[3px] ring-white/30' : item.dot}`}
-                    />
                     {item.label}
                   </a>
                 </li>
@@ -553,33 +539,47 @@ export default function SettingsClient({ organization, initialSection, reminders
         </nav>
       </div>
 
-      <div className="flex min-w-0 flex-col px-4 pt-6 sm:px-8 md:min-h-[640px] md:px-14 md:pb-10 md:pt-10">
-        {SECTIONS.map((item) => {
-          const active = item.id === section;
-          return (
-            <section
-              key={item.id}
-              aria-labelledby={`ustawienia-${item.id}-naglowek`}
-              hidden={!active}
-              className={active ? 'flex max-w-[820px] flex-1 flex-col max-md:pb-6' : 'hidden'}
+      {SECTIONS.map((item) => {
+        const active = item.id === section;
+        return (
+          <section
+            key={item.id}
+            aria-labelledby={`ustawienia-${item.id}-naglowek`}
+            hidden={!active}
+            className={active ? 'flex flex-col rounded-card bg-surface px-4 pb-6 pt-1 sm:px-8 md:pb-8' : 'hidden'}
+          >
+            {/* Nazwa sekcji jest w przełączniku - nagłówek tylko dla czytnika ekranu (i cel fokusu po zmianie sekcji). */}
+            <h2
+              id={`ustawienia-${item.id}-naglowek`}
+              ref={(element) => {
+                headingRefs.current[item.id] = element;
+              }}
+              tabIndex={-1}
+              className="sr-only"
             >
-              <h2
-                id={`ustawienia-${item.id}-naglowek`}
-                ref={(element) => {
-                  headingRefs.current[item.id] = element;
-                }}
-                tabIndex={-1}
-                className={`border-b border-border pb-5 text-[26px] font-extrabold tracking-[-0.02em] ${FOCUS_RING}`}
-              >
-                {item.label}
+              {item.label}
+            </h2>
+            <div className="max-w-[820px]">{panels[item.id]}</div>
+            {/* Stopka tylko w aktywnej sekcji z polami do zapisania (jeden region komunikatów na stronie). */}
+            {active && SECTION_FIELDS[item.id] && footer}
+          </section>
+        );
+      })}
+
+      {showHistory &&
+        (history ? (
+          // key = najnowszy wpis: po zapisie (router.refresh) nowa pierwsza strona zastępuje stan listy (także dociągnięte starsze).
+          <SettingsHistory key={history.items[0]?.id ?? 'pusto'} initial={history} timezone={timezoneForDates} />
+        ) : (
+          !isPending && (
+            <section aria-labelledby="historia-zmian-naglowek" className="mt-5 rounded-card bg-surface px-4 py-6 sm:px-8">
+              <h2 id="historia-zmian-naglowek" className="text-[17px] font-bold">
+                Historia zmian
               </h2>
-              {panels[item.id]}
-              {/* Stopka tylko w aktywnej sekcji z polami do zapisania (jeden region komunikatów na stronie). */}
-              {active && SECTION_FIELDS[item.id] && footer}
+              <p className="mt-2 text-sm text-muted">Nie udało się wczytać historii zmian. Odśwież stronę za chwilę.</p>
             </section>
-          );
-        })}
-      </div>
+          )
+        ))}
 
       {pending && (
         <ConfirmDialog

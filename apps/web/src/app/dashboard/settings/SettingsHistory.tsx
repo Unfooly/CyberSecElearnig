@@ -4,7 +4,8 @@ import { useState } from 'react';
 import Button from '@/components/ui/Button';
 import { formatDateTime } from '@/lib/datetime';
 import { describeSettingsChange, isSettingsHistoryPage, type SettingsHistoryEntry, type SettingsHistoryPage } from '@/lib/settings-history';
-import { LiveRegion, Spinner, Subsection } from './settings-ui';
+import InfoTip from '@/components/ui/InfoTip';
+import { LiveRegion, Spinner } from './settings-ui';
 
 /**
  * „Historia zmian” ustawień organizacji (B-199, D-246) w sekcji „Organizacja” (ustawienia v3, D-291): kto, kiedy i co zmienił - najnowsze
@@ -38,25 +39,31 @@ export default function SettingsHistory({ initial, timezone }: { initial: Settin
   }
 
   return (
-    <Subsection id="historia-zmian" title="Historia zmian" description="Kto i kiedy zmienił ustawienia organizacji.">
-      <div className="text-sm">
-        <p className="text-muted">
+    // Osobna karta pod sekcją (makieta „ustawienia”, D-304): zdarzenie po lewej, data i osoba po prawej; zakres dziennika w dymku „i”.
+    <section id="historia-zmian" aria-labelledby="historia-zmian-naglowek" className="mt-5 rounded-card bg-surface px-4 py-6 sm:px-8">
+      <div className="flex items-center gap-2">
+        <h2 id="historia-zmian-naglowek" className="text-[17px] font-bold">
+          Historia zmian
+        </h2>
+        <InfoTip label="O historii zmian">
           Kto i kiedy zmienił ustawienia organizacji: kierownictwo, ścieżkę NIS2 dla zarządu, samodzielne dołączanie, ranking, przypomnienia,
           strefę czasową, trudność symulacji działów i reakcje automatyczne. Wpisów nie można zmienić ani usunąć.
-        </p>
+        </InfoTip>
+      </div>
+      <div className="text-sm">
         {items.length === 0 ? (
           <p className="mt-4 text-muted">Nikt jeszcze nie zmieniał tych ustawień.</p>
         ) : (
-          <ul className="mt-4 divide-y divide-border">
+          <ul className="mt-3 divide-y divide-border">
             {items.map((entry) => {
               const { subject, change } = describeSettingsChange(entry);
               return (
-                <li key={entry.id} className="py-2">
-                  <span className="block [overflow-wrap:anywhere]">
-                    <span className="font-semibold">{subject}</span> - {change}
+                <li key={entry.id} className="flex flex-col gap-0.5 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                    {subject}: {change}
                   </span>
-                  <span className="block text-xs text-muted [overflow-wrap:anywhere]">
-                    <time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt, timezone)}</time> · {entry.actorEmail}
+                  <span className="shrink-0 text-[13px] text-muted [overflow-wrap:anywhere] sm:text-right">
+                    <time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt, timezone)}</time>, {entry.actorEmail}
                   </span>
                 </li>
               );
@@ -79,6 +86,6 @@ export default function SettingsHistory({ initial, timezone }: { initial: Settin
         )}
         <LiveRegion message={error ? { kind: 'error', text: error } : null} className="mt-3" />
       </div>
-    </Subsection>
+    </section>
   );
 }

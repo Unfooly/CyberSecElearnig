@@ -130,7 +130,7 @@ describe('PhishingResultsSettings (ustawienia v3)', () => {
     const changes = screen.getByRole('heading', { level: 3, name: 'Zmiany ustawienia' }).parentElement as HTMLElement;
     expect(changes).toHaveTextContent('Włączono wyniki osobowe');
     expect(changes).toHaveTextContent('Uzasadnienie: Weryfikacja skuteczności szkoleń w dziale sprzedaży.');
-    const views20 = screen.getByRole('heading', { level: 3, name: 'Wglądy i eksporty' }).parentElement as HTMLElement;
+    const views20 = screen.getByRole('heading', { level: 3, name: 'Wglądy i eksporty (ostatnie 20)' }).parentElement as HTMLElement;
     expect(views20.querySelectorAll('li')).toHaveLength(20);
     expect(views20).toHaveTextContent('Zakres: Status pracowników i CSV (dashboard), osób: 10');
   });

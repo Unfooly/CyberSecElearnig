@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Button, { buttonClasses } from '@/components/ui/Button';
+import Button, { buttonClasses, FOCUS_RING } from '@/components/ui/Button';
 import { ConfirmDialog, LiveRegion, Subsection, SwitchRow, type LiveMessage } from './settings-ui';
 
 /**
@@ -46,31 +46,28 @@ export default function OutlookAddinSettings({
   }
 
   return (
-    <Subsection id="outlook" title="Przycisk „Zgłoś phishing” w Outlooku" description="Zgłaszanie i sprawdzanie podejrzanych wiadomości prosto z Outlooka.">
+    <Subsection id="outlook" title="Przycisk „Zgłoś phishing” w Outlooku">
       <div className="space-y-3 text-sm">
-        <p className="text-muted">
-          Pracownicy zgłaszają podejrzaną wiadomość jednym przyciskiem w Outlooku, bez kopiowania jej treści. Zgłoszenie trafia do skrzynki
-          zgłoszeń z oznaczeniem „z Outlooka”. Drugi przycisk, „Sprawdź maila”, pokazuje typowe oznaki phishingu w otwartej wiadomości -
-          sprawdzenie odbywa się w Outlooku, treść nie jest nigdzie wysyłana (chyba że włączysz niżej ocenę AI i pracownik o nią poprosi).
-        </p>
-        <p className="text-muted">
-          Jeśli wgraliście dodatek przed pojawieniem się przycisku „Sprawdź maila”, pobierz plik ponownie i zaktualizuj dodatek w centrum
-          administracyjnym.
-        </p>
-        <ol className="list-decimal space-y-1 pl-5">
-          <li>Pobierz plik dodatku.</li>
-          <li>
-            W centrum administracyjnym Microsoft 365 otwórz Ustawienia → Zintegrowane aplikacje → Przekaż aplikacje niestandardowe, wybierz
-            „Dodatek pakietu Office” i wskaż pobrany plik. Przypisz dodatek wszystkim albo wybranym osobom.
-          </li>
-          <li>
-            Przycisk pojawi się w Outlooku przy otwartej wiadomości (do kilku godzin po wdrożeniu). Przy pierwszym zgłoszeniu pracownik loguje
-            się do <span translate="no">Unfooly</span> jeden raz.
-          </li>
-        </ol>
+        <p className="text-muted">Zgłaszanie i sprawdzanie podejrzanych wiadomości jednym przyciskiem w Outlooku.</p>
         <a href="/outlook/manifest.xml" download className={buttonClasses('secondary')}>
           Pobierz plik dodatku
         </a>
+        {/* Instrukcja wdrożenia zwinięta (D-313: minimum tekstu na ekranie). */}
+        <details>
+          <summary className={`w-fit cursor-pointer rounded font-semibold text-accent-ink ${FOCUS_RING}`}>
+            Jak wdrożyć?
+          </summary>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted">
+            <li>
+              Microsoft 365: Ustawienia → Zintegrowane aplikacje → Przekaż aplikacje niestandardowe → „Dodatek pakietu Office” → pobrany plik.
+            </li>
+            <li>Przypisz dodatek wszystkim albo wybranym osobom. Przycisk pojawi się w Outlooku w ciągu kilku godzin.</li>
+            <li>
+              Przy pierwszym zgłoszeniu pracownik loguje się do <span translate="no">Unfooly</span> jeden raz.
+            </li>
+            <li>Starszy dodatek bez „Sprawdź maila”: wgraj plik ponownie.</li>
+          </ol>
+        </details>
       </div>
       <div className="mt-4">
         <SwitchRow
@@ -82,20 +79,14 @@ export default function OutlookAddinSettings({
           error={aiError}
           description={
             <>
-              Pracownik może poprosić o dokładniejszą ocenę wiadomości przyciskiem „Oceń dokładniej (AI)”. Dopiero wtedy nadawca, temat, treść,
-              linki (pełne adresy) i nagłówki nadawcy tej jednej wiadomości trafiają do <span translate="no">Unfooly</span> i do dostawcy AI
-              (Anthropic, przetwarzanie w USA) - nie zapisujemy ich. Wynik jest oznaczony jako ocena AI, która może się mylić. Limit: 5 ocen na
-              osobę i 200 na organizację na dobę.
+              Na prośbę pracownika nadawca, temat, treść, linki (pełne adresy) i nagłówki tej jednej wiadomości trafiają do dostawcy AI (Anthropic,
+              USA). My ich nie zapisujemy. Ocena AI może się mylić. Limit: 5 ocen na osobę i 200 na organizację na dobę.
             </>
           }
         />
       </div>
       <div className="mt-4 text-sm">
         <p className="font-semibold">Odłącz dodatek u wszystkich</p>
-        <p className="mt-0.5 text-muted">
-          Unieważnia połączenia dodatku wszystkich pracowników (np. gdy komputer zginął). Dodatek zostaje w Outlooku - kolejne zgłoszenie
-          wymaga ponownego logowania.
-        </p>
         <Button variant="secondary" className="mt-3" onClick={() => setConfirming(true)}>
           Odłącz u wszystkich
         </Button>
@@ -111,7 +102,10 @@ export default function OutlookAddinSettings({
           onConfirm={() => void revokeAll()}
           onCancel={() => setConfirming(false)}
         >
-          <p>Każdy pracownik przy następnym zgłoszeniu zaloguje się w dodatku ponownie. Tej akcji nie trzeba zapisywać - działa od razu.</p>
+          <p>
+            Unieważnia połączenia dodatku wszystkich pracowników (np. gdy zginął komputer). Dodatek zostaje w Outlooku, a każdy przy następnym
+            zgłoszeniu zaloguje się ponownie. Działa od razu, bez zapisywania.
+          </p>
         </ConfirmDialog>
       )}
     </Subsection>

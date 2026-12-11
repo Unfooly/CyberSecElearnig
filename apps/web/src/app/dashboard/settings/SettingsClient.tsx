@@ -328,7 +328,7 @@ export default function SettingsClient({ organization, initialSection, reminders
   const panels: Record<SectionId, ReactNode> = {
     organizacja: (
       <>
-        <Subsection title="Dane firmy" description="Dane podane przy rejestracji firmy, tylko do odczytu.">
+        <Subsection title="Dane firmy">
           {billing ? (
             <div className="grid gap-x-[22px] gap-y-4 sm:grid-cols-2">
               <ReadOnlyField id="ustawienia-nazwa" name="nazwaWyswietlana" label="Nazwa wyświetlana" value={organization.name} />
@@ -347,13 +347,13 @@ export default function SettingsClient({ organization, initialSection, reminders
           ) : (
             <div className="grid gap-x-[22px] gap-y-4 sm:grid-cols-2">
               <ReadOnlyField id="ustawienia-nazwa" name="nazwaWyswietlana" label="Nazwa wyświetlana" value={organization.name} />
-              <p className="text-sm text-muted sm:col-span-2">Brak danych firmy (organizacja utworzona przed rejestracją samoobsługową).</p>
+              <p className="text-sm text-muted sm:col-span-2">Brak danych firmy.</p>
             </div>
           )}
-          <p className="mt-2 text-[12.5px] text-muted">Zmiana danych firmy: skontaktuj się z nami.</p>
+          <p className="mt-2 text-[12.5px] text-muted">Zmiana danych: napisz do nas.</p>
         </Subsection>
 
-        <Subsection title="Domena i czas" description="Domena firmy i strefa czasowa organizacji.">
+        <Subsection title="Domena i czas">
           <div className="grid gap-x-[22px] gap-y-4 sm:grid-cols-2">
             <div className="min-w-0">
               {domain ? (
@@ -416,8 +416,7 @@ export default function SettingsClient({ organization, initialSection, reminders
               </select>
               {/* Tekst dla klienta (B-190); stan faktyczny bez zmian - ekrany używają jeszcze stałej strefy. */}
               <p id="ustawienia-strefa-opis" className="mt-1.5 text-[12.5px] text-muted">
-                Na razie daty i godziny w aplikacji są pokazywane w strefie {DEFAULT_TIMEZONE}. Wybrana strefa zacznie obowiązywać na wszystkich
-                ekranach wkrótce.
+                Na razie aplikacja pokazuje czas w strefie {DEFAULT_TIMEZONE}. Wybrana zacznie obowiązywać wkrótce.
               </p>
               <FieldError id="ustawienia-strefa-blad" message={errors.timezone} />
             </div>
@@ -427,7 +426,7 @@ export default function SettingsClient({ organization, initialSection, reminders
     ),
     pracownicy: (
       <>
-        <Subsection title="Dołączanie" description="Kto może wejść do organizacji bez zaproszenia.">
+        <Subsection title="Dołączanie">
           <SwitchRow
             id={FIELD_INPUT_ID.selfJoin}
             name="samodzielneDolaczanie"
@@ -439,14 +438,14 @@ export default function SettingsClient({ organization, initialSection, reminders
             description={
               // Nic jeszcze nie czyta `selfJoinEnabled` (CLAUDE.md, „Planowane”) - opis nie obiecuje działania, którego nie ma (B-190).
               <>
-                Osoby z adresem w domenie <span translate="no">{domain?.name ?? 'firmowej'}</span> będą mogły same dołączyć do organizacji. Funkcja
-                zacznie działać wkrótce - Twój wybór zapamiętamy.
+                Osoby z domeny <span translate="no">{domain?.name ?? 'firmowej'}</span> dołączą bez zaproszenia. Zacznie działać wkrótce, wybór
+                zapamiętamy.
               </>
             }
           />
           {!domainVerified && <p className="text-[13px] text-muted">Ta opcja będzie dostępna po zweryfikowaniu domeny.</p>}
         </Subsection>
-        <Subsection title="Ranking" description="Co pracownicy widzą o sobie nawzajem.">
+        <Subsection title="Ranking">
           <SwitchRow
             id={FIELD_INPUT_ID.leaderboard}
             name="ranking"
@@ -454,12 +453,12 @@ export default function SettingsClient({ organization, initialSection, reminders
             checked={draft.leaderboard}
             onChange={(next) => setField('leaderboard', next)}
             error={errors.leaderboard}
-            description="Pracownicy widzą pierwszą dziesiątkę i swoją pozycję (imię, inicjał nazwiska, poziom, XP i przypięte osiągnięcia) - tylko w obrębie Twojej organizacji."
+            description="Pierwsza dziesiątka i własne miejsce (imię, inicjał nazwiska, XP), tylko w Twojej organizacji."
           />
         </Subsection>
         {/* Dodatek Outlook (D-285): po weryfikacji domeny (API nie wydaje tokenów organizacji PENDING). */}
         {isPending ? (
-          <Subsection title="Przycisk „Zgłoś phishing” w Outlooku" description="Zgłaszanie i sprawdzanie podejrzanych wiadomości prosto z Outlooka.">
+          <Subsection title="Przycisk „Zgłoś phishing” w Outlooku">
             <p className="text-sm text-muted">Dodatek będzie dostępny po zweryfikowaniu domeny.</p>
           </Subsection>
         ) : (
@@ -469,7 +468,7 @@ export default function SettingsClient({ organization, initialSection, reminders
     ),
     powiadomienia: (
       <>
-        <Subsection title="Przypomnienia" description="E-maile do pracowników o zbliżających się terminach szkoleń.">
+        <Subsection title="Przypomnienia">
           {draft.reminders === null ? (
             <p className="text-sm text-muted">
               {isPending ? 'Przypomnienia będą dostępne po zweryfikowaniu domeny.' : 'Nie udało się wczytać ustawienia przypomnień. Odśwież stronę za chwilę.'}
@@ -482,7 +481,7 @@ export default function SettingsClient({ organization, initialSection, reminders
               checked={draft.reminders}
               onChange={(next) => setField('reminders', next)}
               error={errors.reminders}
-              description="Pracownik, który nie ukończył kursu z terminem, dostaje e-mail do tygodnia przed terminem, dzień przed i dzień po terminie (w godzinach 8-18). E-mail zawiera imię, nazwę kursu, termin i link do szkoleń."
+              description="Do osób z nieukończonym kursem: tydzień przed terminem, dzień przed i dzień po, w godzinach 8-18."
             />
           )}
         </Subsection>
@@ -497,7 +496,7 @@ export default function SettingsClient({ organization, initialSection, reminders
         resetSignal={privacyReset}
       />
     ) : (
-      <Subsection title="Wyniki osobowe symulacji" description="Czy administrator widzi, kto kliknął w symulację phishingu.">
+      <Subsection title="Wyniki osobowe symulacji">
         <p className="text-sm text-muted">
           {isPending ? 'Ustawienie będzie dostępne po zweryfikowaniu domeny.' : 'Nie udało się wczytać ustawienia. Odśwież stronę za chwilę.'}
         </p>
@@ -647,11 +646,8 @@ function AccountSection() {
   }
 
   return (
-    <Subsection title="Sesje" description="Urządzenia i przeglądarki, na których jesteś zalogowany(-a).">
-      <p className="text-sm text-muted">
-        Wyloguje Cię ze wszystkich urządzeń i przeglądarek, także tej. Użyj tego, gdy zgubisz urządzenie albo podejrzewasz, że ktoś ma dostęp do
-        Twojego konta.
-      </p>
+    <Subsection title="Sesje">
+      <p className="text-sm text-muted">Wylogowuje Cię ze wszystkich urządzeń, także tego.</p>
       <Button variant="secondary" className="mt-3" onClick={() => setConfirming(true)}>
         Wyloguj wszędzie
       </Button>

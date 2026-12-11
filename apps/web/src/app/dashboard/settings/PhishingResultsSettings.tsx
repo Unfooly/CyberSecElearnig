@@ -110,12 +110,10 @@ export default function PhishingResultsSettings({
 
   return (
     <>
-      <Subsection title="Wyniki osobowe symulacji" description="Czy administrator widzi, kto kliknął w symulację phishingu.">
+      <Subsection title="Wyniki osobowe symulacji">
         <div className="space-y-4 text-sm">
           <p className="text-muted">
-            Domyślnie wyniki symulacji są pokazywane wyłącznie zbiorczo, per dział (grupy poniżej 3 osób są ukrywane). Włączenie wyników osobowych
-            pozwala administratorowi zobaczyć, którzy pracownicy kliknęli w symulację. To dane osobowe: włączenie wymaga uzasadnienia, a każde
-            włączenie, wyłączenie, wgląd i eksport jest zapisywane w dzienniku poniżej.
+            Domyślnie tylko zbiorczo, per dział (grupy od 3 osób). Po włączeniu widać, kto kliknął; każda zmiana, wgląd i eksport trafia do dziennika.
           </p>
           <p className="rounded-[12px] bg-raised px-[18px] py-3.5 [overflow-wrap:anywhere]">
             Stan: <strong>{settings.personalResultsEnabled ? 'włączone' : 'wyłączone'}</strong>
@@ -180,13 +178,11 @@ export default function PhishingResultsSettings({
           wypchnąć z widoku, kto i dlaczego włączył wyniki osobowe. */}
       <AuditList
         title="Zmiany ustawienia"
-        description="Kto i dlaczego włączył albo wyłączył wyniki osobowe."
         entries={audit.filter((entry) => FLAG_ACTIONS.has(entry.action))}
         timezone={timezone}
       />
       <AuditList
-        title="Wglądy i eksporty"
-        description="Każde otwarcie wyników osobowych i każdy eksport, ostatnie 20."
+        title="Wglądy i eksporty (ostatnie 20)"
         entries={audit.filter((entry) => !FLAG_ACTIONS.has(entry.action))}
         timezone={timezone}
       />
@@ -209,9 +205,9 @@ export default function PhishingResultsSettings({
 
 const FLAG_ACTIONS = new Set(['ENABLED', 'DISABLED']);
 
-function AuditList({ title, description, entries, timezone }: { title: string; description: string; entries: VisibilityAuditEntry[]; timezone?: string }) {
+function AuditList({ title, entries, timezone }: { title: string; entries: VisibilityAuditEntry[]; timezone?: string }) {
   return (
-    <Subsection title={title} description={description}>
+    <Subsection title={title}>
       {entries.length === 0 ? (
         <p className="text-sm text-muted">Brak wpisów.</p>
       ) : (

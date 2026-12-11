@@ -12,11 +12,12 @@ import Switch from '@/components/ui/Switch';
 /** Tło i obwódka pól formularza (obwódka >= 3:1 do tła - D-290). Select ma jawne tło i kolor tekstu (natywna lista w ciemnym motywie). */
 export const FIELD_CLASS = `h-11 w-full min-w-0 rounded-btn border border-border-strong bg-field px-3.5 text-[15px] text-ink ${FOCUS_RING} aria-[invalid=true]:border-danger`;
 
-export function Subsection({ title, description, children, id }: { title: string; description: ReactNode; children: ReactNode; id?: string }) {
+// Bez podtytułu pod nagłówkiem sekcji (D-313: minimum tekstu) - `description` tylko tam, gdzie naprawdę coś wyjaśnia.
+export function Subsection({ title, description, children, id }: { title: string; description?: ReactNode; children: ReactNode; id?: string }) {
   return (
     <div className="mt-7" id={id}>
-      <h3 className="text-[16.5px] font-bold">{title}</h3>
-      <p className="mb-3.5 mt-0.5 text-[13px] text-muted">{description}</p>
+      <h3 className={`text-[16.5px] font-bold ${description ? '' : 'mb-3.5'}`}>{title}</h3>
+      {description && <p className="mb-3.5 mt-0.5 text-[13px] text-muted">{description}</p>}
       {children}
     </div>
   );

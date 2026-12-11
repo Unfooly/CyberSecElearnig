@@ -83,6 +83,11 @@ export interface LeagueBadge {
   secret: boolean;
 }
 
+/** Wynik `courseAssignment.groupBy({ by: ['userId'], _count: { _all: true } })` jako wejście `completions` ligi (B-227) - wspólne dla obu lig. */
+export function leagueCompletions(groups: readonly { userId: string; _count: { _all: number } }[]): { userId: string; count: number }[] {
+  return groups.map((group) => ({ userId: group.userId, count: group._count._all }));
+}
+
 export function buildLeague(input: {
   now: Date;
   timeZone: string;
@@ -90,8 +95,11 @@ export function buildLeague(input: {
   /** Konta ACTIVE bez operatorów platformy. */
   members: readonly LeagueMember[];
   departments: readonly { id: string; name: string }[];
-  /** Właściciele przypisań ukończonych w kwartale (jeden wpis = jedno ukończenie, także zarchiwizowane po powtórce). */
-  completions: readonly { userId: string }[];
+  /**
+   * Ukończenia w okresie (także zarchiwizowane po powtórce): wpis na osobę z liczbą ukończeń (`count`, z `groupBy` - B-227) albo jeden
+   * wpis = jedno ukończenie (`count` pominięte = 1).
+   */
+  completions: readonly { userId: string; count?: number }[];
   /** Osiągnięcia zdobyte w kwartale (cała organizacja) - do kafelków, nie do punktów. */
   badges: readonly LeagueBadge[];
 }): DepartmentLeagueDto {
@@ -117,7 +125,7 @@ export function buildLeague(input: {
   const points = new Map<string, number>();
   for (const completion of input.completions) {
     const departmentId = departmentOf.get(completion.userId);
-    if (departmentId) points.set(departmentId, (points.get(departmentId) ?? 0) + LEAGUE_POINTS_PER_COMPLETION);
+    if (departmentId) points.set(departmentId, (points.get(departmentId) ?? 0) + LEAGUE_POINTS_PER_COMPLETION * (completion.count ?? 1));
   }
 
   const rows: LeagueDepartment[] = input.departments

@@ -13,6 +13,7 @@ import {
   complianceCoverage,
   EVIDENCE_COMPLETIONS_LIMIT,
   EVIDENCE_MIN_DELIVERED,
+  leagueCompletions,
   CampaignCounts,
   managementCoverage,
   managementEvidenceRows,
@@ -53,10 +54,12 @@ export class StandingService {
         const [members, departments, completions, badges, mandatory] = await Promise.all([
           tx.user.findMany({ where: scopeWhere(organizationId), select: { id: true, departmentId: true } }),
           tx.department.findMany({ where: { organizationId }, select: { id: true, name: true } }),
-          // Ukończenia w kwartale (także zarchiwizowane po powtórce - szkolenie zostało ukończone). Celowo BEZ wyniku (D-240).
-          tx.courseAssignment.findMany({
+          // Ukończenia w kwartale (także zarchiwizowane po powtórce - szkolenie zostało ukończone). Celowo BEZ wyniku (D-240). Zliczane w
+          // bazie po osobie (B-227) - wiersz na osobę, nie na ukończenie.
+          tx.courseAssignment.groupBy({
+            by: ['userId'],
             where: { organizationId, status: AssignmentStatus.COMPLETED, completedAt: inQuarter },
-            select: { userId: true },
+            _count: { _all: true },
           }),
           // Do kafelków organizacji; osiągnięcia zależne od wyniku odfiltrowuje buildLeague (SCORE_BASED_ACHIEVEMENTS).
           tx.userBadge.findMany({
@@ -77,7 +80,7 @@ export class StandingService {
             enabled: organization?.leaderboardEnabled !== false,
             members,
             departments,
-            completions,
+            completions: leagueCompletions(completions),
             badges: badges.map((row) => ({ code: row.badge.code, secret: row.badge.hidden || row.badge.rank === 'SECRET' })),
           }),
           compliance: buildCompliance(

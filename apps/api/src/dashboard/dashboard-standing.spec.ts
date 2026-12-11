@@ -67,6 +67,19 @@ describe('liga działów (D-240)', () => {
     expect(JSON.stringify(league)).not.toMatch(/big-|small-|nodept/);
   });
 
+  it('liczba ukończeń na osobę (`count`, z groupBy - B-227) daje ten sam wynik co wpis na każde ukończenie', () => {
+    const perUser = [
+      { userId: 'big-0', count: 4 },
+      { userId: 'big-1', count: 3 },
+      { userId: 'small-0', count: 5 },
+      { userId: 'tiny-0', count: 3 },
+      { userId: 'nodept', count: 1 },
+    ];
+    expect(buildLeague({ ...input, completions: perUser }).departments).toEqual(buildLeague(input).departments);
+    // Konto spoza `members` (operator platformy, nieaktywne) z wieloma ukończeniami nie dostaje punktów.
+    expect(buildLeague({ ...input, completions: [...perUser, { userId: 'operator-x', count: 50 }] }).departments).toEqual(buildLeague(input).departments);
+  });
+
   it('osiągnięcia nie dają punktów; kafelki bez osiągnięć zależnych od wyniku; serii nie ma w danych', () => {
     const league = buildLeague(input);
     expect(league.totals).toEqual({ achievements: 2, easterEggs: 1, streaks: null });

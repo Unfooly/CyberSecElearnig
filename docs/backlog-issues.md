@@ -1112,7 +1112,9 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   decyzja: zostawić czy `accent-solid` (dawniej `accent-fill`, D-290) jak w panelu; okna bloków są portalem do `<body>` (poza ramką) - motyw nadać im osobno.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
-### B-227 Liga działów „cały czas” czyta wszystkie ukończenia organizacji (D-309)
+### B-227 Liga działów „cały czas” czyta wszystkie ukończenia organizacji (D-309) - ZROBIONE (2026-12-11)
+- Rozwiązanie: `courseAssignment.groupBy({ by: ['userId'], _count })` w lidze pracownika (`GET /gamification/departments`) i w lidze
+  dashboardu admina (`StandingService`); `buildLeague` przyjmuje `count` na osobę (pominięte = 1). Wyniki bez zmian (test równoważności).
 - Etykiety: `P3`, `api`, `perf` · Źródło: code review PR 11a przebudowy (#328), 2026-12-11.
 - Opis: `GET /gamification/departments?period=all` pobiera po jednym wierszu na KAŻDE ukończenie w organizacji (także archiwalne), a
   endpoint woła każdy pracownik przy wejściu na stronę rankingu (strona pobiera oba okresy). Kwartał ma granicę czasu, „cały czas” - nie.

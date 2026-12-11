@@ -1,4 +1,11 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+
+// Lista kampanii używa routera (menu „•••”, D-302) - poza App Routerem potrzebna atrapa.
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/dashboard/phishing/campaigns',
+  useSearchParams: () => new URLSearchParams(),
+}));
 import { renderToString } from 'react-dom/server';
 import { render } from '@testing-library/react';
 import { readdirSync, readFileSync, statSync } from 'fs';
@@ -87,7 +94,13 @@ describe('SSR i klient dają IDENTYCZNY tekst dla tej samej daty', () => {
     windowStart: '2026-09-20T08:33:00.000Z', windowEnd: '2026-09-20T08:43:00.000Z', createdAt: '2026-09-20T08:00:00.000Z', cancelledAt: null, completedAt: null,
     createdByEmail: 'a@b.pl', counts: { total: 1, pending: 1, sent: 0, failed: 0, uncertain: 0 }, failures: [],
   };
-  const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  // Tekst przez parser HTML, nie regex: klasy Tailwinda z `>` w atrybutach (`[&>*]:flex-1`) psuły wycinanie znaczników.
+  const text = (html: string) => {
+    const box = document.createElement('div');
+    box.innerHTML = html;
+    box.querySelectorAll('*').forEach((element) => element.append(' '));
+    return (box.textContent ?? '').replace(/\s+/g, ' ').trim();
+  };
 
   it('lista kampanii: renderToString (serwer w UTC) == render w DOM (przeglądarka w innej strefie)', () => {
     process.env.TZ = 'UTC';
@@ -96,9 +109,8 @@ describe('SSR i klient dają IDENTYCZNY tekst dla tej samej daty', () => {
     const client = text(render(<CampaignsList campaigns={[campaign]} />).container.innerHTML);
 
     expect(ssr).toBe(client);
-    // Okno wysyłki w jednej linii (D-293); zaplanowana: „Start: …” w kolumnie wyniku.
+    // Okno wysyłki w jednej linii (D-293, kolumna „Okno wysyłki” D-302) w strefie organizacji, nie przeglądarki.
     expect(ssr).toContain('20 wrz 2026, 10:33–10:43');
-    expect(ssr).toContain('Start: 20 wrz 2026, 10:33');
   });
 
   it('formatDateRange: ten sam dzień z godzinami, różne dni same daty - w strefie organizacji, niezależnie od TZ procesu', () => {

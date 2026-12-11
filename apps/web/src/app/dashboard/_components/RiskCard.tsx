@@ -27,9 +27,11 @@ export default function RiskCard({ risk, today }: { risk: RiskOverview; today: s
   const { organization } = risk;
   const reporting = organization.reportRate === undefined || organization.reportRate === null ? null : Math.round(100 - organization.reportRate);
   // Trend: dwa ostatnie miesiące z wynikiem (stan na koniec miesiąca, bieżący = dziś; D-305) - słupki i podpis „lis 86, gru 43”,
-  // liczba = ostatni miesiąc, czyli ten sam wynik co w zegarze.
+  // liczba = ostatni miesiąc, czyli ten sam wynik co w zegarze. Bez wyniku na dziś bieżący miesiąc nie bierze starszego zapisu z miesiąca
+  // (zegar „Za mało danych” obok „gru 70” byłby tym samym rozjazdem).
+  const currentMonth = today.slice(0, 7);
   const lastMonths = monthlyRisk(risk.history ?? [], today)
-    .filter((point) => point.score !== null)
+    .filter((point) => point.score !== null && (organization.score !== null || point.month !== currentMonth))
     .slice(-2) as { month: string; score: number }[];
 
   const howWeCount = (

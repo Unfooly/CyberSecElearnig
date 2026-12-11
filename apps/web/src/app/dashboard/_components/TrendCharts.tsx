@@ -14,7 +14,7 @@ import { formatPercent } from '@/lib/dashboard-format';
 // w nagłówku przy dwóch seriach, podpowiedź pod kursorem i tabela dla czytnika ekranu. Brak danych - zdanie, kiedy wykres się pojawi.
 
 export const COMPLETION_TARGET = 90;
-const percent = (value: unknown) => (value === null || value === undefined ? 'brak danych' : formatPercent(Number(value)));
+const percent = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? formatPercent(value) : 'brak danych');
 
 /** Miesiące od pierwszego z jakąkolwiek wartością (wcześniejsze puste odcinamy); brak danych - pusta lista. */
 export function fromFirstData<T>(points: T[], hasData: (point: T) => boolean): T[] {

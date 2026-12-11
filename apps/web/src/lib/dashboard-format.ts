@@ -34,5 +34,3 @@ export function visibilityDelayNote(minutes: number): string | null {
   return minutes % 60 === 0 ? `Dane z opóźnieniem do ${minutes / 60} h` : `Dane z opóźnieniem do ${minutes} min`;
 }
 
-// Zmiana względem poprzedniego okresu (`delta`) usunięta (D-305): kafelki wg makiety dashboard-pelny (D-299) jej nie pokazują, a API
-// zwraca `previous: null`, gdy w poprzednim okresie nie było danych - przy powrocie porównania pokazuj wtedy „brak porównania”.

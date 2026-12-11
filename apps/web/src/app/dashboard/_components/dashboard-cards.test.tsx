@@ -9,7 +9,7 @@ import ModulesCard from './ModulesCard';
 import { fromFirstData, LABEL_ALL_MAX_POINTS, PhishingTrendChart, phishingAxis, pointLabel, TrainingProgressChart } from './TrendCharts';
 import KpiTile from './KpiTile';
 import KpiGrid from './KpiGrid';
-import { monthlyRisk, scoreAtPeriodStart } from './risk-trend';
+import { monthlyRisk } from './risk-trend';
 
 // jsdom nie liczy layoutu - ResponsiveContainer nic nie rysuje; asercje po tekstowym odpowiedniku (tabele sr-only) i pustych stanach.
 vi.mock('recharts', async (importOriginal) => {
@@ -494,24 +494,22 @@ describe('trend ryzyka', () => {
     { day: '2026-11-30', score: 46, trainingScore: null, phishingScore: null },
   ];
 
-  it('12 miesięcy kończących się bieżącym, średnia dni z wynikiem, miesiąc bez zapisów = null', () => {
+  it('12 miesięcy kończących się bieżącym; punkt miesiąca = ostatni wynik w miesiącu; miesiąc bez zapisów = null', () => {
     const months = monthlyRisk(history, '2026-12-01');
     expect(months).toHaveLength(12);
     expect(months[11]).toEqual({ month: '2026-12', score: null });
-    expect(months.find((point) => point.month === '2026-09')?.score).toBe(55);
+    expect(months.find((point) => point.month === '2026-09')?.score).toBe(50);
     expect(months.find((point) => point.month === '2026-10')?.score).toBeNull();
+    expect(months.find((point) => point.month === '2026-11')?.score).toBe(46);
   });
 
-  it('wynik na początku okresu - tylko zapis z pierwszych 7 dni okresu', () => {
-    expect(scoreAtPeriodStart(history, '2026-12-01', 90)).toBe(60); // start 2026-09-02
-    // 30 dni: start 2026-11-01, a najbliższy zapis dopiero 2026-11-30 - to nie jest początek okresu.
-    expect(scoreAtPeriodStart(history, '2026-12-01', 30)).toBeNull();
-    expect(scoreAtPeriodStart([{ day: '2026-11-07', score: 52, trainingScore: null, phishingScore: null }, ...history], '2026-12-01', 30)).toBe(52);
-    expect(scoreAtPeriodStart([{ day: '2026-11-08', score: 52, trainingScore: null, phishingScore: null }], '2026-12-01', 30)).toBeNull();
-    expect(scoreAtPeriodStart([], '2026-12-01', 30)).toBeNull();
-  });
-
-  it('historia krótsza niż okres (pierwszy zapis po początku okresu) - null', () => {
-    expect(scoreAtPeriodStart(history, '2026-12-01', 365)).toBeNull(); // start 2025-12-01, pierwszy zapis 2026-09-02
+  it('bieżący miesiąc = wynik z nagłówka (dzisiejszy punkt), nie średnia z wcześniejszych dni (D-305: 43/100 obok „gru 70”)', () => {
+    const december = [
+      { day: '2026-12-01', score: 90, trainingScore: null, phishingScore: null },
+      { day: '2026-12-05', score: 85, trainingScore: null, phishingScore: null },
+      { day: '2026-12-11', score: 43, trainingScore: null, phishingScore: null },
+    ];
+    // Kolejność wejścia bez znaczenia - liczy się najpóźniejszy dzień.
+    expect(monthlyRisk([...december].reverse(), '2026-12-11').at(-1)).toEqual({ month: '2026-12', score: 43 });
   });
 });

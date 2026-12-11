@@ -26,7 +26,8 @@ function Line({ label, value }: { label: string; value: number | null }) {
 export default function RiskCard({ risk, today }: { risk: RiskOverview; today: string }) {
   const { organization } = risk;
   const reporting = organization.reportRate === undefined || organization.reportRate === null ? null : Math.round(100 - organization.reportRate);
-  // Trend: dwa ostatnie miesiące z wynikiem (średnia miesięczna) - słupki i podpis „lis 83, gru 70”, liczba = ostatni miesiąc.
+  // Trend: dwa ostatnie miesiące z wynikiem (stan na koniec miesiąca, bieżący = dziś; D-305) - słupki i podpis „lis 86, gru 43”,
+  // liczba = ostatni miesiąc, czyli ten sam wynik co w zegarze.
   const lastMonths = monthlyRisk(risk.history ?? [], today)
     .filter((point) => point.score !== null)
     .slice(-2) as { month: string; score: number }[];
@@ -38,8 +39,8 @@ export default function RiskCard({ risk, today }: { risk: RiskOverview; today: s
         0 to brak widocznego ryzyka, 100 najwyższe. Szkolenia: udział nieukończonych szkoleń obowiązkowych (zaległe liczą się półtora raza).
         Phishing: kliknięcia i wpisane dane z symulacji z ostatnich {risk.phishingWindowDays} dni, pomniejszone o zgłoszenia. Phishing waży
         60%, szkolenia 40%. „Zgłaszanie” to 100 minus odsetek zgłoszonych symulacji - pokazujemy je osobno, a we wzorze jest częścią phishingu.
-        Phishing i zgłaszanie liczymy z ostatnich {risk.phishingWindowDays} dni, niezależnie od wybranego okresu. Trend to średnia wyniku w
-        miesiącu, więc może różnić się od wyniku na dziś. Działy mniejsze niż {risk.minDepartmentSize} osób pokazujemy razem, żeby wynik nie
+        Phishing i zgłaszanie liczymy z ostatnich {risk.phishingWindowDays} dni, niezależnie od wybranego okresu. Punkt trendu to wynik na
+        koniec miesiąca (wynik zapisujemy raz na dobę), a bieżący miesiąc to wynik na dziś - ten sam co wyżej. Działy mniejsze niż {risk.minDepartmentSize} osób pokazujemy razem, żeby wynik nie
         wskazywał konkretnych ludzi.
       </p>
     </details>
@@ -96,7 +97,7 @@ export default function RiskCard({ risk, today }: { risk: RiskOverview; today: s
           <p className="sr-only">
             {lastMonths.length === 0
               ? 'Trend: brak danych.'
-              : `Trend, średnia miesięczna: ${lastMonths.map((point) => `${formatMonthLabel(point.month)} ${point.score} na 100`).join(', ')}.`}
+              : `Trend, wynik na koniec miesiąca: ${lastMonths.map((point) => `${formatMonthLabel(point.month)} ${point.score} na 100`).join(', ')}.`}
           </p>
         </div>
       </div>

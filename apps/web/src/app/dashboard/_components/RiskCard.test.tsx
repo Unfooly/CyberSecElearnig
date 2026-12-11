@@ -34,15 +34,20 @@ describe('RiskCard (makieta „dashboard-pelny”, D-299)', () => {
     expect(within(card).queryByRole('table')).toBeNull();
   });
 
-  it('trend: dwa ostatnie miesiące z wynikiem („lis 83, gru 70”), liczba = ostatni miesiąc, pełne zdanie dla czytnika', () => {
-    const risk = { ...DEMO_RISK, history: [entry('2026-09-10', 90), entry('2026-11-05', 80), entry('2026-11-20', 86), entry('2026-12-02', 70)] };
+  it('trend: dwa ostatnie miesiące (wynik na koniec miesiąca), bieżący = wynik z zegara (D-305), pełne zdanie dla czytnika', () => {
+    // API dokłada dzisiejszy punkt z bieżącego wyniku (risk.service) - tu 2026-12-15 = 46, jak w zegarze DEMO_RISK.
+    const risk = {
+      ...DEMO_RISK,
+      history: [entry('2026-09-10', 90), entry('2026-11-05', 80), entry('2026-11-20', 86), entry('2026-12-02', 70), entry('2026-12-15', DEMO_RISK.organization.score!)],
+    };
     render(<RiskCard risk={risk} today="2026-12-15" />);
     const card = screen.getByRole('region', { name: 'Ryzyko ludzkie' });
-    expect(within(card).getByText('lis 83, gru 70')).toBeInTheDocument();
+    expect(within(card).getByText('lis 86, gru 46')).toBeInTheDocument();
     expect(card).not.toHaveTextContent('wrz 90');
-    const sentence = within(card).getByText(/^Trend, średnia miesięczna:/);
+    const sentence = within(card).getByText(/^Trend, wynik na koniec miesiąca:/);
     expect(sentence).toHaveClass('sr-only');
-    expect(sentence).toHaveTextContent('Trend, średnia miesięczna: lis 2026 83 na 100, gru 2026 70 na 100.');
+    expect(sentence).toHaveTextContent('Trend, wynik na koniec miesiąca: lis 2026 86 na 100, gru 2026 46 na 100.');
+    expect(card.textContent).toContain('46/100');
   });
 
   it('trend bez historii - kreska i „Trend: brak danych.” dla czytnika; składowa bez danych - „brak danych”', () => {

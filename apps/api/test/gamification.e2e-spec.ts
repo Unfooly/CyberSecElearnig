@@ -28,6 +28,8 @@ describe('Grywalizacja: XP, odznaki, leaderboard, avatar (e2e)', () => {
   let orgBToken: string;
   let departmentId: string;
   let firstStepCourseId: string;
+  // Kurs ligi działów (D-309) - sprzątany w afterAll po organizacjach.
+  let leagueCourseId: string | null = null;
   let perfectScoreCourseId: string;
   // Moduł 1 (osiągnięcia D-111): kurs po slugu - tworzony tu tylko, jeśli nie ma go w bazie; własna wersja testowa zawsze.
   let module1CourseId: string;
@@ -92,6 +94,22 @@ describe('Grywalizacja: XP, odznaki, leaderboard, avatar (e2e)', () => {
       }),
     );
 
+    // Ranking osób od 5 AKTYWNYCH kont w organizacji (D-309): A ma 2 konta, B jedno - dopełniamy kontami bez XP (na końcu rankingu,
+    // remis na 0 XP), które się nie logują. Sprzątanie organizacji kasuje je kaskadowo.
+    const orgBForFillers = (await tenantPrisma.runAuthLookup({ email: orgBUserEmail }))!.organizationId;
+    for (const [orgId, count, tag] of [
+      [orgAId, 3, 'a'],
+      [orgBForFillers, 4, 'b'],
+    ] as const) {
+      for (let i = 0; i < count; i += 1) {
+        await tenantPrisma.runInOrgContext(orgId, (tx) =>
+          tx.user.create({
+            data: { organizationId: orgId, email: `gami-filler-${tag}${i}-${uniqueSuffix}@org-${tag}.gami-e2e-test.test`, passwordHash: 'nieużywany-placeholder', xp: 0, level: 1 },
+          }),
+        );
+      }
+    }
+
     // Kurs 1: pojedynczy blok VIDEO (bez oceny) - ukończenie daje osiągnięcie
     // First Case Closed, bez bonusu za perfect score (score zostaje null).
     const firstStepCourse = await prisma.course.create({
@@ -144,7 +162,7 @@ describe('Grywalizacja: XP, odznaki, leaderboard, avatar (e2e)', () => {
     await prisma.user.deleteMany({ where: { email: { endsWith: 'gami-e2e-test.test' } } });
     await prisma.department.deleteMany({ where: { name: { startsWith: 'Dział Testowy' } } });
     await prisma.organization.deleteMany({ where: { name: { endsWith: 'gami-e2e-test.test' } } });
-    await prisma.course.deleteMany({ where: { id: { in: [firstStepCourseId, perfectScoreCourseId] } } });
+    await prisma.course.deleteMany({ where: { id: { in: [firstStepCourseId, perfectScoreCourseId, ...(leagueCourseId ? [leagueCourseId] : [])] } } });
     if (module1VersionId) await prisma.courseVersion.deleteMany({ where: { id: module1VersionId } });
     if (module1CreatedHere) await prisma.course.deleteMany({ where: { id: module1CourseId } });
     await app.close();
@@ -488,7 +506,7 @@ describe('Grywalizacja: XP, odznaki, leaderboard, avatar (e2e)', () => {
 
     it('admin organizacji wyłącza ranking: ranking B bez wpisów, ranking A bez zmian; ponowne włączenie przywraca', async () => {
       await request(app.getHttpServer()).patch('/organization/settings').set('Authorization', `Bearer ${orgBToken}`).send({ leaderboardEnabled: false }).expect(200);
-      expect((await board(orgBToken).expect(200)).body).toEqual({ enabled: false, top: [], me: null });
+      expect((await board(orgBToken).expect(200)).body).toEqual({ enabled: false, available: false, top: [], me: null });
       expect((await board(orgAUser1Token).expect(200)).body.enabled).toBe(true);
       const settings = await request(app.getHttpServer()).get('/organization/me').set('Authorization', `Bearer ${orgBToken}`).expect(200);
       expect(settings.body.leaderboardEnabled).toBe(false);
@@ -722,10 +740,15 @@ describe('Grywalizacja: XP, odznaki, leaderboard, avatar (e2e)', () => {
       const user2Entry = response.body.top.find((e: { xp: number }) => e.xp === 500);
       expect(user2Entry).toBeDefined();
       expect(ranks.get(user2Entry.userId)).toBeLessThan(ranks.get(orgAUser1Id) as number);
-      // D-112: tylko imię i inicjał nazwiska, bez działu i e-maila.
+      // D-112, D-309: imię i inicjał nazwiska, nazwa działu (bez id), bez e-maila i nazwiska.
       for (const entry of response.body.top) {
-        expect(Object.keys(entry).sort()).toEqual(['avatarUrl', 'firstName', 'lastInitial', 'level', 'pinned', 'rank', 'userId', 'xp']);
+        expect(Object.keys(entry).sort()).toEqual(['avatarUrl', 'department', 'firstName', 'lastInitial', 'level', 'pinned', 'rank', 'userId', 'xp']);
       }
+      // „Dział Testowy” ma jedną osobę - poniżej progu 5 nazwa działu nie jest pokazywana (jak w lidze działów).
+      expect(user2Entry.department).toBeNull();
+      // Konta uzupełniające (0 XP) - remis, to samo miejsce (D-309).
+      const zeroRanks = new Set(response.body.top.filter((e: { xp: number }) => e.xp === 0).map((e: { rank: number }) => e.rank));
+      expect(zeroRanks.size).toBe(1);
       expect(response.body.me).toMatchObject({ userId: orgAUser1Id, rank: ranks.get(orgAUser1Id) });
     });
 
@@ -753,7 +776,70 @@ describe('Grywalizacja: XP, odznaki, leaderboard, avatar (e2e)', () => {
         .get('/gamification/leaderboard?scope=department')
         .set('Authorization', `Bearer ${orgAUser1Token}`)
         .expect(200);
-      expect(noDeptResponse.body).toEqual({ enabled: true, top: [], me: null });
+      expect(noDeptResponse.body).toEqual({ enabled: true, available: true, top: [], me: null });
+    });
+
+    it('organizacja poniżej 5 aktywnych osób (D-309): ranking niedostępny; ranking działów pusty', async () => {
+      const small = await registerVerified(app, tenantPrisma, { email: `gami-small-${uniqueSuffix}@org-small.gami-e2e-test.test`, password: 'SuperSecret123!' });
+      const token = small.body.accessToken;
+      const board = await request(app.getHttpServer()).get('/gamification/leaderboard').set('Authorization', `Bearer ${token}`).expect(200);
+      expect(board.body).toEqual({ enabled: true, available: false, top: [], me: null });
+      const departments = await request(app.getHttpServer()).get('/gamification/departments').set('Authorization', `Bearer ${token}`).expect(200);
+      expect(departments.body).toMatchObject({ enabled: true, period: 'quarter', departments: [] });
+    });
+
+    it('ranking działów (D-309): działy od 5 osób, punkty na osobę, „Twój dział”; izolacja A/B; okres; obce parametry 400', async () => {
+      // Organizacja A: dwa działy po 5 aktywnych osób; jedno ukończenie w dziale „Alfa” w bieżącym kwartale.
+      const [alfa, beta] = await tenantPrisma.runInOrgContext(orgAId, async (tx) => [
+        await tx.department.create({ data: { organizationId: orgAId, name: `Alfa ${uniqueSuffix}` } }),
+        await tx.department.create({ data: { organizationId: orgAId, name: `Beta ${uniqueSuffix}` } }),
+      ]);
+      const alfaIds: string[] = [];
+      for (const [dept, tag] of [
+        [alfa, 'alfa'],
+        [beta, 'beta'],
+      ] as const) {
+        for (let i = 0; i < 5; i += 1) {
+          const user = await tenantPrisma.runInOrgContext(orgAId, (tx) =>
+            tx.user.create({ data: { organizationId: orgAId, email: `gami-${tag}${i}-${uniqueSuffix}@org-a.gami-e2e-test.test`, passwordHash: 'x', departmentId: dept.id } }),
+          );
+          if (tag === 'alfa') alfaIds.push(user.id);
+        }
+      }
+      const course = await prisma.course.create({ data: { title: `Liga ${uniqueSuffix}`, category: 'GENERAL_AWARENESS', durationMinutes: 5, contentBlocks: [] } });
+      leagueCourseId = course.id;
+      await tenantPrisma.runInOrgContext(orgAId, (tx) =>
+        tx.courseAssignment.create({ data: { organizationId: orgAId, userId: alfaIds[0], courseId: course.id, status: 'COMPLETED', completedAt: new Date() } }),
+      );
+      const alfaToken = await app.get(JwtService).signAsync(
+        { sub: alfaIds[1], organizationId: orgAId, role: 'EMPLOYEE', email: `gami-alfa1-${uniqueSuffix}@org-a.gami-e2e-test.test` },
+        { secret: app.get(ConfigService).get<string>('JWT_SECRET'), expiresIn: '15m' },
+      );
+
+      const quarter = await request(app.getHttpServer()).get('/gamification/departments?period=quarter').set('Authorization', `Bearer ${alfaToken}`).expect(200);
+      const rows = quarter.body.departments.filter((row: { name: string }) => row.name.endsWith(String(uniqueSuffix)));
+      expect(rows).toEqual([
+        { name: `Alfa ${uniqueSuffix}`, people: 5, pointsPerPerson: 20, mine: true },
+        { name: `Beta ${uniqueSuffix}`, people: 5, pointsPerPerson: 0, mine: false },
+      ]);
+      expect(JSON.stringify(quarter.body)).not.toContain(alfa.id);
+      expect(quarter.body.quarter).toEqual({ label: expect.stringMatching(/^Q[1-4]$/), year: expect.any(Number) });
+      const all = await request(app.getHttpServer()).get('/gamification/departments?period=all').set('Authorization', `Bearer ${alfaToken}`).expect(200);
+      expect(all.body.period).toBe('all');
+
+      // Ranking osób: dział od 5 osób ma nazwę przy wpisie; scope=department działa od progu.
+      const people = await request(app.getHttpServer()).get('/gamification/leaderboard').set('Authorization', `Bearer ${alfaToken}`).expect(200);
+      expect(people.body.me).toMatchObject({ userId: alfaIds[1], department: `Alfa ${uniqueSuffix}` });
+      const inDept = await request(app.getHttpServer()).get('/gamification/leaderboard?scope=department').set('Authorization', `Bearer ${alfaToken}`).expect(200);
+      expect(inDept.body.available).toBe(true);
+      expect(inDept.body.top.every((entry: { department: string }) => entry.department === `Alfa ${uniqueSuffix}`)).toBe(true);
+
+      // Izolacja: organizacja B nie widzi działów A.
+      const orgB = await request(app.getHttpServer()).get('/gamification/departments').set('Authorization', `Bearer ${orgBToken}`).expect(200);
+      expect(JSON.stringify(orgB.body)).not.toContain(String(uniqueSuffix));
+      await request(app.getHttpServer()).get('/gamification/departments?period=rok').set('Authorization', `Bearer ${alfaToken}`).expect(400);
+      await request(app.getHttpServer()).get(`/gamification/departments?organizationId=${orgAId}`).set('Authorization', `Bearer ${orgBToken}`).expect(400);
+      await request(app.getHttpServer()).get('/gamification/departments').expect(401);
     });
 
     it('ignoruje/odrzuca zmanipulowane organizationId w query - liczy się WYŁĄCZNIE JWT', async () => {

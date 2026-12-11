@@ -10,14 +10,15 @@ export class PinnedAchievementDto {
 }
 
 /**
- * Wpis rankingu organizacji (D-112): miejsce, imię i inicjał nazwiska (bez pełnego nazwiska i działu - minimum danych, ranking
- * widzą wszyscy pracownicy organizacji), poziom, XP, przypięte osiągnięcia.
+ * Wpis rankingu organizacji (D-112, D-309): miejsce (remis = to samo miejsce), imię i inicjał nazwiska (bez pełnego nazwiska i e-maila -
+ * ranking widzą wszyscy pracownicy organizacji), nazwa działu (kolumna makiety „ranking”, bez id), poziom, XP, przypięte osiągnięcia.
  */
 export class LeaderboardEntryDto {
   rank!: number;
   userId!: string;
   firstName!: string;
   lastInitial!: string;
+  department!: string | null;
   avatarUrl!: string | null;
   level!: number;
   xp!: number;
@@ -27,6 +28,8 @@ export class LeaderboardEntryDto {
 /** Ranking: pierwsza dziesiątka + pozycja pytającego (także spoza dziesiątki); wyłączony przez admina - bez wpisów. */
 export class LeaderboardDto {
   enabled!: boolean;
+  /** false: ranking wyłączony albo organizacja poniżej LEADERBOARD_MIN_PEOPLE aktywnych osób (D-309) - bez wpisów. */
+  available!: boolean;
   top!: LeaderboardEntryDto[];
   me!: LeaderboardEntryDto | null;
 }

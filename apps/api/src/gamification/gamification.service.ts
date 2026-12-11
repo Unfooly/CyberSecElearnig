@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { AssignmentStatus, Badge, Prisma, UserStatus } from '@prisma/client';
+import { AssignmentStatus, Badge, Prisma, Role, UserStatus } from '@prisma/client';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { toResolved } from '../courses/course-versions';
 import { readProgress } from '../courses/progress';
@@ -12,6 +12,7 @@ import {
   AchievementCode,
   COURSE_COMPLETION_XP,
   LEADERBOARD_LIMIT,
+  LEADERBOARD_MIN_PEOPLE,
   LeaderboardScope,
   MAX_PINNED_ACHIEVEMENTS,
   MODULE_1_SLUG,
@@ -26,6 +27,9 @@ import { SECRET_ACHIEVEMENT_LABEL, localizedBadgeTexts, localizedIcon } from './
 import { ACTIVITY_PAGE_SIZE, ActivityItem, mergeActivity, olderThan, parseActivityCursor } from './activity';
 import { BadgeListItemDto } from './dto/badge-list-item.dto';
 import { LeaderboardDto, LeaderboardEntryDto, PinnedAchievementDto } from './dto/leaderboard-entry.dto';
+import { DepartmentLeaderboardDto, DepartmentPeriod } from './dto/department-leaderboard.dto';
+import { buildLeague, quarterRange } from '../dashboard/dashboard-standing';
+import { safeTimeZone } from '../common/zoned-day';
 import { UserGamificationSummaryDto } from './dto/user-gamification-summary.dto';
 
 /** Data z postępu albo null (brak, śmieci albo data „zero” z formatu sprzed silnika - readProgress wstawia wtedy 1970). */
@@ -488,7 +492,13 @@ export class GamificationService {
       // Ranking wyłączony przez admina organizacji (D-112): bez wpisów, klient chowa sekcję. `organizations` nie ma RLS - jawny
       // warunek na id organizacji z JWT.
       const organization = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { leaderboardEnabled: true } });
-      if (!organization.leaderboardEnabled) return { enabled: false, top: [], me: null };
+      if (!organization.leaderboardEnabled) return { enabled: false, available: false, top: [], me: null };
+      // Organizacja poniżej LEADERBOARD_MIN_PEOPLE aktywnych osób: ranking osób niedostępny (D-309) - przy kilku osobach miejsce
+      // w rankingu to praktycznie wynik konkretnego kolegi. Konta operatorów platformy (SUPER_ADMIN) nie dobijają do progu (jak liga
+      // działów, D-240).
+      const countable = { organizationId, status: UserStatus.ACTIVE, role: { not: Role.SUPER_ADMIN } };
+      const active = await tx.user.count({ where: countable });
+      if (active < LEADERBOARD_MIN_PEOPLE) return { enabled: true, available: false, top: [], me: null };
 
       let departmentId: string | undefined;
       if (scope === 'department') {
@@ -497,9 +507,13 @@ export class GamificationService {
           select: { departmentId: true },
         });
         if (!requester.departmentId) {
-          return { enabled: true, top: [], me: null };
+          return { enabled: true, available: true, top: [], me: null };
         }
         departmentId = requester.departmentId;
+        // Ten sam próg dla rankingu działu - mały dział to też kilka konkretnych osób.
+        if ((await tx.user.count({ where: { ...countable, departmentId } })) < LEADERBOARD_MIN_PEOPLE) {
+          return { enabled: true, available: false, top: [], me: null };
+        }
       }
       // Tylko konta AKTYWNE: zaproszeni/zaimportowani, którzy nigdy nie weszli na platformę, nie trafiają do rankingu (minimum
       // danych, D-112).
@@ -514,6 +528,9 @@ export class GamificationService {
         xp: true,
         createdAt: true,
         pinnedAchievements: true,
+        // Nazwa działu przy wpisie (makieta „ranking”, D-309) - bez id działu w odpowiedzi.
+        departmentId: true,
+        department: { select: { name: true } },
       } as const;
 
       const topUsers = await tx.user.findMany({
@@ -528,27 +545,30 @@ export class GamificationService {
         select,
       });
 
-      // Pozycja pytającego spoza dziesiątki: liczba wyprzedzających w tym samym porządku (xp desc, createdAt asc, id asc) + 1.
+      // Miejsce przy remisie takie samo (D-309): 1 + liczba osób z WIĘKSZYM XP („1, 2, 2, 4”). Kolejność wierszy w remisie dalej
+      // deterministyczna (createdAt, id), ale numer miejsca wspólny.
+      const topRanks: number[] = [];
+      topUsers.forEach((user, index) => {
+        topRanks.push(index > 0 && topUsers[index - 1].xp === user.xp ? topRanks[index - 1] : index + 1);
+      });
       let meUser = topUsers.find((user) => user.id === userId) ?? null;
-      let meRank = meUser ? topUsers.indexOf(meUser) + 1 : 0;
+      let meRank = meUser ? topRanks[topUsers.indexOf(meUser)] : 0;
       if (!meUser) {
         meUser = await tx.user.findFirst({ where: { ...scopeWhere, id: userId }, select });
         if (meUser) {
-          const ahead = await tx.user.count({
-            where: {
-              ...scopeWhere,
-              OR: [
-                { xp: { gt: meUser.xp } },
-                { xp: meUser.xp, createdAt: { lt: meUser.createdAt } },
-                { xp: meUser.xp, createdAt: meUser.createdAt, id: { lt: meUser.id } },
-              ],
-            },
-          });
-          meRank = ahead + 1;
+          meRank = (await tx.user.count({ where: { ...scopeWhere, xp: { gt: meUser.xp } } })) + 1;
         }
       }
 
       const listed = meUser && !topUsers.includes(meUser) ? [...topUsers, meUser] : topUsers;
+      // Nazwę działu pokazujemy tylko dla działów od LEADERBOARD_MIN_PEOPLE aktywnych osób - jak liga działów, która mniejszych nie
+      // pokazuje (inaczej ranking zdradzałby skład małego działu).
+      const listedDepartments = [...new Set(listed.map((user) => user.departmentId).filter((id): id is string => id !== null))];
+      const departmentSizes =
+        listedDepartments.length === 0
+          ? []
+          : await tx.user.groupBy({ by: ['departmentId'], where: { ...countable, departmentId: { in: listedDepartments } }, _count: { _all: true } });
+      const shownDepartments = new Set(departmentSizes.filter((row) => row._count._all >= LEADERBOARD_MIN_PEOPLE).map((row) => row.departmentId));
       const pinnedByUser = await this.pinnedFor(tx, organizationId, userId, listed, await this.viewerLocale(tx, organizationId, userId, acceptLanguage));
       const toEntry = (user: (typeof listed)[number], rank: number): LeaderboardEntryDto => {
         const fallback = initialsFromEmail(user.email);
@@ -560,6 +580,7 @@ export class GamificationService {
           // Array.from: pierwszy znak Unicode (nie pół pary zastępczej).
           lastInitial: (Array.from(user.lastName?.trim() ?? '')[0] || fallback.lastName).toLocaleUpperCase('pl-PL'),
           avatarUrl: user.avatarUrl,
+          department: user.departmentId && shownDepartments.has(user.departmentId) ? (user.department?.name ?? null) : null,
           level: user.level,
           xp: user.xp,
           pinned: pinnedByUser.get(user.id) ?? [],
@@ -568,8 +589,51 @@ export class GamificationService {
 
       return {
         enabled: true,
-        top: topUsers.map((user, index) => toEntry(user, index + 1)),
+        available: true,
+        top: topUsers.map((user, index) => toEntry(user, topRanks[index])),
         me: meUser ? toEntry(meUser, meRank) : null,
+      };
+    });
+  }
+
+  /**
+   * Ranking działów dla pracownika (makieta „ranking”, D-309): ta sama liga co na dashboardzie admina (D-240, `buildLeague` - 100 pkt za
+   * ukończone szkolenie na osobę, działy od 5 aktywnych osób, liga od 2 działów), w kwartale (strefa organizacji) albo za cały czas.
+   * Organizacja i pytający wyłącznie z JWT; odpowiedź bez id działów i osób - nazwa, liczba osób, punkty na osobę i „Twój dział”.
+   */
+  async getDepartmentLeaderboard(organizationId: string, userId: string, period: DepartmentPeriod, now: Date = new Date()): Promise<DepartmentLeaderboardDto> {
+    return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+      // `organizations` bez RLS - jawny warunek na id organizacji z JWT.
+      const organization = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { leaderboardEnabled: true, timezone: true } });
+      const timeZone = safeTimeZone(organization.timezone);
+      const quarter = quarterRange(now, timeZone);
+      const base = { period, quarter: { label: quarter.label, year: quarter.year } };
+      if (!organization.leaderboardEnabled) return { ...base, enabled: false, departments: [] };
+
+      const [members, departments, completions, requester] = await Promise.all([
+        tx.user.findMany({ where: { organizationId, status: UserStatus.ACTIVE, role: { not: Role.SUPER_ADMIN } }, select: { id: true, departmentId: true } }),
+        tx.department.findMany({ where: { organizationId }, select: { id: true, name: true } }),
+        // Ukończenia (także zarchiwizowane po powtórce), jak liga admina; w kwartale albo wszystkie.
+        tx.courseAssignment.findMany({
+          where: {
+            organizationId,
+            status: AssignmentStatus.COMPLETED,
+            ...(period === 'quarter' ? { completedAt: { gte: quarter.from, lt: quarter.to } } : { completedAt: { not: null } }),
+          },
+          select: { userId: true },
+        }),
+        tx.user.findFirst({ where: { organizationId, id: userId }, select: { departmentId: true } }),
+      ]);
+      const league = buildLeague({ now, timeZone, enabled: true, members, departments, completions, badges: [] });
+      return {
+        ...base,
+        enabled: true,
+        departments: league.departments.map((row) => ({
+          name: row.name,
+          people: row.people,
+          pointsPerPerson: row.pointsPerPerson,
+          mine: row.departmentId === requester?.departmentId,
+        })),
       };
     });
   }

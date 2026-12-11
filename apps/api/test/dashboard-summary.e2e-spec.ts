@@ -245,7 +245,9 @@ describe('Podsumowanie dashboardu /dashboard/summary (e2e)', () => {
     expect(kpis.mandatoryCompletion).toMatchObject({ value: 60, previous: null });
     expect(kpis.mandatoryCompletion.series).toHaveLength(6);
     expect(kpis.mandatoryCompletion.series[5]).toBe(60);
-    expect(kpis.activeUsers).toMatchObject({ value: 4, previous: 0, total: 6 });
+    // Bez przypisań na początek okresu - brak porównania, nie 0 (D-305); to samo dla zaległych.
+    expect(kpis.activeUsers).toMatchObject({ value: 4, previous: null, total: 6 });
+    expect(kpis.overdue.previous).toBeNull();
     expect(kpis.overdue).toMatchObject({ value: 1, oldestDays: 3, mandatory: { count: 1, people: 1, oldestDays: 3 } });
     expect(kpis.clickRate).toMatchObject({ value: 25, previous: null, submitRate: 0 });
     expect(kpis.reportRate).toMatchObject({ value: 75, previous: null, target: 50 });

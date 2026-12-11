@@ -63,7 +63,8 @@ export interface PinnedAchievement {
 /** Przypięte osiągnięcia z profilu (GET /gamification/badges) w kolejności przypięcia - tylko zdobyte z nazwą (D-112). */
 export function pinnedFromBadges(badges: Badge[]): PinnedAchievement[] {
   return badges
-    .filter((badge) => badge.isUnlocked && badge.title && badge.pinned !== null)
+    // Tylko liczba to pozycja przypięcia - brak pola (starsza odpowiedź API) nie może dać pinezki.
+    .filter((badge) => badge.isUnlocked && badge.title && typeof badge.pinned === 'number')
     .sort((a, b) => (a.pinned ?? 0) - (b.pinned ?? 0))
     .map((badge) => ({ code: badge.code, title: badge.title ?? '', icon: badge.icon, rank: badge.rank }))
     .slice(0, MAX_PINNED);
@@ -79,6 +80,40 @@ export const PIN_LIMIT_MESSAGE = 'Możesz przypiąć maksymalnie 3 odznaki.';
  */
 export function achievementImage(name: string | null | undefined): string | null {
   return name && /^(?:(?:pl|en)\/)?[a-z0-9-]{1,80}$/.test(name) ? `/achievements/${name}.svg` : null;
+}
+
+/** Zdarzenie osi czasu „Działania” (GET /gamification/activity, D-307). „Nowy poziom” nie ma daty w systemie - nie występuje. */
+export type ActivityType = 'BADGE' | 'MODULE_COMPLETED' | 'SIMULATION_REPORTED';
+export interface ActivityItem {
+  key: string;
+  type: ActivityType;
+  at: string;
+  title: string | null;
+  icon: string | null;
+  thumbnail: string | null;
+  courseId: string | null;
+  xp: number | null;
+}
+export interface ActivityPage {
+  items: ActivityItem[];
+  nextCursor: string | null;
+}
+
+const ACTIVITY_TYPES: readonly string[] = ['BADGE', 'MODULE_COMPLETED', 'SIMULATION_REPORTED'];
+
+/** Strona osi czasu z odpowiedzi API - tylko poprawne wpisy (nieznany typ albo zła data - pomijane), inaczej null. */
+export function activityPageOf(data: unknown): ActivityPage | null {
+  const record = (data ?? {}) as { items?: unknown; nextCursor?: unknown };
+  if (!Array.isArray(record.items)) return null;
+  const items = record.items.filter(
+    (item): item is ActivityItem =>
+      !!item &&
+      typeof item.key === 'string' &&
+      ACTIVITY_TYPES.includes(item.type) &&
+      typeof item.at === 'string' &&
+      !Number.isNaN(new Date(item.at).getTime()),
+  );
+  return { items, nextCursor: typeof record.nextCursor === 'string' ? record.nextCursor : null };
 }
 
 /** Wpis rankingu organizacji (D-112): imię i inicjał nazwiska, bez działu. */

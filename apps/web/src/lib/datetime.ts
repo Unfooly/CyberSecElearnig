@@ -54,6 +54,25 @@ export function formatDateRange(startIso: string | Date, endIso: string | Date, 
   return `${a.day} ${a.month} ${a.year}, ${a.time}–${b.time}`;
 }
 
+/** Dzień kalendarzowy w strefie jako „RRRR-MM-DD” (grupowanie osi czasu po dniach; porównanie dni bez godzin). */
+export function zonedDayKey(iso: string | Date, timeZone: string = DEFAULT_TIMEZONE): string {
+  return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(new Date(iso));
+}
+
+/**
+ * Nagłówek dnia osi czasu osiągnięć (D-307): „Dziś”, „Wczoraj”, w tym roku „3 grudnia”, wcześniej „3 grudnia 2025”. `now` jawnie -
+ * serwer i przeglądarka liczą „dziś” z tej samej chwili (strona podaje ją z renderu), a testy z zamrożonego zegara.
+ */
+export function formatDayHeading(iso: string | Date, now: Date, timeZone: string = DEFAULT_TIMEZONE): string {
+  const day = zonedDayKey(iso, timeZone);
+  if (day === zonedDayKey(now, timeZone)) return 'Dziś';
+  // Wczoraj z arytmetyki na dacie kalendarzowej, nie `now - 24 h`: w dniu zmiany czasu doba ma 23 albo 25 godzin.
+  const [y, m, d] = zonedDayKey(now, timeZone).split('-').map(Number);
+  if (day === new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10)) return 'Wczoraj';
+  const sameYear = day.slice(0, 4) === zonedDayKey(now, timeZone).slice(0, 4);
+  return new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }), timeZone }).format(new Date(iso));
+}
+
 /** Rok kalendarzowy w strefie (stopka: przełom roku nie rozjeżdża SSR i klienta). */
 export function formatYear(iso: string | Date = new Date(), timeZone: string = DEFAULT_TIMEZONE): string {
   return new Intl.DateTimeFormat(LOCALE, { year: 'numeric', timeZone }).format(new Date(iso));

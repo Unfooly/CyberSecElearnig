@@ -3,7 +3,8 @@ import { Role } from '@cyberszkolo/shared';
 import AppShell from '@/components/shell/AppShell';
 import Card from '@/components/ui/Card';
 import PageContainer from '@/components/ui/PageContainer';
-import type { Badge, Leaderboard, LeaderboardEntry } from '@/lib/gamification-types';
+import type { ActivityItem, ActivityPage, Badge, Leaderboard, LeaderboardEntry } from '@/lib/gamification-types';
+import type { CourseAssignmentSummary } from '@/lib/courses-types';
 import AchievementsProfile from '../../courses/achievements/_components/AchievementsProfile';
 import LeaderboardTable from '../../courses/_components/LeaderboardTable';
 import { HARNESS_EMPLOYEE } from '../harness-org';
@@ -151,16 +152,69 @@ const ME: LeaderboardEntry = {
 };
 const LEADERBOARD: Leaderboard = { enabled: true, top: TOP, me: ME };
 
-export default function AchievementsHarnessPage() {
+// Stała chwila „teraz” podglądu - zrzuty i layout-check nie zależą od zegara („Dziś”, „Wczoraj”, daty).
+const NOW = '2026-12-11T12:00:00.000Z';
+const course = (index: number, title: string, category: string, status: CourseAssignmentSummary['status'], currentBlockIndex = 0): CourseAssignmentSummary => ({
+  assignmentId: `dev-a${index}`,
+  courseId: `dev-c${index}`,
+  title,
+  category,
+  durationMinutes: 8,
+  mandatory: true,
+  status,
+  score: status === 'COMPLETED' ? 100 : null,
+  dueDate: null,
+  completedAt: null,
+  currentBlockIndex,
+  totalBlocks: 10,
+});
+const COURSES: CourseAssignmentSummary[] = [
+  course(1, 'Zabawa w phishing', 'PHISHING_SOCIAL_ENGINEERING', 'COMPLETED'),
+  course(2, 'Komunikatory i SMS-y', 'PHISHING_SOCIAL_ENGINEERING', 'COMPLETED'),
+  course(3, 'Bezpieczeństwo sieci', 'IT_HYGIENE', 'COMPLETED'),
+  course(4, 'Shadow IT', 'GENERAL_AWARENESS', 'IN_PROGRESS', 4),
+  course(5, 'Vishing', 'EMAIL_SECURITY', 'NOT_STARTED'),
+];
+const item = (key: string, type: ActivityItem['type'], at: string, title: string | null, extra: Partial<ActivityItem> = {}): ActivityItem => ({
+  key,
+  type,
+  at,
+  title,
+  icon: null,
+  thumbnail: null,
+  courseId: null,
+  xp: null,
+  ...extra,
+});
+const ACTIVITY: ActivityPage = {
+  items: [
+    item('BADGE:1', 'BADGE', '2026-12-11T09:30:00.000Z', 'Pełny zapis', { icon: 'pl/osiagniecie-pelny-zapis', xp: 100 }),
+    item('MODULE_COMPLETED:1', 'MODULE_COMPLETED', '2026-12-11T09:29:00.000Z', 'Bezpieczeństwo sieci', { courseId: 'dev-c3', xp: 150 }),
+    item('SIMULATION_REPORTED:1', 'SIMULATION_REPORTED', '2026-12-10T15:00:00.000Z', null),
+    item('BADGE:2', 'BADGE', '2026-12-03T10:00:00.000Z', 'Moduł bez skazy', { icon: 'pl/osiagniecie-perfekcyjne-sledztwo', xp: 50 }),
+    item('MODULE_COMPLETED:2', 'MODULE_COMPLETED', '2026-11-29T10:00:00.000Z', 'Komunikatory i SMS-y', { courseId: 'dev-c2', xp: 150 }),
+    item('BADGE:3', 'BADGE', '2026-09-28T10:00:00.000Z', 'Pierwszy moduł ukończony', { icon: 'pl/osiagniecie-pierwsza-sprawa', xp: 50 }),
+    item('MODULE_COMPLETED:3', 'MODULE_COMPLETED', '2026-09-28T09:59:00.000Z', 'Zabawa w phishing', { courseId: 'dev-c1', xp: 150 }),
+  ],
+  // „Pokaż starsze” w podglądzie - layout-check przechwytuje GET /api/gamification/activity (page.route).
+  nextCursor: '2026-09-28T09:59:00.000Z|MODULE_COMPLETED:3',
+};
+
+export default function AchievementsHarnessPage({ searchParams = {} }: { searchParams?: { state?: string } }) {
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
+  // ?state=empty: nowa osoba - bez modułów, działań i zdobytych odznak (stan pusty do zrzutów).
+  const empty = searchParams.state === 'empty';
   return (
     // Ten sam szkielet co /courses/achievements - ta sama osoba demo w menu i na stronie.
     <AppShell userEmail={HARNESS_EMPLOYEE.email} role={Role.EMPLOYEE} navPreview={HARNESS_EMPLOYEE.nav} currentPath="/courses/achievements">
-      <PageContainer size={1280}>
+      <PageContainer size="full">
         <AchievementsProfile
-          badges={BADGES}
-          displayName={`${HARNESS_EMPLOYEE.firstName} ${HARNESS_EMPLOYEE.lastInitial}.`}
-          overview={{ xp: HARNESS_EMPLOYEE.xp, level: HARNESS_EMPLOYEE.level, nextLevelXp: 450, currentLevelProgressPercent: 62 }}
+          badges={empty ? BADGES.map((badge) => ({ ...badge, isUnlocked: false, unlockedAt: null, pinned: null, ...(badge.hidden ? { title: null, description: null, conditionText: null, icon: 'pl/osiagniecie-tajne-zablokowane' } : {}) })) : BADGES}
+          overview={empty ? { xp: 0, level: 1, nextLevelXp: 100, currentLevelProgressPercent: 0 } : { xp: HARNESS_EMPLOYEE.xp, level: HARNESS_EMPLOYEE.level, nextLevelXp: 450, currentLevelProgressPercent: 62 }}
+          courses={empty ? [] : COURSES}
+          activity={empty ? { items: [], nextCursor: null } : ACTIVITY}
+          contentBase="/content"
+          now={NOW}
         />
         <Card className="mt-8" data-testid="harness-leaderboard">
           <div className="flex items-center justify-between border-b border-border px-5 py-[18px]">

@@ -42,8 +42,21 @@ describe('UsersComplianceTable', () => {
     const fetchMock = stubFetch([row({})]);
     render(<UsersComplianceTable departments={[]} />);
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(screen.getByText(/wymaga włączonych wyników osobowych, każde otwarcie zapisuje się w dzienniku/i)).toBeInTheDocument();
+    const section = screen.getByRole('region', { name: 'Status pracowników' });
+    expect(section).toHaveAttribute('aria-labelledby', 'users-status-heading');
+    expect(screen.getByRole('heading', { level: 2, name: 'Status pracowników' })).toHaveAttribute('id', 'users-status-heading');
+    // Zasada (wyniki osobowe, dziennik) w dymku „i” - widoczna dopiero po otwarciu.
+    expect(screen.queryByText(/każde otwarcie zapisuje się w dzienniku/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Status pracowników: zasady' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/wymaga włączonych wyników osobowych, każde otwarcie zapisuje się w dzienniku/i);
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.queryByText('Jan Kowalski')).not.toBeInTheDocument();
+  });
+
+  it('identyfikator nagłówka nie dubluje się z kartą zgodności (compliance-heading)', () => {
+    stubFetch([]);
+    render(<UsersComplianceTable departments={[]} />);
+    expect(document.getElementById('compliance-heading')).toBeNull();
   });
 
   it('D-279: wyłączone wyniki osobowe (403 PERSONAL_RESULTS_DISABLED) - komunikat z linkiem do ustawień, bez tabeli', async () => {

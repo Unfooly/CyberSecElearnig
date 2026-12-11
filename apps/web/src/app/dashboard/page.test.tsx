@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import DashboardPage from './page';
@@ -141,6 +141,15 @@ describe('DashboardPage (D-238)', () => {
     expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/dashboard/summary?days=90'))).toBe(true);
   });
 
+  it('wydruk (raport dla zarządu): tła kart drukują się (print-color-adjust na całej siatce - dziedziczone)', async () => {
+    mockCookieValue('token');
+    api();
+    render(await DashboardPage({}));
+    const grid = screen.getByRole('region', { name: 'Ryzyko ludzkie' }).closest('[class*="print-color-adjust"]');
+    expect(grid?.className).toContain('[print-color-adjust:exact]');
+    expect(grid).toContainElement(screen.getByRole('region', { name: 'Zgodność i audyt' }));
+  });
+
   it('403 z guarda organizacji PENDING => /onboarding', async () => {
     mockCookieValue('token');
     vi.stubGlobal(
@@ -177,30 +186,65 @@ describe('DashboardPage (D-238)', () => {
     expect(screen.getByRole('region', { name: /Ryzyko ludzkie/ })).toBeInTheDocument();
     expect(screen.getByText('1 osoba ma zaległe szkolenie obowiązkowe')).toBeInTheDocument();
 
+    // Phishing poniżej progu: kreska, zdanie w dymku, nigdy zero.
     const clicks = screen.getByRole('group', { name: 'Kliknięcia w symulacji' });
-    expect(within(clicks).getByText('Pojawi się po kampanii, która dotrze do co najmniej 3 osób.')).toBeInTheDocument();
-    expect(within(clicks).queryByText('0')).not.toBeInTheDocument();
+    expect(clicks).toHaveTextContent('–');
+    expect(clicks).not.toHaveTextContent(/\d/);
+    fireEvent.click(within(clicks).getByRole('button', { name: 'Kliknięcia w symulacji: kiedy pojawi się liczba' }));
+    expect(within(clicks).getByRole('tooltip')).toHaveTextContent('Pojawi się po kampanii, która dotrze do co najmniej 3 osób.');
+    fireEvent.keyDown(document, { key: 'Escape' });
 
-    const completion = screen.getByRole('group', { name: 'Ukończenie szkoleń obowiązkowych' });
-    expect(within(completion).getByText('50')).toBeInTheDocument();
-    expect(within(completion).getByText(/wzrost o 25 pp/)).toBeInTheDocument();
+    const completion = screen.getByRole('group', { name: 'Ukończenie szkoleń' });
+    expect(within(completion).getByText('50%')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Zaległe szkolenia' })).toHaveTextContent(/^1\s*Zaległe szkolenia\s*3 dni\s*najstarsze$/);
 
     expect(screen.getByText(/Wykres pojawi się po kampanii/)).toBeInTheDocument();
     expect(screen.getByText(/Porównanie działów pojawi się/)).toBeInTheDocument();
     expect(screen.getByText(/Statystyki modułów pojawią się/)).toBeInTheDocument();
     expect(screen.getByTestId('users-compliance-table')).toBeInTheDocument();
 
-    // Karty B1 (D-239): grupy po progu, kalendarz z pustym stanem, zgłoszenia z pustym stanem.
+    // Karty B1 (D-239): grupy po progu, kalendarz, zgłoszenia z pustym stanem.
     const groups = screen.getByRole('region', { name: 'Grupy ryzyka' });
-    expect(within(groups).getByText('mniej niż 3 osoby')).toBeInTheDocument();
-    expect(groups).toHaveTextContent('Dane z opóźnieniem do 1 h.');
-    expect(screen.getByRole('region', { name: /Symulacje · grudzień/ })).toHaveTextContent('Brak zaplanowanej kampanii.');
+    expect(within(groups).getByText('mniej niż 3 osoby')).toHaveClass('sr-only');
+    fireEvent.click(within(groups).getByRole('button', { name: 'Grupy ryzyka: jak czytać' }));
+    expect(within(groups).getByRole('tooltip')).toHaveTextContent('Dane z opóźnieniem do 1 h.');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    const calendarCard = screen.getByRole('region', { name: 'Symulacje, grudzień' });
+    fireEvent.click(within(calendarCard).getByRole('button', { name: 'Kalendarz: jak czytać' }));
+    expect(within(calendarCard).getByRole('tooltip')).toHaveTextContent('Brak zaplanowanej kampanii.');
+    fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.getByRole('region', { name: 'Zgłoszenia od zespołu' })).toHaveTextContent(/Brak zgłoszeń prawdziwych wiadomości w tym okresie/);
 
-    // Karty B2 (D-240): liga z pustym stanem, zgodność z procentem i linkiem do pakietu dowodów.
+    // Karty B2 (D-240): liga z pustym stanem, zgodność z procentem, wierszem kierownictwa i linkiem do pakietu dowodów.
     expect(screen.getByRole('region', { name: 'Liga działów' })).toHaveTextContent(/Liga pojawi się, gdy co najmniej 2 działy/);
-    expect(screen.getByRole('region', { name: 'Zgodność i audyt' })).toHaveTextContent('Pasek: 50% osób (2 z 4)');
+    const complianceCard = screen.getByRole('region', { name: 'Zgodność i audyt' });
+    expect(complianceCard).toHaveTextContent('Kierownictwo: brak ścieżki NIS2');
+    fireEvent.click(within(complianceCard).getByRole('button', { name: /NIS2 \/ KSC/ }));
+    expect(complianceCard).toHaveTextContent('Pasek: 50% osób (2 z 4)');
     expect(screen.getByRole('link', { name: 'Pobierz pakiet dowodów' })).toHaveAttribute('href', '/dashboard/evidence');
+  });
+
+  it('kolejność kart wg makiety; nagłówki kart h2 z unikalnymi identyfikatorami', async () => {
+    mockCookieValue('token');
+    api();
+    const { container } = render(await DashboardPage({}));
+    const titles = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+    expect(titles).toEqual([
+      'Najważniejsze liczby',
+      'Ryzyko ludzkie',
+      'Co zrobić najpierw',
+      'Postęp szkoleń obowiązkowych',
+      'Grupy ryzyka',
+      'Phishing w czasie',
+      'Symulacje, grudzień',
+      'Działy',
+      'Liga działów',
+      'Zgłoszenia od zespołu',
+      'Moduły',
+      'Zgodność i audyt',
+    ]);
+    const ids = [...container.querySelectorAll('[id]')].map((element) => element.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('awaria samego /dashboard/standing - karty B2 z komunikatem, reszta działa', async () => {

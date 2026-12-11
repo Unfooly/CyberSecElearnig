@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Lock } from 'lucide-react';
-import Button, { FOCUS_RING } from '@/components/ui/Button';
+import { FOCUS_RING } from '@/components/ui/Button';
+import InfoTip from '@/components/ui/InfoTip';
+import { SOFT_BUTTON } from './DashCard';
 import { plural } from '@/lib/plural';
 import type { RiskGroupsPeople } from '@/lib/dashboard-insights-types';
 import { GROUP_COPY } from './risk-groups-copy';
@@ -31,16 +32,14 @@ export default function RiskGroupPeople() {
   }
 
   return (
-    <section aria-label="Osoby w grupach ryzyka" className="border-t border-border pt-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="flex items-start gap-2 text-xs text-muted">
-          <Lock size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-          Lista osób wymaga włączonych wyników osobowych. Każde otwarcie zapisuje się w dzienniku.
-        </p>
+    <section aria-label="Osoby w grupach ryzyka" className="mt-4 border-t border-border pt-4">
+      <div className="flex min-h-[34px] items-center gap-3">
+        <p className="text-sm font-medium">Lista osób</p>
+        <InfoTip label="Lista osób: zasady">Lista osób wymaga włączonych wyników osobowych. Każde otwarcie zapisuje się w dzienniku.</InfoTip>
         {state.kind !== 'ready' && (
-          <Button variant="secondary" size="sm" onClick={load} disabled={state.kind === 'loading'} className="shrink-0 self-start sm:self-auto">
+          <button type="button" onClick={load} disabled={state.kind === 'loading'} className={`ml-auto ${SOFT_BUTTON}`}>
             {state.kind === 'loading' ? 'Ładowanie…' : 'Pokaż osoby'}
-          </Button>
+          </button>
         )}
       </div>
 

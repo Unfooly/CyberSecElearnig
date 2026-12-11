@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { Flag } from 'lucide-react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { RiskOverview, RiskRow } from '@/lib/dashboard-types';
 import DepartmentsRiskTable from './DepartmentsRiskTable';
 import { saveDifficultyChanges } from './DepartmentDifficultyDialog';
 import Recommendations, { recommendationCopy } from './Recommendations';
 import ModulesCard from './ModulesCard';
-import { PhishingTrendChart, phishingAxis, TrainingProgressChart } from './TrendCharts';
+import { fromFirstData, LABEL_ALL_MAX_POINTS, PhishingTrendChart, phishingAxis, pointLabel, TrainingProgressChart } from './TrendCharts';
 import KpiTile from './KpiTile';
 import KpiGrid from './KpiGrid';
 import { monthlyRisk, scoreAtPeriodStart } from './risk-trend';
@@ -54,10 +55,30 @@ describe('DepartmentsRiskTable - progi prywatności (D-238)', () => {
   it('phishing poniżej progu (null z API) - „za mało danych”, nigdy liczba; procenty z przecinkiem', () => {
     render(<DepartmentsRiskTable risk={risk([row({}), row({ departmentId: 'z', name: 'Zarząd', people: 5, clickRate: null, reportRate: null, score: null, level: null })])} />);
     const zarzad = screen.getByRole('row', { name: /Zarząd/ });
-    expect(within(zarzad).getAllByText('za mało danych')).toHaveLength(3);
+    // Kliknięcia, zgłoszenia i ryzyko: kreska dla oka, „za mało danych” dla czytnika - nigdy liczba.
+    const tooFew = within(zarzad).getAllByText('za mało danych');
+    expect(tooFew).toHaveLength(3);
+    tooFew.forEach((element) => expect(element).toHaveClass('sr-only'));
+    // Jedyny procent w wierszu to ukończenie szkoleń (nie podlega progowi phishingu); ryzyko bez liczby.
+    expect(zarzad.textContent?.match(/%/g)).toHaveLength(1);
+    expect(within(zarzad).queryByText(/ryzyko (niskie|średnie|wysokie)/)).toBeNull();
     const finanse = screen.getByRole('row', { name: /Finanse/ });
     expect(within(finanse).getByText('22,2%')).toBeInTheDocument();
-    expect(within(finanse).getByText(/wysokie · 71/)).toBeInTheDocument();
+    expect(within(finanse).getByText('72%')).toBeInTheDocument();
+    expect(within(finanse).getByText(', ryzyko wysokie')).toHaveClass('sr-only');
+    expect(finanse).toHaveTextContent('71, ryzyko wysokie');
+  });
+
+  it('brak przypisań w dziale - kreska z „brak przypisań” dla czytnika', () => {
+    render(<DepartmentsRiskTable risk={risk([row({ completionRate: null })])} />);
+    expect(within(screen.getByRole('row', { name: /Finanse/ })).getByText('brak przypisań')).toHaveClass('sr-only');
+  });
+
+  it('objaśnienie progów w dymku „i” (próg działu i okno phishingu)', () => {
+    render(<DepartmentsRiskTable risk={risk([row({})])} />);
+    expect(screen.queryByText(/co najmniej 5 osobami/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Działy: jak czytać' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/co najmniej 5 osobami.*ostatnich 90 dni.*od 3 odbiorców/);
   });
 
   it('brak działów od progu - opis, kiedy porównanie się pojawi; tabela przewija się we własnej karcie', () => {
@@ -69,7 +90,7 @@ describe('DepartmentsRiskTable - progi prywatności (D-238)', () => {
 });
 
 describe('DepartmentsRiskTable - trudność symulacji (D-242)', () => {
-  it('kolumna między „Zgłoszenia” i „Ryzyko”: miernik (wypełnione segmenty = poziom) z tekstem; wiersze zbiorcze - „—”', () => {
+  it('kolumna między „Zgłoszenia” i „Ryzyko”: etykieta trudności z tekstem dla czytnika; wiersze zbiorcze - kreska i „nie dotyczy”', () => {
     render(
       <DepartmentsRiskTable
         risk={risk([
@@ -80,21 +101,19 @@ describe('DepartmentsRiskTable - trudność symulacji (D-242)', () => {
       />,
     );
     const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
-    expect(headers.indexOf('Trudność symulacji')).toBe(headers.indexOf('Zgłoszenia') + 1);
-    expect(headers.indexOf('Ryzyko')).toBe(headers.indexOf('Trudność symulacji') + 1);
+    expect(headers).toEqual(['Dział', 'Osoby', 'Ukończenie', 'Kliknięcia', 'Zgłoszenia', 'Trudność', 'Ryzyko']);
+    expect(headers.indexOf('Trudność')).toBe(headers.indexOf('Zgłoszenia') + 1);
+    expect(headers.indexOf('Ryzyko')).toBe(headers.indexOf('Trudność') + 1);
 
     const finanse = screen.getByRole('row', { name: /Finanse/ });
     expect(within(finanse).getByText('Trudność symulacji:', { exact: false })).toHaveClass('sr-only');
     expect(finanse).toHaveTextContent('Trudność symulacji: Trudna');
-    const filled = (rowElement: HTMLElement) => Array.from(within(rowElement).getByTestId('difficulty-meter').children).map((segment) => segment.getAttribute('data-filled'));
-    expect(filled(finanse)).toEqual(['true', 'true', 'true', 'false']);
-    expect(filled(screen.getByRole('row', { name: /IT/ }))).toEqual(['true', 'false', 'false', 'false']);
-    // Kształt, nie tylko kolor: pusty segment to sam obrys.
-    expect(within(finanse).getByTestId('difficulty-meter').lastElementChild).toHaveClass('border');
+    expect(screen.getByRole('row', { name: /IT/ })).toHaveTextContent('Trudność symulacji: Łagodna');
 
     const other = screen.getByRole('row', { name: /Pozostałe/ });
-    expect(within(other).queryByTestId('difficulty-meter')).toBeNull();
-    expect(other).toHaveTextContent('—');
+    expect(other).not.toHaveTextContent('Trudność symulacji');
+    expect(within(other).getByText('nie dotyczy')).toHaveClass('sr-only');
+    expect(other).toHaveTextContent('–');
   });
 
   const departments = [
@@ -199,11 +218,34 @@ describe('DepartmentsRiskTable - trudność symulacji (D-242)', () => {
 });
 
 describe('wykresy 12-miesięczne', () => {
-  it('postęp szkoleń: tabela dla czytnika z każdym miesiącem; brak danych - opis zamiast pustej siatki', () => {
-    const { rerender } = render(<TrainingProgressChart points={[{ month: '2026-10', completionRate: null }, { month: '2026-11', completionRate: 78 }]} />);
-    expect(screen.getByText('78%')).toBeInTheDocument();
-    expect(screen.getByText('brak danych')).toBeInTheDocument();
+  it('fromFirstData: odcina puste miesiące na początku, zostawia luki po pierwszym; same puste - pusta lista', () => {
+    const has = (value: number | null) => value !== null;
+    expect(fromFirstData([null, null, 5, null, 7], has)).toEqual([5, null, 7]);
+    expect(fromFirstData([1, null], has)).toEqual([1, null]);
+    expect(fromFirstData([null, null], has)).toEqual([]);
+    expect(fromFirstData([], has)).toEqual([]);
+  });
+
+  it('postęp szkoleń: tabela dla czytnika z miesiącami od pierwszego z danymi; brak danych - opis zamiast pustej siatki', () => {
+    const { rerender } = render(
+      <TrainingProgressChart
+        points={[
+          { month: '2026-09', completionRate: null },
+          { month: '2026-10', completionRate: 78 },
+          { month: '2026-11', completionRate: null },
+        ]}
+      />,
+    );
+    const table = screen.getByRole('table');
+    // sr-only na otoczce (tabela z width 1px i tak rozpychała się na telefonie).
+    expect(table.parentElement).toHaveClass('sr-only');
+    expect(within(table).getAllByRole('row')).toHaveLength(2);
+    expect(table).not.toHaveTextContent(/wrz/);
+    expect(within(table).getByText('78%')).toBeInTheDocument();
+    // Luka po pierwszym miesiącu z danymi zostaje opisana, nie znika.
+    expect(within(table).getByText('brak danych')).toBeInTheDocument();
     expect(screen.getByText(/cel 90%/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Postęp szkoleń obowiązkowych' })).toBeInTheDocument();
     rerender(<TrainingProgressChart points={[{ month: '2026-11', completionRate: null }]} />);
     expect(screen.getByText('Wykres pojawi się po pierwszym przypisaniu szkolenia obowiązkowego.')).toBeInTheDocument();
   });
@@ -217,8 +259,48 @@ describe('wykresy 12-miesięczne', () => {
     expect(screen.getByText(/Wykres pojawi się po kampanii, która dotrze do co najmniej 3 osób/)).toBeInTheDocument();
   });
 
-  it('oś Y phishingu: kreski kończą się dokładnie na szczycie', () => {
-    expect(phishingAxis(12)).toEqual({ top: 50, ticks: [0, 10, 20, 30, 40, 50] });
+  it('phishing: tabela od pierwszego miesiąca z którąkolwiek serią', () => {
+    render(
+      <PhishingTrendChart
+        points={[
+          { month: '2026-09', clickRate: null, reportRate: null },
+          { month: '2026-10', clickRate: null, reportRate: 20 },
+          { month: '2026-11', clickRate: 10, reportRate: 30 },
+        ]}
+      />,
+    );
+    const table = screen.getByRole('table');
+    // Nagłówek + 2 miesiące (wrzesień bez danych odcięty).
+    expect(within(table).getAllByRole('row')).toHaveLength(3);
+    expect(table).not.toHaveTextContent(/wrz/);
+    expect(within(table).getByText('brak danych')).toBeInTheDocument();
+  });
+
+  it(`pointLabel: do ${LABEL_ALL_MAX_POINTS} punktów podpisany każdy z wartością, przy dłuższej serii tylko ostatni niepusty`, () => {
+    const labels = (values: (number | null)[]) => {
+      const Label = pointLabel(values);
+      const { container, unmount } = render(
+        <svg>
+          {values.map((value, index) => (
+            <Label key={index} x={index * 10} y={50} value={value} index={index} />
+          ))}
+        </svg>,
+      );
+      const texts = [...container.querySelectorAll('text')].map((text) => text.textContent);
+      unmount();
+      return texts;
+    };
+    expect(labels([10, null, 12.5, 30, 40, 50])).toEqual(['10%', '12,5%', '30%', '40%', '50%']);
+    expect(labels([10, 20, 30, 40, 50, 60, 70.5])).toEqual(['70,5%']);
+    // Ostatni miesiąc bez danych - podpis przy ostatnim punkcie z wartością.
+    expect(labels([10, 20, 30, 40, 50, 60, null])).toEqual(['60%']);
+    expect(labels([null, null, null, null, null, null, null])).toEqual([]);
+  });
+
+  it('oś Y phishingu: minimum 40%, kreski kończą się dokładnie na szczycie', () => {
+    expect(phishingAxis(0)).toEqual({ top: 40, ticks: [0, 10, 20, 30, 40] });
+    expect(phishingAxis(12)).toEqual({ top: 40, ticks: [0, 10, 20, 30, 40] });
+    expect(phishingAxis(41)).toEqual({ top: 50, ticks: [0, 10, 20, 30, 40, 50] });
     expect(phishingAxis(64)).toEqual({ top: 80, ticks: [0, 20, 40, 60, 80] });
     expect(phishingAxis(51)).toEqual({ top: 60, ticks: [0, 20, 40, 60] });
     expect(phishingAxis(100)).toEqual({ top: 100, ticks: [0, 20, 40, 60, 80, 100] });
@@ -226,21 +308,24 @@ describe('wykresy 12-miesięczne', () => {
 });
 
 describe('KpiTile', () => {
-  it('brak wartości - zdanie zamiast zera; zmiana z ikoną i tekstem dla czytnika', () => {
-    const { rerender } = render(<KpiTile label="Zgłaszalność" value={null} emptyText="Pojawi się później." />);
-    expect(screen.getByText('Pojawi się później.')).toBeInTheDocument();
-    rerender(
-      <KpiTile
-        label="Zgłaszalność"
-        value="38"
-        unit="%"
-        emptyText="-"
-        delta={{ text: '11 pp', direction: 'up', improved: true, spoken: 'wzrost o 11 pp względem poprzedniego okresu' }}
-        series={[20, 30, 38]}
-      />,
-    );
-    expect(screen.getByText('wzrost o 11 pp względem poprzedniego okresu')).toHaveClass('sr-only');
-    expect(document.querySelector('[data-sparkline="Zgłaszalność"]')).not.toBeNull();
+  it('brak wartości - kreska zamiast zera, zdanie w dymku „i”; wartość z jednostką i liczbą dodatkową', () => {
+    const { rerender } = render(<KpiTile icon={Flag} label="Zgłaszalność" value={null} emptyText="Pojawi się później." />);
+    const group = screen.getByRole('group', { name: 'Zgłaszalność' });
+    expect(group).toHaveTextContent('–');
+    expect(group).not.toHaveTextContent('0');
+    expect(screen.queryByText('Pojawi się później.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Zgłaszalność: kiedy pojawi się liczba' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Pojawi się później.');
+
+    rerender(<KpiTile icon={Flag} label="Zgłaszalność" value="38%" side={{ value: '50%', label: 'cel' }} emptyText="-" />);
+    expect(screen.getByText('38%')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Zgłaszalność' })).toHaveTextContent(/50%\s*cel/);
+    expect(screen.queryByRole('button', { name: /kiedy pojawi się liczba/ })).toBeNull();
+  });
+
+  it('liczba dodatkowa tylko przy wartości (brak danych - bez „celu” obok kreski)', () => {
+    render(<KpiTile icon={Flag} label="Zgłaszalność" value={null} side={{ value: '50%', label: 'cel' }} emptyText="Później." />);
+    expect(screen.getByRole('group', { name: 'Zgłaszalność' })).not.toHaveTextContent('cel');
   });
 });
 
@@ -255,26 +340,72 @@ describe('KpiGrid', () => {
     medianReportMinutes: kpi(null),
   });
 
-  it('sekcja z ukrytym nagłówkiem h2, kafelki to grupy nazwane nagłówkiem h3', () => {
+  it('sekcja z ukrytym nagłówkiem h2, sześć kafelków to grupy nazwane etykietą; wartości z jednostką', () => {
     render(<KpiGrid kpis={kpis(0, null)} />);
     expect(screen.getByRole('region', { name: 'Najważniejsze liczby' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Najważniejsze liczby' })).toHaveClass('sr-only');
-    expect(screen.getByRole('group', { name: 'Zaległe szkolenia' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 3, name: 'Zaległe szkolenia' })).toBeInTheDocument();
-    expect(screen.getByText('nic po terminie')).toBeInTheDocument();
+    expect(screen.getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual([
+      'Ukończenie szkoleń',
+      'Aktywni użytkownicy',
+      'Zaległe szkolenia',
+      'Kliknięcia w symulacji',
+      'Zgłaszalność symulacji',
+      'Mediana czasu zgłoszenia',
+    ]);
+    expect(screen.getByRole('group', { name: 'Ukończenie szkoleń' })).toHaveTextContent('80%');
+    expect(screen.getByRole('group', { name: 'Aktywni użytkownicy' })).toHaveTextContent('3/5');
+    // Zero zaległych to liczba 0, bez „najstarsze”.
+    const overdue = screen.getByRole('group', { name: 'Zaległe szkolenia' });
+    expect(overdue).toHaveTextContent('0');
+    expect(overdue).not.toHaveTextContent('najstarsze');
   });
 
-  it('zaległe bez znanego terminu (stary status OVERDUE) - „po terminie”, nie „nic po terminie”', () => {
-    render(<KpiGrid kpis={kpis(2, null)} />);
-    expect(screen.getByText('po terminie')).toBeInTheDocument();
-    expect(screen.queryByText('nic po terminie')).not.toBeInTheDocument();
+  it('phishing poniżej progu (null z API) - kreska i próg w dymku, nigdy liczba ani „cel” obok kreski', () => {
+    render(<KpiGrid kpis={kpis(0, null)} />);
+    for (const name of ['Kliknięcia w symulacji', 'Zgłaszalność symulacji', 'Mediana czasu zgłoszenia']) {
+      const group = screen.getByRole('group', { name });
+      expect(group).toHaveTextContent('–');
+      expect(group).not.toHaveTextContent(/\d/);
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Kliknięcia w symulacji: kiedy pojawi się liczba' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Pojawi się po kampanii, która dotrze do co najmniej 3 osób.');
+  });
+
+  it('zaległe: najstarsza zaległość obok liczby tylko, gdy jest znana (stary status OVERDUE bez terminu - sama liczba)', () => {
+    const { rerender } = render(<KpiGrid kpis={kpis(2, null)} />);
+    const overdue = () => screen.getByRole('group', { name: 'Zaległe szkolenia' });
+    expect(overdue()).toHaveTextContent('2');
+    expect(overdue()).not.toHaveTextContent('najstarsze');
+    rerender(<KpiGrid kpis={kpis(2, 57)} />);
+    expect(overdue()).toHaveTextContent(/57 dni\s*najstarsze/);
+    rerender(<KpiGrid kpis={kpis(2, 1)} />);
+    expect(overdue()).toHaveTextContent(/1 dzień\s*najstarsze/);
+  });
+
+  it('kliknięcia z odsetkiem wpisanych danych, zgłaszalność z celem, mediana w minutach', () => {
+    render(
+      <KpiGrid
+        kpis={{
+          ...kpis(0, null),
+          clickRate: { ...kpi(12.5), submitRate: 10.8 },
+          reportRate: { ...kpi(38), target: 50 },
+          medianReportMinutes: kpi(203),
+        }}
+      />,
+    );
+    expect(screen.getByRole('group', { name: 'Kliknięcia w symulacji' })).toHaveTextContent(/12,5%\s*.*10,8%\s*wpisało dane/);
+    expect(screen.getByRole('group', { name: 'Zgłaszalność symulacji' })).toHaveTextContent(/38%.*50%\s*cel/);
+    expect(screen.getByRole('group', { name: 'Mediana czasu zgłoszenia' })).toHaveTextContent('203 min');
   });
 });
 
 describe('Recommendations', () => {
   it('teksty z odmianą i przyciski do istniejących ekranów; brak rekomendacji - zielona pozycja bez przycisku', () => {
     expect(recommendationCopy({ kind: 'REPEAT_CLICKERS', priority: 1, value: 2, detailValue: null }).title).toBe('2 osoby kliknęły w symulację co najmniej dwa razy');
-    expect(recommendationCopy({ kind: 'OVERDUE', priority: 2, value: 5, detailValue: 1 }).detail).toContain('1 dzień po terminie');
+    expect(recommendationCopy({ kind: 'OVERDUE', priority: 2, value: 5, detailValue: 1 })).toEqual({
+      title: '5 osób ma zaległe szkolenie obowiązkowe',
+      action: { label: 'Zobacz zaległe', href: '#status-pracownikow' },
+    });
     expect(recommendationCopy({ kind: 'NO_RECENT_SIMULATION', priority: 2, value: null, detailValue: null }).action?.href).toBe('/dashboard/phishing/campaigns/new');
 
     const { rerender } = render(<Recommendations items={[{ kind: 'REPEAT_CLICKERS', priority: 1, value: 2, detailValue: null }]} />);
@@ -282,8 +413,33 @@ describe('Recommendations', () => {
     expect(screen.getByText('Priorytet 1:')).toHaveClass('sr-only');
     rerender(<Recommendations items={[{ kind: 'ALL_GOOD', priority: 3, value: null, detailValue: null }]} />);
     expect(screen.getByText('Nic pilnego na dziś')).toBeInTheDocument();
-    expect(screen.getByText('Nowe rekomendacje pojawią się tutaj, gdy coś będzie wymagało uwagi.')).toBeInTheDocument();
+    expect(screen.queryByText(/Priorytet/)).not.toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('numeracja kolejna 1..n (nie numer priorytetu), priorytet w tekście dla czytnika; bez zdania pod tytułem', () => {
+    render(
+      <Recommendations
+        items={[
+          { kind: 'REPEAT_CLICKERS', priority: 1, value: 4, detailValue: null },
+          { kind: 'OVERDUE', priority: 1, value: 5, detailValue: 3 },
+          { kind: 'NO_RECENT_SIMULATION', priority: 2, value: 70, detailValue: null },
+        ]}
+      />,
+    );
+    const items = screen.getAllByRole('listitem');
+    expect(items).toHaveLength(3);
+    expect(items.map((item) => item.querySelector('[aria-hidden="true"]')?.textContent)).toEqual(['1', '2', '3']);
+    expect(items[1]).toHaveTextContent('Priorytet 1:');
+    expect(items[2]).toHaveTextContent('Priorytet 2:');
+    expect(screen.queryByText(/Najstarsza zaległość/)).toBeNull();
+    expect(within(items[1]).getByRole('link', { name: 'Zobacz zaległe' })).toHaveAttribute('href', '#status-pracownikow');
+  });
+
+  it('podgląd (strona główna) - etykiety akcji bez linków', () => {
+    render(<Recommendations preview items={[{ kind: 'REPEAT_CLICKERS', priority: 1, value: 2, detailValue: null }]} />);
+    expect(screen.getByText('Przypisz kurs')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
   it('brak obowiązkowych przypisań - zachęta z przyciskiem do Przypisań', () => {
@@ -298,21 +454,36 @@ describe('Recommendations', () => {
     expect(since(62)).toBe('Od ostatniej symulacji minęły 62 dni');
     expect(since(65)).toBe('Od ostatniej symulacji minęło 65 dni');
     expect(since(112)).toBe('Od ostatniej symulacji minęło 112 dni');
-    expect(recommendationCopy({ kind: 'OVERDUE', priority: 2, value: 1, detailValue: 3 }).detail).not.toMatch(/automatycznie/);
+    expect(JSON.stringify(recommendationCopy({ kind: 'OVERDUE', priority: 2, value: 1, detailValue: 3 }))).not.toMatch(/automatycznie/);
   });
 });
 
 describe('ModulesCard', () => {
-  it('moduły z ukończeniem i czasem, bez wyników quizów; najtrudniejsze pytanie albo opis, kiedy się pojawi', () => {
+  it('moduły z ukończeniem (bez czasu - ukryty do poprawy wyliczenia), bez wyników quizów; najtrudniejsze pytanie w dymku albo opis, kiedy się pojawi', () => {
     const modules = [{ courseId: 'm', title: 'Na skróty', category: 'X', assigned: 38, completed: 14, completionRate: 37, medianMinutes: 9 }];
     const { rerender } = render(<ModulesCard modules={modules} hardest={{ courseTitle: 'Na skróty', prompt: 'Co teraz?', correctRate: 40 }} />);
-    expect(screen.getByText('14 z 38 ukończyło')).toBeInTheDocument();
-    expect(screen.getByText('9 min')).toBeInTheDocument();
+    const item = screen.getByRole('listitem');
+    expect(item).toHaveTextContent('14 z 38 ukończyło');
+    expect(item).toHaveTextContent('37% ukończenia');
+    expect(screen.queryByText(/9 min/)).not.toBeInTheDocument();
     expect(screen.queryByText('wynik')).not.toBeInTheDocument();
-    expect(screen.getByText(/Wyników quizów nie pokazujemy/)).toBeInTheDocument();
-    expect(screen.getByText(/około 40% poprawnych odpowiedzi/)).toBeInTheDocument();
+    expect(screen.queryByText(/Wyników quizów nie pokazujemy/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Moduły: jak czytać' }));
+    const tip = screen.getByRole('tooltip');
+    expect(tip).toHaveTextContent(/Wyników quizów nie pokazujemy/);
+    expect(tip).toHaveTextContent(/około 40% poprawnych odpowiedzi/);
     rerender(<ModulesCard modules={modules} hardest={null} />);
-    expect(screen.getByText(/gdy któreś pytanie dostanie co najmniej 5 odpowiedzi/)).toBeInTheDocument();
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/gdy któreś pytanie dostanie co najmniej 5 odpowiedzi/);
+  });
+
+  it('brak przypisań - opis; ukończenie nieznane - kreska', () => {
+    const { rerender } = render(<ModulesCard modules={[]} hardest={null} />);
+    expect(screen.getByText(/pojawią się po przypisaniu pierwszego kursu/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Moduły: jak czytać' })).toBeNull();
+    rerender(
+      <ModulesCard modules={[{ courseId: 'm', title: 'Na skróty', category: 'X', assigned: 0, completed: 0, completionRate: null, medianMinutes: null }]} hardest={null} />,
+    );
+    expect(screen.getByRole('listitem')).toHaveTextContent('–');
   });
 });
 

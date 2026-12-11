@@ -172,9 +172,6 @@
   --glow-top: rgb(139 92 246 / 0.22);
   --shadow-glow: 0 0 22px -4px rgba(139, 92, 246, 0.9);
   --shadow-glow-card: 0 0 32px -8px rgba(139, 92, 246, 0.55);
-  /* Pas sekcji (co druga grupa dashboardu): odrobinę jaśniejszy ton i linie - bez poświaty. */
-  --band-bg: rgb(255 255 255 / 0.022);
-  --band-line: rgb(255 255 255 / 0.05);
   /* Karta: delikatne rozjaśnienie w lewym górnym rogu (białe 3,5% gasnące do 60%). */
   --card-sheen: rgb(255 255 255 / 0.035);
 
@@ -183,15 +180,13 @@
 }
 
 /* Jasna wyspa (D-270): kolor tekstu i natywne kontrolki od nowa - inaczej tekst bez własnej klasy dziedziczy biel z ciemnego przodka.
-   Bez tła: wyspa ma własne (kartka, okno programu). Zmienne istniejące tylko w ciemnym bloku (poświata, pas, połysk karty) gaszone
+   Bez tła: wyspa ma własne (kartka, okno programu). Zmienne istniejące tylko w ciemnym bloku (poświata, połysk karty) gaszone
    tutaj - inaczej dziedziczą się z ciemnego przodka. Nadal przeciekają do wyspy selektory potomne: wariant `dark:` Tailwinda
-   (`[data-theme="dark"] *`) i reguły `[data-theme='dark'] .page-glow|.dash-band-alt|.card-surface` - w wyspie nie używaj ani jednych, ani drugich. */
+   (`[data-theme="dark"] *`) i reguły `[data-theme='dark'] .page-glow|.card-surface` - w wyspie nie używaj ani jednych, ani drugich. */
 [data-theme='light'] {
   color-scheme: light;
   color: var(--ink);
   --glow-top: transparent;
-  --band-bg: transparent;
-  --band-line: transparent;
   --card-sheen: transparent;
 }
 
@@ -319,14 +314,6 @@ body:has([data-theme='dark']) {
     background-repeat: no-repeat;
   }
 
-  /* Pas sekcji (DashboardBand tone="alt"): pełna szerokość, odrobinę jaśniejszy ton, linie u góry i u dołu. */
-  [data-theme='dark'] .dash-band-alt {
-    background: var(--band-bg);
-    box-shadow:
-      inset 0 1px 0 var(--band-line),
-      inset 0 -1px 0 var(--band-line);
-  }
-
   /* Karta: płaskie tło z rozjaśnieniem w lewym górnym rogu, zwykła linia obrysu. Specyficzność 0,2,0 wygrywa z bg-surface z Tailwinda. */
   [data-theme='dark'] .card-surface {
     background: linear-gradient(160deg, var(--card-sheen), transparent 60%), rgb(var(--c-surface));
@@ -403,8 +390,6 @@ body:has([data-theme='dark']) {
     --shadow-glow: none;
     --shadow-glow-card: none;
     --glow-top: transparent;
-    --band-bg: transparent;
-    --band-line: transparent;
     --card-sheen: transparent;
 
     background: var(--paper);
@@ -473,8 +458,6 @@ body:has([data-theme='dark']) {
     --shadow-glow: none;
     --shadow-glow-card: none;
     --glow-top: transparent;
-    --band-bg: transparent;
-    --band-line: transparent;
     --card-sheen: transparent;
 
     background: var(--paper);

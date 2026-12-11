@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Zap } from 'lucide-react';
-import Button from '@/components/ui/Button';
+import { CARD_LINK } from './DashCard';
 import type { ReactionHistoryEntry, RiskGroupReactions } from '@/lib/risk-group-reactions';
 import RiskGroupReactionsDialog from './RiskGroupReactionsDialog';
 
@@ -24,9 +23,9 @@ export default function RiskGroupReactionsButton({
   const [open, setOpen] = useState(defaultOpen);
   return (
     <>
-      <Button variant="secondary" size="sm" icon={<Zap size={15} aria-hidden="true" />} onClick={() => setOpen(true)}>
+      <button type="button" onClick={() => setOpen(true)} className={CARD_LINK}>
         Reakcje automatyczne
-      </Button>
+      </button>
       {open && (
         <RiskGroupReactionsDialog
           timezone={timezone}

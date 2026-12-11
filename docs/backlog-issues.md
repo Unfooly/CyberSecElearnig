@@ -1112,6 +1112,17 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   decyzja: zostawić czy `accent-solid` (dawniej `accent-fill`, D-290) jak w panelu; okna bloków są portalem do `<body>` (poza ramką) - motyw nadać im osobno.
 - Akceptacja: decyzja właściciela per pozycja; przyjęte - osobne zgłoszenia.
 
+### B-224 Wspólna lista (`RowList`) i Zespół: odłożone po review (D-300)
+- Etykiety: `P3`, `tech-debt`, `mod:web` · Źródło: code review PR 2 przebudowy, 2026-12-11.
+- Opis:
+  - Lista kluczy sortowania Zespołu jest w dwóch miejscach (`USER_SORTS` w API, `SORTS` w `UsersPageClient.tsx`) - przenieść do
+    `packages/shared`. API waliduje (`IsIn`), więc rozjazd daje najwyżej brak sortowania, nie błąd bezpieczeństwa.
+  - `?dzial=` spoza listy działów (np. usunięty dział ze starego linku): pusta lista, a select pokazuje „Wszystkie działy”.
+  - Regresja układu na 390 px z otwartym potwierdzeniem usunięcia (colSpan) sprawdzona tylko ręcznie w Playwright - dopisać przypadek do
+    `scripts/layout-check.mjs` albo osobnego testu przeglądarkowego.
+  - Brak testu: nieudane DELETE zostawia fokus na „•••” wiersza (dziś test sprawdza treść błędu).
+- Akceptacja: decyzja właściciela per pozycja.
+
 ### B-223 Menu boczne „dashboard-saas”: drobne po review (D-298)
 - Etykiety: `P3`, `ux`, `mod:web` · Źródło: code review PR 1 przebudowy, 2026-12-10.
 - Opis:

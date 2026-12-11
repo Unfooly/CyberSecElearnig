@@ -13,6 +13,7 @@ vi.mock('next/navigation', () => ({
     throw new Error(`REDIRECT:${url}`);
   }),
   usePathname: () => '/dashboard/users',
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 function mockCookieValue(value: string | undefined) {

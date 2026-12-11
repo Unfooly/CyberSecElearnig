@@ -8,18 +8,22 @@ export default function EmptyState({
   title,
   description,
   action,
+  headingLevel = 3,
 }: {
   icon: LucideIcon;
   title: string;
   description: string;
   action?: ReactNode;
+  /** 2, gdy pusty stan stoi wprost pod tytułem strony (h1) - bez przeskoku poziomów nagłówków. */
+  headingLevel?: 2 | 3;
 }) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
       <span className="flex h-14 w-14 items-center justify-center rounded-full bg-accent-soft text-accent-ink">
         <Icon size={28} strokeWidth={2} aria-hidden="true" />
       </span>
-      <h3 className="text-base font-bold">{title}</h3>
+      <Heading className="text-base font-bold">{title}</Heading>
       <p className="max-w-sm text-muted">{description}</p>
       {action}
     </div>

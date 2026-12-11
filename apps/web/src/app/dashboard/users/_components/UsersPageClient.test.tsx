@@ -1,6 +1,21 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import UsersPageClient from './UsersPageClient';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/dashboard/users',
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+
+/** Usunięcie przez menu „•••” wiersza i potwierdzenie pod wierszem. */
+function deleteVia(name: string) {
+  fireEvent.click(screen.getByRole('button', { name: `Akcje: ${name}` }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Usuń' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Usuń' }));
+}
+
+const apiCalls = (fetchMock: ReturnType<typeof vi.fn>) =>
+  fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith('/api/users?'));
 
 const listResponse = {
   items: [
@@ -36,6 +51,9 @@ function mockFetch() {
 }
 
 describe('UsersPageClient', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/dashboard/users');
+  });
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -44,15 +62,39 @@ describe('UsersPageClient', () => {
     vi.stubGlobal('fetch', mockFetch());
     render(<UsersPageClient />);
 
-    expect(await screen.findByText('jan@test.pl')).toBeInTheDocument();
+    expect(await screen.findByRole('cell', { name: 'jan@test.pl' })).toBeInTheDocument();
   });
 
-  it('pasek stronicowania zawija się (mobile: liczba stron + przyciski nie wychodzą poza ekran)', async () => {
-    vi.stubGlobal('fetch', mockFetch());
+  it('stronicowanie tylko przy więcej niż jednej stronie; stan listy z adresu trafia do API i zostaje w adresie', async () => {
+    window.history.replaceState(null, '', '/dashboard/users?q=jan&dzial=d1&sort=-email&strona=2');
+    const base = mockFetch();
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      if (String(input).startsWith('/api/users?')) return Promise.resolve({ ok: true, json: async () => ({ ...listResponse, total: 45, page: 2 }) });
+      return base(input);
+    });
+    vi.stubGlobal('fetch', fetchMock);
     render(<UsersPageClient />);
 
-    const nextButton = await screen.findByRole('button', { name: 'Następna' });
-    expect((nextButton.closest('div.justify-between') as HTMLElement).className).toMatch(/flex-wrap/);
+    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    const query = new URLSearchParams(apiCalls(fetchMock)[0].split('?')[1]);
+    expect(Object.fromEntries(query)).toEqual({ page: '2', pageSize: '20', search: 'jan', departmentId: 'd1', sort: '-email' });
+    expect(screen.getByRole('navigation', { name: 'Strony listy pracowników' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Strona 2' })).toHaveAttribute('aria-current', 'page');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Strona 3' }));
+    await waitFor(() => expect(window.location.search).toBe('?q=jan&dzial=d1&sort=-email&strona=3'));
+  });
+
+  it('jedna strona: bez stronicowania; klik w nagłówek sortuje w API i zapisuje sortowanie w adresie', async () => {
+    const fetchMock = mockFetch();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<UsersPageClient />);
+
+    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    expect(screen.queryByRole('navigation', { name: 'Strony listy pracowników' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Pracownik' }));
+    await waitFor(() => expect(apiCalls(fetchMock).at(-1)).toContain('sort=name'));
+    expect(window.location.search).toBe('?sort=name');
   });
 
   it('pokazuje komunikat błędu, gdy /api/users odpowiada błędem', async () => {
@@ -78,7 +120,7 @@ describe('UsersPageClient', () => {
     expect(screen.queryByText(/0 pracowników/)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
-    expect(await screen.findByText('jan@test.pl')).toBeInTheDocument();
+    expect(await screen.findByRole('cell', { name: 'jan@test.pl' })).toBeInTheDocument();
   });
 
   it('403 z kodem organizacji PENDING przenosi na /onboarding (bez komunikatu o błędzie)', async () => {
@@ -112,18 +154,18 @@ describe('UsersPageClient', () => {
     vi.stubGlobal('fetch', mockFetch());
     render(<UsersPageClient />);
 
-    await screen.findByText('jan@test.pl');
+    await screen.findByRole('cell', { name: 'jan@test.pl' });
     fireEvent.click(screen.getByRole('button', { name: 'Zaproś pracownika' }));
 
     expect(screen.getByRole('dialog', { name: /zaproś pracownika/i })).toBeInTheDocument();
   });
 
-  it('otwiera modal importu CSV po kliknięciu "Importuj z CSV"', async () => {
+  it('otwiera modal importu CSV po kliknięciu "Importuj CSV"', async () => {
     vi.stubGlobal('fetch', mockFetch());
     render(<UsersPageClient />);
 
-    await screen.findByText('jan@test.pl');
-    fireEvent.click(screen.getByRole('button', { name: 'Importuj z CSV' }));
+    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    fireEvent.click(screen.getByRole('button', { name: 'Importuj CSV' }));
 
     expect(screen.getByRole('dialog', { name: /importuj z csv/i })).toBeInTheDocument();
     // Kreator najpierw pyta o trwający import; czekamy na wybór pliku, żeby aktualizacja stanu była w act.
@@ -146,14 +188,13 @@ describe('UsersPageClient', () => {
     );
     render(<UsersPageClient />);
 
-    await screen.findByText('jan@test.pl');
-    fireEvent.click(screen.getByText('Usuń'));
-    fireEvent.click(screen.getByText('Usuń'));
+    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    deleteVia('Jan Kowalski');
 
     expect(await screen.findByText(/co najmniej jednego administratora/)).toBeInTheDocument();
   });
 
-  it('po usunięciu ostatniego elementu ostatniej strony wraca na istniejącą stronę', async () => {
+  it('strona spoza zakresu (stary link, usunięty ostatni element) - wraca na ostatnią istniejącą', async () => {
     const fetchMock = vi.fn((input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes('/api/users/departments')) {
@@ -167,10 +208,12 @@ describe('UsersPageClient', () => {
       });
     });
     vi.stubGlobal('fetch', fetchMock);
+    window.history.replaceState(null, '', '/dashboard/users?strona=2');
     render(<UsersPageClient />);
 
-    await screen.findByText('jan@test.pl');
-    expect(screen.getByText(/Strona 1 z 1/)).toBeInTheDocument();
+    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    expect(apiCalls(fetchMock).at(-1)).toContain('page=1');
+    await waitFor(() => expect(window.location.search).toBe(''));
   });
 
   it('ostrzega, gdy e-mail z zaproszeniem nie został wysłany (inviteEmailSent=false)', async () => {
@@ -189,7 +232,7 @@ describe('UsersPageClient', () => {
     );
     render(<UsersPageClient />);
 
-    await screen.findByText('jan@test.pl');
+    await screen.findByRole('cell', { name: 'jan@test.pl' });
     fireEvent.click(screen.getByRole('button', { name: 'Zaproś pracownika' }));
     fireEvent.change(screen.getByLabelText('Imię'), { target: { value: 'Jan' } });
     fireEvent.change(screen.getByLabelText('Nazwisko'), { target: { value: 'K' } });
@@ -218,11 +261,14 @@ describe('UsersPageClient', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<UsersPageClient />);
 
-    await screen.findByText('czeka@test.pl');
-    const buttons = screen.getAllByRole('button', { name: 'Wyślij zaproszenie ponownie' });
-    expect(buttons).toHaveLength(1);
-
-    fireEvent.click(buttons[0]);
+    await screen.findByRole('cell', { name: 'czeka@test.pl' });
+    // Oba wiersze mają to samo imię (kopia danych) - pierwszy aktywny, drugi zaproszony.
+    const [activeMenu, invitedMenu] = screen.getAllByRole('button', { name: 'Akcje: Jan Kowalski' });
+    fireEvent.click(activeMenu);
+    expect(screen.queryByRole('menuitem', { name: 'Wyślij zaproszenie ponownie' })).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    fireEvent.click(invitedMenu);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Wyślij zaproszenie ponownie' }));
 
     expect(await screen.findByText(/Wysłano zaproszenie ponownie na adres czeka@test.pl/)).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/users/u9/resend-invite', expect.objectContaining({ method: 'POST' }));
@@ -240,10 +286,14 @@ describe('UsersPageClient', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<UsersPageClient />);
 
-    const button = await screen.findByRole('button', { name: 'Wyślij zaproszenie ponownie' });
-    fireEvent.click(button);
-    fireEvent.click(button);
-    expect(await screen.findByRole('button', { name: 'Wysyłanie…' })).toBeDisabled();
+    const trigger = await screen.findByRole('button', { name: 'Akcje: Jan Kowalski' });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Wyślij zaproszenie ponownie' }));
+    // Drugie podejście w trakcie wysyłki: pozycja menu nieaktywna („Wysyłanie…”).
+    fireEvent.click(trigger);
+    const pending = await screen.findByRole('menuitem', { name: 'Wysyłanie…' });
+    expect(pending).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(pending);
     resolveResend({ ok: true, json: async () => ({ inviteEmailSent: true }) });
 
     await screen.findByText(/Wysłano zaproszenie ponownie/);
@@ -255,25 +305,72 @@ describe('UsersPageClient', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<UsersPageClient />);
 
-    await screen.findByText('jan@test.pl');
-    fireEvent.click(screen.getByText('Usuń'));
-    fireEvent.click(screen.getByText('Usuń'));
+    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    deleteVia('Jan Kowalski');
 
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith('/api/users/u1', expect.objectContaining({ method: 'DELETE' })),
     );
-    // Potwierdzenie, że się udało (wcześniej po usunięciu nic się nie pojawiało, B-190).
-    expect(await screen.findByRole('status')).toHaveTextContent('Usunięto konto jan@test.pl.');
+    // Potwierdzenie, że się udało (wcześniej po usunięciu nic się nie pojawiało, B-190); fokus na komunikacie (wiersz zniknął).
+    const notice = await screen.findByText('Usunięto konto jan@test.pl.');
+    expect(notice).toHaveAttribute('role', 'status');
+    await waitFor(() => expect(notice).toHaveFocus());
   });
 
-  it('„Usuń” przenosi fokus na „Anuluj”, a „Anuluj” z powrotem na „Usuń” (fokus nie spada na stronę, B-190)', async () => {
+  it('szukanie z opóźnieniem: jedno żądanie po przerwie w pisaniu, powrót na stronę 1, fraza w adresie', async () => {
+    window.history.replaceState(null, '', '/dashboard/users?strona=2');
+    const base = mockFetch();
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      if (String(input).startsWith('/api/users?')) return Promise.resolve({ ok: true, json: async () => ({ ...listResponse, total: 45 }) });
+      return base(input);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<UsersPageClient />);
+    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    const before = apiCalls(fetchMock).length;
+
+    const input = screen.getByRole('searchbox', { name: /Szukaj pracowników/ });
+    fireEvent.change(input, { target: { value: 'ja' } });
+    fireEvent.change(input, { target: { value: 'jan' } });
+    await waitFor(() => expect(window.location.search).toBe('?q=jan'));
+    const after = apiCalls(fetchMock).slice(before);
+    expect(after).toHaveLength(1);
+    expect(after[0]).toContain('page=1');
+    expect(after[0]).toContain('search=jan');
+  });
+
+  it('nieznane sortowanie i za duża strona z adresu: pominięte/przycięte (bez 400 z API)', async () => {
+    window.history.replaceState(null, '', '/dashboard/users?sort=passwordHash&strona=9999999');
+    const fetchMock = mockFetch();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<UsersPageClient />);
+    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    expect(apiCalls(fetchMock)[0]).not.toContain('sort=');
+    expect(apiCalls(fetchMock)[0]).toContain('page=100000');
+  });
+
+  it('adres zmieniony z zewnątrz (klik „Zespół” w menu) - lista idzie za adresem', async () => {
+    window.history.replaceState(null, '', '/dashboard/users?dzial=d1');
+    const fetchMock = mockFetch();
+    vi.stubGlobal('fetch', fetchMock);
+    const view = render(<UsersPageClient />);
+    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    expect(apiCalls(fetchMock).at(-1)).toContain('departmentId=d1');
+
+    window.history.replaceState(null, '', '/dashboard/users');
+    view.rerender(<UsersPageClient />);
+    await waitFor(() => expect(apiCalls(fetchMock).at(-1)).not.toContain('departmentId'));
+  });
+
+  it('„Usuń” z menu przenosi fokus na „Anuluj”, a „Anuluj” z powrotem na „•••” wiersza (fokus nie spada na stronę, B-190)', async () => {
     vi.stubGlobal('fetch', mockFetch());
     render(<UsersPageClient />);
 
-    await screen.findByText('jan@test.pl');
-    fireEvent.click(screen.getByRole('button', { name: 'Usuń' }));
+    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    fireEvent.click(screen.getByRole('button', { name: 'Akcje: Jan Kowalski' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Usuń' }));
     expect(screen.getByRole('button', { name: 'Anuluj' })).toHaveFocus();
     fireEvent.click(screen.getByRole('button', { name: 'Anuluj' }));
-    expect(screen.getByRole('button', { name: 'Usuń' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Akcje: Jan Kowalski' })).toHaveFocus();
   });
 });

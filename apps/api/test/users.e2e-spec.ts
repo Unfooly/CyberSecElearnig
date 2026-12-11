@@ -434,6 +434,52 @@ describe('Zarządzanie i zapraszanie pracowników (e2e)', () => {
       expect(await find('\\')).toEqual([]);
     });
 
+    it('sortowanie po nazwisku w obu kierunkach; tylko osoby własnej organizacji; nieznany klucz = 400', async () => {
+      const list = async (sort: string) =>
+        (
+          await request(app.getHttpServer())
+            .get('/users')
+            .query({ sort, pageSize: 100 })
+            .set('Authorization', `Bearer ${orgAToken}`)
+            .expect(200)
+        ).body.items as { email: string; lastName: string | null }[];
+
+      const ascending = await list('name');
+      const named = ascending.filter((item) => ['Zenon', 'Yeti', 'Xander'].includes(item.lastName ?? ''));
+      expect(named.map((item) => item.lastName)).toEqual(['Xander', 'Yeti', 'Zenon']);
+      const descending = await list('-name');
+      expect(descending.filter((item) => ['Zenon', 'Yeti', 'Xander'].includes(item.lastName ?? '')).map((item) => item.lastName)).toEqual([
+        'Zenon',
+        'Yeti',
+        'Xander',
+      ]);
+      // Izolacja: sortowanie (także po dziale - złączenie z tabelą działów) nie dokłada osób innej organizacji.
+      for (const sort of ['name', '-department', 'status']) {
+        const items = await list(sort);
+        expect(items.length).toBeGreaterThan(0);
+        expect(items.every((item) => item.email.endsWith('@org-a.users-e2e-test.test'))).toBe(true);
+      }
+
+      await request(app.getHttpServer()).get('/users').query({ sort: 'passwordHash' }).set('Authorization', `Bearer ${orgAToken}`).expect(400);
+    });
+
+    it('sortowanie z remisami (rola) - strony po jednej osobie bez dubli i braków', async () => {
+      const all = (
+        await request(app.getHttpServer()).get('/users').query({ sort: 'role', pageSize: 100 }).set('Authorization', `Bearer ${orgAToken}`).expect(200)
+      ).body;
+      const paged: string[] = [];
+      for (let page = 1; page <= all.total; page += 1) {
+        const response = await request(app.getHttpServer())
+          .get('/users')
+          .query({ sort: 'role', pageSize: 1, page })
+          .set('Authorization', `Bearer ${orgAToken}`)
+          .expect(200);
+        paged.push(response.body.items[0].id);
+      }
+      expect(paged).toEqual(all.items.map((item: { id: string }) => item.id));
+      expect(new Set(paged).size).toBe(all.total);
+    });
+
     it('paginacja (pageSize=1) zwraca poprawny total i po jednym elemencie na stronę', async () => {
       const page1 = await request(app.getHttpServer())
         .get('/users')

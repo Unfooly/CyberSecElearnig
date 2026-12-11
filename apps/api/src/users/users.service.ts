@@ -25,7 +25,7 @@ import { SetDepartmentDifficultyDto, SIMULATION_DIFFICULTIES } from './dto/depar
 import { InviteUserDto } from './dto/invite-user.dto';
 import { InviteUserResponseDto } from './dto/invite-user-response.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
-import { ListUsersQueryDto, DEFAULT_PAGE_SIZE } from './dto/list-users-query.dto';
+import { ListUsersQueryDto, DEFAULT_PAGE_SIZE, UserSort } from './dto/list-users-query.dto';
 import { AVATAR_PRESETS } from './avatar-presets';
 import { processAvatarUpload, UPLOADED_AVATAR_PREFIX, uploadedAvatarValue } from './avatar-image';
 import { InviteNoticeMailLimiter } from '../auth/registration-mail-limiter';
@@ -100,6 +100,25 @@ function toUserResponseDto(user: SelectedUser): UserResponseDto {
   return { ...user, role: user.role as Role, status: user.status as UserStatus };
 }
 
+/**
+ * Kolejność listy Zespół. Puste imię/nazwisko na końcu w obu kierunkach; osoby bez działu jak NULL w Postgresie (rosnąco na końcu,
+ * malejąco na początku - Prisma nie przyjmuje `nulls` przy sortowaniu po polu relacji); zawsze na końcu `id` - stała kolejność przy remisach, więc
+ * stronicowanie nie gubi ani nie dubluje osób. Enumy (rola, status) sortują się w Postgresie w kolejności deklaracji.
+ */
+function userOrderBy(sort: UserSort | undefined): Prisma.UserOrderByWithRelationInput[] {
+  if (!sort) return [{ createdAt: 'asc' }, { id: 'asc' }];
+  const dir: Prisma.SortOrder = sort.startsWith('-') ? 'desc' : 'asc';
+  const key = sort.replace(/^-/, '') as 'name' | 'email' | 'department' | 'role' | 'status';
+  const byKey: Record<typeof key, Prisma.UserOrderByWithRelationInput[]> = {
+    name: [{ lastName: { sort: dir, nulls: 'last' } }, { firstName: { sort: dir, nulls: 'last' } }, { email: dir }],
+    email: [{ email: dir }],
+    department: [{ department: { name: dir } }, { lastName: { sort: 'asc', nulls: 'last' } }],
+    role: [{ role: dir }, { lastName: { sort: 'asc', nulls: 'last' } }],
+    status: [{ status: dir }, { lastName: { sort: 'asc', nulls: 'last' } }],
+  };
+  return [...byKey[key], { id: 'asc' }];
+}
+
 @Injectable()
 export class UsersService {
   private readonly logger = new Logger(UsersService.name);
@@ -142,7 +161,7 @@ export class UsersService {
         tx.user.findMany({
           where,
           select: USER_SELECT,
-          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          orderBy: userOrderBy(query.sort),
           skip: (page - 1) * pageSize,
           take: pageSize,
         }),

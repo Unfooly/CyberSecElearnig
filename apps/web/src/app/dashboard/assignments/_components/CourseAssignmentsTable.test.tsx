@@ -94,4 +94,20 @@ describe('CourseAssignmentsTable (makieta „przypisania”, D-303)', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Osoby' }));
     expect(onToggle).toHaveBeenCalledWith('c2');
   });
+
+  it('telefon: po otwarciu osób z menu fokus przechodzi na panel (czytnik ogłasza region); z przycisku na komputerze - nie', () => {
+    const onToggle = vi.fn();
+    const { rerender } = renderTable({ onToggle });
+    fireEvent.click(within(screen.getAllByTestId('course-row')[1]).getByRole('button', { name: 'Akcje: Shadow IT' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Osoby' }));
+    rerender(<CourseAssignmentsTable courses={courses} expanded="c2" onToggle={onToggle} onAssign={vi.fn()} renderPanel={() => <p>Panel osób</p>} />);
+    expect(screen.getByRole('region', { name: 'Osoby: Shadow IT' })).toHaveFocus();
+
+    rerender(<CourseAssignmentsTable courses={courses} expanded={null} onToggle={onToggle} onAssign={vi.fn()} renderPanel={() => <p>Panel osób</p>} />);
+    const button = within(screen.getAllByTestId('course-row')[0]).getByRole('button', { name: 'Osoby: Zabawa w phishing' });
+    button.focus();
+    fireEvent.click(button);
+    rerender(<CourseAssignmentsTable courses={courses} expanded="c1" onToggle={onToggle} onAssign={vi.fn()} renderPanel={() => <p>Panel osób</p>} />);
+    expect(screen.getByRole('region', { name: 'Osoby: Zabawa w phishing' })).not.toHaveFocus();
+  });
 });

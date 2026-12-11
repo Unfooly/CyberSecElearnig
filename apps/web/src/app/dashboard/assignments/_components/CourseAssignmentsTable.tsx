@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import Button from '@/components/ui/Button';
 import Pill from '@/components/ui/Pill';
 import ProgressBar from '@/components/ui/ProgressBar';
@@ -25,6 +25,13 @@ export default function CourseAssignmentsTable({
   /** Osoby przy kursie - karta pod wierszem kursu na całą szerokość listy. */
   renderPanel: (course: CourseAssignmentOverview) => ReactNode;
 }) {
+  const focusOnOpen = useRef<string | null>(null);
+  useEffect(() => {
+    if (!expanded || focusOnOpen.current !== expanded) return;
+    focusOnOpen.current = null;
+    document.getElementById(`osoby-kursu-${expanded}`)?.focus();
+  }, [expanded]);
+
   const columns: RowColumn<CourseAssignmentOverview>[] = [
     {
       key: 'course',
@@ -33,7 +40,9 @@ export default function CourseAssignmentsTable({
         const percent = completionPercent(course);
         return (
           <div className="min-w-0">
-            <p className="truncate font-semibold text-ink">{course.title}</p>
+            <p className="truncate font-semibold text-ink" title={course.title}>
+              {course.title}
+            </p>
             {/* Bez truncate: na telefonie podpis niesie liczby ze schowanych kolumn - zawija się, żadna nie znika. */}
             <p className="mt-0.5 text-[13px] text-muted md:truncate">
               {course.durationMinutes} min
@@ -105,7 +114,7 @@ export default function CourseAssignmentsTable({
       actionsClassName="w-[52px] md:w-[196px]"
       actions={(course) => {
         const open = expanded === course.courseId;
-        const panelId = `osoby-${course.courseId}`;
+        const panelId = `osoby-kursu-${course.courseId}`;
         return (
           <>
             <div className="hidden justify-end gap-2 md:flex">
@@ -128,7 +137,14 @@ export default function CourseAssignmentsTable({
               <RowMenu
                 label={course.title}
                 items={[
-                  { label: open ? 'Ukryj osoby' : 'Osoby', onSelect: () => onToggle(course.courseId) },
+                  {
+                    label: open ? 'Ukryj osoby' : 'Osoby',
+                    onSelect: () => {
+                      // Pozycja menu nie ma aria-expanded - po otwarciu fokus na panel, żeby czytnik ekranu go ogłosił.
+                      if (!open) focusOnOpen.current = course.courseId;
+                      onToggle(course.courseId);
+                    },
+                  },
                   { label: 'Przypisz', onSelect: () => onAssign(course) },
                 ]}
               />
@@ -138,7 +154,13 @@ export default function CourseAssignmentsTable({
       }}
       below={(course) =>
         expanded === course.courseId ? (
-          <div id={`osoby-${course.courseId}`} className="-mx-4 -my-3 sm:-mx-[22px]">
+          <div
+            id={`osoby-kursu-${course.courseId}`}
+            role="region"
+            aria-label={`Osoby: ${course.title}`}
+            tabIndex={-1}
+            className="-mx-4 -my-3 focus:outline-none sm:-mx-[22px]"
+          >
             {renderPanel(course)}
           </div>
         ) : null

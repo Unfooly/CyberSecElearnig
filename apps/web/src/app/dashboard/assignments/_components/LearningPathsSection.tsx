@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Pill from '@/components/ui/Pill';
@@ -50,8 +50,12 @@ export default function LearningPathsSection({
     void load();
   }, [load]);
 
+  // Ostatnio obsłużona wartość licznika - ustawiona przy montowaniu, więc ponowny montaż sekcji przy liczniku > 0 nie otwiera edytora sam.
+  const handledRequest = useRef(newPathRequest);
   useEffect(() => {
-    if (newPathRequest > 0) setEditing('new');
+    if (newPathRequest === handledRequest.current) return;
+    handledRequest.current = newPathRequest;
+    setEditing('new');
   }, [newPathRequest]);
 
   async function remove(path: LearningPath) {
@@ -121,7 +125,7 @@ export default function LearningPathsSection({
                   variant="soft"
                   onClick={() => setPeopleOf((current) => (current === path.id ? null : path.id))}
                   aria-expanded={peopleOf === path.id}
-                  aria-controls={`osoby-${path.id}`}
+                  aria-controls={`osoby-sciezki-${path.id}`}
                   aria-label={`Osoby i certyfikaty: ${path.name}`}
                 >
                   Osoby i certyfikaty
@@ -129,7 +133,7 @@ export default function LearningPathsSection({
               </div>
               <RowMenu label={`ścieżka ${path.name}`} items={[{ label: 'Usuń ścieżkę', danger: true, onSelect: () => void remove(path) }]} />
             </div>
-            <div id={`osoby-${path.id}`} hidden={peopleOf !== path.id}>
+            <div id={`osoby-sciezki-${path.id}`} hidden={peopleOf !== path.id}>
               {peopleOf === path.id && <PathPeoplePanel pathId={path.id} pathName={path.name} />}
             </div>
           </Card>

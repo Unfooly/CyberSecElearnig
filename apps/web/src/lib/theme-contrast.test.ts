@@ -336,12 +336,23 @@ describe('styl „dashboard-saas” (D-298)', () => {
   it.each([
     ['jasny', saasLight],
     ['ciemny', saasDark],
-  ])('motyw %s: trzy barwy - każdy kanał to szarość/czerń/biel albo fiolet (bez zieleni, bursztynu i czerwieni)', (_name, tokens) => {
+  ])('motyw %s: marka fioletowa, kolory stanu (D-299) - zieleń, bursztyn, czerwień; nic poza tym', (_name, tokens) => {
+    // Kolory stanu tylko w swoich kanałach: ocena dobra / ostrzeżenie / źle i serie wykresów. Reszta: szarość/czerń/biel albo fiolet.
+    const stateHue: Record<string, (hue: number) => boolean> = {
+      success: (hue) => hue >= 100 && hue <= 160,
+      'success-ink': (hue) => hue >= 100 && hue <= 160,
+      warning: (hue) => hue >= 10 && hue <= 50,
+      'warning-ink': (hue) => hue >= 10 && hue <= 50,
+      danger: (hue) => hue >= 350 || hue <= 10,
+      'danger-ink': (hue) => hue >= 350 || hue <= 10,
+      'danger-fill': (hue) => hue >= 350 || hue <= 10,
+      'danger-fill-hover': (hue) => hue >= 350 || hue <= 10,
+      'series-bad': (hue) => hue >= 350 || hue <= 10,
+    };
     for (const [token, rgb] of Object.entries(tokens)) {
       const { hue, sat } = hueSat(rgb);
-      const neutral = sat < 0.25;
-      const violet = hue >= 245 && hue <= 290;
-      expect({ token, ok: neutral || violet }).toEqual({ token, ok: true });
+      const ok = token in stateHue ? sat >= 0.25 && stateHue[token](hue) : sat < 0.25 || (hue >= 245 && hue <= 290);
+      expect({ token, ok }).toEqual({ token, ok: true });
     }
   });
 
@@ -358,9 +369,9 @@ describe('styl „dashboard-saas” (D-298)', () => {
   it.each([
     ['jasny', saasLight],
     ['ciemny', saasDark],
-  ])('motyw %s: biały tekst tylko na --accent-solid - przycisk „niebezpieczny” to ten sam fiolet', (_name, tokens) => {
-    expect(tokens['danger-fill']).toEqual(tokens['accent-solid']);
-    expect(tokens['danger-fill-hover']).toEqual(tokens['accent-hover']);
+  ])('motyw %s: przycisk „niebezpieczny” czerwony (D-299), biały tekst na nim i pod kursorem >= 4.5:1', (_name, tokens) => {
+    expect(contrast(WHITE, tokens['danger-fill'])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(WHITE, tokens['danger-fill-hover'])).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each([
@@ -409,7 +420,7 @@ describe.each([
     }
   });
 
-  it('serie wykresu (kliknięcia fiolet, zgłoszenia czerń/biel) rozróżnialne między sobą >= 3:1', () => {
+  it('serie wykresu (kliknięcia czerwień, zgłoszenia czerń/biel) rozróżnialne między sobą >= 3:1', () => {
     expect(contrast(t['series-bad'], t['series-good'])).toBeGreaterThanOrEqual(3);
   });
 });

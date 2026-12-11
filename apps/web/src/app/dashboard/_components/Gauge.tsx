@@ -1,0 +1,88 @@
+import type { ReactNode } from 'react';
+import { TONE_STROKE, type Tone } from './tone';
+
+// Zegar (D-299, referencja właściciela „ISO Scoring”): łuk 240° podzielony na pasma w kolorach ocen, kółko na bieżącej wartości, w środku
+// liczba (treść HTML - czytnik ją odczytuje, rysunek jest `aria-hidden`). Brak wartości - szary łuk bez kółka.
+
+const START = 150; // stopnie, zgodnie ze wskazówkami zegara od osi X (SVG)
+const SWEEP = 240;
+const R = 40;
+const GAP = 7; // przerwa między pasmami (stopnie) - przy zaokrąglonych końcach musi być większa niż grubość linii
+
+function point(angle: number) {
+  const rad = (angle * Math.PI) / 180;
+  return { x: 50 + R * Math.cos(rad), y: 50 + R * Math.sin(rad) };
+}
+
+function arc(from: number, to: number) {
+  const a = point(from);
+  const b = point(to);
+  return `M ${a.x.toFixed(2)} ${a.y.toFixed(2)} A ${R} ${R} 0 ${to - from > 180 ? 1 : 0} 1 ${b.x.toFixed(2)} ${b.y.toFixed(2)}`;
+}
+
+const angleOf = (value: number) => START + (SWEEP * Math.max(0, Math.min(100, value))) / 100;
+
+export default function Gauge({
+  value,
+  bands,
+  size,
+  ends = false,
+  children,
+}: {
+  value: number | null;
+  bands: readonly { to: number; tone: Tone }[];
+  /** Szerokość w px (wysokość wynika z łuku). */
+  size: number;
+  /** Podpisy 0 i 100 przy końcach łuku. */
+  ends?: boolean;
+  children?: ReactNode;
+}) {
+  let from = 0;
+  const segments = bands.map((band, index) => {
+    const segment = {
+      tone: band.tone,
+      start: angleOf(from) + (index === 0 ? 0 : GAP / 2),
+      end: angleOf(band.to) - (index === bands.length - 1 ? 0 : GAP / 2),
+    };
+    from = band.to;
+    return segment;
+  });
+  const knob = value === null ? null : point(angleOf(value));
+
+  return (
+    <div className="relative mx-auto" style={{ width: size, maxWidth: '100%' }}>
+      <svg viewBox="0 0 100 84" className="block w-full" aria-hidden="true" data-gauge="">
+        {value === null ? (
+          <path d={arc(START, START + SWEEP)} fill="none" strokeWidth={7} strokeLinecap="round" className="stroke-border" />
+        ) : (
+          segments.map((segment) => (
+            <path
+              key={segment.tone}
+              d={arc(segment.start, segment.end)}
+              fill="none"
+              strokeWidth={7}
+              strokeLinecap="round"
+              data-tone={segment.tone}
+              className={TONE_STROKE[segment.tone]}
+            />
+          ))
+        )}
+        {knob && <circle cx={knob.x} cy={knob.y} r={5} strokeWidth={2.5} className="fill-surface stroke-ink" data-knob="" />}
+        {ends && (
+          <>
+            <text x={point(START).x} y={83} textAnchor="middle" className="fill-muted" fontSize={7}>
+              0
+            </text>
+            <text x={point(START + SWEEP).x} y={83} textAnchor="middle" className="fill-muted" fontSize={7}>
+              100
+            </text>
+          </>
+        )}
+      </svg>
+      {/* Środek okręgu łuku leży na 50/84 wysokości rysunku - treść wyśrodkowana dokładnie tam, wewnątrz łuku. */}
+      {children && (
+        <div className="absolute inset-x-0 top-[59.5%] flex -translate-y-1/2 flex-col items-center text-center">{children}</div>
+      )}
+    </div>
+  );
+}

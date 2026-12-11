@@ -6,9 +6,10 @@ import type { DepartmentWithDifficulty } from '@/lib/simulation-difficulty';
 import DashCard from './DashCard';
 import DepartmentDifficultyButton from './DepartmentDifficultyButton';
 import { LEVEL_SHORT } from './risk-labels';
+import { clickTone, riskTone, scoreTone, TONE_CHIP, TONE_TEXT } from './tone';
 
-// Działy wg makiety `dashboard-pelny` (D-299; dane D-238): osoby, ukończenie, kliknięcia (lila pigułka), zgłoszenia, trudność symulacji (D-242 -
-// ustawienie działu, nie wynik), ryzyko (liczba). Wiersze na przemian z tłem. Te same progi prywatności co wskaźnik ryzyka: dział od
+// Działy wg makiety `dashboard-pelny` (D-299; dane D-238): osoby, ukończenie (kolor oceny), kliknięcia (pigułka w kolorze oceny), zgłoszenia,
+// trudność symulacji (D-242 - ustawienie działu, nie wynik), ryzyko (pigułka w kolorze poziomu). Wiersze na przemian z tłem. Te same progi prywatności co wskaźnik ryzyka: dział od
 // minDepartmentSize osób (mniejsze razem jako „Pozostałe działy”), phishing od 3 dostarczonych wiadomości (poniżej - kreska, nigdy liczba).
 // Na telefonie tabela przewija się poziomo we własnej karcie.
 
@@ -24,6 +25,8 @@ function Dash({ text }: { text: string }) {
 }
 
 const CELL = 'h-[52px] px-3 group-even:bg-raised';
+// Pigułka z kolorem oceny (D-299): kliknięcia do 10% / do 20% / powyżej, ryzyko jak poziomy API; liczba zawsze w środku (nie sam kolor).
+const PILL = 'inline-block min-w-[58px] rounded-md px-2 py-[5px] text-center font-bold [font-variant-numeric:tabular-nums]';
 
 function Row({ row }: { row: RiskRow }) {
   const click = pct(row.clickRate);
@@ -33,12 +36,14 @@ function Row({ row }: { row: RiskRow }) {
         <span className="line-clamp-2">{row.name}</span>
       </th>
       <td className={`${CELL} [font-variant-numeric:tabular-nums]`}>{row.people}</td>
-      <td className={`${CELL} [font-variant-numeric:tabular-nums]`}>{pct(row.completionRate) ?? <Dash text="brak przypisań" />}</td>
+      <td
+        className={`${CELL} font-semibold [font-variant-numeric:tabular-nums] ${row.completionRate === null || row.completionRate === undefined ? '' : TONE_TEXT[scoreTone(row.completionRate)]}`}
+      >
+        {pct(row.completionRate) ?? <Dash text="brak przypisań" />}
+      </td>
       <td className={CELL}>
-        {click ? (
-          <span className="inline-block min-w-[58px] rounded-md bg-accent-soft py-[5px] text-center font-bold text-accent-ink [font-variant-numeric:tabular-nums]">
-            {click}
-          </span>
+        {click && row.clickRate !== null && row.clickRate !== undefined ? (
+          <span className={`${PILL} ${TONE_CHIP[clickTone(row.clickRate)]}`}>{click}</span>
         ) : (
           <Dash text="za mało danych" />
         )}
@@ -55,12 +60,12 @@ function Row({ row }: { row: RiskRow }) {
           <Dash text="nie dotyczy" />
         )}
       </td>
-      <td className={`${CELL} rounded-r-lg text-right font-extrabold [font-variant-numeric:tabular-nums]`}>
+      <td className={`${CELL} rounded-r-lg text-right`}>
         {row.score !== null && row.level !== null ? (
-          <>
+          <span className={`${PILL} min-w-[44px] ${TONE_CHIP[riskTone(row.score)]}`}>
             {row.score}
             <span className="sr-only">, ryzyko {LEVEL_SHORT[row.level]}</span>
-          </>
+          </span>
         ) : (
           <Dash text="za mało danych" />
         )}

@@ -12,9 +12,10 @@ import type { RecentReport, ReportCardStatus, TeamReports } from '@/lib/dashboar
 
 // Status jako znacznik wg makiety (D-299): „Do oceny” - lila, „Prawdziwe zagrożenie” - pełny fiolet, „Niegroźne” - czerń (w ciemnym biel).
 const STATUS: Record<ReportCardStatus, { label: string; className: string }> = {
-  TO_REVIEW: { label: 'Do oceny', className: 'bg-accent-soft text-accent-ink' },
-  THREAT: { label: 'Prawdziwe zagrożenie', className: 'bg-accent-solid text-white' },
-  SAFE: { label: 'Niegroźne', className: 'bg-ink text-surface' },
+  // Kolory stanu (D-299): do oceny - pomarańcz, zagrożenie - czerwień, niegroźne - zieleń; zawsze ze słowem.
+  TO_REVIEW: { label: 'Do oceny', className: 'bg-warning-soft text-warning-ink' },
+  THREAT: { label: 'Prawdziwe zagrożenie', className: 'bg-danger-soft text-danger-ink' },
+  SAFE: { label: 'Niegroźne', className: 'bg-success-soft text-success-ink' },
 };
 
 export function reportSubject(report: RecentReport): { text: string; quoted: boolean } {

@@ -331,10 +331,11 @@ describe('KpiTile', () => {
 
 describe('KpiGrid', () => {
   const kpi = (value: number | null) => ({ value, previous: null, series: [] });
+  // Zaległe: wartość = wszystkie przypisania (API), kafelek pokazuje obowiązkowe osoby - tu 1 osoba na 2 przypisania, gdy są zaległe.
   const kpis = (overdueValue: number, oldestDays: number | null) => ({
     mandatoryCompletion: kpi(80),
     activeUsers: { ...kpi(3), total: 5 },
-    overdue: { ...kpi(overdueValue), oldestDays },
+    overdue: { ...kpi(overdueValue), oldestDays, mandatory: { count: overdueValue, people: Math.min(overdueValue, 1), oldestDays } },
     clickRate: { ...kpi(null), submitRate: null },
     reportRate: { ...kpi(null), target: 50 },
     medianReportMinutes: kpi(null),
@@ -354,10 +355,20 @@ describe('KpiGrid', () => {
     ]);
     expect(screen.getByRole('group', { name: 'Ukończenie szkoleń' })).toHaveTextContent('80%');
     expect(screen.getByRole('group', { name: 'Aktywni użytkownicy' })).toHaveTextContent('3/5');
-    // Zero zaległych to liczba 0, bez „najstarsze”.
+    // Zero zaległych to „0 osób”, bez przypisań i „najstarsze”.
     const overdue = screen.getByRole('group', { name: 'Zaległe szkolenia' });
-    expect(overdue).toHaveTextContent('0');
-    expect(overdue).not.toHaveTextContent('najstarsze');
+    expect(overdue).toHaveTextContent('0 osób');
+    expect(overdue).not.toHaveTextContent(/przypisa|najstarsze/);
+  });
+
+  it('zaległe: osoby (jak w rekomendacji) z jednostką, przypisania obowiązkowe jako wartość dodatkowa (D-305: 45 obok 24 osób)', () => {
+    const base = kpis(45, 57);
+    render(<KpiGrid kpis={{ ...base, overdue: { ...base.overdue, mandatory: { count: 38, people: 24, oldestDays: 57 } } }} />);
+    const overdue = screen.getByRole('group', { name: 'Zaległe szkolenia' });
+    expect(overdue).toHaveTextContent('24 osoby');
+    expect(overdue).toHaveTextContent('38 zaległych przypisań');
+    expect(overdue).not.toHaveTextContent('45');
+    expect(overdue).toHaveTextContent(/57 dni\s*najstarsze/);
   });
 
   it('phishing poniżej progu (null z API) - kreska i próg w dymku, nigdy liczba ani „cel” obok kreski', () => {
@@ -374,7 +385,7 @@ describe('KpiGrid', () => {
   it('zaległe: najstarsza zaległość obok liczby tylko, gdy jest znana (stary status OVERDUE bez terminu - sama liczba)', () => {
     const { rerender } = render(<KpiGrid kpis={kpis(2, null)} />);
     const overdue = () => screen.getByRole('group', { name: 'Zaległe szkolenia' });
-    expect(overdue()).toHaveTextContent('2');
+    expect(overdue()).toHaveTextContent(/1 osoba\s*Zaległe szkolenia\s*2 zaległe przypisania/);
     expect(overdue()).not.toHaveTextContent('najstarsze');
     rerender(<KpiGrid kpis={kpis(2, 57)} />);
     expect(overdue()).toHaveTextContent(/57 dni\s*najstarsze/);

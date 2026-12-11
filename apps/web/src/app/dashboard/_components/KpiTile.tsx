@@ -10,6 +10,7 @@ export default function KpiTile({
   icon: Icon,
   dark = false,
   side,
+  detail,
   emptyText,
 }: {
   label: string;
@@ -19,6 +20,8 @@ export default function KpiTile({
   /** Koło czarne (w ciemnym motywie białe) zamiast lila - co drugi kafelek jak na makiecie. */
   dark?: boolean;
   side?: { value: string; label: string } | null;
+  /** Wartość dodatkowa pod etykietą, z jednostką (zaległe: „45 zaległych przypisań” przy liczbie osób, D-305). */
+  detail?: string | null;
   emptyText: string;
 }) {
   return (
@@ -46,6 +49,7 @@ export default function KpiTile({
           {label}
           {value === null && <InfoTip label={`${label}: kiedy pojawi się liczba`}>{emptyText}</InfoTip>}
         </p>
+        {value !== null && detail && <p className="text-[12.5px] leading-snug text-muted [font-variant-numeric:tabular-nums]">{detail}</p>}
       </div>
       {value !== null && side && (
         <p className="shrink-0 self-start pt-1 text-right text-[12.5px] leading-[2.2] text-muted">

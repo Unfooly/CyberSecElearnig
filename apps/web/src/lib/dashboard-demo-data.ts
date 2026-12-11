@@ -15,7 +15,7 @@ export const DEMO_SUMMARY: DashboardSummary = {
   kpis: {
     mandatoryCompletion: demoSeries([61, 63, 64, 66, 68, 69, 71, 72, 74, 75, 76, 77, 78], 69),
     activeUsers: { ...demoSeries([33, 34, 35, 35, 36, 37, 38, 38, 39, 40, 40, 41, 41], 37), total: 48 },
-    overdue: { ...demoSeries([9, 9, 8, 8, 8, 7, 7, 6, 6, 6, 5, 5, 5], 8), oldestDays: 12 },
+    overdue: { ...demoSeries([9, 9, 8, 8, 8, 7, 7, 6, 6, 6, 5, 5, 5], 8), oldestDays: 12, mandatory: { count: 5, people: 4, oldestDays: 12 } },
     clickRate: { ...demoSeries([19.1, 18.4, null, 17.2, 16.1, 15.5, 15.0, 14.1, 13.8, 13.2, 12.9, 12.6, 12.4], 18.6), submitRate: 4.1 },
     reportRate: { ...demoSeries([24, 25, null, 27, 29, 30, 31, 33, 34, 35, 36, 37, 38], 27), target: 50 },
     medianReportMinutes: demoSeries([15, 14, null, 12, 11, 10, 10, 9, 8, 8, 7, 7, 6], 15),

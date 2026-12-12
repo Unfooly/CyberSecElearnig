@@ -67,7 +67,9 @@ describe('CourseCard (makieta „start”, D-306)', () => {
     render(<CourseCard course={{ ...base, status: 'COMPLETED', currentBlockIndex: 4, score: 75 }} />);
 
     const link = screen.getByRole('link', { name: 'Zobacz podsumowanie: Rozpoznawanie phishingu' });
-    expect(link).toHaveClass('bg-accent-soft');
+    // Wariant `soft` od D-314 neutralny (grafit z ramką), bez fioletu.
+    expect(link).toHaveClass('border-border', 'bg-surface');
+    expect(link).not.toHaveClass('bg-accent-solid');
     expect(screen.queryByRole('link', { name: /Powtórz/ })).not.toBeInTheDocument();
     expect(screen.getByText('75%')).toHaveTextContent('75% wynik');
   });

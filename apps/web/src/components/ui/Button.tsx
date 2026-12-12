@@ -3,13 +3,18 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'reac
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'soft' | 'danger';
 
+// Hierarchia koloru (D-314, styl „Linear/Vercel”): pełny fiolet (`primary`) najwyżej RAZ na ekran - tylko główna akcja. Każda inna akcja
+// (drugorzędna, w wierszu tabeli, „Anuluj”, „Eksport CSV”) jest neutralna: grafitowe tło z ramką 1 px.
+const NEUTRAL = 'border-border bg-surface text-ink hover:bg-hover';
+
 const VARIANTS: Record<ButtonVariant, string> = {
   // shadow-glow: poświata przycisku głównego tylko w ciemnym panelu (D-257; w jasnym motywie i na wydruku `none`).
   primary: 'border-transparent bg-accent-solid text-white shadow-glow hover:bg-accent-hover disabled:shadow-none',
-  secondary: 'border-border bg-surface text-ink hover:bg-hover',
-  ghost: 'border-transparent bg-transparent text-accent-ink hover:bg-accent-soft',
-  // Akcja poboczna obok głównej (makiety dashboard-saas: „Edytuj”, „Osoby”): fioletowy tekst na miękkim fiolecie (jak aktywny segment filtra).
-  soft: 'border-transparent bg-accent-soft text-accent-ink hover:bg-hover',
+  secondary: NEUTRAL,
+  // Akcja tekstowa bez tła (np. „Anuluj” w oknie): neutralna, bez fioletu (D-314).
+  ghost: 'border-transparent bg-transparent text-muted hover:bg-hover hover:text-ink',
+  // Akcja w wierszu listy („Edytuj”, „Osoby”, „Przypisz”): do D-314 fiolet na miękkim fiolecie, teraz neutralna jak `secondary`.
+  soft: NEUTRAL,
   // Akcja nieodwracalna (anulowanie kampanii, usunięcie): ciemniejszy odcień czerwieni marki, biały tekst >= 4.5:1 (#B83A2F ~5.6:1).
   danger: 'border-transparent bg-danger-fill text-white hover:bg-danger-fill-hover',
 };
@@ -32,7 +37,7 @@ const SIZES: Record<ButtonSize, string> = {
 
 export function buttonClasses(variant: ButtonVariant = 'primary', size: ButtonSize = 'md'): string {
   const sizing = SIZES[size];
-  return `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-pill border font-bold transition-colors disabled:cursor-default disabled:opacity-50 ${FOCUS_RING} ${sizing} ${VARIANTS[variant]}`;
+  return `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-pill border font-semibold transition-colors disabled:cursor-default disabled:opacity-50 ${FOCUS_RING} ${sizing} ${VARIANTS[variant]}`;
 }
 
 interface CommonProps {

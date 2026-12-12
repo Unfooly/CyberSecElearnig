@@ -239,10 +239,34 @@ describe('PageHeader', () => {
 });
 
 describe('PageContainer', () => {
-  it.each([760, 900, 1080, 1280] as const)('size=%d ustawia max-w-[%dpx] i gutter 16 px na telefonie, 40 px od lg (jak dziś na desktopie)', (size) => {
+  it.each([760, 900, 1080, 1280] as const)('size=%d ustawia max-w-[%dpx] i gutter 16 px na telefonie, 32 px od lg, górny odstęp 24 px (D-314)', (size) => {
     render(<PageContainer size={size}>x</PageContainer>);
     const main = screen.getByText('x');
     expect(main.tagName).toBe('MAIN');
-    expect(main).toHaveClass(`max-w-[${size}px]`, 'mx-auto', 'w-full', 'px-4', 'pb-12', 'pt-6', 'sm:px-6', 'sm:pt-9', 'lg:px-10');
+    expect(main).toHaveClass(`max-w-[${size}px]`, 'mx-auto', 'w-full', 'px-4', 'pb-12', 'pt-6', 'sm:px-6', 'lg:px-8');
+    expect(main).not.toHaveClass('sm:pt-9', 'lg:px-10');
+  });
+});
+
+describe('PageHeader - breadcrumb i podtytuł (D-314)', () => {
+  it('breadcrumb nad tytułem: linki do poziomów wyżej, ostatni element bez linku z aria-current; podtytuł pod H1', () => {
+    render(
+      <PageHeader
+        title="Przypisania"
+        breadcrumbs={[{ label: 'Szkolenia', href: '/dashboard/courses' }, { label: 'Przypisania' }]}
+        subtitle="Kursy i ścieżki"
+      />,
+    );
+    const nav = screen.getByRole('navigation', { name: 'Ścieżka nawigacji' });
+    expect(screen.getByRole('link', { name: 'Szkolenia' })).toHaveAttribute('href', '/dashboard/courses');
+    expect(nav.querySelector('[aria-current="page"]')).toHaveTextContent('Przypisania');
+    expect(screen.getByRole('heading', { level: 1, name: 'Przypisania' })).toBeInTheDocument();
+    expect(screen.getByText('Kursy i ścieżki')).toHaveClass('text-sm', 'text-muted');
+  });
+
+  it('bez breadcrumbs i subtitle - sam tytuł (strony nieprzebudowane wyglądają jak dotąd)', () => {
+    render(<PageHeader title="Kampanie" />);
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 }).parentElement!.nextElementSibling).toBeNull();
   });
 });

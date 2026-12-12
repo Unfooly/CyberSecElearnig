@@ -13,6 +13,7 @@ const SIZES = {
 // lg (px-10) - dokładnie tak jak każda z 12 stron miała dziś na desktopie, tylko bez sztywnego px-10 na wąskich
 // ekranach, które wypychało stronę w bok (poziome przewijanie przy 360 px). `size` = max-w-[Npx] z dawnego className
 // tej konkretnej strony - podmieniamy WYŁĄCZNIE gutter, nie układ wewnątrz stron.
+// D-314: równy, węższy gutter od lg (32 px zamiast 40 px) i górny odstęp 24 px na każdej szerokości - mniej pustego miejsca wokół treści.
 export default function PageContainer({ size, children }: { size: keyof typeof SIZES; children: ReactNode }) {
-  return <main className={`mx-auto w-full ${SIZES[size]} px-4 pb-12 pt-6 sm:px-6 sm:pt-9 lg:px-10`}>{children}</main>;
+  return <main className={`mx-auto w-full ${SIZES[size]} px-4 pb-12 pt-6 sm:px-6 lg:px-8`}>{children}</main>;
 }

@@ -27,7 +27,7 @@ export default function SegmentFilter<K extends string>({
   onChange: (next: K | null) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex !basis-full gap-0.5 overflow-x-auto rounded-[10px] bg-surface p-0.5 sm:!basis-auto">
+    <div role="group" aria-label={label} className="flex !basis-full gap-0.5 overflow-x-auto rounded-[10px] border border-border bg-surface p-0.5 sm:!basis-auto">
       {segments.map((segment) => {
         const active = value === segment.key;
         return (
@@ -40,7 +40,8 @@ export default function SegmentFilter<K extends string>({
               onChange(active ? null : segment.key);
             }}
             className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-[8px] px-3.5 text-sm font-semibold ${FOCUS_RING} focus-visible:outline-offset-[-2px] ${
-              active ? 'bg-accent-soft text-accent-ink' : 'text-ink hover:bg-raised'
+              // D-314: aktywny filtr neutralny (jaśniejsze tło), fiolet zostaje dla zakładek widoku (`Tabs`) i głównego CTA.
+              active ? 'bg-hover text-ink' : 'text-muted hover:bg-raised hover:text-ink'
             }`}
           >
             {segment.label}{' '}

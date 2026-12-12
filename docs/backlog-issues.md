@@ -2275,3 +2275,11 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 - Akceptacja: bez zapytania o odznaki i bez `totals` w odpowiedzi (DTO, `LeagueBadge`, testy spec i e2e); `buildLeague` bez parametru `badges`.
 - **Zrobione** (2026-12-11): zapytanie o odznaki, `totals`, `LeagueBadge`/`LeagueTotals` i `SCORE_BASED_ACHIEVEMENTS` (używane tylko przez
   kafelki) usunięte; testy spec i e2e sprawdzają brak `totals`. Punkty ligi dalej bez osiągnięć (D-240).
+
+### B-229 Zapis statusu zgłoszenia nadpisuje zmianę innego admina (brak `expectedStatus`) (D-314)
+- Etykiety: `P3`, `bug`, `mod:zgloszenia` · Źródło: D-314 PR 5 (przegląd code-reviewer)
+- Opis: `POST /threat-reports/inbox/:id/status` przyjmuje tylko nowy status. 409 wychodzi przy wyścigu w jednej transakcji albo przy
+  braku zmiany, ale gdy inny admin zmieni status, a ten ma otwarte szczegóły, zapis po cichu go nadpisze (dziennik zapisze oba zdarzenia).
+  Zachowanie sprzed D-314; nowy przepływ „wybierz, potem zapisz” wydłuża okno.
+- Akceptacja: DTO przyjmuje `expectedStatus` (status widziany przez admina), API zwraca 409 przy niezgodności (warunek w `updateMany`),
+  web wysyła go z widoku szczegółów i menu „•••” listy; test e2e dwóch adminów, test izolacji A/B bez zmian.

@@ -18,14 +18,20 @@ export default function LearningPathsSection({
   departments,
   onAssigned,
   newPathRequest = 0,
+  onCount,
 }: {
   courses: CourseAssignmentOverview[];
   departments: DepartmentOption[];
   onAssigned: (message: string) => void;
   /** Licznik kliknięć „Nowa ścieżka” w nagłówku strony - każda zmiana otwiera edytor nowej ścieżki. */
   newPathRequest?: number;
+  /** Liczba ścieżek po każdym wczytaniu - do etykiety zakładki „Ścieżki (N)” (D-314). Przekazuj stabilną funkcję (np. setter stanu). */
+  onCount?: (count: number) => void;
 }) {
   const [paths, setPaths] = useState<LearningPath[] | null>(null);
+  useEffect(() => {
+    if (paths) onCount?.(paths.length);
+  }, [paths, onCount]);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<LearningPath | 'new' | null>(null);
   const [assigning, setAssigning] = useState<LearningPath | null>(null);
@@ -74,7 +80,7 @@ export default function LearningPathsSection({
   }
 
   return (
-    <section aria-labelledby="sciezki-title" className="mb-8">
+    <section aria-labelledby="sciezki-title">
       {/* Makieta „przypisania”: karty ścieżek bez nagłówka sekcji - nazwa sekcji tylko dla czytnika ekranu; „Nowa ścieżka” w nagłówku strony. */}
       <h2 id="sciezki-title" className="sr-only">
         Ścieżki szkoleń
@@ -114,7 +120,8 @@ export default function LearningPathsSection({
             </ol>
             <div className="mt-auto flex items-center gap-2 pt-2">
               <div className="flex flex-1 flex-wrap gap-2">
-                <Button size="sm" onClick={() => setAssigning(path)} aria-label={`Przypisz ścieżkę: ${path.name}`}>
+                {/* D-314: akcje karty neutralne - pełny fiolet tylko w głównym CTA strony. */}
+                <Button size="sm" variant="secondary" onClick={() => setAssigning(path)} aria-label={`Przypisz ścieżkę: ${path.name}`}>
                   Przypisz
                 </Button>
                 <Button size="sm" variant="soft" onClick={() => setEditing(path)} aria-label={`Edytuj ścieżkę: ${path.name}`}>

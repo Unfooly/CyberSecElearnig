@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import PageHeader from '@/components/ui/PageHeader';
+import Tabs from '@/components/ui/Tabs';
 import type { DepartmentOption } from '@/lib/users-types';
 import type { AssignCourseResult, CourseAssignmentOverview } from '@/lib/assignment-types';
 import AssignCourseModal, { assignSummary } from './AssignCourseModal';
@@ -23,6 +24,9 @@ export default function AssignmentsPageClient() {
   const [panelVersion, setPanelVersion] = useState(0);
   // „Nowa ścieżka” w nagłówku strony otwiera edytor w sekcji ścieżek (licznik - każde kliknięcie to nowe otwarcie).
   const [newPathRequest, setNewPathRequest] = useState(0);
+  // Zakładki wg makiety „new desig” (D-314): na starcie „Kursy” - codzienna praca to przypisanie kursu; ścieżki obok.
+  const [tab, setTab] = useState<'sciezki' | 'kursy'>('kursy');
+  const [pathCount, setPathCount] = useState<number | null>(null);
 
   const loadCourses = useCallback(async () => {
     try {
@@ -65,7 +69,10 @@ export default function AssignmentsPageClient() {
       <PageHeader
         title="Przypisania"
         actions={
-          <Button icon={<Plus aria-hidden="true" size={16} strokeWidth={2.4} />} disabled={!courses || courses.length === 0} onClick={() => setNewPathRequest((value) => value + 1)}>
+          <Button icon={<Plus aria-hidden="true" size={16} strokeWidth={2.4} />} disabled={!courses || courses.length === 0} onClick={() => {
+              setTab('sciezki');
+              setNewPathRequest((value) => value + 1);
+            }}>
             Nowa ścieżka
           </Button>
         }
@@ -84,21 +91,38 @@ export default function AssignmentsPageClient() {
       {courses === null && !loadError && <p className="text-sm text-muted">Ładowanie kursów…</p>}
 
       {courses && (
-        <LearningPathsSection
-          courses={courses}
-          departments={departments}
-          newPathRequest={newPathRequest}
-          onAssigned={(message) => {
-            setNotice(message);
-            setPanelVersion((value) => value + 1);
-            void loadCourses();
-          }}
+        <Tabs
+          label="Przypisania"
+          value={tab}
+          onChange={setTab}
+          items={[
+            { key: 'sciezki', label: 'Ścieżki', count: pathCount },
+            { key: 'kursy', label: 'Kursy', count: courses.length },
+          ]}
         />
       )}
 
+      {/* Obie zakładki zamontowane (nieaktywna `hidden`): ścieżki trzymają stan edytora i liczbę do etykiety zakładki, a „Nowa ścieżka”
+          z nagłówka działa także z zakładki „Kursy”. */}
       {courses && (
-        <>
-          <h2 className="mb-2 text-lg font-bold">Kursy</h2>
+        <div hidden={tab !== 'sciezki'}>
+          <LearningPathsSection
+            courses={courses}
+            departments={departments}
+            newPathRequest={newPathRequest}
+            onCount={setPathCount}
+            onAssigned={(message) => {
+              setNotice(message);
+              setPanelVersion((value) => value + 1);
+              void loadCourses();
+            }}
+          />
+        </div>
+      )}
+
+      {courses && (
+        <div hidden={tab !== 'kursy'}>
+          <h2 className="sr-only">Kursy</h2>
           <CourseAssignmentsTable
             courses={courses}
             expanded={expanded}
@@ -109,7 +133,7 @@ export default function AssignmentsPageClient() {
             }}
             renderPanel={(course) => <CourseAssignmentsPanel key={panelVersion} courseId={course.courseId} onChanged={() => void loadCourses()} />}
           />
-        </>
+        </div>
       )}
 
       {assigning && (

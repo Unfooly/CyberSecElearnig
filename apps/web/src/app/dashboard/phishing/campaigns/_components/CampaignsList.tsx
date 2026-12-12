@@ -8,7 +8,7 @@ import { ButtonLink, FOCUS_RING, buttonClasses } from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import { SearchInput } from '@/components/ui/Fields';
 import { Pagination } from '@/components/ui/ListControls';
-import { TABLE_FRAME, TableFooter, TableToolbar, rangeLabel } from '@/components/ui/Table';
+import { TableFooter, TableToolbar, rangeLabel } from '@/components/ui/Table';
 import { normalizeForSearch } from '../../templates/_components/templates-url';
 import PageHeader from '@/components/ui/PageHeader';
 import Pill, { type PillTone } from '@/components/ui/Pill';
@@ -73,7 +73,8 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
   const state = useMemo(() => parseCampaignsState(params), [params]);
   const [query, setQuery] = useState(state.query);
   // Wstecz/dalej w przeglądarce zmienia adres - pole szukania idzie za nim.
-  useEffect(() => setQuery(state.query), [state.query]);
+  // Adres trzyma frazę przyciętą - spacji na końcu wpisywanej frazy („faktura ”) nie nadpisujemy.
+  useEffect(() => setQuery((current) => (current.trim() === state.query ? current : state.query)), [state.query]);
 
   /** Stan żyje w adresie; natywne pushState (Next 14.2 synchronizuje z nim useSearchParams, jak w D-291/D-292) - bez rundy do serwera. */
   function navigate(next: CampaignsState, replace = false) {
@@ -199,10 +200,19 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
             }
           />
         </div>
-      ) : visible.length === 0 ? (
-        // Pusty wynik filtra w tej samej ramce co lista - pasek szukania zostaje, żeby dało się poprawić frazę.
-        <div className={TABLE_FRAME}>
-          {toolbar}
+      ) : (
+        <RowList
+          label="Kampanie phishingowe"
+          columns={columns}
+          rows={visible}
+          rowKey={(campaign) => campaign.id}
+          rowClassName="relative hover:[&>td]:bg-raised"
+          rowTestId="campaign-row"
+          sort={state.sort}
+          onSort={(next) => navigate({ ...state, sort: next as CampaignSort, page: 1 })}
+          toolbar={toolbar}
+          // Pusty wynik filtra w tej samej ramce pod tym samym paskiem - pole szukania nie traci fokusu, frazę da się poprawić.
+          empty={
           <div className="px-5 py-12 text-center">
             <h2 className="text-base font-bold text-ink">{needle ? 'Brak kampanii pasujących do filtrów' : 'Brak kampanii o tym statusie'}</h2>
             <p className="mx-auto mt-1.5 max-w-xl text-sm text-muted">{needle ? 'Zmień frazę albo status.' : 'Wybierz inny status albo pokaż wszystkie kampanie.'}</p>
@@ -217,18 +227,7 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
               Pokaż wszystkie
             </button>
           </div>
-        </div>
-      ) : (
-        <RowList
-          label="Kampanie phishingowe"
-          columns={columns}
-          rows={visible}
-          rowKey={(campaign) => campaign.id}
-          rowClassName="relative hover:[&>td]:bg-raised"
-          rowTestId="campaign-row"
-          sort={state.sort}
-          onSort={(next) => navigate({ ...state, sort: next as CampaignSort, page: 1 })}
-          toolbar={toolbar}
+          }
           footer={
             <TableFooter
               summary={rangeLabel(page, state.pageSize, visible.length, sorted.length, 'kampanii')}

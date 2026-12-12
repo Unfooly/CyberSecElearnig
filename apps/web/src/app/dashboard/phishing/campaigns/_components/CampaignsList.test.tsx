@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import CampaignsList from './CampaignsList';
+import { campaignsSearch, MAX_CAMPAIGN_QUERY_LENGTH, parseCampaignsState } from './campaigns-url';
 import type { Campaign, CampaignListResult } from '@/lib/phishing-types';
 
 // Jak w AdminInbox.test: stan w adresie, ponowny render po pushState przychodzi asynchronicznie (mikrozadanie), jak w Next 14.2.
@@ -256,7 +257,41 @@ describe('Lista kampanii (D-293, wygląd D-302)', () => {
     expect(within(frame).getByRole('navigation', { name: 'Strony listy kampanii' })).toBeInTheDocument();
     expect(within(frame).getByText('Wyświetlono 1–25 z 30 kampanii')).toBeInTheDocument();
     // Jedyny pełny fiolet: „Nowa kampania”.
-    expect(screen.getAllByRole('link', { name: /Nowa kampania/ })).toHaveLength(1);
+    const solid = [...document.querySelectorAll('a, button')].filter((element) => /(^|\s)bg-accent-solid(\s|$)/.test(element.className));
+    expect(solid.map((element) => element.textContent)).toEqual(['Nowa kampania']);
+  });
+
+  it('pole szukania nie traci fokusu, gdy wynik robi się pusty i wraca; spacja na końcu frazy zostaje', async () => {
+    renderList();
+    const search = screen.getByRole('searchbox');
+    search.focus();
+    fireEvent.change(search, { target: { value: 'nieistniejąca' } });
+    await flush();
+    expect(screen.getByRole('heading', { level: 2, name: 'Brak kampanii pasujących do filtrów' })).toBeInTheDocument();
+    expect(document.activeElement).toBe(search);
+    fireEvent.change(search, { target: { value: 'faktura ' } });
+    await flush();
+    expect(rowNames()).toEqual(['Faktura - zimowa']);
+    expect(document.activeElement).toBe(search);
+    expect(search).toHaveValue('faktura ');
+  });
+
+  it('wstecz/dalej w przeglądarce: pole szukania idzie za adresem', async () => {
+    renderList(list, '/dashboard/phishing/campaigns?q=zimowa');
+    expect(screen.getByRole('searchbox')).toHaveValue('zimowa');
+    originalReplace(null, '', '/dashboard/phishing/campaigns');
+    act(() => rerenderApp());
+    await flush();
+    expect(screen.getByRole('searchbox')).toHaveValue('');
+    expect(rowNames()).toHaveLength(list.length);
+  });
+
+  it('stan w adresie: q przycięte przy zapisie, ucięte do 100 znaków przy odczycie, stała kolejność parametrów', () => {
+    expect(parseCampaignsState(new URLSearchParams(`q=${'a'.repeat(150)}`)).query).toHaveLength(MAX_CAMPAIGN_QUERY_LENGTH);
+    const state = parseCampaignsState(new URLSearchParams('strona=2&sort=name&q=x&status=trwajace'));
+    expect(campaignsSearch(state)).toBe('?status=trwajace&q=x&sort=name&strona=2');
+    expect(campaignsSearch({ ...state, query: '  faktura  ', page: 1 })).toBe('?status=trwajace&q=faktura&sort=name');
+    expect(campaignsSearch({ ...state, status: null, sort: null, query: '   ', page: 1 })).toBe('');
   });
 
   it('szukanie w nazwie kampanii i szablonu (bez ogonków i wielkości liter), fraza w adresie, wynik od strony 1', async () => {

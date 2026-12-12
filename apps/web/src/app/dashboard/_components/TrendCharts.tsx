@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { CHART, CHART_TICK, CHART_TOOLTIP } from '@/lib/chart-theme';
 import { formatMonthLabel, formatMonthShort } from '@/lib/datetime';
@@ -8,12 +8,13 @@ import type { DashboardSummary } from '@/lib/dashboard-summary-types';
 import DashCard from './DashCard';
 import { scoreTone, TONE_VAR, type Tone } from './tone';
 import { formatPercent } from '@/lib/dashboard-format';
+import { COMPLETION_TARGET } from './trend-target';
 
 // Dwa wykresy miesięczne dashboardu wg makiety `dashboard-pelny` (D-299): oś X od pierwszego miesiąca z danymi (bez pustych miesięcy na
 // początku - przegląd właściciela), linie proste 2,5 px, puste kółka z wartością przy punktach (każdy do 6 punktów, dalej ostatni), siatka przygaszona, legenda kwadratami
 // w nagłówku przy dwóch seriach, podpowiedź pod kursorem i tabela dla czytnika ekranu. Brak danych - zdanie, kiedy wykres się pojawi.
 
-export const COMPLETION_TARGET = 90;
+export { COMPLETION_TARGET };
 const percent = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? formatPercent(value) : 'brak danych');
 
 /** Miesiące od pierwszego z jakąkolwiek wartością (wcześniejsze puste odcinamy); brak danych - pusta lista. */
@@ -66,13 +67,36 @@ function Empty({ text }: { text: string }) {
   return <p className="flex min-h-[200px] items-center justify-center rounded-btn bg-raised p-6 text-center text-sm text-muted">{text}</p>;
 }
 
-export function TrainingProgressChart({ points }: { points: DashboardSummary['trainingTrend'] }) {
+/** Ramka wykresu postępu: własna karta albo (embedded) sekcja z h3 w cudzej karcie. Komponent na poziomie modułu - stały typ między renderami. */
+function TrainingFrame({ embedded, children }: { embedded: boolean; children: ReactNode }) {
+  if (!embedded) {
+    return (
+      <DashCard title="Postęp szkoleń obowiązkowych" titleId="training-trend">
+        {children}
+      </DashCard>
+    );
+  }
+  return (
+    <section aria-labelledby="training-trend" className="flex min-w-0 flex-col">
+      <h3 id="training-trend" className="mb-3 text-sm font-semibold">
+        Postęp szkoleń obowiązkowych
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * Postęp szkoleń obowiązkowych. `embedded` (D-314) - bez własnej karty: tytuł jako h3 w sekcji, do połączonej karty „Ryzyko ludzkie & Postęp
+ * szkoleń” (`RiskProgressCard`).
+ */
+export function TrainingProgressChart({ points, embedded = false }: { points: DashboardSummary['trainingTrend']; embedded?: boolean }) {
   const visible = fromFirstData(points, (point) => point.completionRate !== null);
   const data = visible.map((point) => ({ ...point, label: formatMonthShort(point.month) }));
   // Stały komponent podpisu między renderami - inaczej recharts montuje etykiety od nowa przy każdym renderze.
   const label = useMemo(() => pointLabel(visible.map((point) => point.completionRate)), [points]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <DashCard title="Postęp szkoleń obowiązkowych" titleId="training-trend">
+    <TrainingFrame embedded={embedded}>
       {data.length === 0 ? (
         <Empty text="Wykres pojawi się po pierwszym przypisaniu szkolenia obowiązkowego." />
       ) : (
@@ -135,7 +159,7 @@ export function TrainingProgressChart({ points }: { points: DashboardSummary['tr
           </div>
         </>
       )}
-    </DashCard>
+    </TrainingFrame>
   );
 }
 

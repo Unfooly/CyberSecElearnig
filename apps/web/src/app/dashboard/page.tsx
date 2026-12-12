@@ -13,7 +13,7 @@ import type { DepartmentRow, RiskOverview } from '@/lib/dashboard-types';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
 import type { DashboardInsights } from '@/lib/dashboard-insights-types';
 import type { DashboardStanding } from '@/lib/dashboard-standing-types';
-import DashboardView from './_components/DashboardView';
+import DashboardView, { parseDashboardTab } from './_components/DashboardView';
 
 function fetchFromApi<T>(path: string, accessToken: string) {
   return fetchJson<T>(`${API_URL}${path}`, {
@@ -27,7 +27,7 @@ function fetchFromApi<T>(path: string, accessToken: string) {
 // /dashboard/insights (grupy ryzyka, kalendarz symulacji, zgłoszenia), /dashboard/standing (B2, D-240: zgodność i audyt, liga działów) i listy działów
 // (filtr tabeli statusu pracowników). Każda część degraduje się osobno - awaria jednej karty nie zasłania reszty.
 // Bez domyślnego argumentu całej funkcji: `next build` sprawdza sygnaturę strony (PageProps) i odrzuca typ z `| undefined`.
-export default async function DashboardPage({ searchParams = {} }: { searchParams?: { days?: string | string[] } }) {
+export default async function DashboardPage({ searchParams = {} }: { searchParams?: { days?: string | string[]; tab?: string | string[] } }) {
   // middleware.ts już przekierował niezalogowanego usera / usera bez roli ORG_ADMIN - to dodatkowe zabezpieczenie.
   const accessToken = cookies().get(ACCESS_TOKEN_COOKIE)?.value;
   if (!accessToken) {
@@ -80,6 +80,7 @@ export default async function DashboardPage({ searchParams = {} }: { searchParam
           insights={insightsResult.ok ? insightsResult.data : null}
           standing={standingResult.ok ? standingResult.data : null}
           days={days}
+          tab={parseDashboardTab(searchParams.tab)}
           today={now.toISOString().slice(0, 10)}
           // „Dziś” wg strefy organizacji (nie strefy serwera): o północy UTC serwer bywa o dzień przed użytkownikiem.
           todayLabel={formatDateLong(now)}

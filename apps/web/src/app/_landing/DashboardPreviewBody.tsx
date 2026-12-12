@@ -3,7 +3,7 @@ import Recommendations from '../dashboard/_components/Recommendations';
 import KpiGrid from '../dashboard/_components/KpiGrid';
 import { RISK_ROW_GRID } from '../dashboard/_components/dashboard-grid';
 import { ADMIN_NAV as NAV_ITEMS } from '@/components/shell/nav';
-import { DEMO_RISK, DEMO_SUMMARY, DEMO_TODAY } from '@/lib/dashboard-demo-data';
+import { DEMO_REPORT_COUNTS, DEMO_RISK, DEMO_SUMMARY, DEMO_TODAY } from '@/lib/dashboard-demo-data';
 
 // Treść podglądu dashboardu (D-258): prawdziwe komponenty panelu na danych demo. Ładowana leniwie (DashboardPreviewLazy) - wykres ryzyka
 // ciągnie bibliotekę wykresów (~105 kB gzip), której strona główna nie potrzebuje do pierwszego wyświetlenia.
@@ -33,7 +33,7 @@ export default function DashboardPreviewBody() {
       <div className="min-w-0 flex-1 space-y-4 py-2 pr-1 text-left sm:space-y-5">
         <p className="text-[28px] font-extrabold tracking-[-0.02em] text-ink sm:text-[32px]">Dashboard</p>
         {/* Ta sama kolejność co dashboard (D-258 pkt 6, D-299): sześć liczb, potem ryzyko i „co zrobić”. */}
-        <KpiGrid kpis={DEMO_SUMMARY.kpis} />
+        <KpiGrid kpis={DEMO_SUMMARY.kpis} reports={DEMO_REPORT_COUNTS} layout="preview" />
         <div className={RISK_ROW_GRID}>
           <RiskCard risk={DEMO_RISK} today={DEMO_TODAY} />
           <Recommendations items={DEMO_SUMMARY.recommendations} preview />

@@ -1,10 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { Flag } from 'lucide-react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { RiskOverview, RiskRow } from '@/lib/dashboard-types';
 import DepartmentsRiskTable from './DepartmentsRiskTable';
 import { saveDifficultyChanges } from './DepartmentDifficultyDialog';
-import Recommendations, { recommendationCopy } from './Recommendations';
+import Recommendations, { recommendationCopy, SEVERITY_BY_KIND } from './Recommendations';
 import ModulesCard from './ModulesCard';
 import { fromFirstData, LABEL_ALL_MAX_POINTS, PhishingTrendChart, phishingAxis, pointLabel, TrainingProgressChart } from './TrendCharts';
 import KpiTile from './KpiTile';
@@ -308,8 +307,8 @@ describe('wykresy 12-miesięczne', () => {
 });
 
 describe('KpiTile', () => {
-  it('brak wartości - kreska zamiast zera, zdanie w dymku „i”; wartość z jednostką i liczbą dodatkową', () => {
-    const { rerender } = render(<KpiTile icon={Flag} label="Zgłaszalność" value={null} emptyText="Pojawi się później." />);
+  it('brak wartości - kreska zamiast zera, zdanie w dymku „i”; wartość z opisem, bez ikony (D-314)', () => {
+    const { rerender, container } = render(<KpiTile label="Zgłaszalność" value={null} emptyText="Pojawi się później." />);
     const group = screen.getByRole('group', { name: 'Zgłaszalność' });
     expect(group).toHaveTextContent('–');
     expect(group).not.toHaveTextContent('0');
@@ -317,15 +316,29 @@ describe('KpiTile', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Zgłaszalność: kiedy pojawi się liczba' }));
     expect(screen.getByRole('tooltip')).toHaveTextContent('Pojawi się później.');
 
-    rerender(<KpiTile icon={Flag} label="Zgłaszalność" value="38%" side={{ value: '50%', label: 'cel' }} emptyText="-" />);
+    rerender(<KpiTile label="Zgłaszalność" value="38%" detail="cel 50%" progress={{ value: 38, tone: 'warn' }} emptyText="-" />);
     expect(screen.getByText('38%')).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Zgłaszalność' })).toHaveTextContent(/50%\s*cel/);
+    expect(screen.getByRole('group', { name: 'Zgłaszalność' })).toHaveTextContent(/38%\s*cel 50%/);
     expect(screen.queryByRole('button', { name: /kiedy pojawi się liczba/ })).toBeNull();
+    // Makieta „new desig”: bez kółka z ikoną; cienki pasek postępu tylko z przekazaną wartością.
+    expect(container.querySelector('svg')).toBeNull();
+    expect(container.querySelector('[data-kpi-progress]')).not.toBeNull();
   });
 
-  it('liczba dodatkowa tylko przy wartości (brak danych - bez „celu” obok kreski)', () => {
-    render(<KpiTile icon={Flag} label="Zgłaszalność" value={null} side={{ value: '50%', label: 'cel' }} emptyText="Później." />);
+  it('opis, pasek i kropka statusu tylko przy wartości (brak danych - bez „celu” obok kreski)', () => {
+    const { container } = render(
+      <KpiTile
+        label="Zgłaszalność"
+        value={null}
+        detail="cel 50%"
+        progress={{ value: 38, tone: 'warn' }}
+        status={{ tone: 'warn', label: 'poniżej celu' }}
+        emptyText="Później."
+      />,
+    );
     expect(screen.getByRole('group', { name: 'Zgłaszalność' })).not.toHaveTextContent('cel');
+    expect(container.querySelector('[data-kpi-progress]')).toBeNull();
+    expect(container.querySelector('[data-kpi-status]')).toBeNull();
   });
 });
 
@@ -341,42 +354,63 @@ describe('KpiGrid', () => {
     medianReportMinutes: kpi(null),
   });
 
-  it('sekcja z ukrytym nagłówkiem h2, sześć kafelków to grupy nazwane etykietą; wartości z jednostką', () => {
-    render(<KpiGrid kpis={kpis(0, null)} />);
+  const reports = { total: 64, realThreats: 3, awaitingReview: 2 };
+
+  it('sekcja z ukrytym nagłówkiem h2, sześć kafelków to grupy nazwane etykietą (D-314: zgłoszenia zamiast aktywnych); wartości z jednostką', () => {
+    render(<KpiGrid kpis={kpis(0, null)} reports={reports} />);
     expect(screen.getByRole('region', { name: 'Najważniejsze liczby' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Najważniejsze liczby' })).toHaveClass('sr-only');
     expect(screen.getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual([
       'Ukończenie szkoleń',
-      'Aktywni użytkownicy',
       'Zaległe szkolenia',
       'Kliknięcia w symulacji',
       'Zgłaszalność symulacji',
       'Mediana czasu zgłoszenia',
+      'Zgłoszenia zespołu',
     ]);
-    expect(screen.getByRole('group', { name: 'Ukończenie szkoleń' })).toHaveTextContent('80%');
-    // D-305: przy liczbie dymek „i” z różnicą względem zgodności; inne kafelki z liczbą - bez dymku.
+    // Aktywni użytkownicy w opisie ukończenia, obok celu.
+    expect(screen.getByRole('group', { name: 'Ukończenie szkoleń' })).toHaveTextContent(/80%\s*3\/5 aktywnych · cel 90%/);
+    // D-305: przy liczbie dymek „i” z różnicą względem zgodności.
     fireEvent.click(screen.getByRole('button', { name: 'Ukończenie szkoleń: co oznacza liczba' }));
     expect(screen.getByRole('tooltip')).toHaveTextContent(/każde szkolenie liczy się osobno.*Zgodność i audyt/);
-    expect(screen.queryByRole('button', { name: 'Aktywni użytkownicy: co oznacza liczba' })).toBeNull();
-    expect(screen.getByRole('group', { name: 'Aktywni użytkownicy' })).toHaveTextContent('3/5');
-    // Zero zaległych to „0 osób”, bez przypisań i „najstarsze”.
+    // Zero zaległych to „0 osób”, bez przypisań, „najstarsze” i kropki statusu.
     const overdue = screen.getByRole('group', { name: 'Zaległe szkolenia' });
     expect(overdue).toHaveTextContent('0 osób');
     expect(overdue).not.toHaveTextContent(/przypisa|najstarsze/);
+    expect(overdue.querySelector('[data-kpi-status]')).toBeNull();
+    const team = screen.getByRole('group', { name: 'Zgłoszenia zespołu' });
+    expect(team).toHaveTextContent(/64\s*2 czeka na ocenę · 3 prawdziwe zagrożenia/);
+    expect(team.querySelector('[data-kpi-status="warn"]')).not.toBeNull();
   });
 
-  it('zaległe: osoby (jak w rekomendacji) z jednostką, przypisania obowiązkowe jako wartość dodatkowa (D-305: 45 obok 24 osób)', () => {
+  it('zgłoszenia nie przyszły (null) - kreska; brak czekających - bez kropki', () => {
+    const { rerender } = render(<KpiGrid kpis={kpis(0, null)} reports={null} />);
+    expect(screen.getByRole('group', { name: 'Zgłoszenia zespołu' })).toHaveTextContent('–');
+    rerender(<KpiGrid kpis={kpis(0, null)} reports={{ total: 5, realThreats: 1, awaitingReview: 0 }} />);
+    const team = screen.getByRole('group', { name: 'Zgłoszenia zespołu' });
+    expect(team).toHaveTextContent(/0 czeka na ocenę · 1 prawdziwe zagrożenie/);
+    expect(team.querySelector('[data-kpi-status]')).toBeNull();
+  });
+
+  it('w rzędzie sześć kolumn tylko na stronie, w podglądzie strony głównej najwyżej trzy', () => {
+    const { rerender } = render(<KpiGrid kpis={kpis(0, null)} reports={reports} />);
+    expect(screen.getByRole('region', { name: 'Najważniejsze liczby' })).toHaveClass('min-[1400px]:grid-cols-6');
+    rerender(<KpiGrid kpis={kpis(0, null)} reports={reports} layout="preview" />);
+    expect(screen.getByRole('region', { name: 'Najważniejsze liczby' })).not.toHaveClass('min-[1400px]:grid-cols-6');
+  });
+
+  it('zaległe: osoby (jak w rekomendacji) z jednostką, przypisania obowiązkowe w opisie (D-305: 45 obok 24 osób)', () => {
     const base = kpis(45, 57);
-    render(<KpiGrid kpis={{ ...base, overdue: { ...base.overdue, mandatory: { count: 38, people: 24, oldestDays: 57 } } }} />);
+    render(<KpiGrid kpis={{ ...base, overdue: { ...base.overdue, mandatory: { count: 38, people: 24, oldestDays: 57 } } }} reports={reports} />);
     const overdue = screen.getByRole('group', { name: 'Zaległe szkolenia' });
     expect(overdue).toHaveTextContent('24 osoby');
-    expect(overdue).toHaveTextContent('38 zaległych przypisań');
+    expect(overdue).toHaveTextContent('38 zaległych przypisań · najstarsze 57 dni');
     expect(overdue).not.toHaveTextContent('45');
-    expect(overdue).toHaveTextContent(/57 dni\s*najstarsze/);
+    expect(overdue.querySelector('[data-kpi-status="warn"]')).not.toBeNull();
   });
 
   it('phishing poniżej progu (null z API) - kreska i próg w dymku, nigdy liczba ani „cel” obok kreski', () => {
-    render(<KpiGrid kpis={kpis(0, null)} />);
+    render(<KpiGrid kpis={kpis(0, null)} reports={reports} />);
     for (const name of ['Kliknięcia w symulacji', 'Zgłaszalność symulacji', 'Mediana czasu zgłoszenia']) {
       const group = screen.getByRole('group', { name });
       expect(group).toHaveTextContent('–');
@@ -387,17 +421,17 @@ describe('KpiGrid', () => {
   });
 
   it('zaległe: najstarsza zaległość obok liczby tylko, gdy jest znana (stary status OVERDUE bez terminu - sama liczba)', () => {
-    const { rerender } = render(<KpiGrid kpis={kpis(2, null)} />);
+    const { rerender } = render(<KpiGrid kpis={kpis(2, null)} reports={reports} />);
     const overdue = () => screen.getByRole('group', { name: 'Zaległe szkolenia' });
-    expect(overdue()).toHaveTextContent(/1 osoba\s*Zaległe szkolenia\s*2 zaległe przypisania/);
+    expect(overdue()).toHaveTextContent(/Zaległe szkolenia.*1 osoba\s*2 zaległe przypisania$/);
     expect(overdue()).not.toHaveTextContent('najstarsze');
-    rerender(<KpiGrid kpis={kpis(2, 57)} />);
-    expect(overdue()).toHaveTextContent(/57 dni\s*najstarsze/);
-    rerender(<KpiGrid kpis={kpis(2, 1)} />);
-    expect(overdue()).toHaveTextContent(/1 dzień\s*najstarsze/);
+    rerender(<KpiGrid kpis={kpis(2, 57)} reports={reports} />);
+    expect(overdue()).toHaveTextContent('najstarsze 57 dni');
+    rerender(<KpiGrid kpis={kpis(2, 1)} reports={reports} />);
+    expect(overdue()).toHaveTextContent('najstarsze 1 dzień');
   });
 
-  it('kliknięcia z odsetkiem wpisanych danych, zgłaszalność z celem, mediana w minutach', () => {
+  it('kliknięcia z odsetkiem wpisanych danych, zgłaszalność z celem i paskiem, mediana w minutach', () => {
     render(
       <KpiGrid
         kpis={{
@@ -406,10 +440,13 @@ describe('KpiGrid', () => {
           reportRate: { ...kpi(38), target: 50 },
           medianReportMinutes: kpi(203),
         }}
+        reports={reports}
       />,
     );
-    expect(screen.getByRole('group', { name: 'Kliknięcia w symulacji' })).toHaveTextContent(/12,5%\s*.*10,8%\s*wpisało dane/);
-    expect(screen.getByRole('group', { name: 'Zgłaszalność symulacji' })).toHaveTextContent(/38%.*50%\s*cel/);
+    expect(screen.getByRole('group', { name: 'Kliknięcia w symulacji' })).toHaveTextContent(/12,5%\s*10,8% wpisało dane/);
+    const reporting = screen.getByRole('group', { name: 'Zgłaszalność symulacji' });
+    expect(reporting).toHaveTextContent(/38%\s*cel 50%/);
+    expect(reporting.querySelector('[data-kpi-progress]')).not.toBeNull();
     expect(screen.getByRole('group', { name: 'Mediana czasu zgłoszenia' })).toHaveTextContent('203 min');
   });
 });
@@ -434,25 +471,34 @@ describe('Recommendations', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
-  it('numeracja kolejna 1..n (nie numer priorytetu), bez powtórzonego „Priorytet 1” (D-305); bez zdania pod tytułem', () => {
+  it('etykieta wagi zamiast numeru (D-314: Krytyczny/Wysoki/Zagrożenie/Sugestia), bez fioletu; „Zobacz zaległe” do zakładki zgodności', () => {
     render(
       <Recommendations
         items={[
           { kind: 'REPEAT_CLICKERS', priority: 1, value: 4, detailValue: null },
           { kind: 'OVERDUE', priority: 1, value: 5, detailValue: 3 },
           { kind: 'NO_RECENT_SIMULATION', priority: 2, value: 70, detailValue: null },
+          { kind: 'LOW_COMPLETION', priority: 2, value: 40, detailValue: null },
         ]}
+        overdueHref="/dashboard?tab=zgodnosc&days=90#status-pracownikow"
       />,
     );
     const items = screen.getAllByRole('listitem');
-    expect(items).toHaveLength(3);
-    expect(items.map((item) => item.querySelector('[aria-hidden="true"]')?.textContent)).toEqual(['1', '2', '3']);
+    expect(items.map((item) => item.querySelector('[data-severity]')?.textContent)).toEqual(['Krytyczny', 'Wysoki', 'Zagrożenie', 'Sugestia']);
     expect(screen.queryByText(/Priorytet/)).toBeNull();
-    // Priorytet 1 (dwie pierwsze) - pełne kółko i „Pilne:” dla czytnika, pozostałe lila bez dopisku.
-    expect(items.map((item) => item.querySelector('.sr-only')?.textContent ?? null)).toEqual(['Pilne: ', 'Pilne: ', null]);
-    expect(items.map((item) => item.querySelector('[aria-hidden="true"]')?.classList.contains('bg-accent-solid'))).toEqual([true, true, false]);
-    expect(screen.queryByText(/Najstarsza zaległość/)).toBeNull();
-    expect(within(items[1]).getByRole('link', { name: 'Zobacz zaległe' })).toHaveAttribute('href', '#status-pracownikow');
+    for (const item of items) expect(item.innerHTML).not.toMatch(/(?:bg|text)-accent/);
+    expect(within(items[1]).getByRole('link', { name: 'Zobacz zaległe' })).toHaveAttribute(
+      'href',
+      '/dashboard?tab=zgodnosc&days=90#status-pracownikow',
+    );
+    expect(SEVERITY_BY_KIND).toEqual({
+      REPEAT_CLICKERS: 'CRITICAL',
+      OVERDUE: 'HIGH',
+      NO_MANDATORY_TRAINING: 'HIGH',
+      LOW_REPORTING: 'THREAT',
+      NO_RECENT_SIMULATION: 'THREAT',
+      LOW_COMPLETION: 'SUGGESTION',
+    });
   });
 
   it('podgląd (strona główna) - etykiety akcji bez linków', () => {

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import DashboardPage from './page';
+import { INACTIVE_PANEL } from './_components/DashboardView';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
 import type { DashboardInsights } from '@/lib/dashboard-insights-types';
 import type { DashboardStanding } from '@/lib/dashboard-standing-types';
@@ -144,9 +145,49 @@ describe('DashboardPage (D-238)', () => {
     mockCookieValue('token');
     api();
     render(await DashboardPage({}));
-    const grid = screen.getByRole('region', { name: 'Ryzyko ludzkie' }).closest('[class*="print-color-adjust"]');
+    const grid = screen.getByRole('region', { name: /Ryzyko ludzkie/ }).closest('[class*="print-color-adjust"]');
     expect(grid?.className).toContain('[print-color-adjust:exact]');
-    expect(grid).toContainElement(screen.getByRole('region', { name: 'Zgodność i audyt' }));
+    expect(grid).toContainElement(screen.getByRole('region', { name: 'Status wymogów regulacyjnych' }));
+  });
+
+  it('zakładki (D-314): na ekranie tylko aktywna, na wydruku wszystkie; okres i CTA zależne od zakładki', async () => {
+    mockCookieValue('token');
+    api();
+    const { container, unmount } = render(await DashboardPage({}));
+    const panels = () => [...container.querySelectorAll('[data-tab-panel]')].map((panel) => [panel.getAttribute('data-tab-panel'), panel.className.includes(INACTIVE_PANEL)]);
+    // Nieaktywne NIE przez display:none - wykresy muszą mieć szerokość, żeby wydrukować się w raporcie (review D-314).
+    expect(INACTIVE_PANEL).not.toMatch(/(?:^|\s)hidden(?:\s|$)/);
+    expect(INACTIVE_PANEL).toContain('invisible');
+    expect(panels()).toEqual([
+      ['przeglad', false],
+      ['aktywnosc', true],
+      ['zgodnosc', true],
+    ]);
+    const tabs = within(screen.getByRole('navigation', { name: 'Widok dashboardu' }));
+    expect(tabs.getByRole('link', { name: 'Przegląd' })).toHaveAttribute('aria-current', 'page');
+    expect(tabs.getByRole('link', { name: 'Zgodność i audyt' })).toHaveAttribute('href', '/dashboard?tab=zgodnosc&days=90');
+    expect(screen.getByRole('button', { name: 'Raport dla zarządu' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '30 dni' })).toHaveAttribute('href', '/dashboard?days=30');
+    expect(screen.getByRole('link', { name: 'Zobacz zaległe' })).toHaveAttribute('href', '/dashboard?tab=zgodnosc&days=90#status-pracownikow');
+    unmount();
+
+    render(await DashboardPage({ searchParams: { tab: 'zgodnosc', days: '30' } }));
+    expect(screen.getByRole('link', { name: 'Zgodność i audyt' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Pobierz pakiet dowodów' })).toHaveAttribute('href', '/dashboard/evidence?days=30');
+    expect(screen.queryByRole('button', { name: 'Raport dla zarządu' })).toBeNull();
+    expect(screen.getByRole('link', { name: '90 dni' })).toHaveAttribute('href', '/dashboard?tab=zgodnosc&days=90');
+    // Panel materiałów audytowych: tylko to, co platforma generuje.
+    const materials = within(screen.getByRole('region', { name: 'Materiały i raporty audytowe' }));
+    expect(materials.getByRole('link', { name: 'Otwórz' })).toHaveAttribute('href', '/dashboard/evidence?days=30');
+    expect(materials.getByRole('button', { name: 'Pobierz' })).toBeInTheDocument();
+    expect(materials.getByRole('button', { name: 'Drukuj' })).toBeInTheDocument();
+  });
+
+  it('nieznana zakładka w adresie - przegląd', async () => {
+    mockCookieValue('token');
+    api();
+    render(await DashboardPage({ searchParams: { tab: 'cokolwiek' } }));
+    expect(screen.getByRole('link', { name: 'Przegląd' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('403 z guarda organizacji PENDING => /onboarding', async () => {
@@ -195,7 +236,7 @@ describe('DashboardPage (D-238)', () => {
 
     const completion = screen.getByRole('group', { name: 'Ukończenie szkoleń' });
     expect(within(completion).getByText('50%')).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Zaległe szkolenia' })).toHaveTextContent(/^1 osoba\s*Zaległe szkolenia\s*1 zaległe przypisanie\s*3 dni\s*najstarsze$/);
+    expect(screen.getByRole('group', { name: 'Zaległe szkolenia' })).toHaveTextContent(/^Zaległe szkolenia\s*są zaległości\s*1 osoba\s*1 zaległe przypisanie · najstarsze 3 dni$/);
 
     expect(screen.getByText(/Wykres pojawi się po kampanii/)).toBeInTheDocument();
     expect(screen.getByText(/Porównanie działów pojawi się/)).toBeInTheDocument();
@@ -214,33 +255,36 @@ describe('DashboardPage (D-238)', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.getByRole('region', { name: 'Zgłoszenia od zespołu' })).toHaveTextContent(/Brak zgłoszeń prawdziwych wiadomości w tym okresie/);
 
-    // Karty B2 (D-240): liga z pustym stanem, zgodność z procentem, wierszem kierownictwa i linkiem do pakietu dowodów.
+    // Karty B2 (D-240): liga z pustym stanem, zgodność z procentem i ostrzeżeniem kierownictwa przy NIS2 (D-314).
     expect(screen.getByRole('region', { name: 'Liga działów' })).toHaveTextContent(/Liga pojawi się, gdy co najmniej 2 działy/);
-    const complianceCard = screen.getByRole('region', { name: 'Zgodność i audyt' });
+    const complianceCard = screen.getByRole('region', { name: 'Status wymogów regulacyjnych' });
     expect(complianceCard).toHaveTextContent('Kierownictwo: brak ścieżki NIS2');
     fireEvent.click(within(complianceCard).getByRole('button', { name: /NIS2 \/ KSC/ }));
     expect(complianceCard).toHaveTextContent('Pasek: 50% osób (2 z 4)');
-    expect(screen.getByRole('link', { name: 'Pobierz pakiet dowodów' })).toHaveAttribute('href', '/dashboard/evidence');
   });
 
-  it('kolejność kart wg makiety; nagłówki kart h2 z unikalnymi identyfikatorami', async () => {
+  it('kolejność kart wg makiet zakładek (D-314); nagłówki kart h2 z unikalnymi identyfikatorami', async () => {
     mockCookieValue('token');
     api();
     const { container } = render(await DashboardPage({}));
     const titles = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+    // Tytuły zakładek („Przegląd”…) to nagłówki tylko na wydruku (raport dla zarządu z trzema częściami).
     expect(titles).toEqual([
+      'Przegląd',
       'Najważniejsze liczby',
-      'Ryzyko ludzkie',
+      'Ryzyko ludzkie & Postęp szkoleń',
       'Co zrobić najpierw',
-      'Postęp szkoleń obowiązkowych',
+      'Działy',
       'Grupy ryzyka',
+      'Liga działów',
+      'Aktywność i symulacje',
       'Phishing w czasie',
       'Symulacje, grudzień',
-      'Działy',
-      'Liga działów',
       'Zgłoszenia od zespołu',
       'Moduły',
       'Zgodność i audyt',
+      'Status wymogów regulacyjnych',
+      'Materiały i raporty audytowe',
     ]);
     const ids = [...container.querySelectorAll('[id]')].map((element) => element.id);
     expect(new Set(ids).size).toBe(ids.length);

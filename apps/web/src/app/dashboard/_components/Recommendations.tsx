@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Check } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import { formatPercent } from '@/lib/dashboard-format';
 import { plural } from '@/lib/plural';
 import DashCard, { CARD_LINK } from './DashCard';
@@ -61,17 +61,41 @@ export function recommendationCopy(item: DashboardRecommendation): Copy {
 
 const ACTION_LINK = `${CARD_LINK} shrink-0 whitespace-nowrap`;
 
-// Wg makiety `dashboard-pelny` (D-299): wiersz = kółko z kolejnym numerem (priorytet 1 - pełny fiolet, pozostałe lila), tytuł i link akcji;
-// bez zdania pod tytułem („bez dopisków”). Numeracja kolejna 1..n, nie numer priorytetu (dwa „1” myliły - przegląd właściciela); czytnik
-// dostaje tę samą kolejność z <ol>, bez „Priorytet 1” powtarzanego przy kilku pozycjach (D-305). Priorytet 1 - pełne kółko, a dla czytnika
-// „Pilne:” przed tytułem (ta sama informacja co kolor, WCAG 1.3.1).
+export type Severity = 'CRITICAL' | 'HIGH' | 'THREAT' | 'SUGGESTION';
+
+/**
+ * Tag ważności pozycji (D-314, makieta „new desig” Przegląd): stały dla rodzaju rekomendacji, niezależny od kolejności. Powtarzające się
+ * kliknięcia - krytyczny; brak szkoleń obowiązkowych lub zaległości - wysoki; słaba zgłaszalność lub długo bez symulacji - zagrożenie;
+ * niskie ukończenie - sugestia.
+ */
+export const SEVERITY_BY_KIND: Record<Exclude<DashboardRecommendation['kind'], 'ALL_GOOD'>, Severity> = {
+  REPEAT_CLICKERS: 'CRITICAL',
+  OVERDUE: 'HIGH',
+  NO_MANDATORY_TRAINING: 'HIGH',
+  LOW_REPORTING: 'THREAT',
+  NO_RECENT_SIMULATION: 'THREAT',
+  LOW_COMPLETION: 'SUGGESTION',
+};
+
+const SEVERITY: Record<Severity, { label: string; className: string }> = {
+  CRITICAL: { label: 'Krytyczny', className: 'bg-danger-soft text-danger-ink' },
+  HIGH: { label: 'Wysoki', className: 'bg-warning-soft text-warning-ink' },
+  THREAT: { label: 'Zagrożenie', className: 'bg-danger-soft text-danger-ink' },
+  SUGGESTION: { label: 'Sugestia', className: 'border border-border bg-raised text-muted' },
+};
+
+// Wiersz (D-314): tag ważności wersalikami, tytuł i neutralny link „→ akcja” po prawej; bez zdania pod tytułem („bez dopisków”). Kolejność
+// z API (priorytet), czytnik dostaje ją z <ol>, a ważność - z treści tagu (nie tylko z koloru, WCAG 1.3.1). „Nic pilnego” - ptaszek.
 export default function Recommendations({
   items,
   preview = false,
+  overdueHref,
 }: {
   items: DashboardRecommendation[] | null;
   /** Podgląd na stronie głównej (D-258): przyciski bez linków - gość nie pobiera z wyprzedzeniem chronionych stron panelu. */
   preview?: boolean;
+  /** Adres „Zobacz zaległe” (D-314: tabela statusu pracowników jest w zakładce „Zgodność i audyt”); domyślnie kotwica na tej samej stronie. */
+  overdueHref?: string;
 }) {
   return (
     <DashCard title="Co zrobić najpierw" titleId="todo-heading">
@@ -81,34 +105,39 @@ export default function Recommendations({
         <ol className="flex flex-col">
           {items.map((item, index) => {
             const copy = recommendationCopy(item);
-            const done = item.kind === 'ALL_GOOD';
+            const action = copy.action && item.kind === 'OVERDUE' && overdueHref ? { ...copy.action, href: overdueHref } : copy.action;
+            const severity = item.kind === 'ALL_GOOD' ? null : SEVERITY[SEVERITY_BY_KIND[item.kind]];
+            const content = action && (
+              <>
+                <ArrowRight aria-hidden="true" size={15} strokeWidth={2} />
+                {action.label}
+              </>
+            );
             return (
               <li
                 key={`${item.kind}-${index}`}
-                className="flex items-center gap-3.5 border-t border-border py-[13px] text-[14.5px] first:border-0 first:pt-0"
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border py-3 text-sm first:border-0 first:pt-0"
               >
-                <span
-                  aria-hidden="true"
-                  className={`grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full text-[13px] font-extrabold ${
-                    done || item.priority === 1 ? 'bg-accent-solid text-white' : 'bg-accent-soft text-accent-ink'
-                  }`}
-                >
-                  {done ? <Check size={15} strokeWidth={2.8} /> : index + 1}
-                </span>
-                <span className="min-w-0 flex-1 font-semibold leading-[1.3]">
-                  {!done && item.priority === 1 && <span className="sr-only">Pilne: </span>}
-                  {copy.title}
-                </span>
-                {copy.action &&
+                {severity ? (
+                  <span data-severity className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.04em] ${severity.className}`}>
+                    {severity.label}
+                  </span>
+                ) : (
+                  <Check aria-hidden="true" size={16} strokeWidth={2.6} className="shrink-0 text-success-ink" />
+                )}
+                <span className="min-w-0 flex-1 leading-[1.35]">{copy.title}</span>
+                {action &&
                   (preview ? (
-                    <span className={ACTION_LINK}>{copy.action.label}</span>
-                  ) : copy.action.href.startsWith('#') ? (
-                    <a href={copy.action.href} className={ACTION_LINK}>
-                      {copy.action.label}
+                    <span className={ACTION_LINK}>{content}</span>
+                  ) : action.href.includes('#') ? (
+                    // Kotwica (także do innej zakładki dashboardu, D-314) - zwykły link: next/link przewija, ale nie przenosi punktu
+                    // startu nawigacji klawiaturą na cel.
+                    <a href={action.href} className={ACTION_LINK}>
+                      {content}
                     </a>
                   ) : (
-                    <Link href={copy.action.href} className={ACTION_LINK}>
-                      {copy.action.label}
+                    <Link href={action.href} className={ACTION_LINK}>
+                      {content}
                     </Link>
                   ))}
               </li>

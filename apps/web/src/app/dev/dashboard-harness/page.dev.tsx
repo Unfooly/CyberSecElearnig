@@ -10,7 +10,7 @@ import type { DashboardInsights } from '@/lib/dashboard-insights-types';
 import type { DashboardStanding } from '@/lib/dashboard-standing-types';
 import type { DepartmentWithDifficulty } from '@/lib/simulation-difficulty';
 import type { ReactionHistoryEntry, RiskGroupReactions } from '@/lib/risk-group-reactions';
-import DashboardView from '../../dashboard/_components/DashboardView';
+import DashboardView, { parseDashboardTab } from '../../dashboard/_components/DashboardView';
 
 // Podgląd dashboardu administratora (D-238) bez backendu i logowania - WYŁĄCZNIE do zrzutów i ręcznego przeglądu (plik `.dev.tsx` istnieje
 // tylko z NEXT_PUBLIC_DEV_HARNESS=1, notFound() to druga linia obrony). `?data=small` - organizacja testowa (4 osoby, 1 kampania: prawie
@@ -228,7 +228,7 @@ const REACTIONS_PREVIEW: { data: RiskGroupReactions; history: ReactionHistoryEnt
 export default function DashboardHarnessPage({
   searchParams = {},
 }: {
-  searchParams?: { data?: string; days?: string; league?: string; difficulty?: string; reactions?: string };
+  searchParams?: { data?: string; days?: string; league?: string; difficulty?: string; reactions?: string; tab?: string };
 }) {
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   const small = searchParams.data === 'small';
@@ -249,6 +249,8 @@ export default function DashboardHarnessPage({
                 : DEMO_STANDING
           }
           days={days}
+          // `?tab=aktywnosc|zgodnosc` - zakładka dashboardu (D-314); linki zakładek prowadzą do /dashboard, w podglądzie zmieniaj parametr.
+          tab={parseDashboardTab(searchParams.tab)}
           today={TODAY}
           todayLabel="1 grudnia 2026"
           departmentOptions={[]}

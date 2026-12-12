@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Download, Printer } from 'lucide-react';
-import Button, { FOCUS_RING } from '@/components/ui/Button';
+import { Download, FileCheck2, Printer } from 'lucide-react';
+import Button, { ButtonLink, FOCUS_RING } from '@/components/ui/Button';
+import type { SummaryPeriodDays } from '@/lib/dashboard-summary-types';
 
 const FALLBACK_FILENAME = 'raport-organizacja.csv';
 
@@ -12,15 +13,18 @@ function filenameFrom(disposition: string | null): string {
   return match?.[1] ?? FALLBACK_FILENAME;
 }
 
-// Przyciski raportu dla zarządu. CSV (e-mail i postęp każdej osoby) - tylko przy włączonych wynikach osobowych, każdy eksport w dzienniku
-// (D-279): pobieramy plik przez BFF-proxy (cookie httpOnly jedzie z przeglądarką) i zapisujemy go z bloba, żeby przy 403 pokazać
-// komunikat zamiast pliku z treścią błędu. „Raport dla zarządu” = systemowy druk strony („Zapisz jako PDF”) - style @media print w
-// globals.css chowają nawigację i przyciski i wymuszają jasny motyw (D-237).
-export default function ReportActions() {
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<'disabled' | 'error' | null>(null);
+export type CsvProblem = 'disabled' | 'error' | null;
 
-  async function downloadCsv() {
+/**
+ * Pobranie CSV organizacji (e-mail i postęp każdej osoby) - tylko przy włączonych wynikach osobowych, każdy eksport w dzienniku (D-279):
+ * plik przez BFF-proxy (cookie httpOnly jedzie z przeglądarką), zapis z bloba, żeby przy 403 pokazać komunikat zamiast pliku z treścią
+ * błędu. Wspólne dla przycisku w nagłówku i panelu „Materiały i raporty audytowe” (D-314).
+ */
+export function useOrganizationCsv() {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<CsvProblem>(null);
+
+  async function download() {
     setProblem(null);
     setBusy(true);
     try {
@@ -46,34 +50,59 @@ export default function ReportActions() {
     }
   }
 
+  return { download, busy, problem };
+}
+
+export function CsvProblemMessage({ problem, className = '' }: { problem: CsvProblem; className?: string }) {
+  if (!problem) return null;
+  return (
+    <p role="alert" className={`text-xs text-danger-ink print:hidden ${className}`}>
+      {problem === 'disabled' ? (
+        <>
+          CSV zawiera dane każdej osoby, więc wymaga włączonych wyników osobowych.{' '}
+          <Link href="/dashboard/settings?sekcja=prywatnosc" className={`rounded font-semibold underline ${FOCUS_RING}`}>
+            Włącz je w ustawieniach
+          </Link>
+        </>
+      ) : (
+        'Nie udało się pobrać CSV. Spróbuj ponownie za chwilę.'
+      )}
+    </p>
+  );
+}
+
+/**
+ * Przyciski w nagłówku dashboardu (D-314): neutralny „Eksport CSV” i JEDNO pełne fioletowe CTA - „Raport dla zarządu” (systemowy druk
+ * strony, „Zapisz jako PDF”; style @media print chowają nawigację i wymuszają jasny motyw, D-237) albo w zakładce „Zgodność i audyt”
+ * „Pobierz pakiet dowodów” (/dashboard/evidence z tym samym okresem).
+ */
+export default function ReportActions({ primary = 'report', days }: { primary?: 'report' | 'evidence'; days?: SummaryPeriodDays }) {
+  const csv = useOrganizationCsv();
   return (
     <>
       <Button
         variant="secondary"
         size="sm"
-        onClick={() => void downloadCsv()}
-        disabled={busy}
-        icon={<Download size={16} strokeWidth={2.2} aria-hidden="true" />}
+        onClick={() => void csv.download()}
+        disabled={csv.busy}
+        icon={<Download size={16} strokeWidth={2} aria-hidden="true" />}
       >
-        CSV
+        Eksport CSV
       </Button>
-      <Button size="sm" onClick={() => window.print()} icon={<Printer size={16} strokeWidth={2.2} aria-hidden="true" />}>
-        Raport dla zarządu
-      </Button>
-      {problem && (
-        <p role="alert" className="basis-full text-right text-xs text-danger-ink print:hidden">
-          {problem === 'disabled' ? (
-            <>
-              CSV zawiera dane każdej osoby, więc wymaga włączonych wyników osobowych.{' '}
-              <Link href="/dashboard/settings?sekcja=prywatnosc" className={`rounded font-semibold underline ${FOCUS_RING}`}>
-                Włącz je w ustawieniach
-              </Link>
-            </>
-          ) : (
-            'Nie udało się pobrać CSV. Spróbuj ponownie za chwilę.'
-          )}
-        </p>
+      {primary === 'evidence' ? (
+        <ButtonLink
+          href={days ? `/dashboard/evidence?days=${days}` : '/dashboard/evidence'}
+          size="sm"
+          icon={<FileCheck2 size={16} strokeWidth={2} aria-hidden="true" />}
+        >
+          Pobierz pakiet dowodów
+        </ButtonLink>
+      ) : (
+        <Button size="sm" onClick={() => window.print()} icon={<Printer size={16} strokeWidth={2} aria-hidden="true" />}>
+          Raport dla zarządu
+        </Button>
       )}
+      <CsvProblemMessage problem={csv.problem} className="basis-full text-right" />
     </>
   );
 }

@@ -11,7 +11,7 @@ describe('ReportActions - CSV (D-279)', () => {
   it('wyłączone wyniki osobowe: komunikat z linkiem do ustawień zamiast pliku', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403, json: async () => ({ code: 'PERSONAL_RESULTS_DISABLED' }) }));
     render(<ReportActions />);
-    fireEvent.click(screen.getByRole('button', { name: 'CSV' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Eksport CSV' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/wymaga włączonych wyników osobowych/i);
     expect(screen.getByRole('link', { name: 'Włącz je w ustawieniach' })).toHaveAttribute('href', '/dashboard/settings?sekcja=prywatnosc');
   });
@@ -19,7 +19,7 @@ describe('ReportActions - CSV (D-279)', () => {
   it('inny błąd: ogólny komunikat', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 502, json: async () => ({}) }));
     render(<ReportActions />);
-    fireEvent.click(screen.getByRole('button', { name: 'CSV' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Eksport CSV' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Nie udało się pobrać CSV');
   });
 
@@ -41,9 +41,27 @@ describe('ReportActions - CSV (D-279)', () => {
       expect(this.download).toBe('raport-organizacja.csv');
     });
     render(<ReportActions />);
-    fireEvent.click(screen.getByRole('button', { name: 'CSV' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Eksport CSV' }));
     await vi.waitFor(() => expect(click).toHaveBeenCalled());
     expect(createUrl).toHaveBeenCalled();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('ReportActions - jedno fioletowe CTA (D-314)', () => {
+  it('domyślnie „Raport dla zarządu” (druk) obok neutralnego „Eksport CSV”', () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    render(<ReportActions />);
+    expect(screen.getByRole('button', { name: 'Eksport CSV' })).not.toHaveClass('bg-accent-solid');
+    fireEvent.click(screen.getByRole('button', { name: 'Raport dla zarządu' }));
+    expect(print).toHaveBeenCalled();
+    expect(screen.queryByRole('link', { name: 'Pobierz pakiet dowodów' })).toBeNull();
+    print.mockRestore();
+  });
+
+  it('zakładka zgodności: „Pobierz pakiet dowodów” z okresem zamiast raportu dla zarządu', () => {
+    render(<ReportActions primary="evidence" days={30} />);
+    expect(screen.getByRole('link', { name: 'Pobierz pakiet dowodów' })).toHaveAttribute('href', '/dashboard/evidence?days=30');
+    expect(screen.queryByRole('button', { name: 'Raport dla zarządu' })).toBeNull();
   });
 });

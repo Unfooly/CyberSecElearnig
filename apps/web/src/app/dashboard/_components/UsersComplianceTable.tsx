@@ -149,7 +149,7 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
     >
       {/* Wiersz wg makiety `dashboard-pelny` (D-299): ikona, tytuł, dymek „i” i „Pokaż osoby” w jednej linii. */}
       <div className={`flex min-h-[34px] flex-wrap items-center gap-3 px-5 py-4 sm:px-[26px] sm:py-[22px] ${opened ? 'border-b border-border' : ''}`}>
-        <Users size={22} fill="currentColor" aria-hidden="true" className="shrink-0" />
+        <Users size={20} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-muted" />
         {/* tabIndex=-1: po „Pokaż osoby” przycisk znika, fokus przechodzi na nagłówek sekcji (nie na <body>). */}
         <h2 ref={headingRef} tabIndex={-1} id="users-status-heading" className="text-base font-bold focus:outline-none">
           Status pracowników

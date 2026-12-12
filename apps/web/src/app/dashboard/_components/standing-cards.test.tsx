@@ -104,9 +104,11 @@ describe('Zgodność i audyt (D-240)', () => {
     expect(document.getElementById('compliance-detail')).toBeNull();
     expect(screen.queryByRole('tablist')).toBeNull();
     expect(screen.queryByText(/Wybierz normy firmy/)).toBeNull();
-    expect(screen.getByRole('link', { name: 'Pobierz pakiet dowodów' })).toHaveAttribute('href', '/dashboard/evidence');
+    // D-314: pakiet dowodów to główne CTA nagłówka zakładki „Zgodność i audyt” (i pozycja panelu materiałów), nie link w karcie.
+    expect(screen.queryByRole('link', { name: 'Pobierz pakiet dowodów' })).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'Status wymogów regulacyjnych' })).toBeInTheDocument();
     // D-305: dymek „i” - jedno zdanie, czym pasek różni się od „Ukończenia szkoleń”.
-    fireEvent.click(screen.getByRole('button', { name: 'Zgodność i audyt: co oznacza pasek' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Status wymogów regulacyjnych: co oznacza wskaźnik' }));
     expect(screen.getByRole('tooltip')).toHaveTextContent(COMPLIANCE_VS_COMPLETION);
   });
 
@@ -371,7 +373,7 @@ describe('Zakazane sformułowania (decyzja właściciela, D-240)', () => {
         expect(forbidden(container.textContent ?? '')).toEqual([]);
       }
       // Etykiety dostępne (aria-label linków wiersza kierownictwa) też nie obiecują zgodności.
-      for (const link of screen.getAllByRole('link')) expect(forbidden(link.getAttribute('aria-label') ?? '')).toEqual([]);
+      for (const link of screen.queryAllByRole('link')) expect(forbidden(link.getAttribute('aria-label') ?? '')).toEqual([]);
       cleanup();
     }
     const page = render(<EvidenceView evidence={evidence()} />);

@@ -62,6 +62,9 @@ const dept = (id: string, name: string, people: number, score: number, level: 'L
   reportRate,
 });
 
+/** Liczby zgłoszeń organizacji demo (kafelek „Zgłoszenia zespołu”, D-314) - te same co w podglądzie /dev/dashboard-harness. */
+export const DEMO_REPORT_COUNTS = { total: 64, realThreats: 3, awaitingReview: 2 };
+
 const history = (from: number, to: number) =>
   Array.from({ length: 330 }, (_, index) => {
     const date = new Date(Date.UTC(2026, 0, 5 + index));

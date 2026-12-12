@@ -1,6 +1,16 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import UsersPageClient from './UsersPageClient';
+import UsersPageClient, { rangeSummary } from './UsersPageClient';
+
+describe('rangeSummary (D-314)', () => {
+  it('zakres strony z odmianą; pusta lista', () => {
+    expect(rangeSummary(1, 20, 20, 57)).toBe('Wyświetlono 1–20 z 57 osób');
+    expect(rangeSummary(3, 20, 17, 57)).toBe('Wyświetlono 41–57 z 57 osób');
+    expect(rangeSummary(1, 20, 2, 2)).toBe('Wyświetlono 1–2 z 2 osób');
+    expect(rangeSummary(1, 20, 1, 1)).toBe('Wyświetlono 1–1 z 1 osoby');
+    expect(rangeSummary(1, 20, 0, 0)).toBe('Wyświetlono 0 z 0 osób');
+  });
+});
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/dashboard/users',
@@ -80,9 +90,38 @@ describe('UsersPageClient', () => {
     expect(Object.fromEntries(query)).toEqual({ page: '2', pageSize: '20', search: 'jan', departmentId: 'd1', sort: '-email' });
     expect(screen.getByRole('navigation', { name: 'Strony listy pracowników' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Strona 2' })).toHaveAttribute('aria-current', 'page');
+    // D-314: stronicowanie w stopce ramki listy, obok licznika zakresu.
+    const footer = screen.getByText('Wyświetlono 21–21 z 45 osób').parentElement;
+    expect(footer).toContainElement(screen.getByRole('navigation', { name: 'Strony listy pracowników' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Strona 3' }));
     await waitFor(() => expect(window.location.search).toBe('?q=jan&dzial=d1&sort=-email&strona=3'));
+  });
+
+  it('stopka: zakres ze strony wczytanych danych - w trakcie ładowania następnej bez „41–60 z 45” (review D-314)', async () => {
+    window.history.replaceState(null, '', '/dashboard/users');
+    const base = mockFetch();
+    let releasePage2: (() => void) | null = null;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+        if (!url.startsWith('/api/users?')) return base(input);
+        const body = { ...listResponse, total: 45, page: url.includes('page=2') ? 2 : 1 };
+        if (!url.includes('page=2')) return Promise.resolve({ ok: true, json: async () => body });
+        return new Promise((resolve) => {
+          releasePage2 = () => resolve({ ok: true, json: async () => body });
+        });
+      }),
+    );
+    render(<UsersPageClient />);
+    expect(await screen.findByText('Wyświetlono 1–1 z 45 osób')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Strona 2' }));
+    // Odpowiedź dla strony 2 jeszcze nie przyszła - licznik dalej opisuje wyświetlane wiersze.
+    expect(screen.getByText('Wyświetlono 1–1 z 45 osób')).toBeInTheDocument();
+    await waitFor(() => expect(releasePage2).not.toBeNull());
+    releasePage2!();
+    expect(await screen.findByText('Wyświetlono 21–21 z 45 osób')).toBeInTheDocument();
   });
 
   it('jedna strona: bez stronicowania; klik w nagłówek sortuje w API i zapisuje sortowanie w adresie', async () => {
@@ -92,6 +131,8 @@ describe('UsersPageClient', () => {
 
     await screen.findByRole('cell', { name: 'jan@test.pl' });
     expect(screen.queryByRole('navigation', { name: 'Strony listy pracowników' })).not.toBeInTheDocument();
+    // Licznik zostaje także przy jednej stronie.
+    expect(screen.getByText('Wyświetlono 1–1 z 1 osoby')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Pracownik' }));
     await waitFor(() => expect(apiCalls(fetchMock).at(-1)).toContain('sort=name'));
     expect(window.location.search).toBe('?sort=name');

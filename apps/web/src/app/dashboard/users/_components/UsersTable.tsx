@@ -131,6 +131,7 @@ export default function UsersTable({
   emptyAction,
   sort = null,
   onSort,
+  footer,
 }: {
   users: UserListItem[];
   isLoading: boolean;
@@ -144,6 +145,8 @@ export default function UsersTable({
   emptyAction?: ReactNode;
   sort?: string | null;
   onSort?: (sort: string) => void;
+  /** Stopka w ramce listy (D-314): licznik wyników i stronicowanie. */
+  footer?: ReactNode;
 }) {
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const menuWrappers = useRef(new Map<string, HTMLElement>());
@@ -183,6 +186,7 @@ export default function UsersTable({
         rowKey={(user) => user.id}
         sort={sort}
         onSort={onSort}
+        footer={footer}
         actions={(user) => {
           const items: RowMenuItem[] = [{ label: 'Edytuj', onSelect: () => onEdit(user) }];
           if (user.status === 'INVITED' && onResendInvite) {

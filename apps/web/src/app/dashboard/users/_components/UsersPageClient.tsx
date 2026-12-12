@@ -8,12 +8,22 @@ import Button from '@/components/ui/Button';
 import { SearchInput, SelectField } from '@/components/ui/Fields';
 import { Pagination } from '@/components/ui/ListControls';
 import PageHeader from '@/components/ui/PageHeader';
+import { TableFooter } from '@/components/ui/Table';
+import { plural } from '@/lib/plural';
 import UsersTable from './UsersTable';
 import InviteUserModal from './InviteUserModal';
 import EditUserModal from './EditUserModal';
 import ImportUsersModal from './ImportUsersModal';
 
 const PAGE_SIZE = 20;
+
+/** „Wyświetlono 21–40 z 57 osób” - zakres bieżącej strony listy (D-314). */
+export function rangeSummary(page: number, pageSize: number, shown: number, total: number): string {
+  const unit = plural(total, 'osoby', 'osób', 'osób');
+  if (shown === 0) return `Wyświetlono 0 z ${total} ${unit}`;
+  const from = (page - 1) * pageSize + 1;
+  return `Wyświetlono ${from}–${from + shown - 1} z ${total} ${unit}`;
+}
 const SEARCH_DEBOUNCE_MS = 300;
 // Zgodne z USER_SORTS w API (apps/api/src/users/dto/list-users-query.dto.ts) - inna wartość z adresu jest pomijana (lista bez sortowania).
 const SORTS = ['name', '-name', 'email', '-email', 'department', '-department', 'role', '-role', 'status', '-status'] as const;
@@ -39,6 +49,9 @@ export default function UsersPageClient() {
   const [users, setUsers] = useState<UserListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(initial.page);
+  // Strona, z której pochodzą wyświetlane wiersze. `page` zmienia się od razu po kliknięciu, a dane dopiero po odpowiedzi API - licznik
+  // w stopce liczony z `page` pokazywałby (i ogłaszał) na chwilę zakres spoza listy, np. „41–60 z 45” (review D-314).
+  const [loadedPage, setLoadedPage] = useState(initial.page);
   const [searchInput, setSearchInput] = useState(initial.q);
   const [search, setSearch] = useState(initial.q);
   const [departmentId, setDepartmentId] = useState(initial.departmentId);
@@ -154,6 +167,7 @@ export default function UsersPageClient() {
       }
       setUsers(data.items);
       setTotal(data.total);
+      setLoadedPage(page);
     } catch {
       if (requestId === latestRequestId.current) {
         setLoadError('Nie udało się połączyć z serwerem.');
@@ -339,13 +353,18 @@ export default function UsersPageClient() {
               setSort(next);
               setPage(1);
             }}
+            // Stopka w ramce listy (D-314, makieta „zespol”): licznik po lewej, stronicowanie po prawej (tylko gdy stron jest więcej).
+            footer={
+              <TableFooter
+                summary={rangeSummary(loadedPage, PAGE_SIZE, users.length, total)}
+                pagination={
+                  totalPages > 1 ? (
+                    <Pagination page={Math.min(page, totalPages)} pages={totalPages} onPage={setPage} label="Strony listy pracowników" />
+                  ) : undefined
+                }
+              />
+            }
           />
-          {/* Stronicowanie tylko, gdy jest więcej niż jedna strona (wspólny wzór listy). */}
-          {totalPages > 1 && (
-            <div className="mt-5 flex justify-end">
-              <Pagination page={Math.min(page, totalPages)} pages={totalPages} onPage={setPage} label="Strony listy pracowników" />
-            </div>
-          )}
         </>
       )}
 

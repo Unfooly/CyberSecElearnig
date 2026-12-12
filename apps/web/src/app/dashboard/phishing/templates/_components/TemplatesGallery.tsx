@@ -3,16 +3,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { FileText, ImagePlus, Search } from 'lucide-react';
+import { FileText, ImagePlus } from 'lucide-react';
 import Button, { buttonClasses } from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
+import { SearchInput } from '@/components/ui/Fields';
+import { Pagination } from '@/components/ui/ListControls';
+import { TABLE_FRAME, TableFooter, TableToolbar, rangeLabel } from '@/components/ui/Table';
+import { plural } from '@/lib/plural';
 import PageHeader from '@/components/ui/PageHeader';
 import Pill from '@/components/ui/Pill';
 import { RowList, RowMenu, type RowColumn } from '@/components/ui/RowList';
 import SegmentFilter from '@/components/ui/SegmentFilter';
 import type { PhishingTemplate, TemplateGeneratorStatus } from '@/lib/phishing-types';
 import { untrustedText } from '@/lib/untrusted-text';
-import { filterTemplates, MAX_QUERY_LENGTH, parseTemplatesState, templatesSearch, type TemplatesState, type TemplateType } from './templates-url';
+import { filterTemplates, MAX_QUERY_LENGTH, TEMPLATES_PAGE_SIZE, parseTemplatesState, templatesSearch, type TemplatesState, type TemplateType } from './templates-url';
 
 const TYPE_LABELS: Record<TemplateType, string> = { GLOBAL: 'Globalne', ORGANIZATION: 'Własne' };
 
@@ -65,6 +69,9 @@ export default function TemplatesGallery({
   );
   const shown = useMemo(() => filterTemplates(templates, state), [templates, state]);
   const filtered = state.type !== null || state.query.trim() !== '';
+  const pages = Math.max(1, Math.ceil(shown.length / TEMPLATES_PAGE_SIZE));
+  const page = Math.min(state.page, pages);
+  const visible = shown.slice((page - 1) * TEMPLATES_PAGE_SIZE, page * TEMPLATES_PAGE_SIZE);
 
   async function handleClone(template: PhishingTemplate) {
     setBusyId(template.id);
@@ -123,6 +130,30 @@ export default function TemplatesGallery({
 
   const generatorExhausted = generator !== null && generator.remaining <= 0;
 
+  // Pasek nad listą w jej ramce (D-314): szukanie po nazwie i temacie; typ zostaje w przełączniku w nagłówku.
+  const toolbar = (
+    <TableToolbar>
+      <form role="search" className="w-full sm:w-80" onSubmit={(event) => event.preventDefault()}>
+        <label htmlFor="template-search" className="sr-only">
+          Szukaj szablonu po nazwie albo temacie
+        </label>
+        <SearchInput
+          id="template-search"
+          value={query}
+          maxLength={MAX_QUERY_LENGTH}
+          placeholder="Szukaj szablonu…"
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            // Każdy znak zastępuje wpis historii (nie zaśmieca „wstecz”), wynik od pierwszej strony.
+            navigate({ ...state, query: event.target.value, page: 1 }, true);
+          }}
+        />
+      </form>
+    </TableToolbar>
+  );
+
   return (
     <div>
       <PageHeader
@@ -141,7 +172,7 @@ export default function TemplatesGallery({
             <SegmentFilter
               label="Rodzaj szablonu"
               value={state.type}
-              onChange={(type) => navigate({ ...state, type })}
+              onChange={(type) => navigate({ ...state, type, page: 1 })}
               // Przy błędzie API liczby są nieznane („–”), nie zerowe.
               segments={[
                 { key: null, label: 'Wszystkie', count: loadError ? null : counts.all },
@@ -158,32 +189,6 @@ export default function TemplatesGallery({
           </>
         }
       />
-
-      {!loadError && (
-        <form role="search" className="mb-4 w-full sm:w-80" onSubmit={(event) => event.preventDefault()}>
-          <label htmlFor="template-search" className="sr-only">
-            Szukaj szablonu po nazwie albo temacie
-          </label>
-          <div className="flex h-11 items-center gap-2 rounded-btn border border-border-strong bg-field px-3 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
-            <Search aria-hidden className="h-4 w-4 shrink-0 text-muted" />
-            <input
-              id="template-search"
-              type="search"
-              value={query}
-              maxLength={MAX_QUERY_LENGTH}
-              placeholder="Szukaj szablonu…"
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                // Każdy znak zastępuje wpis historii (nie zaśmieca „wstecz”).
-                navigate({ ...state, query: event.target.value }, true);
-              }}
-              className="h-full min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none"
-            />
-          </div>
-        </form>
-      )}
 
       <p aria-live="polite" className="sr-only">
         {filtered ? `Pasujących szablonów: ${shown.length}` : `Wszystkich szablonów: ${shown.length}`}
@@ -208,7 +213,9 @@ export default function TemplatesGallery({
           </a>
         </div>
       ) : shown.length === 0 ? (
-        <div className="rounded-card border border-border bg-surface" data-testid="templates-empty">
+        <div className={TABLE_FRAME} data-testid="templates-empty">
+          {/* Pasek szukania zostaje nad pustym wynikiem - frazę da się poprawić. */}
+          {templates.length > 0 && toolbar}
           {/* Pusty stan wprost pod h1 - nagłówek h2 (axe heading-order). */}
           <EmptyState
             headingLevel={2}
@@ -223,7 +230,7 @@ export default function TemplatesGallery({
             }
             action={
               filtered ? (
-                <Button variant="secondary" size="sm" onClick={() => navigate({ type: null, query: '' })}>
+                <Button variant="secondary" size="sm" onClick={() => navigate({ type: null, query: '', page: 1 })}>
                   Wyczyść filtry
                 </Button>
               ) : undefined
@@ -234,9 +241,16 @@ export default function TemplatesGallery({
         <RowList
           label="Szablony symulacji"
           columns={columns}
-          rows={shown}
+          rows={visible}
           rowKey={(template) => template.id}
           rowTestId="template-row"
+          toolbar={toolbar}
+          footer={
+            <TableFooter
+              summary={rangeLabel(page, TEMPLATES_PAGE_SIZE, visible.length, shown.length, plural(shown.length, 'szablonu', 'szablonów', 'szablonów'))}
+              pagination={pages > 1 ? <Pagination page={page} pages={pages} onPage={(next) => navigate({ ...state, page: next })} label="Strony listy szablonów" /> : undefined}
+            />
+          }
           actionsClassName="w-[132px] sm:w-[148px]"
           actions={(template) => (
             <TemplateActions template={template} busy={busyId === template.id} onClone={() => handleClone(template)} onOpen={(href) => router.push(href)} />
@@ -302,7 +316,8 @@ function TemplateActions({
   const own = template.scope === 'ORGANIZATION';
   return (
     <div className="flex items-center justify-end gap-1">
-      <Link href={wizardHrefFor(template.id)} className={buttonClasses('primary', 'sm')}>
+      {/* Neutralny przycisk z ramką (D-314) - na liście kilkunastu szablonów fioletowe „Użyj” w każdym wierszu konkurowały ze sobą. */}
+      <Link href={wizardHrefFor(template.id)} className={buttonClasses('secondary', 'sm')}>
         Użyj<span className="sr-only"> szablonu {name} w nowej kampanii</span>
       </Link>
       <RowMenu

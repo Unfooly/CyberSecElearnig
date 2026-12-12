@@ -2,11 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Mail, Plus } from 'lucide-react';
 import { ButtonLink, FOCUS_RING, buttonClasses } from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
+import { SearchInput } from '@/components/ui/Fields';
 import { Pagination } from '@/components/ui/ListControls';
+import { TABLE_FRAME, TableFooter, TableToolbar, rangeLabel } from '@/components/ui/Table';
+import { normalizeForSearch } from '../../templates/_components/templates-url';
 import PageHeader from '@/components/ui/PageHeader';
 import Pill, { type PillTone } from '@/components/ui/Pill';
 import { RowList, RowMenu, type RowColumn } from '@/components/ui/RowList';
@@ -14,7 +17,7 @@ import SegmentFilter from '@/components/ui/SegmentFilter';
 import { formatDateRange, formatDateTime } from '@/lib/datetime';
 import { CAMPAIGN_STATUS_LABELS, type Campaign, type CampaignListResult, type CampaignStatus } from '@/lib/phishing-types';
 import { untrustedText } from '@/lib/untrusted-text';
-import { FILTER_STATUSES, campaignsSearch, parseCampaignsState, type CampaignSort, type CampaignsState, type FilterStatus } from './campaigns-url';
+import { FILTER_STATUSES, MAX_CAMPAIGN_QUERY_LENGTH, campaignsSearch, parseCampaignsState, type CampaignSort, type CampaignsState, type FilterStatus } from './campaigns-url';
 
 // Kolory stanu (D-299): trwająca fiolet z kropką „na żywo”, zaplanowana pomarańcz, zakończona zieleń, anulowana szarość.
 export const STATUS_TONES: Record<CampaignStatus, PillTone> = {
@@ -68,14 +71,49 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
   const pathname = usePathname() ?? '/dashboard/phishing/campaigns';
   const params = useSearchParams();
   const state = useMemo(() => parseCampaignsState(params), [params]);
+  const [query, setQuery] = useState(state.query);
+  // Wstecz/dalej w przeglądarce zmienia adres - pole szukania idzie za nim.
+  useEffect(() => setQuery(state.query), [state.query]);
 
   /** Stan żyje w adresie; natywne pushState (Next 14.2 synchronizuje z nim useSearchParams, jak w D-291/D-292) - bez rundy do serwera. */
-  function navigate(next: CampaignsState) {
-    window.history.pushState(null, '', `${pathname}${campaignsSearch(next)}`);
+  function navigate(next: CampaignsState, replace = false) {
+    const url = `${pathname}${campaignsSearch(next)}`;
+    if (replace) window.history.replaceState(null, '', url);
+    else window.history.pushState(null, '', url);
   }
 
+  // Pasek nad listą w jej ramce (D-314): szukanie w nazwie kampanii i szablonu; status zostaje w przełączniku w nagłówku.
+  const toolbar = (
+    <TableToolbar>
+      <form role="search" className="w-full sm:w-80" onSubmit={(event) => event.preventDefault()}>
+        <label htmlFor="campaign-search" className="sr-only">
+          Szukaj kampanii po nazwie albo szablonie
+        </label>
+        <SearchInput
+          id="campaign-search"
+          value={query}
+          maxLength={MAX_CAMPAIGN_QUERY_LENGTH}
+          placeholder="Szukaj kampanii…"
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            // Każdy znak zastępuje wpis historii (nie zaśmieca „wstecz”), wynik od pierwszej strony.
+            navigate({ ...state, query: event.target.value, page: 1 }, true);
+          }}
+        />
+      </form>
+    </TableToolbar>
+  );
+
   const counts = Object.fromEntries(FILTER_STATUSES.map((status) => [status, campaigns.filter((campaign) => campaign.status === status).length])) as Record<FilterStatus, number>;
-  const filtered = state.status ? campaigns.filter((campaign) => campaign.status === state.status) : campaigns;
+  const needle = normalizeForSearch(state.query.trim());
+  const filtered = campaigns.filter(
+    (campaign) =>
+      (!state.status || campaign.status === state.status) &&
+      (!needle || normalizeForSearch(campaign.name).includes(needle) || normalizeForSearch(campaign.templateName).includes(needle)),
+  );
+  const isFiltered = state.status !== null || needle !== '';
   const sorted = state.sort ? sortCampaigns(filtered, state.sort) : filtered;
   const pages = Math.max(1, Math.ceil(sorted.length / state.pageSize));
   const page = Math.min(state.page, pages);
@@ -162,12 +200,23 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
           />
         </div>
       ) : visible.length === 0 ? (
-        <div className="rounded-card bg-surface px-5 py-12 text-center">
-          <h2 className="text-base font-bold text-ink">Brak kampanii o tym statusie</h2>
-          <p className="mx-auto mt-1.5 max-w-xl text-sm text-muted">Wybierz inny status albo pokaż wszystkie kampanie.</p>
-          <button type="button" className={`${buttonClasses('secondary')} mt-4`} onClick={() => navigate({ ...state, status: null, page: 1 })}>
-            Pokaż wszystkie
-          </button>
+        // Pusty wynik filtra w tej samej ramce co lista - pasek szukania zostaje, żeby dało się poprawić frazę.
+        <div className={TABLE_FRAME}>
+          {toolbar}
+          <div className="px-5 py-12 text-center">
+            <h2 className="text-base font-bold text-ink">{needle ? 'Brak kampanii pasujących do filtrów' : 'Brak kampanii o tym statusie'}</h2>
+            <p className="mx-auto mt-1.5 max-w-xl text-sm text-muted">{needle ? 'Zmień frazę albo status.' : 'Wybierz inny status albo pokaż wszystkie kampanie.'}</p>
+            <button
+              type="button"
+              className={`${buttonClasses('secondary')} mt-4`}
+              onClick={() => {
+                setQuery('');
+                navigate({ ...state, status: null, query: '', page: 1 });
+              }}
+            >
+              Pokaż wszystkie
+            </button>
+          </div>
         </div>
       ) : (
         <RowList
@@ -179,6 +228,13 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
           rowTestId="campaign-row"
           sort={state.sort}
           onSort={(next) => navigate({ ...state, sort: next as CampaignSort, page: 1 })}
+          toolbar={toolbar}
+          footer={
+            <TableFooter
+              summary={rangeLabel(page, state.pageSize, visible.length, sorted.length, 'kampanii')}
+              pagination={pages > 1 ? <Pagination page={page} pages={pages} onPage={(next) => navigate({ ...state, page: next })} label="Strony listy kampanii" /> : undefined}
+            />
+          }
           actions={(campaign) => (
             <RowMenu label={untrustedText(campaign.name)} items={[{ label: 'Otwórz kampanię', onSelect: () => router.push(`/dashboard/phishing/campaigns/${campaign.id}`) }]} />
           )}
@@ -186,13 +242,8 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
       )}
       {/* Liczba wyników dla czytnika ekranu po zmianie filtra (na ekranie liczby są w przełączniku statusu). */}
       <p role="status" aria-live="polite" className="sr-only">
-        {campaigns.length > 0 ? (state.status ? `${filtered.length} z ${campaigns.length} kampanii` : `${campaigns.length} kampanii`) : ''}
+        {campaigns.length > 0 ? (isFiltered ? `${filtered.length} z ${campaigns.length} kampanii` : `${campaigns.length} kampanii`) : ''}
       </p>
-      {pages > 1 && (
-        <div className="mt-5 flex justify-end">
-          <Pagination page={page} pages={pages} onPage={(next) => navigate({ ...state, page: next })} label="Strony listy kampanii" />
-        </div>
-      )}
     </div>
   );
 }

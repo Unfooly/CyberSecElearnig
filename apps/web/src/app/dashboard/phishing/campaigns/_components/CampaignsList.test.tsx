@@ -248,6 +248,40 @@ describe('Lista kampanii (D-293, wygląd D-302)', () => {
     expect(screen.queryByRole('navigation', { name: 'Strony listy kampanii' })).toBeNull();
   });
 
+  it('D-314: szukanie i stronicowanie w ramce listy; stopka z licznikiem „Wyświetlono a–b z N kampanii”', async () => {
+    const many = Array.from({ length: 30 }, (_, index) => campaign({ id: `k${index}`, name: `Kampania ${index + 1}` }));
+    renderList(many);
+    const frame = screen.getByRole('table', { name: 'Kampanie phishingowe' }).parentElement as HTMLElement;
+    expect(within(frame).getByRole('searchbox', { name: 'Szukaj kampanii po nazwie albo szablonie' })).toBeInTheDocument();
+    expect(within(frame).getByRole('navigation', { name: 'Strony listy kampanii' })).toBeInTheDocument();
+    expect(within(frame).getByText('Wyświetlono 1–25 z 30 kampanii')).toBeInTheDocument();
+    // Jedyny pełny fiolet: „Nowa kampania”.
+    expect(screen.getAllByRole('link', { name: /Nowa kampania/ })).toHaveLength(1);
+  });
+
+  it('szukanie w nazwie kampanii i szablonu (bez ogonków i wielkości liter), fraza w adresie, wynik od strony 1', async () => {
+    renderList(list, '/dashboard/phishing/campaigns?strona=2');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'ZIMOWA' } });
+    await flush();
+    expect(window.location.search).toBe('?q=ZIMOWA');
+    expect(rowNames()).toEqual(['Faktura - zimowa']);
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'poczty firmowej' } });
+    await flush();
+    expect(rowNames()).toHaveLength(list.length);
+    expect(screen.getByText(`Wyświetlono 1–${list.length} z ${list.length} kampanii`)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'nieistniejąca' } });
+    await flush();
+    expect(screen.getByRole('heading', { level: 2, name: 'Brak kampanii pasujących do filtrów' })).toBeInTheDocument();
+    // Pole szukania zostaje nad pustym wynikiem; „Pokaż wszystkie” czyści frazę.
+    expect(screen.getByRole('searchbox')).toHaveValue('nieistniejąca');
+    fireEvent.click(screen.getByRole('button', { name: 'Pokaż wszystkie' }));
+    await flush();
+    expect(screen.getByRole('searchbox')).toHaveValue('');
+    expect(rowNames()).toHaveLength(list.length);
+  });
+
   it('filtr bez wyników: komunikat i „Pokaż wszystkie”; pusta lista: zachęta do pierwszej kampanii', async () => {
     const { unmount } = renderList([list[0]], '/dashboard/phishing/campaigns?status=zaplanowane');
     expect(screen.getByRole('heading', { level: 2, name: 'Brak kampanii o tym statusie' })).toBeInTheDocument();

@@ -139,6 +139,56 @@ describe('UsersService', () => {
       );
       expect(result.status).toBe('INVITED');
     });
+
+    describe('kierownictwo przy zaproszeniu (D-314)', () => {
+      const invited = (isManagement: boolean) => ({
+        id: 'user-9',
+        email: 'prezes@test.pl',
+        firstName: 'Jan',
+        lastName: 'Kowalski',
+        role: 'EMPLOYEE',
+        status: 'INVITED',
+        isManagement,
+        createdAt: new Date(),
+        department: null,
+      });
+      const base = { email: 'prezes@test.pl', firstName: 'Jan', lastName: 'Kowalski', role: 'EMPLOYEE' as never };
+
+      it('isManagement: true - konto oznaczone w tej samej transakcji i wpis MANAGEMENT_FLAG z aktorem', async () => {
+        userCreate.mockResolvedValue(invited(true));
+
+        const result = await service.inviteUser('org-a', { ...base, isManagement: true }, ADMIN.email, ADMIN);
+
+        expect(userCreate).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ isManagement: true, organizationId: 'org-a' }) }));
+        expect(auditCreate).toHaveBeenCalledWith({
+          data: expect.objectContaining({
+            organizationId: 'org-a',
+            actorUserId: ADMIN.userId,
+            actorEmail: ADMIN.email,
+            kind: 'MANAGEMENT_FLAG',
+            objectId: 'user-9',
+            oldValue: { isManagement: false },
+            newValue: { isManagement: true },
+          }),
+        });
+        expect(result.isManagement).toBe(true);
+      });
+
+      it('bez pola (albo false) - konto bez oznaczenia i bez wpisu w dzienniku', async () => {
+        userCreate.mockResolvedValue(invited(false));
+
+        await service.inviteUser('org-a', base, ADMIN.email, ADMIN);
+        await service.inviteUser('org-a', { ...base, isManagement: false }, ADMIN.email, ADMIN);
+
+        for (const [call] of userCreate.mock.calls) expect(call.data.isManagement).toBe(false);
+        expect(auditCreate).not.toHaveBeenCalled();
+      });
+
+      it('isManagement: true bez aktora - błąd wywołującego, konto nie powstaje', async () => {
+        await expect(service.inviteUser('org-a', { ...base, isManagement: true })).rejects.toThrow(/aktora/);
+        expect(userCreate).not.toHaveBeenCalled();
+      });
+    });
   });
 
   describe('powiadomienie o dodaniu do organizacji', () => {
@@ -299,6 +349,17 @@ describe('UsersService', () => {
       expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'ktos@test.pl', templateName: 'invite-address-taken' }), expect.anything());
     });
 
+    it('adres w INNEJ organizacji z oznaczeniem kierownictwa (D-314): odpowiedź jak dla nowego adresu, także isManagement; bez wpisu w dzienniku', async () => {
+      userCreate.mockRejectedValue(p2002());
+      userFindFirst.mockResolvedValue(null);
+      claimForOrganization.mockResolvedValue('TAKEN');
+
+      const result = await service.inviteUser('org-a', { ...dto, isManagement: true }, ADMIN.email, ADMIN);
+
+      expect(result).toMatchObject({ status: 'INVITED', inviteEmailSent: true, isManagement: true });
+      expect(auditCreate).not.toHaveBeenCalled();
+    });
+
     it('powiadomienie idzie do dziennika (limit dobowy) także wtedy, gdy skrzynka jest chroniona limitem "jedna wiadomość na 10 minut"', async () => {
       userCreate.mockRejectedValue(p2002());
       userFindFirst.mockResolvedValue(null);
@@ -321,6 +382,21 @@ describe('UsersService', () => {
       expect(result).toMatchObject({ id: 'user-1', inviteEmailSent: true });
       expect(noticeCreate).not.toHaveBeenCalled();
       expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ templateName: 'user-invite' }), expect.anything());
+    });
+
+    it('przejęcie adresu (CLAIMED) z oznaczeniem kierownictwa (D-314): konto oznaczone i dokładnie jeden wpis MANAGEMENT_FLAG z aktorem', async () => {
+      userCreate.mockRejectedValueOnce(p2002()).mockResolvedValueOnce({ ...created, isManagement: true });
+      userFindFirst.mockResolvedValue(null);
+      claimForOrganization.mockResolvedValue('CLAIMED');
+
+      const result = await service.inviteUser('org-a', { ...dto, isManagement: true }, ADMIN.email, ADMIN);
+
+      expect(userCreate).toHaveBeenLastCalledWith(expect.objectContaining({ data: expect.objectContaining({ isManagement: true }) }));
+      expect(auditCreate).toHaveBeenCalledTimes(1);
+      expect(auditCreate).toHaveBeenCalledWith({
+        data: expect.objectContaining({ kind: 'MANAGEMENT_FLAG', objectId: 'user-1', actorUserId: ADMIN.userId, newValue: { isManagement: true } }),
+      });
+      expect(result.isManagement).toBe(true);
     });
 
     it('przejęcie się udało, ale adres zajęto ponownie (wyścig): traktowany jak zajęty (powiadomienie, brak konta)', async () => {

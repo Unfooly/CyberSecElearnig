@@ -79,7 +79,7 @@ export class UsersController {
   @Post('invite')
   @Roles(Role.ORG_ADMIN)
   invite(@CurrentUser() user: AuthenticatedUser, @Body() dto: InviteUserDto) {
-    return this.usersService.inviteUser(user.organizationId, dto, user.email);
+    return this.usersService.inviteUser(user.organizationId, dto, user.email, { userId: user.userId, email: user.email });
   }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })

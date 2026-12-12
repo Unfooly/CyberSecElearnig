@@ -139,6 +139,45 @@ describe('Dziennik zmian ustawień organizacji (e2e)', () => {
     expect(body.items[0]).toMatchObject({ kind: 'MANAGEMENT_FLAG', objectId: employeeId, objectLabel: 'Alicja Zarząd', actorEmail: orgA.adminEmail });
   });
 
+  it('kierownictwo przy zaproszeniu (D-314): konto oznaczone i wpis z aktorem; bez pola - bez wpisu; "true" jako tekst - 400 bez konta', async () => {
+    const before = (await auditRows(orgA)).length;
+    const boss = await request(server())
+      .post('/users/invite')
+      .set(auth(orgA.adminToken))
+      .send({ email: email('a-boss'), firstName: 'Zofia', lastName: 'Prezes', role: 'EMPLOYEE', isManagement: true })
+      .expect(201);
+    expect(boss.body).toMatchObject({ status: 'INVITED', isManagement: true });
+    const stored = await tenantPrisma.runInOrgContext(orgA.id, (tx) => tx.user.findFirst({ where: { id: boss.body.id, organizationId: orgA.id } }));
+    expect(stored?.isManagement).toBe(true);
+
+    const plain = await request(server())
+      .post('/users/invite')
+      .set(auth(orgA.adminToken))
+      .send({ email: email('a-plain'), firstName: 'Jan', lastName: 'Zwykły', role: 'EMPLOYEE' })
+      .expect(201);
+    expect(plain.body.isManagement).toBe(false);
+
+    await request(server())
+      .post('/users/invite')
+      .set(auth(orgA.adminToken))
+      .send({ email: email('a-str'), firstName: 'Ola', lastName: 'Tekst', role: 'EMPLOYEE', isManagement: 'true' })
+      .expect(400);
+    expect(await tenantPrisma.runInOrgContext(orgA.id, (tx) => tx.user.count({ where: { organizationId: orgA.id, email: email('a-str') } }))).toBe(0);
+
+    const entries = await newEntries(orgA, before);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      kind: 'MANAGEMENT_FLAG',
+      objectId: boss.body.id,
+      actorUserId: orgA.adminId,
+      actorEmail: orgA.adminEmail,
+      oldValue: { isManagement: false },
+      newValue: { isManagement: true },
+    });
+    // Izolacja A/B: wpis tylko w dzienniku organizacji A.
+    expect((await auditRows(orgB)).some((row) => row.objectId === boss.body.id)).toBe(false);
+  });
+
   it('ścieżka zarządu: oznaczenie, przeniesienie na inną (dwa wpisy), usunięcie oznaczonej (nowa wartość pusta); zwykłe zmiany bez wpisów', async () => {
     const before = (await auditRows(orgA)).length;
     const path = (name: string, isBoardPath?: boolean) => ({ name, courses: [{ courseId, dueInDays: 7 }], ...(isBoardPath === undefined ? {} : { isBoardPath }) });

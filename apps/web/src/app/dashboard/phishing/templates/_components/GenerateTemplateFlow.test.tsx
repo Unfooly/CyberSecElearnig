@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import GenerateTemplateFlow, { draftAsTemplate } from './GenerateTemplateFlow';
 import type { TemplateDraft, TemplateGeneratorStatus } from '@/lib/phishing-types';
 
@@ -156,6 +156,18 @@ describe('GenerateTemplateFlow (D-284)', () => {
     expect(pushMock).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Temat')).toHaveValue(DRAFT.subject);
     expect(screen.getByText('Niezapisane zmiany')).toBeInTheDocument();
+  });
+
+  it('D-314: kroki w poziomym pasku z ramką (fiolet tylko na bieżącym), alert z tytułem, dropzone z przerywaną ramką', () => {
+    mockFetch(() => new Promise(() => undefined));
+    render(<GenerateTemplateFlow status={STATUS} senderDomain="symulacje.example.test" />);
+    const steps = screen.getByRole('list', { name: 'Kroki' });
+    expect(steps.className.split(' ')).toEqual(expect.arrayContaining(['border', 'border-border', 'rounded-card']));
+    const markers = within(steps).getAllByRole('listitem').map((item) => item.querySelector('span[aria-hidden="true"]')?.className ?? '');
+    expect(markers[0]).toMatch(/bg-accent-solid/);
+    expect(markers.slice(1).join(' ')).not.toMatch(/accent/);
+    expect(screen.getByRole('note')).toHaveTextContent(/^Zamaż dane osobowe przed wgraniem/);
+    expect(screen.getByTestId('drop-zone').className).toMatch(/border-dashed/);
   });
 
   it('D-297: kroki i „Co powstanie” przed generowaniem; w trakcie „Generowanie…” ze statusem; po sukcesie krok „Sprawdź szkic” bez listy', async () => {

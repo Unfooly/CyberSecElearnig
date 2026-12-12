@@ -5,6 +5,8 @@ import Button from '@/components/ui/Button';
 import Pill from '@/components/ui/Pill';
 import ProgressBar from '@/components/ui/ProgressBar';
 import { RowList, RowMenu, type RowColumn } from '@/components/ui/RowList';
+import { TableFooter } from '@/components/ui/Table';
+import { plural } from '@/lib/plural';
 import type { CourseAssignmentOverview } from '@/lib/assignment-types';
 import { completionPercent } from './course-assignment-stats';
 
@@ -111,6 +113,7 @@ export default function CourseAssignmentsTable({
       rows={courses}
       rowKey={(course) => course.courseId}
       rowTestId="course-row"
+      footer={<TableFooter summary={`${courses.length} ${plural(courses.length, 'kurs', 'kursy', 'kursów')}`} />}
       actionsClassName="w-[52px] md:w-[196px]"
       actions={(course) => {
         const open = expanded === course.courseId;
@@ -128,7 +131,8 @@ export default function CourseAssignmentsTable({
               >
                 {open ? 'Ukryj osoby' : 'Osoby'}
               </Button>
-              <Button size="sm" aria-label={`Przypisz: ${course.title}`} onClick={() => onAssign(course)}>
+              {/* D-314: akcje wiersza neutralne - pełny fiolet tylko w głównym CTA strony. */}
+              <Button variant="secondary" size="sm" aria-label={`Przypisz: ${course.title}`} onClick={() => onAssign(course)}>
                 Przypisz
               </Button>
             </div>

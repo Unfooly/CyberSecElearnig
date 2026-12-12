@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import Modal from '@/components/ui/Modal';
 import { Role } from '@cyberszkolo/shared';
+import { FIELD_CLASS, FieldLabel, FieldRow, ManagementBox, UserFormFooter, UserFormModal } from './UserFormModal';
 import { ASSIGNABLE_ROLES, ROLE_LABELS, type AssignableRole, type DepartmentOption, type InviteUserResult } from '@/lib/users-types';
 import { EMAIL_REGEX } from '@/lib/email';
 import { NAME_PATTERN, NAME_PATTERN_MESSAGE } from '@/lib/name-pattern';
@@ -28,6 +28,7 @@ export default function InviteUserModal({
   const [lastName, setLastName] = useState('');
   const [departmentId, setDepartmentId] = useState('');
   const [role, setRole] = useState<AssignableRole>(Role.EMPLOYEE);
+  const [isManagement, setIsManagement] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [settingsPath, setSettingsPath] = useState<string | null>(null);
@@ -74,6 +75,8 @@ export default function InviteUserModal({
           lastName: lastName.trim(),
           departmentId: departmentId || undefined,
           role,
+          // Kierownictwo już przy zaproszeniu (D-314) - API zapisuje oznaczenie w dzienniku zmian jak przy edycji.
+          isManagement,
         }),
       });
       const data = await response.json().catch(() => null);
@@ -96,92 +99,76 @@ export default function InviteUserModal({
   }
 
   return (
-    // Wspólne okno (D-223): pułapka i powrót fokusu, Escape (klik w tło nie zamyka - formularz); poniżej sm arkusz od dołu.
-    <Modal labelledBy="invite-user-title" onClose={onClose}>
-        <h2 id="invite-user-title" className="mb-4 text-lg font-bold tracking-[-0.01em]">
-          Zaproś pracownika
-        </h2>
-
+    <UserFormModal
+      titleId="invite-user-title"
+      title="Zaproś pracownika"
+      subtitle="Na podany adres e-mail wyślemy link aktywacyjny do konta w unfooly."
+      onClose={onClose}
+    >
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <div>
-            <label htmlFor="invite-firstName" className="mb-1 block text-sm font-semibold text-ink">
-              Imię
-            </label>
-            <input
-              id="invite-firstName"
-              value={firstName}
-              onChange={(event) => setFirstName(event.target.value)}
-              className="h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
-              aria-invalid={Boolean(fieldErrors.firstName)}
-            />
-            {fieldErrors.firstName && <p className="mt-1 text-sm text-danger">{fieldErrors.firstName}</p>}
-          </div>
+          <FieldRow>
+            <div>
+              <FieldLabel htmlFor="invite-firstName">Imię</FieldLabel>
+              <input
+                id="invite-firstName"
+                value={firstName}
+                onChange={(event) => setFirstName(event.target.value)}
+                className={FIELD_CLASS}
+                aria-invalid={Boolean(fieldErrors.firstName)}
+              />
+              {fieldErrors.firstName && <p className="mt-1 text-sm text-danger">{fieldErrors.firstName}</p>}
+            </div>
+            <div>
+              <FieldLabel htmlFor="invite-lastName">Nazwisko</FieldLabel>
+              <input
+                id="invite-lastName"
+                value={lastName}
+                onChange={(event) => setLastName(event.target.value)}
+                className={FIELD_CLASS}
+                aria-invalid={Boolean(fieldErrors.lastName)}
+              />
+              {fieldErrors.lastName && <p className="mt-1 text-sm text-danger">{fieldErrors.lastName}</p>}
+            </div>
+          </FieldRow>
 
           <div>
-            <label htmlFor="invite-lastName" className="mb-1 block text-sm font-semibold text-ink">
-              Nazwisko
-            </label>
-            <input
-              id="invite-lastName"
-              value={lastName}
-              onChange={(event) => setLastName(event.target.value)}
-              className="h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
-              aria-invalid={Boolean(fieldErrors.lastName)}
-            />
-            {fieldErrors.lastName && <p className="mt-1 text-sm text-danger">{fieldErrors.lastName}</p>}
-          </div>
-
-          <div>
-            <label htmlFor="invite-email" className="mb-1 block text-sm font-semibold text-ink">
-              E-mail
-            </label>
+            <FieldLabel htmlFor="invite-email">Adres e-mail</FieldLabel>
             <input
               id="invite-email"
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+              className={FIELD_CLASS}
               aria-invalid={Boolean(fieldErrors.email)}
             />
             {fieldErrors.email && <p className="mt-1 text-sm text-danger">{fieldErrors.email}</p>}
           </div>
 
-          <div>
-            <label htmlFor="invite-department" className="mb-1 block text-sm font-semibold text-ink">
-              Dział
-            </label>
-            <select
-              id="invite-department"
-              value={departmentId}
-              onChange={(event) => setDepartmentId(event.target.value)}
-              className="h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
-            >
-              <option value="">Bez działu</option>
-              {departments.map((department) => (
-                <option key={department.id} value={department.id}>
-                  {department.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <FieldRow>
+            <div>
+              <FieldLabel htmlFor="invite-department">Dział</FieldLabel>
+              <select id="invite-department" value={departmentId} onChange={(event) => setDepartmentId(event.target.value)} className={FIELD_CLASS}>
+                <option value="">Bez działu</option>
+                {departments.map((department) => (
+                  <option key={department.id} value={department.id}>
+                    {department.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <FieldLabel htmlFor="invite-role">Rola</FieldLabel>
+              <select id="invite-role" value={role} onChange={(event) => setRole(event.target.value as AssignableRole)} className={FIELD_CLASS}>
+                {ASSIGNABLE_ROLES.map((value) => (
+                  <option key={value} value={value}>
+                    {ROLE_LABELS[value]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </FieldRow>
 
-          <div>
-            <label htmlFor="invite-role" className="mb-1 block text-sm font-semibold text-ink">
-              Rola
-            </label>
-            <select
-              id="invite-role"
-              value={role}
-              onChange={(event) => setRole(event.target.value as AssignableRole)}
-              className="h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
-            >
-              {ASSIGNABLE_ROLES.map((value) => (
-                <option key={value} value={value}>
-                  {ROLE_LABELS[value]}
-                </option>
-              ))}
-            </select>
-          </div>
+          <ManagementBox id="invite-management" checked={isManagement} onChange={setIsManagement} />
 
           {formError && (
             <p role="alert" className="rounded-btn bg-danger-soft px-3 py-2 text-sm text-danger">
@@ -197,23 +184,8 @@ export default function InviteUserModal({
             </p>
           )}
 
-          <div className="flex flex-wrap gap-2 sm:justify-end [&>*]:flex-1 sm:[&>*]:flex-none">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-10 rounded-btn px-4 text-sm font-bold text-accent-ink hover:bg-accent-soft"
-            >
-              Anuluj
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="h-10 rounded-btn bg-accent-solid px-4 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-50"
-            >
-              {isSubmitting ? 'Zapraszanie…' : 'Zaproś'}
-            </button>
-          </div>
+          <UserFormFooter onCancel={onClose} isSubmitting={isSubmitting} submitLabel="Wyślij zaproszenie" submittingLabel="Wysyłanie…" />
         </form>
-    </Modal>
+    </UserFormModal>
   );
 }

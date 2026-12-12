@@ -17,6 +17,7 @@ export default function Modal({
   layout = 'sheet',
   panelClassName = 'sm:max-w-sm',
   closeOnBackdrop = false,
+  surface = 'card',
 }: {
   labelledBy: string;
   /** Opcjonalny opis okna (id elementu z tekstem pomocy) - `aria-describedby` dialogu. */
@@ -28,6 +29,8 @@ export default function Modal({
   // Domyślnie wyłączone: okna z formularzem (zaproszenie, edycja, podgląd importu) traciłyby wpisane dane po przypadkowym kliknięciu
   // w tło - na telefonie tło nad arkuszem łatwo trafić kciukiem. Włączać tylko w oknach bez danych do utracenia.
   closeOnBackdrop?: boolean;
+  /** `plain` (D-314): jednolite tło powierzchni bez połysku karty (`card-surface`) - okna formularzy w stylu Linear. */
+  surface?: 'card' | 'plain';
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -91,7 +94,7 @@ export default function Modal({
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         tabIndex={-1}
-        className={`card-surface max-h-[92dvh] w-full overflow-y-auto overscroll-contain border border-border bg-surface p-6 shadow-card focus:outline-none ${
+        className={`${surface === 'card' ? 'card-surface ' : ''}max-h-[92dvh] w-full overflow-y-auto overscroll-contain border border-border bg-surface p-6 shadow-card focus:outline-none ${
           sheet ? 'rounded-t-card sm:rounded-card' : 'rounded-card'
         } ${panelClassName}`}
       >

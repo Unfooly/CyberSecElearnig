@@ -277,8 +277,8 @@ describe('UsersPageClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Zaproś pracownika' }));
     fireEvent.change(screen.getByLabelText('Imię'), { target: { value: 'Jan' } });
     fireEvent.change(screen.getByLabelText('Nazwisko'), { target: { value: 'K' } });
-    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'zly@test.pl' } });
-    fireEvent.click(screen.getByRole('button', { name: /zaproś$/i }));
+    fireEvent.change(screen.getByLabelText('Adres e-mail'), { target: { value: 'zly@test.pl' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Wyślij zaproszenie' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/NIE została wysłana/);
   });

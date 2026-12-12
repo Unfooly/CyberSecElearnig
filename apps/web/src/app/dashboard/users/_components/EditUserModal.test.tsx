@@ -29,6 +29,9 @@ describe('EditUserModal', () => {
     expect(screen.getByLabelText('Imię')).toHaveValue('Jan');
     expect(screen.getByLabelText('Nazwisko')).toHaveValue('Kowalski');
     expect(screen.getByText('jan@test.pl')).toBeInTheDocument();
+    // D-314: e-mail osoby to podtytuł i opis okna; fokus startuje w pierwszym polu, nie na „×”.
+    expect(screen.getByRole('dialog', { name: 'Edytuj pracownika' })).toHaveAccessibleDescription('jan@test.pl');
+    expect(screen.getByLabelText('Imię')).toHaveFocus();
   });
 
   it('wysyła PATCH /api/users/:id ze zmienionymi danymi i wywołuje onSaved', async () => {
@@ -60,7 +63,7 @@ describe('EditUserModal', () => {
 
     render(<EditUserModal user={user} departments={departments} onClose={vi.fn()} onSaved={onSaved} />);
 
-    const checkbox = screen.getByRole('checkbox', { name: 'Kierownictwo (organ zarządzający - szkolenia NIS2)' });
+    const checkbox = screen.getByRole('switch', { name: 'Kierownictwo (organ zarządzający - szkolenia NIS2)' });
     expect(checkbox).not.toBeChecked();
     expect(checkbox).toHaveAccessibleDescription(/ścieżkę NIS2 dla zarządu/);
     fireEvent.click(checkbox);
@@ -72,7 +75,7 @@ describe('EditUserModal', () => {
 
   it('kierownictwo: osoba już oznaczona - pole zaznaczone', () => {
     render(<EditUserModal user={{ ...user, isManagement: true }} departments={departments} onClose={vi.fn()} onSaved={vi.fn()} />);
-    expect(screen.getByRole('checkbox', { name: /Kierownictwo/ })).toBeChecked();
+    expect(screen.getByRole('switch', { name: /Kierownictwo/ })).toBeChecked();
   });
 
   it('wysyła departmentId: null, gdy wybrano "Bez działu"', async () => {

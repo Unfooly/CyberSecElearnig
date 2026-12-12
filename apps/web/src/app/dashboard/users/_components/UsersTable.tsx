@@ -29,20 +29,12 @@ const COLUMNS: readonly RowColumn<UserListItem>[] = [
         <div className="flex min-w-0 items-center gap-3.5">
           <InitialsAvatar initials={initialsFrom(user.firstName, user.lastName, user.email)} size={34} />
           <div className="min-w-0">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="truncate font-semibold" title={fullName || undefined}>
-                {fullName ? fullName : <span className="font-medium text-muted">Nie uzupełniono</span>}
-              </span>
-              {/* Kierownictwo (D-241) - liczone w szkoleniach NIS2 dla zarządu na dashboardzie. */}
-              {/* Na telefonie pigułka schodzi do drugiej linii - obok nazwiska zjadałaby je do jednej litery. */}
-              {user.isManagement && (
-                <span className="hidden shrink-0 md:inline-flex">
-                  <Pill tone="acc">Kierownictwo</Pill>
-                </span>
-              )}
+            <div className="truncate font-semibold" title={fullName || undefined}>
+              {fullName ? fullName : <span className="font-medium text-muted">Nie uzupełniono</span>}
             </div>
+            {/* Telefon (kolumna Rola ukryta): oznaczenie kierownictwa idzie do drugiej linii. */}
             <div className="truncate text-[13px] text-muted md:hidden">
-              {user.isManagement && <span className="font-bold text-accent-ink">Kierownictwo · </span>}
+              {user.isManagement && <span className="font-semibold text-ink">Kierownictwo · </span>}
               {user.email}
               {user.department && <span> · {user.department.name}</span>}
             </div>
@@ -56,7 +48,7 @@ const COLUMNS: readonly RowColumn<UserListItem>[] = [
     header: 'E-mail',
     sortKey: 'email',
     hideOnPhone: true,
-    className: 'md:w-[27%]',
+    className: 'md:w-[24%]',
     cell: (user) => (
       <span className="block truncate" title={user.email}>
         {user.email}
@@ -78,9 +70,22 @@ const COLUMNS: readonly RowColumn<UserListItem>[] = [
     header: 'Rola',
     sortKey: 'role',
     hideOnPhone: true,
-    className: 'md:w-[15%]',
+    className: 'md:w-[22%]',
     cellClassName: 'text-muted',
-    cell: (user) => <span className="block truncate">{ROLE_LABELS[user.role]}</span>,
+    // Kierownictwo (D-241, liczone w szkoleniach NIS2 dla zarządu) obok roli, nie przy nazwisku (D-314) - neutralna pigułka w tej samej
+    // linii, gdy się mieści; długa rola („Administrator organizacji”) spycha pigułkę do drugiej linii zamiast obcinać nazwę roli.
+    cell: (user) => (
+      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="min-w-0 truncate" title={ROLE_LABELS[user.role]}>
+          {ROLE_LABELS[user.role]}
+        </span>
+        {user.isManagement && (
+          <span className="shrink-0">
+            <Pill tone="off">Kierownictwo</Pill>
+          </span>
+        )}
+      </span>
+    ),
   },
   {
     key: 'status',

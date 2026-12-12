@@ -1,4 +1,4 @@
-// Avatar z inicjałami na tle accent-soft (32 px, BRAND.md).
+// Avatar z inicjałami (32 px, BRAND.md) - neutralne tło z ramką (D-314).
 export function initialsFrom(firstName: string | null, lastName: string | null, email: string): string {
   const first = firstName?.trim()[0];
   const last = lastName?.trim()[0];
@@ -14,7 +14,8 @@ export default function InitialsAvatar({ initials, size = 32 }: { initials: stri
     <span
       aria-hidden="true"
       style={{ width: size, height: size }}
-      className="flex shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-bold text-accent-ink"
+      // D-314: neutralny grafit z cienką ramką zamiast fioletu - na liście kilkudziesięciu osób fioletowe kółka konkurowały z przyciskiem głównym.
+      className="flex shrink-0 items-center justify-center rounded-full border border-border-strong bg-raised text-xs font-semibold text-ink"
     >
       {initials}
     </span>

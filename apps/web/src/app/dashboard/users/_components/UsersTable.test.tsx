@@ -55,15 +55,23 @@ describe('UsersTable (wspólny wzór listy)', () => {
     expect(screen.getByText('Brak działu')).toBeInTheDocument();
   });
 
-  it('kierownictwo (D-241): pigułka tylko przy oznaczonej osobie, w komórce widocznej na telefonie', () => {
+  it('kierownictwo (D-241, D-314): neutralna pigułka w kolumnie Rola tylko przy oznaczonej osobie; na telefonie w drugiej linii', () => {
     render(<UsersTable users={users} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />);
     const pills = screen.getAllByText('Kierownictwo');
     expect(pills).toHaveLength(1);
     expect(pills[0].closest('tr')).toHaveTextContent('Jan Kowalski');
-    expect(pills[0].closest('td')?.className.split(' ')).not.toContain('hidden');
-    // Telefon: pigułka chowa się obok nazwiska, a oznaczenie idzie do drugiej linii.
-    expect(pills[0].closest('span.hidden')?.className).toContain('md:inline-flex');
+    const roleCell = pills[0].closest('td');
+    expect(roleCell).toHaveTextContent(/^Pracownik\s*Kierownictwo$/);
+    expect(roleCell?.className.split(' ')).toEqual(expect.arrayContaining(['hidden', 'md:table-cell']));
+    expect(pills[0].className).not.toMatch(/accent/);
     expect(screen.getByText(/Kierownictwo ·/).closest('.md\\:hidden')).toHaveTextContent('Kierownictwo · jan@test.pl · IT');
+  });
+
+  it('awatar z inicjałami jest neutralny (D-314): bez fioletu, z ramką', () => {
+    const { container } = render(<UsersTable users={users} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    const avatar = container.querySelector('tbody tr span[aria-hidden="true"].rounded-full');
+    expect(avatar?.className).toContain('border-border-strong');
+    expect(avatar?.className).not.toMatch(/accent/);
   });
 
   it('poniżej md chowa E-mail, Dział i Rolę (nagłówek i komórki); e-mail i dział idą pod nazwisko', () => {

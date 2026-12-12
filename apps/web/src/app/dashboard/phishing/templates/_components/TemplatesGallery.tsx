@@ -8,7 +8,7 @@ import Button, { buttonClasses } from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import { SearchInput } from '@/components/ui/Fields';
 import { Pagination } from '@/components/ui/ListControls';
-import { TABLE_FRAME, TableFooter, TableToolbar, rangeLabel } from '@/components/ui/Table';
+import { TableFooter, TableToolbar, rangeLabel } from '@/components/ui/Table';
 import { plural } from '@/lib/plural';
 import PageHeader from '@/components/ui/PageHeader';
 import Pill from '@/components/ui/Pill';
@@ -50,7 +50,8 @@ export default function TemplatesGallery({
   const [error, setError] = useState<string | null>(null);
 
   // Wstecz/dalej w przeglądarce zmienia adres - pole szukania idzie za nim.
-  useEffect(() => setQuery(state.query), [state.query]);
+  // Adres trzyma frazę przyciętą - spacji na końcu wpisywanej frazy („faktura ”) nie nadpisujemy.
+  useEffect(() => setQuery((current) => (current.trim() === state.query ? current : state.query)), [state.query]);
 
   /** Stan żyje w adresie; natywne pushState/replaceState (Next 14.2 synchronizuje useSearchParams, jak w D-291..D-293). */
   function navigate(next: TemplatesState, replace = false) {
@@ -212,10 +213,17 @@ export default function TemplatesGallery({
             Spróbuj ponownie
           </a>
         </div>
-      ) : shown.length === 0 ? (
-        <div className={TABLE_FRAME} data-testid="templates-empty">
-          {/* Pasek szukania zostaje nad pustym wynikiem - frazę da się poprawić. */}
-          {templates.length > 0 && toolbar}
+      ) : (
+        <RowList
+          label="Szablony symulacji"
+          columns={columns}
+          rows={visible}
+          rowKey={(template) => template.id}
+          rowTestId="template-row"
+          // Pasek szukania zostaje nad pustym wynikiem (frazę da się poprawić) - w tej samej ramce, więc pole nie traci fokusu.
+          toolbar={templates.length > 0 ? toolbar : undefined}
+          empty={
+            <div data-testid="templates-empty">
           {/* Pusty stan wprost pod h1 - nagłówek h2 (axe heading-order). */}
           <EmptyState
             headingLevel={2}
@@ -236,15 +244,8 @@ export default function TemplatesGallery({
               ) : undefined
             }
           />
-        </div>
-      ) : (
-        <RowList
-          label="Szablony symulacji"
-          columns={columns}
-          rows={visible}
-          rowKey={(template) => template.id}
-          rowTestId="template-row"
-          toolbar={toolbar}
+            </div>
+          }
           footer={
             <TableFooter
               summary={rangeLabel(page, TEMPLATES_PAGE_SIZE, visible.length, shown.length, plural(shown.length, 'szablonu', 'szablonów', 'szablonów'))}

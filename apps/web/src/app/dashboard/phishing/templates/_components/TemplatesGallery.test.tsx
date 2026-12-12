@@ -169,6 +169,29 @@ describe('Szablony symulacji - lista wspólnym wzorem (D-295, D-311)', () => {
     expect(window.location.search).toBe('?q=Szablon+1');
   });
 
+  it('strona spoza zakresu - ostatnia; zmiana rodzaju wraca na stronę 1', async () => {
+    const many = Array.from({ length: 30 }, (_, index) => ({ ...base, id: `t${index}`, name: `Szablon ${index + 1}` }));
+    renderGallery('/dashboard/phishing/templates?strona=9', generator, many);
+    expect(screen.getAllByTestId('template-row')).toHaveLength(5);
+    fireEvent.click(within(screen.getByRole('group', { name: 'Rodzaj szablonu' })).getByRole('button', { name: /^Globalne/ }));
+    await flush();
+    expect(new URLSearchParams(window.location.search).get('strona')).toBeNull();
+  });
+
+  it('pole szukania nie traci fokusu, gdy wynik robi się pusty i wraca', async () => {
+    renderGallery('/dashboard/phishing/templates', generator);
+    const search = screen.getByRole('searchbox');
+    search.focus();
+    fireEvent.change(search, { target: { value: 'nieistniejący' } });
+    await flush();
+    expect(screen.getByTestId('templates-empty')).toBeInTheDocument();
+    expect(document.activeElement).toBe(search);
+    fireEvent.change(search, { target: { value: '' } });
+    await flush();
+    expect(screen.getAllByTestId('template-row').length).toBeGreaterThan(0);
+    expect(document.activeElement).toBe(search);
+  });
+
   it('Klonuj: komunikat w trakcie, POST i przejście do edytora kopii; błąd (np. limit) w alercie', async () => {
     let finish: (value: unknown) => void = () => undefined;
     const fetchMock = vi.fn().mockReturnValue(new Promise((resolve) => (finish = resolve)));

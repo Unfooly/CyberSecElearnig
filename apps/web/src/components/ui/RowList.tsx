@@ -72,6 +72,7 @@ export function RowList<T>({
   actionsClassName = 'w-[52px] sm:w-[60px]',
   footer,
   toolbar,
+  empty,
 }: {
   /** Podpis tabeli dla czytnika ekranu. */
   label: string;
@@ -94,6 +95,8 @@ export function RowList<T>({
   footer?: ReactNode;
   /** Pasek nad nazwami kolumn w tej samej ramce (`TableToolbar`: szukanie, filtry - D-314). */
   toolbar?: ReactNode;
+  /** Treść zamiast tabeli i stopki, gdy `rows` jest puste (np. „brak wyników” pod paskiem szukania). */
+  empty?: ReactNode;
 }) {
   const wide = useWideScreen();
   // colSpan liczy także kolumny schowane przez `display:none` - na telefonie za duży colSpan tworzy w `table-fixed` puste kolumny
@@ -105,6 +108,8 @@ export function RowList<T>({
   return (
     <div className={TABLE_FRAME}>
     {toolbar}
+    {/* Pusty wynik pod tym samym paskiem (ta sama pozycja w drzewie) - pole szukania nie jest montowane od nowa i nie traci fokusu. */}
+    {rows.length === 0 && empty !== undefined ? empty : (
     <table className="w-full table-fixed border-collapse text-left text-[14.5px]">
       <caption className="sr-only">{label}</caption>
       <thead>
@@ -171,7 +176,8 @@ export function RowList<T>({
         })}
       </tbody>
     </table>
-    {footer}
+    )}
+    {rows.length === 0 && empty !== undefined ? null : footer}
     </div>
   );
 }

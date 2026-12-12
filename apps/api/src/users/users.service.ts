@@ -243,18 +243,24 @@ export class UsersService {
     organizationId: string,
     dto: InviteUserDto,
     invitedBy?: string,
+    /** Kto zaprasza - do dziennika zmian, gdy zaproszenie od razu oznacza kierownictwo (D-314). Wymagany przy `isManagement: true`. */
+    actor?: SettingsAuditActor,
   ): Promise<InviteUserResponseDto> {
+    if (dto.isManagement === true && !actor) {
+      // Błąd wywołującego (kontroler zawsze podaje aktora) - bez aktora oznaczenia nie da się zapisać w dzienniku.
+      throw new Error('inviteUser: isManagement wymaga aktora do dziennika zmian.');
+    }
     await this.assertInviteQuota(organizationId, 1);
     const passwordHash = await this.hashRandomPassword();
 
     let user: SelectedUser;
     try {
-      user = await this.createInvitedUser(organizationId, dto, passwordHash);
+      user = await this.createInvitedUser(organizationId, dto, passwordHash, actor);
     } catch (error) {
       if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === UNIQUE_CONSTRAINT_VIOLATION)) {
         throw error;
       }
-      const recovered = await this.recoverTakenAddress(organizationId, dto, passwordHash, invitedBy);
+      const recovered = await this.recoverTakenAddress(organizationId, dto, passwordHash, invitedBy, actor);
       if ('response' in recovered) {
         return recovered.response;
       }
@@ -273,7 +279,17 @@ export class UsersService {
     return { ...toUserResponseDto(user), inviteEmailSent };
   }
 
-  private createInvitedUser(organizationId: string, dto: InviteUserDto, passwordHash: string): Promise<SelectedUser> {
+  private createInvitedUser(
+    organizationId: string,
+    dto: InviteUserDto,
+    passwordHash: string,
+    actor?: SettingsAuditActor,
+  ): Promise<SelectedUser> {
+    const isManagement = dto.isManagement === true;
+    if (isManagement && !actor) {
+      // Druga linia (pierwsza w inviteUser): oznaczenie bez aktora nie trafiłoby do dziennika - nie tworzymy takiego konta.
+      return Promise.reject(new Error('createInvitedUser: isManagement wymaga aktora do dziennika zmian.'));
+    }
     return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
       // Limit licencji: blokada + sprawdzenie w tej samej transakcji co utworzenie konta (bez wyścigu równoległych zaproszeń).
       await lockSeats(tx, organizationId);
@@ -281,7 +297,7 @@ export class UsersService {
       if (dto.departmentId) {
         await this.assertDepartmentBelongsToOrg(tx, organizationId, dto.departmentId);
       }
-      return tx.user.create({
+      const created = await tx.user.create({
         data: {
           organizationId,
           email: dto.email,
@@ -291,9 +307,21 @@ export class UsersService {
           departmentId: dto.departmentId ?? null,
           role: dto.role,
           status: UserStatus.INVITED,
+          isManagement,
         },
         select: USER_SELECT,
       });
+      // Oznaczenie kierownictwa przy zaproszeniu (D-314) w dzienniku jak przy edycji (D-241): w tej samej transakcji co konto, więc
+      // nie ma osoby oznaczonej bez wpisu. Stan „przed” = false (nowe konto).
+      if (isManagement && actor) {
+        await recordSettingChange(tx, organizationId, actor, {
+          kind: 'MANAGEMENT_FLAG',
+          objectId: created.id,
+          oldValue: { isManagement: false },
+          newValue: { isManagement: true },
+        });
+      }
+      return created;
     });
   }
 
@@ -311,6 +339,7 @@ export class UsersService {
     dto: InviteUserDto,
     passwordHash: string,
     invitedBy?: string,
+    actor?: SettingsAuditActor,
   ): Promise<{ user: SelectedUser } | { response: InviteUserResponseDto }> {
     const own = await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
       tx.user.findFirst({ where: { organizationId, email: dto.email }, select: { id: true } }),
@@ -321,7 +350,7 @@ export class UsersService {
 
     if ((await this.addressClaims.claimForOrganization(organizationId, dto.email)) === 'CLAIMED') {
       try {
-        return { user: await this.createInvitedUser(organizationId, dto, passwordHash) };
+        return { user: await this.createInvitedUser(organizationId, dto, passwordHash, actor) };
       } catch (error) {
         if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === UNIQUE_CONSTRAINT_VIOLATION)) {
           throw error;
@@ -345,7 +374,8 @@ export class UsersService {
         lastName: dto.lastName,
         role: dto.role,
         status: UserStatus.INVITED,
-        isManagement: false,
+        // Anty-enumeracja: odpowiedź identyczna jak dla nowego adresu, także oznaczenie kierownictwa z formularza (D-314).
+        isManagement: dto.isManagement === true,
         createdAt: new Date(),
         department,
         inviteEmailSent: true,

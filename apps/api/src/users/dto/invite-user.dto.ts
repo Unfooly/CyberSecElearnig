@@ -1,4 +1,4 @@
-import { IsEmail, IsIn, IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsIn, IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import { NAME_PATTERN, NAME_PATTERN_MESSAGE } from '../name-pattern';
 import { NormalizeEmail } from '../../common/transforms/normalize-email';
 import { ASSIGNABLE_ROLES, Role } from '@cyberszkolo/shared';
@@ -30,4 +30,10 @@ export class InviteUserDto {
   // stałej w @cyberszkolo/shared.
   @IsIn(ASSIGNABLE_ROLES)
   role!: Role;
+
+  // Kierownictwo / organ zarządzający (D-241) już przy zaproszeniu (D-314) - jak w UpdateUserDto: tylko prawdziwy boolean, brak = false.
+  // Ustawienie jest zapisywane w dzienniku zmian ustawień (MANAGEMENT_FLAG) tak samo jak przy edycji.
+  @IsOptional()
+  @IsBoolean()
+  isManagement?: boolean;
 }

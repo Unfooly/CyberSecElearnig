@@ -168,6 +168,28 @@ describe('CampaignWizard', () => {
     expect(screen.getByRole('radio', { name: /Przesyłka kurierska/ })).not.toBeChecked();
   });
 
+  it('D-314: kroki w osobnej karcie z linią łączącą; szablony w siatce 2 kolumn z tagiem; „Dalej” przed podglądem', () => {
+    const own: PhishingTemplate = { ...template, id: 't2', name: 'Własny szablon', scope: 'ORGANIZATION' };
+    render(<CampaignWizard templates={[template, own]} departments={departments} config={config} />);
+
+    const steps = screen.getByRole('navigation', { name: 'Kroki kreatora' });
+    expect(steps.className.split(' ')).toEqual(expect.arrayContaining(['rounded-card', 'border', 'border-border']));
+    // Linia pod każdym krokiem poza ostatnim.
+    const items = within(steps).getAllByRole('listitem');
+    expect(items.map((item) => item.querySelector('span.w-px') !== null)).toEqual([true, true, true, false]);
+
+    const grid = screen.getByRole('group', { name: 'Szablon wiadomości' });
+    expect(grid.className.split(' ')).toEqual(expect.arrayContaining(['grid', 'sm:grid-cols-2']));
+    expect(within(grid).getByText('Globalny')).toBeInTheDocument();
+    expect(within(grid).getByText('Własny')).toBeInTheDocument();
+
+    // Przyciski kroku poza regionem podglądu i przed nim w kolejności dokumentu (Tab nie przechodzi przez ramki podglądu).
+    const preview = screen.getByRole('complementary', { name: 'Tak zobaczy to pracownik' });
+    const next = screen.getByRole('button', { name: 'Dalej: odbiorcy' });
+    expect(preview).not.toContainElement(next);
+    expect(next.compareDocumentPosition(preview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('bez szablonów: informacja z linkiem do szablonów zamiast pustej listy', () => {
     render(<CampaignWizard templates={[]} departments={departments} config={config} />);
     expect(screen.getByRole('link', { name: 'Przejdź do szablonów' })).toHaveAttribute('href', '/dashboard/phishing/templates');

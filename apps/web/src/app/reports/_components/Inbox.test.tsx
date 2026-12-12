@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import DepartmentInbox from './DepartmentInbox';
 import ReportDetail from './ReportDetail';
 import type { AdminInboxItem, AdminReportDetail } from '@/lib/threat-report-types';
@@ -117,24 +117,86 @@ describe('skrzynka zgłoszeń (web)', () => {
       expect(screen.queryByText('Treść wiadomości')).not.toBeInTheDocument();
     });
 
-    it('zmiana statusu wysyła wybrany status i pokazuje odpowiedź serwera (wpis w historii); bieżący status jest nieaktywny', async () => {
+    it('zmiana statusu: wybór w przełączniku nic nie zapisuje, „Zapisz status” wysyła wybrany i pokazuje odpowiedź serwera', async () => {
       fetchMock.mockResolvedValueOnce(ok(detail()));
       render(<ReportDetail id="r1" />);
-      await screen.findByText('Treść wiadomości');
-      expect(screen.getByRole('button', { name: 'Nowe' })).toBeDisabled();
+      await screen.findByText('Treść wiadomości', {}, { timeout: 4000 });
+      const save = screen.getByRole('button', { name: 'Zapisz status' });
+      // Zapisany status ma dopisek „obecny”; przycisk zostaje w kolejności Tab (aria-disabled, nie disabled).
+      expect(screen.getByRole('radio', { name: /^Nowe\s*\(\s*obecny\s*\)$/ })).toBeChecked();
+      expect(save).toHaveAttribute('aria-disabled', 'true');
+      expect(save).toBeEnabled();
+      fireEvent.click(save);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
       // Odpowiedź akcji: tylko status i historia (bez treści); UI zachowuje treść z wcześniejszego, audytowanego odczytu.
-      fetchMock.mockResolvedValueOnce(
-        ok({ id: 'r1', status: 'IN_REVIEW', events: [{ id: 'e1', type: 'STATUS_CHANGED', fromStatus: 'NEW', toStatus: 'IN_REVIEW', note: null, actorEmail: 'admin@firma.pl', createdAt: '2027-01-01T11:00:00Z' }] }),
-      );
+      let finish: (value: unknown) => void = () => undefined;
+      fetchMock.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
 
-      fireEvent.click(screen.getByRole('button', { name: 'W analizie' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'W analizie' }));
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(save).toHaveAttribute('aria-disabled', 'false');
+      save.focus();
+      fireEvent.click(save);
+      fireEvent.click(save); // drugi klik w trakcie zapisu nie wysyła drugiego POST
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      finish(ok({ id: 'r1', status: 'IN_REVIEW', events: [{ id: 'e1', type: 'STATUS_CHANGED', fromStatus: 'NEW', toStatus: 'IN_REVIEW', note: null, actorEmail: 'admin@firma.pl', createdAt: '2027-01-01T11:00:00Z' }] }));
 
-      await screen.findByText(/admin@firma.pl/);
+      // Dłuższy limit: pod obciążeniem pełnego zestawu (240 plików) odpowiedź + render potrafią przekroczyć domyślną 1 s.
+      expect(await screen.findByText('Zapisano status: W analizie', {}, { timeout: 4000 })).toHaveAttribute('role', 'status');
       const [url, init] = fetchMock.mock.calls[1];
       expect(url).toBe('/api/threat-reports/inbox/r1/status');
       expect(JSON.parse(init.body)).toEqual({ status: 'IN_REVIEW' });
-      expect(screen.getByRole('button', { name: 'W analizie' })).toBeDisabled();
+      expect(screen.getByRole('radio', { name: /^W analizie\s*\(\s*obecny\s*\)$/ })).toBeChecked();
+      expect(save).toHaveAttribute('aria-disabled', 'true');
+      expect(document.activeElement).toBe(save); // fokus nie spada na <body>
       expect(screen.getByText(/<script>alert\(1\)<\/script> Kliknij/)).toBeInTheDocument(); // treść nadal widoczna (nie zniknęła po akcji)
+    });
+
+    describe('D-314: dwie kolumny', () => {
+      const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+      afterEach(() => {
+        if (originalClipboard) Object.defineProperty(navigator, 'clipboard', originalClipboard);
+        else delete (navigator as { clipboard?: unknown }).clipboard;
+      });
+
+      it('panel statusu przed treścią w DOM (telefon), z jednym fioletem; nagłówki w monospace jako TEKST z kopiowaniem', async () => {
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+        const headers = 'Received: x\nDKIM-Signature: y\nX-Evil: <script>alert(2)</script>';
+        fetchMock.mockResolvedValueOnce(ok(detail({ headers })));
+        const { container } = render(<ReportDetail id="r1" />);
+        await screen.findByText('Treść wiadomości');
+
+        const aside = screen.getByRole('complementary', { name: 'Klasyfikacja i status' });
+        expect(within(aside).getByRole('heading', { name: 'Klasyfikacja i status' })).toBeInTheDocument();
+        expect(aside).not.toContainElement(screen.getByText('Treść wiadomości'));
+        expect(aside.compareDocumentPosition(screen.getByText('Treść wiadomości')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        // Jedyny pełny fiolet w panelu: „Zapisz status”.
+        expect([...aside.querySelectorAll('button')].filter((button) => /(^|\s)bg-accent-solid(\s|$)/.test(button.className)).map((b) => b.textContent)).toEqual(['Zapisz status']);
+
+        const block = screen.getByLabelText('Nagłówki wiadomości');
+        expect(block.tagName).toBe('PRE');
+        expect(block.className).toMatch(/font-mono/);
+        expect(block).toHaveTextContent('X-Evil: <script>alert(2)</script>');
+        expect(container.querySelector('script')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Kopiuj nagłówki' }));
+        await waitFor(() => expect(writeText).toHaveBeenCalledWith(headers));
+        expect(await screen.findByRole('button', { name: 'Skopiowano' })).toBeInTheDocument();
+      });
+
+      it('schowek niedostępny: komunikat o ręcznym zaznaczeniu; brak nagłówków: bez przycisku kopiowania', async () => {
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) }, configurable: true });
+        fetchMock.mockResolvedValueOnce(ok(detail()));
+        const { unmount } = render(<ReportDetail id="r1" />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Kopiuj nagłówki' }));
+        expect(await screen.findByText('Nie udało się skopiować - zaznacz nagłówki ręcznie.')).toBeInTheDocument();
+        unmount();
+
+        fetchMock.mockResolvedValueOnce(ok(detail({ headers: null })));
+        render(<ReportDetail id="r1" />);
+        expect(await screen.findByText('Zgłaszający nie dołączył nagłówków.')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Kopiuj nagłówki' })).not.toBeInTheDocument();
+      });
     });
 
     it('konflikt statusu (409): komunikat i ponowne pobranie aktualnego stanu', async () => {
@@ -144,11 +206,15 @@ describe('skrzynka zgłoszeń (web)', () => {
       fetchMock.mockResolvedValueOnce(fail(409, { code: 'STATUS_CONFLICT', message: 'Status zgłoszenia został w międzyczasie zmieniony. Odśwież widok.' }));
       fetchMock.mockResolvedValueOnce(ok(detail({ status: 'THREAT' })));
 
-      fireEvent.click(screen.getByRole('button', { name: 'Bezpieczne' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Bezpieczne' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Zapisz status' }));
 
       expect(await screen.findByRole('alert')).toHaveTextContent('w międzyczasie zmieniony');
       await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Zagrożenie' })).toBeDisabled());
+      // Przełącznik wraca do faktycznego statusu z serwera; bez komunikatu „Zapisano”.
+      await waitFor(() => expect(screen.getByRole('radio', { name: /^Zagrożenie\s*\(\s*obecny\s*\)$/ })).toBeChecked());
+      expect(screen.getByRole('button', { name: 'Zapisz status' })).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.queryByText(/Zapisano status/)).not.toBeInTheDocument();
     });
 
     it('notatka: przycisk nieaktywny dla pustej; po dodaniu pole jest czyszczone, a wpis widać w historii (z autorem)', async () => {

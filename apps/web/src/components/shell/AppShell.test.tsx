@@ -89,7 +89,7 @@ describe('AppShell - menu boczne „dashboard-saas” (D-298)', () => {
 
     const active = within(nav).getByRole('link', { name: 'Zespół' });
     expect(active).toHaveAttribute('aria-current', 'page');
-    expect(active).toHaveClass('text-accent-ink', 'font-bold');
+    expect(active).toHaveClass('text-accent-ink', 'font-semibold');
     expect(within(nav).getByRole('link', { name: /Dashboard/ })).not.toHaveAttribute('aria-current');
     expect(screen.getByRole('main').parentElement).toHaveClass('lg:pl-[228px]');
   });
@@ -135,7 +135,9 @@ describe('AppShell - menu boczne „dashboard-saas” (D-298)', () => {
     const current = within(nav).getAllByRole('link').filter((link) => link.getAttribute('aria-current') === 'page');
     expect(current).toHaveLength(1);
     expect(current[0].textContent).toContain(label);
-    expect(current[0]).toHaveClass('text-accent-ink', 'from-accent-soft');
+    // D-314: jednolite tło zamiast gradientu, ikony obrysowe (bez wypełnienia).
+    expect(current[0]).toHaveClass('text-accent-ink', 'bg-accent-soft');
+    expect(current[0].querySelector('svg')).not.toHaveAttribute('fill', 'currentColor');
     expect(current[0].querySelector('span.bg-accent[aria-hidden="true"]')).not.toBeNull();
   });
 
@@ -205,11 +207,13 @@ describe('AppShell - menu boczne „dashboard-saas” (D-298)', () => {
     expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/courses', '/courses/achievements', '/reports']);
   });
 
-  it('„Zgłoś podejrzany mail” jako przycisk główny w menu, nie w prawym górnym rogu strony', () => {
+  it('„Zgłoś podejrzany mail” w menu jako neutralny obrys z ikoną tarczy (D-314), nie w prawym górnym rogu strony', () => {
     renderShell();
     const report = within(desktopMenu()).getByRole('link', { name: 'Zgłoś podejrzany mail' });
     expect(report).toHaveAttribute('href', '/report');
-    expect(report).toHaveClass('bg-accent-solid', 'w-full');
+    expect(report).toHaveClass('border-border', 'bg-transparent', 'w-full');
+    expect(report).not.toHaveClass('bg-accent-solid');
+    expect(report.querySelector('svg')).not.toBeNull();
     // Poza menu (desktop i panel telefonu) żadnego innego linku zgłoszenia.
     const outside = screen.getAllByRole('link', { name: 'Zgłoś podejrzany mail', hidden: true }).filter((link) => !link.closest('[role="dialog"], aside'));
     expect(outside).toEqual([]);

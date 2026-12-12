@@ -468,10 +468,7 @@ body:has([data-theme='dark']) {
     color: var(--ink);
   }
 
-  /* Karty bez obwódek (cień w jasnym motywie z --shadow-card). */
-  [data-ui='saas'] .card-surface {
-    border-color: transparent;
-  }
+  /* Karty z cienką obwódką 1 px (D-314, styl „Linear/Vercel”; wcześniej bez obwódek) - kolor z klasy `border-border` karty. */
 
   /* Tło całej strony pod panelem w jasnym motywie (gumka na iOS, przewinięcie poza treść). */
   body:has([data-ui='saas'][data-theme='light']) {

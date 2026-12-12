@@ -4,14 +4,14 @@ import Link from 'next/link';
 import type { Role } from '@cyberszkolo/shared';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
-import { LogOut, Menu, Settings, X } from 'lucide-react';
+import { LogOut, Menu, Settings, ShieldAlert, X } from 'lucide-react';
 import { initialsFromEmail } from '@/lib/avatar';
 import { homePathForRole } from '@/lib/home-path';
 import { parseThemePreference, THEME_CHANGE_EVENT, THEME_OPTIONS, themeCookie, type ThemePreference } from '@/lib/theme';
 import { useLogout } from '@/lib/use-logout';
 import { useNavSummary } from '@/lib/use-nav-summary';
 import type { NavSummary } from '@/lib/nav-summary';
-import { buttonClasses, FOCUS_RING } from '../ui/Button';
+import { FOCUS_RING } from '../ui/Button';
 import { activeNavHref, userRowCaption, visibleNavItems } from './nav';
 
 const COUNT = new Intl.NumberFormat('pl-PL');
@@ -78,12 +78,14 @@ export function SidebarContent({
                   onClick={onNavigate}
                   tabIndex={tabIndex}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative flex h-[52px] items-center [@media(max-height:820px)]:h-11 gap-[17px] pl-[30px] pr-4 text-[16px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
-                    active ? 'bg-gradient-to-r from-accent-soft to-transparent font-bold text-accent-ink' : 'text-muted hover:text-ink'
+                  // D-314 (makiety „new desig”): pozycja jako zaokrąglony wiersz z odstępem od krawędzi, aktywna = jednolite delikatne tło
+                  // i fioletowy tekst z kreską przy krawędzi paska (zamiast gradientu); ikony obrysowe.
+                  className={`relative mx-3 flex h-11 items-center [@media(max-height:820px)]:h-10 gap-3 rounded-btn pl-[18px] pr-3 text-[15px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
+                    active ? 'bg-accent-soft font-semibold text-accent-ink' : 'text-muted hover:bg-hover hover:text-ink'
                   }`}
                 >
-                  {active && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-r bg-accent" />}
-                  <Icon aria-hidden="true" size={22} strokeWidth={1.5} fill="currentColor" className="shrink-0" />
+                  {active && <span aria-hidden="true" className="absolute inset-y-2 -left-3 w-[3px] rounded-r bg-accent" />}
+                  <Icon aria-hidden="true" size={20} strokeWidth={1.75} className="shrink-0" />
                   <span className="min-w-0 truncate">{item.label}</span>
                   {count !== null && count > 0 && (
                     <span className="ml-0.5 rounded-full bg-accent-soft px-[7px] py-0.5 text-[11px] font-bold tabular-nums text-accent-ink">
@@ -102,8 +104,15 @@ export function SidebarContent({
 
       {userEmail && (
         <>
-          <div className="px-[26px]">
-            <Link href="/report" onClick={onNavigate} tabIndex={tabIndex} className={`${buttonClasses('primary')} w-full`}>
+          <div className="px-3">
+            {/* D-314: neutralny obrys z ikoną tarczy zamiast pełnego fioletu - fiolet zostaje dla głównej akcji widoku. */}
+            <Link
+              href="/report"
+              onClick={onNavigate}
+              tabIndex={tabIndex}
+              className={`inline-flex h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-btn border border-border bg-transparent px-3 text-sm font-semibold text-ink transition-colors hover:bg-hover ${FOCUS_RING}`}
+            >
+              <ShieldAlert aria-hidden="true" size={16} strokeWidth={2} className="shrink-0 text-muted" />
               Zgłoś podejrzany mail
             </Link>
           </div>
@@ -178,7 +187,7 @@ function UserRow({
   }
 
   return (
-    <div ref={containerRef} className="relative mt-[26px] flex items-center gap-1 px-5">
+    <div ref={containerRef} className="relative mt-5 flex items-center gap-1 border-t border-border px-5 pt-4">
       <button
         ref={triggerRef}
         type="button"
@@ -189,7 +198,8 @@ function UserRow({
         onClick={() => setOpen((value) => !value)}
         className={`flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-btn text-left ${FOCUS_RING}`}
       >
-        <span aria-hidden="true" className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-[12px] bg-accent-solid text-sm font-extrabold text-white">
+        {/* D-314: neutralny awatar (grafit z cienką ramką) zamiast pełnego fioletu. */}
+        <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border bg-raised text-[13px] font-bold text-ink">
           {initials}
         </span>
         <span className="min-w-0">
@@ -283,7 +293,7 @@ type NavProps = { userEmail: string | null; role?: Role; summary: NavSummary; cu
 /** Stałe menu boczne od lg (228 px). */
 function DesktopSidebar({ userEmail, role, summary, currentPath }: NavProps) {
   return (
-    <aside aria-label="Menu" className="fixed inset-y-0 left-0 z-30 hidden w-[228px] overflow-y-auto bg-surface print:hidden lg:block">
+    <aside aria-label="Menu" className="fixed inset-y-0 left-0 z-30 hidden w-[228px] overflow-y-auto border-r border-border bg-surface print:hidden lg:block">
       <SidebarContent userEmail={userEmail} role={role} summary={summary} currentPath={currentPath} />
     </aside>
   );

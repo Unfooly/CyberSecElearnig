@@ -73,7 +73,7 @@ describe('CampaignDetails', () => {
     const { unmount } = render(<CampaignDetails campaign={campaign} />);
     const running = screen.getByText('W trakcie', { selector: 'span' });
     expect(running.querySelector('[data-pill-dot]')).not.toBeNull();
-    expect(screen.getByText('Nieudane', { selector: 'span.rounded-full' })).toHaveClass('bg-danger-soft');
+    expect(screen.getByText('Nieudane', { selector: 'span.rounded-md' })).toHaveClass('bg-danger-soft');
     unmount();
 
     render(<CampaignDetails campaign={{ ...campaign, status: 'SCHEDULED' }} />);

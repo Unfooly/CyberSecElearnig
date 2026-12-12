@@ -238,12 +238,11 @@ describe('ciemny motyw - poświata i tła (D-257)', () => {
       expect(screenBlock).toContain(selector);
       expect(css.indexOf(selector)).toBe(css.indexOf(selector, screenStart));
     }
-    // Żadnej innej reguły dla .card-surface ani .page-glow (np. bez zakresu motywu, poza @media screen). Styl „saas” (D-298) zdejmuje
-    // tylko obwódkę karty.
+    // Żadnej innej reguły dla .card-surface ani .page-glow (np. bez zakresu motywu, poza @media screen). Styl „saas” od D-314 zostawia
+    // kartom obwódkę 1 px (wcześniej D-298 ją zdejmował osobną regułą).
     expect(css.match(/^.*\.(card-surface|page-glow)\b.*\{$/gm)?.map((line) => line.trim())).toEqual([
       "[data-theme='dark'] .page-glow {",
       "[data-theme='dark'] .card-surface {",
-      "[data-ui='saas'] .card-surface {",
     ]);
     // „Nic więcej nie świeci”: jedyny radialny gradient tła panelu to plama poświaty (pozostałe w arkuszu to drobne faktury odtwarzacza).
     expect(screenBlock.match(/radial-gradient\(/g)).toHaveLength(1);

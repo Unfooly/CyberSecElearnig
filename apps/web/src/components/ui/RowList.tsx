@@ -3,10 +3,15 @@
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ChevronsUpDown, MoreHorizontal } from 'lucide-react';
 import { FOCUS_RING } from '@/components/ui/Button';
+import { TABLE_FRAME, TABLE_HEAD_CELL } from '@/components/ui/Table';
+
+/** Ostatni wiersz bez linii; bez stopki jego tło pod kursorem zaokrąglone jak ramka. */
+const BODY = '[&>tr:hover>td]:bg-raised [&>tr:last-child>td]:border-b-0';
+const BODY_ROUNDED_END = '[&>tr:last-child>td:first-child]:rounded-bl-xl [&>tr:last-child>td:last-child]:rounded-br-xl';
 
 /**
- * Wspólny wzór listy (redesign saas, PROMPT-redesign-saas.md 2.7): nad listą wiersz nazw kolumn (klik = sortowanie, `aria-sort`), każdy
- * rekord to osobna karta-wiersz (62 px, promień 10 px, odstęp 10 px), semantycznie nadal tabela. Akcje wiersza pod „•••” (`RowMenu`).
+ * Wspólny wzór listy (redesign saas, PROMPT-redesign-saas.md 2.7; obrys D-314): jedna ramka z wierszem nazw kolumn (klik = sortowanie,
+ * `aria-sort`) i wierszami 62 px rozdzielonymi cienką linią, opcjonalna stopka (`footer`). Akcje wiersza pod „•••” (`RowMenu`).
  * Na telefonie (poniżej md) kolumny drugorzędne chowa się polem `hideOnPhone`; ich treść idzie do komórki głównej.
  */
 
@@ -49,7 +54,9 @@ function sortDirection(current: string | null, sortKey: string): 'ascending' | '
   return undefined;
 }
 
-const CELL = 'h-[62px] bg-surface px-2 align-middle first:rounded-l-[10px] first:pl-4 last:rounded-r-[10px] last:pr-2 sm:first:pl-[22px] sm:px-3';
+// Wiersz 62 px w jednej ramce tabeli (D-314): cienka linia pod każdym wierszem, bez osobnych kart. Pod ostatnim wierszem linii nie ma
+// (selektor na `tbody`), bo dolną krawędź daje ramka albo stopka.
+const CELL = 'h-[62px] border-b border-border px-2 align-middle first:pl-4 last:pr-2 sm:first:pl-[22px] sm:px-3';
 
 export function RowList<T>({
   label,
@@ -63,6 +70,7 @@ export function RowList<T>({
   rowClassName,
   rowTestId,
   actionsClassName = 'w-[52px] sm:w-[60px]',
+  footer,
 }: {
   /** Podpis tabeli dla czytnika ekranu. */
   label: string;
@@ -81,6 +89,8 @@ export function RowList<T>({
   rowTestId?: string;
   /** Szerokość kolumny akcji (domyślnie na samo „•••”; szerzej, gdy akcje to widoczne przyciski). */
   actionsClassName?: string;
+  /** Stopka w ramce listy (`TableFooter`: licznik wyników i stronicowanie). */
+  footer?: ReactNode;
 }) {
   const wide = useWideScreen();
   // colSpan liczy także kolumny schowane przez `display:none` - na telefonie za duży colSpan tworzy w `table-fixed` puste kolumny
@@ -88,7 +98,8 @@ export function RowList<T>({
   const span = (wide ? columns.length : columns.filter((column) => !column.hideOnPhone).length) + (actions ? 1 : 0);
   const hideClass = (column: RowColumn<T>) => (column.hideOnPhone ? 'hidden md:table-cell' : '');
   return (
-    <table className="-my-2.5 w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-2.5 text-left text-[14.5px]">
+    <div className={TABLE_FRAME}>
+    <table className="w-full table-fixed border-collapse text-left text-[14.5px]">
       <caption className="sr-only">{label}</caption>
       <thead>
         <tr>
@@ -99,7 +110,7 @@ export function RowList<T>({
                 key={column.key}
                 scope="col"
                 aria-sort={column.sortKey ? (direction ?? 'none') : undefined}
-                className={`px-2 pb-0 pt-0 text-[13px] font-medium text-muted first:pl-4 sm:px-3 sm:first:pl-[22px] ${hideClass(column)} ${column.className ?? ''}`}
+                className={`h-11 border-b border-border ${TABLE_HEAD_CELL} px-2 py-0 text-[13px] font-medium text-muted first:pl-4 sm:px-3 sm:first:pl-[22px] ${hideClass(column)} ${column.className ?? ''}`}
               >
                 {column.sortKey && onSort ? (
                   <button
@@ -123,13 +134,13 @@ export function RowList<T>({
             );
           })}
           {actions && (
-            <th scope="col" className={actionsClassName}>
+            <th scope="col" className={`border-b border-border ${TABLE_HEAD_CELL} ${actionsClassName}`}>
               <span className="sr-only">Akcje</span>
             </th>
           )}
         </tr>
       </thead>
-      <tbody>
+      <tbody className={`${BODY} ${footer ? '' : BODY_ROUNDED_END}`}>
         {rows.map((row) => {
           const extra = below?.(row);
           return (
@@ -144,7 +155,7 @@ export function RowList<T>({
               </tr>
               {extra && (
                 <tr>
-                  <td colSpan={span} className="rounded-[10px] bg-surface px-4 py-3 sm:px-[22px]">
+                  <td colSpan={span} className="border-b border-border bg-raised px-4 py-3 sm:px-[22px]">
                     {extra}
                   </td>
                 </tr>
@@ -154,6 +165,8 @@ export function RowList<T>({
         })}
       </tbody>
     </table>
+    {footer}
+    </div>
   );
 }
 
@@ -164,9 +177,10 @@ export function RowListSkeleton({ label, rows = 6 }: { label: string; rows?: num
       <p role="status" className="sr-only">
         {label}
       </p>
-      <ul aria-hidden="true" className="space-y-2.5 pt-8">
+      <ul aria-hidden="true" className={`divide-y divide-border ${TABLE_FRAME}`}>
+        <li className="h-11 rounded-t-xl bg-raised" />
         {Array.from({ length: rows }, (_, index) => (
-          <li key={index} className="flex h-[62px] items-center gap-6 rounded-[10px] bg-surface px-[22px]">
+          <li key={index} className="flex h-[62px] items-center gap-6 px-[22px]">
             <span className="h-[34px] w-[34px] shrink-0 animate-pulse rounded-full bg-raised motion-reduce:animate-none" />
             <span className="h-4 w-40 animate-pulse rounded bg-raised motion-reduce:animate-none" />
             <span className="hidden h-4 w-48 animate-pulse rounded bg-raised motion-reduce:animate-none md:block" />

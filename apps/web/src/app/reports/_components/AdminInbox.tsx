@@ -3,14 +3,16 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search } from 'lucide-react';
 import Button, { FOCUS_RING } from '@/components/ui/Button';
+import { SearchInput, SelectField } from '@/components/ui/Fields';
 import { FilterChips, Pagination, type FilterChip } from '@/components/ui/ListControls';
 import PageHeader from '@/components/ui/PageHeader';
 import Pill from '@/components/ui/Pill';
 import { RowList, RowListSkeleton, RowMenu, type RowColumn, type RowMenuItem } from '@/components/ui/RowList';
 import SegmentFilter from '@/components/ui/SegmentFilter';
+import { TableFooter, TableToolbar, rangeLabel } from '@/components/ui/Table';
 import { formatDateTime } from '@/lib/datetime';
+import { plural } from '@/lib/plural';
 import {
   INBOX_SEARCH_MAX,
   REPORT_STATUSES,
@@ -39,13 +41,12 @@ const PERIOD_LABELS: Record<InboxPeriod, string> = { '30': 'Ostatnie 30 dni', '9
 const SEARCH_DEBOUNCE_MS = 300;
 const PURGED_SUBJECT = '(treść usunięta po 90 dniach)';
 
-const CONTROL = `h-11 rounded-btn border border-border-strong bg-field px-3.5 text-[15px] text-ink ${FOCUS_RING}`;
 /**
- * Skrzynka zgłoszeń ORG_ADMIN (D-292; wygląd wg makiety „zgloszenia”, D-301): przełącznik statusu z licznikami w nagłówku (liczby
- * w wybranym okresie), szukanie po temacie i nadawcy, źródło, okres, sortowanie i stronicowanie po stronie serwera, stan w adresie;
- * lista wspólnym wzorem (`RowList`), akcje wiersza pod „•••” (otwarcie, zmiana statusu tym samym API co w szczegółach).
- * BEZ zgłaszającego (decyzja właściciela 2026-12-10: tożsamość tylko w audytowanych szczegółach). Treść z cudzych maili wyłącznie jako
- * tekst (React escapuje), bez znaków sterujących i wymuszeń kierunku, w <bdi>; żadnych linków z adresów ani ładowanych zasobów.
+ * Skrzynka zgłoszeń ORG_ADMIN (D-292; wygląd D-301, ramka D-314): jedna ramka listy z paskiem - przełącznik statusu z licznikami
+ * (liczby w wybranym okresie), szukanie po temacie i nadawcy, źródło, okres - tabela i stopka z licznikiem i stronicowaniem.
+ * Sortowanie i stronicowanie po stronie serwera, stan w adresie; akcje wiersza pod „•••” (otwarcie, zmiana statusu tym samym API co w
+ * szczegółach). BEZ zgłaszającego (decyzja właściciela 2026-12-10: tożsamość tylko w audytowanych szczegółach). Treść z cudzych maili
+ * wyłącznie jako tekst (React escapuje), bez znaków sterujących i wymuszeń kierunku, w <bdi>; żadnych linków z adresów ani zasobów.
  */
 export default function AdminInbox({ timezone }: { timezone?: string }) {
   const pathname = usePathname() ?? '/reports';
@@ -77,7 +78,7 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
   }
   /**
    * Stan listy żyje wyłącznie w adresie. Natywne pushState/replaceState (Next 14.2 synchronizuje z nimi useSearchParams, jak w D-291):
-   * bez rundy do serwera, więc kafelki, listy i chipy zmieniają się od razu, a filtr nie ściga się z nawigacją routera.
+   * bez rundy do serwera, więc liczniki, lista i chipy zmieniają się od razu, a filtr nie ściga się z nawigacją routera.
    */
   function navigate(next: InboxState, mode: 'push' | 'replace' = 'push') {
     sentQuery.current = next.q.trim();
@@ -139,6 +140,7 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
   }, [apiQuery, reloadKey]);
 
   const pages = data ? Math.min(MAX_PAGE, Math.max(1, Math.ceil(data.total / data.pageSize))) : 1;
+  const page = Math.min(state.page, pages);
   // Strona spoza zakresu (np. ze starego linku) - przejście na ostatnią istniejącą (do tego czasu szkielet, nie „nic nie pasuje”).
   const pageOutOfRange = Boolean(data && data.items.length === 0 && data.total > 0 && state.page > pages);
   useEffect(() => {
@@ -155,7 +157,7 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
   };
 
   const chips: FilterChip[] = [];
-  // Status nie ma chipa - wybrany status widać w przełączniku w nagłówku (makieta „zgloszenia”).
+  // Status nie ma chipa - wybrany status widać w przełączniku w pasku listy.
   if (state.q.trim())
     chips.push({
       key: 'q',
@@ -236,86 +238,81 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
     },
   ];
 
+  // Pasek w ramce listy (D-314): status z licznikami po lewej, szukanie, źródło i okres po prawej; chipy aktywnych filtrów pod spodem.
+  const toolbar = (
+    <TableToolbar>
+      <SegmentFilter
+        label="Filtr statusu"
+        value={state.status}
+        onChange={(status) => filter({ status })}
+        segments={[{ key: null, label: 'Wszystkie', count: periodTotal }, ...REPORT_STATUSES.map((status) => ({ key: status, label: STATUS_LABELS[status], count: data?.counts?.[status] }))]}
+      />
+      <div className="grid w-full grid-cols-2 gap-2.5 sm:w-auto lg:flex">
+        <div className="col-span-2 lg:w-[240px]">
+          <label htmlFor="zgloszenia-szukaj" className="sr-only">
+            Szukaj po temacie lub nadawcy
+          </label>
+          <SearchInput
+            id="zgloszenia-szukaj"
+            name="q"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={INBOX_SEARCH_MAX}
+            placeholder="Szukaj…"
+            value={search}
+            onChange={(event) => onSearchChange(event.target.value)}
+          />
+        </div>
+        <label className="sr-only" htmlFor="zgloszenia-zrodlo">
+          Źródło
+        </label>
+        <SelectField
+          id="zgloszenia-zrodlo"
+          name="zrodlo"
+          autoComplete="off"
+          value={state.source ?? ''}
+          onChange={(event) => filter({ source: (event.target.value || null) as ReportSource | null })}
+          className="min-w-0"
+        >
+          <option value="" className="bg-field text-ink">
+            Źródło: wszystkie
+          </option>
+          {(Object.keys(SOURCE_LABELS) as ReportSource[]).map((source) => (
+            <option key={source} value={source} className="bg-field text-ink">
+              {SOURCE_LABELS[source]}
+            </option>
+          ))}
+        </SelectField>
+        <label className="sr-only" htmlFor="zgloszenia-okres">
+          Okres
+        </label>
+        <SelectField
+          id="zgloszenia-okres"
+          name="okres"
+          autoComplete="off"
+          value={state.period}
+          onChange={(event) => filter({ period: event.target.value as InboxPeriod })}
+          className="min-w-0"
+        >
+          {(Object.keys(PERIOD_LABELS) as InboxPeriod[]).map((period) => (
+            <option key={period} value={period} className="bg-field text-ink">
+              {PERIOD_LABELS[period]}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+      {chips.length > 0 && (
+        <div className="basis-full">
+          <FilterChips chips={chips} onClear={clearFilters} />
+        </div>
+      )}
+    </TableToolbar>
+  );
+
   return (
     <div>
-      {/* Nagłówek wg makiety „zgloszenia”: tytuł, przełącznik statusu z licznikami (w wybranym okresie, niezależne od szukania i źródła),
-          szukanie. W dymku „i” tylko to, czego nie widać na ekranie (D-313). */}
-      <PageHeader
-        title="Zgłoszenia"
-        info="Zgłoszenia ćwiczebnych symulacji nie trafiają na tę listę."
-        actions={
-          <>
-            <SegmentFilter
-              label="Filtr statusu"
-              value={state.status}
-              onChange={(status) => filter({ status })}
-              segments={[{ key: null, label: 'Wszystkie', count: periodTotal }, ...REPORT_STATUSES.map((status) => ({ key: status, label: STATUS_LABELS[status], count: data?.counts?.[status] }))]}
-            />
-            {/* !basis-full / sm:!basis-auto: nadpisują [&>*]:flex-1 akcji PageHeader (pełna linia na telefonie). */}
-            <div className="relative !basis-full sm:w-[250px] sm:!basis-auto">
-              <label htmlFor="zgloszenia-szukaj" className="sr-only">
-                Szukaj po temacie lub nadawcy
-              </label>
-              <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-[14px] text-muted" />
-              <input
-                id="zgloszenia-szukaj"
-                name="q"
-                type="search"
-                autoComplete="off"
-                spellCheck={false}
-                maxLength={INBOX_SEARCH_MAX}
-                placeholder="Szukaj…"
-                value={search}
-                onChange={(event) => onSearchChange(event.target.value)}
-                className={`${CONTROL} w-full pl-10 placeholder:text-muted-2`}
-              />
-            </div>
-          </>
-        }
-      />
-
-      <div className="mb-4 flex flex-wrap items-center gap-2.5">
-        <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto">
-          <label className="sr-only" htmlFor="zgloszenia-zrodlo">
-            Źródło
-          </label>
-          <select
-            id="zgloszenia-zrodlo"
-            name="zrodlo"
-            autoComplete="off"
-            value={state.source ?? ''}
-            onChange={(event) => filter({ source: (event.target.value || null) as ReportSource | null })}
-            className={`${CONTROL} min-w-0 md:w-auto`}
-          >
-            <option value="" className="bg-field text-ink">
-              Źródło: wszystkie
-            </option>
-            {(Object.keys(SOURCE_LABELS) as ReportSource[]).map((source) => (
-              <option key={source} value={source} className="bg-field text-ink">
-                {SOURCE_LABELS[source]}
-              </option>
-            ))}
-          </select>
-          <label className="sr-only" htmlFor="zgloszenia-okres">
-            Okres
-          </label>
-          <select
-            id="zgloszenia-okres"
-            name="okres"
-            autoComplete="off"
-            value={state.period}
-            onChange={(event) => filter({ period: event.target.value as InboxPeriod })}
-            className={`${CONTROL} min-w-0 md:w-auto`}
-          >
-            {(Object.keys(PERIOD_LABELS) as InboxPeriod[]).map((period) => (
-              <option key={period} value={period} className="bg-field text-ink">
-                {PERIOD_LABELS[period]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <FilterChips chips={chips} onClear={clearFilters} />
-      </div>
+      {/* W dymku „i” tylko to, czego nie widać na ekranie (D-313). */}
+      <PageHeader title="Zgłoszenia" info="Zgłoszenia ćwiczebnych symulacji nie trafiają na tę listę." />
 
       {actionError && (
         <p role="alert" className="mb-4 rounded-btn bg-danger-soft px-3 py-2 text-sm font-semibold text-danger-ink">
@@ -328,30 +325,46 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
         </p>
       )}
 
-      {error ? (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-btn bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">
-          <span>{error}</span>
-          <Button variant="secondary" size="sm" onClick={() => setReloadKey((key) => key + 1)}>
-            Spróbuj ponownie
-          </Button>
-        </div>
-      ) : showSkeleton ? (
-        <RowListSkeleton label="Wczytywanie zgłoszeń…" />
-      ) : data && items.length === 0 ? (
-        <div aria-busy={loading} className={`rounded-card bg-surface ${loading ? 'opacity-60 transition-opacity motion-reduce:transition-none' : ''}`}>
-          <EmptyState hasAny={data.hasAny} filtersActive={filtersActive} onClear={clearFilters} onAllTime={() => filter({ period: 'all' })} period={state.period} />
-        </div>
+      {/* Szkielet tylko przy pierwszym wczytaniu i stronie spoza zakresu - to inne drzewo niż RowList, więc pole szukania montuje się
+          wtedy od nowa (nikt jeszcze w nim nie pisze). Błąd API pokazuje się w ramce pod paskiem: filtry zostają, fokus też. */}
+      {showSkeleton && !error ? (
+        <RowListSkeleton label="Wczytywanie zgłoszeń…" toolbar={toolbar} />
       ) : (
         <div aria-busy={loading} className={loading ? 'opacity-60 transition-opacity motion-reduce:transition-none' : undefined}>
+          {/* Pusty wynik pod tym samym paskiem (`empty`) - pole szukania nie jest montowane od nowa i nie traci fokusu. */}
           <RowList
             label="Zgłoszenia podejrzanych wiadomości"
             columns={columns}
-            rows={items}
+            rows={error ? [] : items}
             rowKey={(item) => item.id}
             rowClassName="relative hover:[&>td]:bg-raised"
             rowTestId="report-row"
             sort={state.sort}
             onSort={(next) => navigate({ ...state, sort: next as InboxSort, page: 1 })}
+            toolbar={toolbar}
+            empty={
+              error ? (
+                <div role="alert" className="flex flex-wrap items-center justify-between gap-3 bg-danger-soft px-5 py-4 text-sm font-semibold text-danger-ink">
+                  <span>{error}</span>
+                  <Button variant="secondary" size="sm" onClick={() => setReloadKey((key) => key + 1)}>
+                    Spróbuj ponownie
+                  </Button>
+                </div>
+              ) : data ? (
+                <EmptyState hasAny={data.hasAny} filtersActive={filtersActive} onClear={clearFilters} onAllTime={() => filter({ period: 'all' })} period={state.period} />
+              ) : null
+            }
+            footer={
+              data ? (
+                // Zakres ze strony WCZYTANYCH danych (nie klikniętej) - w trakcie wczytywania stopka zgadza się z widocznymi wierszami.
+                // Bez regionu live: liczbę wyników ogłasza `role="status"` niżej (z liczbą w okresie).
+                <TableFooter
+                  live={false}
+                  summary={rangeLabel(data.page, data.pageSize, items.length, data.total, reportsWord(data.total, true))}
+                  pagination={pages > 1 ? <Pagination page={page} pages={pages} onPage={(next) => navigate({ ...state, page: next })} label="Strony listy zgłoszeń" /> : undefined}
+                />
+              ) : undefined
+            }
             actions={(item) => {
               const menu: RowMenuItem[] = [{ label: 'Otwórz zgłoszenie', onSelect: () => router.push(`/reports/${item.id}`) }];
               // Bez bieżącego statusu i bez „Nowe” (powrót do nowego to nie krok analizy).
@@ -364,24 +377,17 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
           />
         </div>
       )}
-      {/* Liczba wyników tylko dla czytnika ekranu (na ekranie liczby są w przełączniku statusu - bez powtórzeń). */}
+      {/* Liczba wyników dla czytnika ekranu po zmianie filtra (z liczbą w okresie, której nie ma w stopce). */}
       <p role="status" aria-live="polite" className="sr-only">
-        {data && !error ? (periodTotal !== null && periodTotal !== data.total ? `${data.total} z ${periodTotal} zgłoszeń` : `${data.total} ${plural(data.total)}`) : ''}
+        {data && !error ? (periodTotal !== null && periodTotal !== data.total ? `${data.total} z ${periodTotal} zgłoszeń` : `${data.total} ${reportsWord(data.total)}`) : ''}
       </p>
-      {data && !error && pages > 1 && (
-        <div className="mt-5 flex justify-end">
-          <Pagination page={Math.min(state.page, pages)} pages={pages} onPage={(page) => navigate({ ...state, page })} label="Strony listy zgłoszeń" />
-        </div>
-      )}
     </div>
   );
 }
 
-function plural(count: number): string {
-  if (count === 1) return 'zgłoszenie';
-  const lastTwo = count % 100;
-  const last = count % 10;
-  return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? 'zgłoszenia' : 'zgłoszeń';
+/** „zgłoszenie / zgłoszenia / zgłoszeń”; po „z N” (stopka) zawsze dopełniacz: „z 1 zgłoszenia”, „z 5 zgłoszeń”. */
+function reportsWord(count: number, genitive = false): string {
+  return genitive ? plural(count, 'zgłoszenia', 'zgłoszeń', 'zgłoszeń') : plural(count, 'zgłoszenie', 'zgłoszenia', 'zgłoszeń');
 }
 
 /**

@@ -183,14 +183,16 @@ export function RowList<T>({
 }
 
 /** Szkielet listy-kart w trakcie wczytywania (ogłoszenie dla czytnika, karty ukryte). */
-export function RowListSkeleton({ label, rows = 6 }: { label: string; rows?: number }) {
+export function RowListSkeleton({ label, rows = 6, toolbar }: { label: string; rows?: number; toolbar?: ReactNode }) {
+  // Z paskiem (`toolbar`, D-314) ramka obejmuje pasek i szkielet - filtry widać od razu, bez skoku układu po wczytaniu.
   return (
-    <div>
+    <div className={toolbar ? TABLE_FRAME : undefined}>
       <p role="status" className="sr-only">
         {label}
       </p>
-      <ul aria-hidden="true" className={`divide-y divide-border ${TABLE_FRAME}`}>
-        <li className="h-11 rounded-t-xl bg-raised" />
+      {toolbar}
+      <ul aria-hidden="true" className={`divide-y divide-border ${toolbar ? '' : TABLE_FRAME}`}>
+        <li className={`h-11 bg-raised ${toolbar ? '' : 'rounded-t-xl'}`} />
         {Array.from({ length: rows }, (_, index) => (
           <li key={index} className="flex h-[62px] items-center gap-6 px-[22px]">
             <span className="h-[34px] w-[34px] shrink-0 animate-pulse rounded-full bg-raised motion-reduce:animate-none" />

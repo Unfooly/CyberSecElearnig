@@ -398,4 +398,46 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     expect(within(rows[1]).getByRole('link', { name: '(treść usunięta po 90 dniach)' })).toBeInTheDocument();
     expect(rows[1]).toHaveTextContent('domena: obcadomena.example');
   });
+
+  it('D-314: jedna ramka - status, szukanie, źródło i okres w pasku nad tabelą, licznik w stopce; pigułki statusów w kolorach stanu', async () => {
+    renderInbox();
+    const table = await screen.findByRole('table', { name: 'Zgłoszenia podejrzanych wiadomości' });
+    const frame = table.parentElement as HTMLElement;
+    expect(within(frame).getByRole('group', { name: 'Filtr statusu' })).toBeInTheDocument();
+    expect(within(frame).getByRole('searchbox', { name: 'Szukaj po temacie lub nadawcy' })).toBeInTheDocument();
+    expect(within(frame).getByRole('combobox', { name: 'Źródło' })).toBeInTheDocument();
+    expect(within(frame).getByRole('combobox', { name: 'Okres' })).toHaveValue('90');
+    expect(within(frame).getByText('Wyświetlono 1–2 z 2 zgłoszeń')).toBeInTheDocument();
+    const [first, second] = screen.getAllByTestId('report-row');
+    expect(within(first).getByText('Nowe').className).toMatch(/accent/);
+    expect(within(second).getByText('Zagrożenie').className).toMatch(/danger/);
+  });
+
+  it('błąd API: komunikat w ramce pod paskiem - filtry zostają, pole szukania nie traci fokusu; ponowienie wczytuje listę', async () => {
+    renderInbox();
+    await screen.findAllByTestId('report-row');
+    const search = screen.getByRole('searchbox');
+    search.focus();
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({ message: 'Błąd serwera.' }) });
+    fireEvent.change(search, { target: { value: 'awaria' } });
+    expect(await screen.findByRole('alert', {}, { timeout: 2000 })).toHaveTextContent('Błąd serwera.');
+    expect(screen.getByRole('group', { name: 'Filtr statusu' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Źródło' })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox')).toBe(search);
+    expect(document.activeElement).toBe(search);
+    fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
+    expect(await screen.findAllByTestId('report-row')).toHaveLength(2);
+  });
+
+  it('pole szukania nie traci fokusu, gdy wynik robi się pusty (pusty stan pod tym samym paskiem)', async () => {
+    renderInbox();
+    await screen.findAllByTestId('report-row');
+    const search = screen.getByRole('searchbox');
+    search.focus();
+    fetchMock.mockResolvedValue(ok(inbox([], { total: 0 })));
+    fireEvent.change(search, { target: { value: 'brak' } });
+    expect(await screen.findByRole('heading', { name: 'Nic nie pasuje do filtrów' }, { timeout: 2000 })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox')).toBe(search);
+    expect(document.activeElement).toBe(search);
+  });
 });

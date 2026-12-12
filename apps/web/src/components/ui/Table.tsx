@@ -66,10 +66,11 @@ export function TableToolbar({ children }: { children: ReactNode }) {
  * Stopka tabeli w jej ramce: licznik wyników po lewej (np. „Wyświetlono 1-20 z 134”), stronicowanie po prawej. Gotowy tekst licznika
  * podaje strona (odmiana rzeczownika zależy od listy); `pagination` = `<Pagination>` albo nic, gdy wszystko mieści się na jednej stronie.
  */
-export function TableFooter({ summary, pagination }: { summary: ReactNode; pagination?: ReactNode }) {
+/** `live={false}`, gdy widok ogłasza liczbę wyników własnym regionem `role="status"` (bez podwójnego komunikatu czytnika). */
+export function TableFooter({ summary, pagination, live = true }: { summary: ReactNode; pagination?: ReactNode; live?: boolean }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 text-[13px] text-muted sm:px-5">
-      <p aria-live="polite">{summary}</p>
+      <p aria-live={live ? 'polite' : undefined}>{summary}</p>
       {pagination}
     </div>
   );

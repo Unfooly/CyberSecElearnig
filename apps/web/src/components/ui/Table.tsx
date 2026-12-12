@@ -47,6 +47,21 @@ export function Td({ className = '', ...rest }: TdHTMLAttributes<HTMLTableCellEl
   );
 }
 
+/** Licznik stopki „Wyświetlono a–b z N <jednostka>” (jednostka w dopełniaczu odmieniona przez wołającego). */
+export function rangeLabel(page: number, pageSize: number, shown: number, total: number, unit: string): string {
+  if (shown === 0) return `Wyświetlono 0 z ${total} ${unit}`;
+  const from = (page - 1) * pageSize + 1;
+  return `Wyświetlono ${from}–${from + shown - 1} z ${total} ${unit}`;
+}
+
+/**
+ * Pasek nad tabelą w jej ramce (D-314, makiety „kampanie”/„szablony”): szukanie po lewej, filtry po prawej, linia pod spodem. Jako
+ * `toolbar` w `RowList` (nagłówki kolumn tracą wtedy zaokrąglenie górnych rogów) albo nad pustym stanem w tej samej ramce.
+ */
+export function TableToolbar({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">{children}</div>;
+}
+
 /**
  * Stopka tabeli w jej ramce: licznik wyników po lewej (np. „Wyświetlono 1-20 z 134”), stronicowanie po prawej. Gotowy tekst licznika
  * podaje strona (odmiana rzeczownika zależy od listy); `pagination` = `<Pagination>` albo nic, gdy wszystko mieści się na jednej stronie.

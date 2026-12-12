@@ -71,6 +71,7 @@ export function RowList<T>({
   rowTestId,
   actionsClassName = 'w-[52px] sm:w-[60px]',
   footer,
+  toolbar,
 }: {
   /** Podpis tabeli dla czytnika ekranu. */
   label: string;
@@ -91,14 +92,19 @@ export function RowList<T>({
   actionsClassName?: string;
   /** Stopka w ramce listy (`TableFooter`: licznik wyników i stronicowanie). */
   footer?: ReactNode;
+  /** Pasek nad nazwami kolumn w tej samej ramce (`TableToolbar`: szukanie, filtry - D-314). */
+  toolbar?: ReactNode;
 }) {
   const wide = useWideScreen();
   // colSpan liczy także kolumny schowane przez `display:none` - na telefonie za duży colSpan tworzy w `table-fixed` puste kolumny
   // i zjada szerokość widocznych (nazwisko znikało przy otwartym potwierdzeniu). Na telefonie liczymy więc tylko widoczne.
   const span = (wide ? columns.length : columns.filter((column) => !column.hideOnPhone).length) + (actions ? 1 : 0);
   const hideClass = (column: RowColumn<T>) => (column.hideOnPhone ? 'hidden md:table-cell' : '');
+  // Z paskiem narzędzi nagłówek kolumn nie jest już górną krawędzią ramki - bez zaokrąglenia rogów.
+  const headCell = toolbar ? 'bg-raised' : TABLE_HEAD_CELL;
   return (
     <div className={TABLE_FRAME}>
+    {toolbar}
     <table className="w-full table-fixed border-collapse text-left text-[14.5px]">
       <caption className="sr-only">{label}</caption>
       <thead>
@@ -110,7 +116,7 @@ export function RowList<T>({
                 key={column.key}
                 scope="col"
                 aria-sort={column.sortKey ? (direction ?? 'none') : undefined}
-                className={`h-11 border-b border-border ${TABLE_HEAD_CELL} px-2 py-0 text-[13px] font-medium text-muted first:pl-4 sm:px-3 sm:first:pl-[22px] ${hideClass(column)} ${column.className ?? ''}`}
+                className={`h-11 border-b border-border ${headCell} px-2 py-0 text-[13px] font-medium text-muted first:pl-4 sm:px-3 sm:first:pl-[22px] ${hideClass(column)} ${column.className ?? ''}`}
               >
                 {column.sortKey && onSort ? (
                   <button
@@ -134,7 +140,7 @@ export function RowList<T>({
             );
           })}
           {actions && (
-            <th scope="col" className={`border-b border-border ${TABLE_HEAD_CELL} ${actionsClassName}`}>
+            <th scope="col" className={`border-b border-border ${headCell} ${actionsClassName}`}>
               <span className="sr-only">Akcje</span>
             </th>
           )}

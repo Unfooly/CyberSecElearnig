@@ -1,6 +1,6 @@
 import type { CampaignStatus } from '@/lib/phishing-types';
 
-// Stan listy kampanii w adresie (D-293): `?status=&strona=&ile=`. Wartości po polsku; domyślne (wszystkie, strona 1, 25) pomijane.
+// Stan listy kampanii w adresie (D-293): `?status=&q=&strona=&ile=`. Wartości po polsku; domyślne (wszystkie, strona 1, 25) pomijane.
 // Lista ma najwyżej kilkaset pozycji (API: 500 najnowszych), więc filtr i stronicowanie liczą się po stronie klienta.
 
 /** Statusy z kafelkiem-filtrem (anulowane widać tylko na liście „wszystkie”). */
@@ -16,11 +16,16 @@ export const DEFAULT_PAGE_SIZE: PageSize = 25;
 export const CAMPAIGN_SORTS = ['name', '-name', 'recipients', '-recipients', 'window', '-window', 'clicked', '-clicked', 'submitted', '-submitted', 'reported', '-reported', 'status', '-status'] as const;
 export type CampaignSort = (typeof CAMPAIGN_SORTS)[number];
 
+/** Najdłuższa fraza szukania brana z adresu. */
+export const MAX_CAMPAIGN_QUERY_LENGTH = 100;
+
 export interface CampaignsState {
   status: FilterStatus | null;
   sort: CampaignSort | null;
   page: number;
   pageSize: PageSize;
+  /** Fraza w nazwie kampanii albo szablonu (`?q=`, D-314). */
+  query: string;
 }
 
 export function parseCampaignsState(params: URLSearchParams | null): CampaignsState {
@@ -34,6 +39,7 @@ export function parseCampaignsState(params: URLSearchParams | null): CampaignsSt
     sort: (CAMPAIGN_SORTS as readonly string[]).includes(sort ?? '') ? (sort as CampaignSort) : null,
     page: Number.isInteger(page) && page >= 1 ? page : 1,
     pageSize: (PAGE_SIZES as readonly number[]).includes(size) ? (size as PageSize) : DEFAULT_PAGE_SIZE,
+    query: (get('q') ?? '').slice(0, MAX_CAMPAIGN_QUERY_LENGTH),
   };
 }
 
@@ -41,6 +47,8 @@ export function parseCampaignsState(params: URLSearchParams | null): CampaignsSt
 export function campaignsSearch(state: CampaignsState): string {
   const params = new URLSearchParams();
   if (state.status) params.set('status', STATUS_PARAM[state.status]);
+  const query = state.query.trim();
+  if (query) params.set('q', query);
   if (state.sort) params.set('sort', state.sort);
   if (state.page > 1) params.set('strona', String(state.page));
   if (state.pageSize !== DEFAULT_PAGE_SIZE) params.set('ile', String(state.pageSize));

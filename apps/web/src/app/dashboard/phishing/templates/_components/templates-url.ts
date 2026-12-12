@@ -1,6 +1,6 @@
 import type { PhishingTemplate } from '@/lib/phishing-types';
 
-// Stan galerii szablonów w adresie (D-295): `?typ=globalne|wlasne&q=<fraza>`. Domyślne (wszystkie, bez frazy) pomijane.
+// Stan galerii szablonów w adresie (D-295): `?typ=globalne|wlasne&q=<fraza>&strona=<n>`. Domyślne (wszystkie, bez frazy) pomijane.
 // Szablonów jest najwyżej ~106 (6 globalnych + limit 100 własnych), więc filtr i szukanie działają po stronie klienta.
 
 export type TemplateType = 'GLOBAL' | 'ORGANIZATION';
@@ -8,15 +8,21 @@ export const TYPE_PARAM: Record<TemplateType, string> = { GLOBAL: 'globalne', OR
 /** Najdłuższa fraza szukania brana z adresu (dłuższa nie ma sensu dla nazwy i tematu). */
 export const MAX_QUERY_LENGTH = 100;
 
+/** Szablonów na stronę listy (D-314: stronicowanie w stopce ramki). */
+export const TEMPLATES_PAGE_SIZE = 25;
+
 export interface TemplatesState {
   type: TemplateType | null;
   query: string;
+  /** Strona listy (`?strona=`, od 1; poza zakresem - ostatnia). */
+  page: number;
 }
 
 export function parseTemplatesState(params: URLSearchParams | null): TemplatesState {
   const typ = params?.get('typ') ?? null;
   const type = (Object.entries(TYPE_PARAM) as [TemplateType, string][]).find(([, value]) => value === typ)?.[0] ?? null;
-  return { type, query: (params?.get('q') ?? '').slice(0, MAX_QUERY_LENGTH) };
+  const page = Number(params?.get('strona'));
+  return { type, query: (params?.get('q') ?? '').slice(0, MAX_QUERY_LENGTH), page: Number.isInteger(page) && page >= 1 ? page : 1 };
 }
 
 /** Adres dla stanu (bez wartości domyślnych, stała kolejność parametrów). */
@@ -25,6 +31,7 @@ export function templatesSearch(state: TemplatesState): string {
   if (state.type) params.set('typ', TYPE_PARAM[state.type]);
   const query = state.query.trim();
   if (query) params.set('q', query);
+  if (state.page > 1) params.set('strona', String(state.page));
   const text = params.toString();
   return text ? `?${text}` : '';
 }

@@ -142,6 +142,33 @@ describe('Szablony symulacji - lista wspólnym wzorem (D-295, D-311)', () => {
     expect(pushMock).toHaveBeenCalledWith('/dashboard/phishing/templates/o1');
   });
 
+  it('D-314: „Użyj” neutralne (ramka, bez fioletowego tła); szukanie i licznik w ramce listy', () => {
+    renderGallery();
+    for (const link of screen.getAllByRole('link', { name: /^Użyj szablonu/ })) {
+      expect(link.className).not.toMatch(/bg-accent/);
+      expect(link.className).toMatch(/border/);
+    }
+    const frame = screen.getByRole('table', { name: 'Szablony symulacji' }).parentElement as HTMLElement;
+    expect(within(frame).getByRole('searchbox', { name: 'Szukaj szablonu po nazwie albo temacie' })).toBeInTheDocument();
+    expect(within(frame).getByText('Wyświetlono 1–3 z 3 szablonów')).toBeInTheDocument();
+    expect(within(frame).queryByRole('navigation', { name: 'Strony listy szablonów' })).toBeNull();
+  });
+
+  it('stronicowanie: 25 na stronę, strona w adresie; zmiana frazy wraca na stronę 1', async () => {
+    const many = Array.from({ length: 30 }, (_, index) => ({ ...base, id: `t${index}`, name: `Szablon ${index + 1}` }));
+    renderGallery('/dashboard/phishing/templates', generator, many);
+    expect(screen.getAllByTestId('template-row')).toHaveLength(25);
+    fireEvent.click(screen.getByRole('button', { name: 'Strona 2' }));
+    await flush();
+    expect(window.location.search).toBe('?strona=2');
+    expect(screen.getAllByTestId('template-row')).toHaveLength(5);
+    expect(screen.getByText('Wyświetlono 26–30 z 30 szablonów')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Szablon 1' } });
+    await flush();
+    expect(window.location.search).toBe('?q=Szablon+1');
+  });
+
   it('Klonuj: komunikat w trakcie, POST i przejście do edytora kopii; błąd (np. limit) w alercie', async () => {
     let finish: (value: unknown) => void = () => undefined;
     const fetchMock = vi.fn().mockReturnValue(new Promise((resolve) => (finish = resolve)));
@@ -210,16 +237,18 @@ describe('Szablony symulacji - lista wspólnym wzorem (D-295, D-311)', () => {
 
 describe('templates-url', () => {
   it('parsuje i składa adres; nieznany typ = wszystkie; fraza przycięta do limitu', () => {
-    expect(parseTemplatesState(new URLSearchParams('typ=wlasne&q=faktura'))).toEqual({ type: 'ORGANIZATION', query: 'faktura' });
-    expect(parseTemplatesState(new URLSearchParams('typ=cokolwiek'))).toEqual({ type: null, query: '' });
+    expect(parseTemplatesState(new URLSearchParams('typ=wlasne&q=faktura'))).toEqual({ type: 'ORGANIZATION', query: 'faktura', page: 1 });
+    expect(parseTemplatesState(new URLSearchParams('typ=cokolwiek&strona=0'))).toEqual({ type: null, query: '', page: 1 });
+    expect(parseTemplatesState(new URLSearchParams('strona=3')).page).toBe(3);
     expect(parseTemplatesState(new URLSearchParams(`q=${'a'.repeat(300)}`)).query).toHaveLength(100);
-    expect(templatesSearch({ type: 'GLOBAL', query: '  ' })).toBe('?typ=globalne');
-    expect(templatesSearch({ type: null, query: '' })).toBe('');
+    expect(templatesSearch({ type: 'GLOBAL', query: '  ', page: 1 })).toBe('?typ=globalne');
+    expect(templatesSearch({ type: null, query: '', page: 2 })).toBe('?strona=2');
+    expect(templatesSearch({ type: null, query: '', page: 1 })).toBe('');
   });
 
   it('filtr łączy typ i frazę; normalizacja usuwa ogonki i wielkość liter', () => {
     expect(normalizeForSearch('ŻÓŁTA Łódź')).toBe('zolta lodz');
-    expect(filterTemplates(templates, { type: 'GLOBAL', query: 'zolta' })).toEqual([]);
-    expect(filterTemplates(templates, { type: 'ORGANIZATION', query: 'regulamin' }).map((t) => t.id)).toEqual(['o1']);
+    expect(filterTemplates(templates, { type: 'GLOBAL', query: 'zolta', page: 1 })).toEqual([]);
+    expect(filterTemplates(templates, { type: 'ORGANIZATION', query: 'regulamin', page: 1 }).map((t) => t.id)).toEqual(['o1']);
   });
 });

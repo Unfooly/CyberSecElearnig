@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import Link from 'next/link';
-import { Check, FileCheck2, ImagePlus, Loader2 } from 'lucide-react';
-import Button from '@/components/ui/Button';
+import { Check, FileCheck2, ImagePlus, Loader2, ShieldAlert, Sparkles } from 'lucide-react';
+import Button, { FOCUS_RING } from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import { formatDateTime } from '@/lib/datetime';
 import type { PhishingTemplate, TemplateDraft, TemplateGeneratorStatus } from '@/lib/phishing-types';
@@ -50,21 +50,25 @@ function formatSize(bytes: number): string {
 /** Błąd z następnym krokiem (D-297): komunikat + co zrobić dalej (link do galerii, gdy generator nic więcej nie da). */
 type FlowError = { text: string; next?: string; galleryLink?: boolean };
 
-/** Pasek kroków przepływu (jak w kreatorze kampanii): bieżący krok wyróżniony, wcześniejsze z ptaszkiem. */
+/**
+ * Pasek kroków przepływu (D-314, makieta „szablon ze zrzutu”): poziomo w karcie z ramką, kroki połączone cienką linią. Fiolet tylko na
+ * bieżącym kroku; wcześniejsze neutralne z ptaszkiem, późniejsze wyciszone. Na telefonie bez linii (kroki zawijają się).
+ */
 function FlowSteps({ current }: { current: number }) {
   return (
-    <ol aria-label="Kroki" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+    <ol aria-label="Kroki" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-card border border-border bg-surface px-4 py-3 text-sm sm:flex-nowrap sm:px-5">
       {FLOW_STEPS.map((label, index) => (
-        <li key={label} aria-current={index === current ? 'step' : undefined} className="flex items-center gap-2">
+        <li key={label} aria-current={index === current ? 'step' : undefined} className="flex min-w-0 items-center gap-2.5 sm:flex-1 sm:last:flex-none">
           <span
             aria-hidden="true"
-            className={`flex h-7 w-7 items-center justify-center rounded-full border text-xs font-bold ${
-              index === current ? 'border-accent-solid bg-accent-solid text-white' : index < current ? 'border-accent bg-accent-soft text-accent-ink' : 'border-border-strong text-muted'
+            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums ${
+              index === current ? 'border-accent-solid bg-accent-solid text-white' : index < current ? 'border-border-strong bg-raised text-ink' : 'border-border-strong text-muted'
             }`}
           >
             {index < current ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : index + 1}
           </span>
-          <span className={index <= current ? 'font-bold' : 'text-muted'}>{label}</span>
+          <span className={`whitespace-nowrap ${index === current ? 'font-semibold text-ink' : index < current ? 'text-ink' : 'text-muted'}`}>{label}</span>
+          {index < FLOW_STEPS.length - 1 && <span aria-hidden="true" className="ml-2 hidden h-px min-w-6 flex-1 bg-border-strong sm:block" />}
         </li>
       ))}
     </ol>
@@ -89,13 +93,17 @@ function WhatYouGet() {
       <strong>Szkic do poprawienia</strong> - nic nie zostaje zapisane, dopóki nie klikniesz „Zapisz jako szablon”.
     </>,
   ];
+  // D-314: stonowane znaczniki (zielony ptaszek bez tła), tekst w pełnym kolorze - na grafitowym tle wyciszony szary był za słaby.
   return (
     <Card className="p-5 sm:p-7">
-      <h2 className="text-[22px] font-bold leading-tight tracking-[-0.02em]">Co powstanie</h2>
-      <ul className="mt-4 space-y-3 text-sm">
+      <h2 className="flex items-center gap-2 text-lg font-semibold leading-tight tracking-[-0.01em]">
+        <Sparkles aria-hidden="true" className="h-[18px] w-[18px] text-muted" strokeWidth={1.75} />
+        Co powstanie
+      </h2>
+      <ul className="mt-4 space-y-3.5 text-sm leading-relaxed text-ink">
         {items.map((item, index) => (
           <li key={index} className="flex gap-3">
-            <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={3} />
+            <Check aria-hidden="true" className="mt-1 h-3.5 w-3.5 shrink-0 text-success" strokeWidth={2.5} />
             <span>{item}</span>
           </li>
         ))}
@@ -257,15 +265,16 @@ export default function GenerateTemplateFlow({ status, senderDomain }: { status:
             }}
             onDrop={onDrop}
             data-testid="drop-zone"
-            className={`mt-5 flex flex-col items-center gap-3 rounded-card border-2 border-dashed px-4 py-8 text-center transition-colors ${
-              dragging ? 'border-accent bg-accent-soft' : 'border-border-strong'
+            // Wyraźna przerywana ramka (D-314) na lekko jaśniejszym tle; przy przeciąganiu - akcent.
+            className={`mt-5 flex flex-col items-center gap-3 rounded-card border-2 border-dashed px-4 py-10 text-center transition-colors ${
+              dragging ? 'border-accent bg-accent-soft' : 'border-border-strong bg-raised/40'
             }`}
           >
             {/* Bez miniatury pliku: CSP aplikacji nie dopuszcza obrazów blob: (zmiana CSP poza zakresem wyglądu). */}
             {file ? (
-              <FileCheck2 aria-hidden="true" className="h-9 w-9 text-accent" strokeWidth={1.75} />
+              <FileCheck2 aria-hidden="true" className="h-9 w-9 text-success" strokeWidth={1.75} />
             ) : (
-              <ImagePlus aria-hidden="true" className="h-9 w-9 text-accent" strokeWidth={1.75} />
+              <ImagePlus aria-hidden="true" className="h-9 w-9 text-muted" strokeWidth={1.75} />
             )}
             {/* Region live: po wyborze w oknie systemowym fokus zostaje na przycisku - czytnik ogłasza wybrany plik. */}
             <div aria-live="polite" id="screenshot-selected" className="max-w-full">
@@ -304,12 +313,23 @@ export default function GenerateTemplateFlow({ status, senderDomain }: { status:
             </label>
           </div>
 
-          <p role="note" className="mt-5 rounded-btn border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-warning-ink">
-            <strong>Zamaż dane osobowe przed wgraniem</strong> (imiona i nazwiska, adresy e-mail, numery telefonów i kont). Obraz trafia do
-            zewnętrznego dostawcy AI (Anthropic, przetwarzanie w USA) i nie jest u nas zapisywany.
-          </p>
-          <label className="mt-4 flex items-start gap-2 text-sm font-semibold">
-            <input type="checkbox" className="mt-0.5" checked={confirmed} disabled={busy} onChange={(event) => setConfirmed(event.target.checked)} />
+          {/* Stonowany bursztyn (D-314): tytuł w kolorze ostrzeżenia, treść w pełnym kolorze tekstu - czytelna w obu motywach. */}
+          <div role="note" className="mt-5 flex gap-3 rounded-card border border-warning/40 bg-warning-soft px-4 py-3 text-sm">
+            <ShieldAlert aria-hidden="true" className="mt-0.5 h-[18px] w-[18px] shrink-0 text-warning-ink" strokeWidth={2} />
+            <p className="text-ink">
+              <strong className="block font-semibold text-warning-ink">Zamaż dane osobowe przed wgraniem</strong>{' '}
+              Imiona i nazwiska, adresy e-mail, numery telefonów i kont. Obraz trafia do zewnętrznego dostawcy AI (Anthropic, przetwarzanie w
+              USA) i nie jest u nas zapisywany.
+            </p>
+          </div>
+          <label className="mt-4 flex items-start gap-2.5 text-sm font-medium text-ink">
+            <input
+              type="checkbox"
+              className={`mt-0.5 h-4 w-4 shrink-0 accent-accent-solid ${FOCUS_RING}`}
+              checked={confirmed}
+              disabled={busy}
+              onChange={(event) => setConfirmed(event.target.checked)}
+            />
             <span>Usunąłem(-am) albo zamazałem(-am) dane osobowe na zrzucie.</span>
           </label>
 

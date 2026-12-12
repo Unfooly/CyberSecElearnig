@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Eye } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import { SearchInput } from '@/components/ui/Fields';
+import Pill from '@/components/ui/Pill';
 import { DEFAULT_TIMEZONE, formatDateRange, formatDateTime, isoToZonedInput, zonedInputToIso } from '@/lib/datetime';
 import type { Audience, AudienceType, PhishingConfig, PhishingTemplate } from '@/lib/phishing-types';
 import type { DepartmentOption, UserListItem, UsersListResponse } from '@/lib/users-types';
@@ -392,7 +393,9 @@ export default function CampaignWizard({
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_minmax(0,380px)]">
+      {/* D-314 (makieta „nowa kampania”, wariant A): lista kroków w osobnej karcie po lewej, obok formularz kroku i pod nim podgląd
+          z przyciskami kroku w prawym dolnym rogu. */}
+      <div className="grid items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
         {/* Telefon i tablet: pasek postępu zamiast listy kroków. */}
         <div className="lg:hidden" data-testid="wizard-progress">
           <p className="text-sm text-muted">
@@ -405,8 +408,8 @@ export default function CampaignWizard({
           </div>
         </div>
 
-        <nav aria-label="Kroki kreatora" className="hidden lg:row-span-2 lg:block xl:row-span-1">
-          <ol className="space-y-1">
+        <nav aria-label="Kroki kreatora" className="hidden rounded-card border border-border bg-surface p-3 lg:sticky lg:top-6 lg:row-span-2 lg:block">
+          <ol>
             {STEPS.map((item, index) => {
               const current = index === step;
               const done = index !== step && index < STEPS.length - 1 && canReach(index + 1);
@@ -416,16 +419,17 @@ export default function CampaignWizard({
               const summary = done ? summaries[index] : null;
               const content = (
                 <>
+                  {/* Fiolet tylko na bieżącym kroku (D-314); ukończone neutralne z ptaszkiem, przyszłe wyciszone. */}
                   <span
                     aria-hidden="true"
-                    className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-bold ${
-                      current ? 'border-accent-solid bg-accent-solid text-white' : done ? 'border-accent bg-accent-soft text-accent-ink' : 'border-border-strong text-muted'
+                    className={`relative z-10 mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums ${
+                      current ? 'border-accent-solid bg-accent-solid text-white' : done ? 'border-border-strong bg-raised text-ink' : 'border-border-strong bg-surface text-muted'
                     }`}
                   >
-                    {done ? <Check className="h-4 w-4" strokeWidth={3} /> : index + 1}
+                    {done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : index + 1}
                   </span>
-                  <span className="min-w-0">
-                    <span className={`block text-sm font-bold ${current || done ? 'text-ink' : 'text-muted'}`}>{item.label}</span>
+                  <span className="min-w-0 pb-1">
+                    <span className={`block text-sm font-semibold ${current || done ? 'text-ink' : 'text-muted'}`}>{item.label}</span>
                     {/* Pod krokiem tylko podsumowanie wyboru; bez podpowiedzi typu „Wybierz wiadomość” (D-313). */}
                     {summary && (
                       <span className="block break-words text-xs text-muted">
@@ -436,7 +440,9 @@ export default function CampaignWizard({
                 </>
               );
               return (
-                <li key={item.label} aria-current={current ? 'step' : undefined}>
+                <li key={item.label} aria-current={current ? 'step' : undefined} className="relative pb-4 last:pb-0">
+                  {/* Linia łącząca kroki: od środka kółka w dół do następnego kroku (bez linii pod ostatnim). */}
+                  {index < STEPS.length - 1 && <span aria-hidden="true" className="absolute bottom-0 left-[21.5px] top-9 w-px bg-border-strong" />}
                   {clickable ? (
                     <button
                       type="button"
@@ -486,12 +492,13 @@ export default function CampaignWizard({
                   </p>
                 )}
               </div>
-              {/* min-w-0: fieldset ma domyślnie min-width: min-content - długa nazwa szablonu rozpychałaby układ. */}
-              <fieldset className="min-w-0 space-y-2" aria-describedby={attempted && !template ? 'campaign-template-error' : undefined}>
+              {/* min-w-0: fieldset ma domyślnie min-width: min-content - długa nazwa szablonu rozpychałaby układ. Siatka 2 kolumn od sm
+                  (D-314): kafelki z radiem i tagiem Globalny/Własny; zaznaczony - ramka akcentu na neutralnym tle. */}
+              <fieldset className="grid min-w-0 gap-2 sm:grid-cols-2" aria-describedby={attempted && !template ? 'campaign-template-error' : undefined}>
                 <legend className={`mb-2 ${FIELD_LABEL}`}>Szablon wiadomości</legend>
                 {templates.length === 0 && (
                   // Bez szablonów kreator nie ruszy - wskazujemy, gdzie je dodać (B-190), zamiast pustej listy.
-                  <p className="text-sm text-muted">
+                  <p className="text-sm text-muted sm:col-span-2">
                     Nie ma jeszcze żadnego szablonu.{' '}
                     <Link href="/dashboard/phishing/templates" className="font-semibold text-accent-ink underline">
                       Przejdź do szablonów
@@ -499,7 +506,7 @@ export default function CampaignWizard({
                   </p>
                 )}
                 {attempted && !template && templates.length > 0 && (
-                  <p id="campaign-template-error" className="text-sm font-semibold text-danger">
+                  <p id="campaign-template-error" className="text-sm font-semibold text-danger sm:col-span-2">
                     Wybierz szablon wiadomości.
                   </p>
                 )}
@@ -507,7 +514,7 @@ export default function CampaignWizard({
                   // Cały wiersz to etykieta radia (klik w dowolne miejsce), strzałki przełączają w obrębie grupy `name="template"`.
                   <label
                     key={item.id}
-                    className="flex cursor-pointer items-center gap-3 rounded-btn border border-transparent px-3 py-2.5 text-sm hover:bg-hover has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"
+                    className="flex min-w-0 cursor-pointer items-center gap-3 rounded-btn border border-border px-3 py-2.5 text-sm hover:bg-hover has-[:checked]:border-accent has-[:checked]:ring-1 has-[:checked]:ring-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"
                   >
                     <input
                       ref={index === 0 ? firstTemplateRef : undefined}
@@ -518,18 +525,17 @@ export default function CampaignWizard({
                       className="h-4 w-4 shrink-0 accent-accent-solid focus:outline-none"
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-bold">
+                      <span className="block truncate font-semibold" title={untrustedText(item.name)}>
                         <bdi>{untrustedText(item.name)}</bdi>
                       </span>
-                      <span className="block truncate text-muted">
+                      <span className="block truncate text-[13px] text-muted">
                         <span className="sr-only">Temat: </span>
                         <bdi>{untrustedText(item.subject)}</bdi>
                       </span>
                     </span>
-                    <span
-                      className={`shrink-0 rounded-btn px-2 py-0.5 text-xs font-bold ${item.scope === 'GLOBAL' ? 'bg-raised text-ink-2' : 'bg-accent-soft text-accent-ink'}`}
-                    >
-                      {item.scope === 'GLOBAL' ? 'Globalny' : 'Własny'}
+                    {/* Tag jak na liście szablonów (TypePill): globalny neutralny, własny w tonie akcentu. */}
+                    <span className="shrink-0">
+                      {item.scope === 'GLOBAL' ? <Pill tone="off">Globalny</Pill> : <Pill tone="acc">Własny</Pill>}
                     </span>
                   </label>
                 ))}
@@ -702,31 +708,33 @@ export default function CampaignWizard({
             </div>
           )}
 
-          {/* Para przycisków na dole karty (wzór Create-Invoice): Wstecz i krok dalej po równo; w kroku 1 tylko krok dalej. */}
-          <div className="mt-8 grid gap-3 sm:grid-cols-2" data-testid="wizard-actions">
-            {step > 0 ? (
-              <Button variant="secondary" size="lg" className="w-full" onClick={goBack} disabled={submitting}>
+          {/* Przyciski kroku w prawym dolnym rogu karty formularza, nad podglądem (D-314, decyzja właściciela 2026-12-12): widoczne bez
+              przewijania pod podgląd, przed jego ramkami w kolejności Tab, poza regionem uzupełniającym. Wstecz neutralny, krok dalej /
+              uruchomienie - jedyny pełny fiolet. Na telefonie po równo na całą szerokość. */}
+          <div className="mt-8 flex flex-wrap justify-end gap-3 border-t border-border pt-5 [&>*]:flex-1 sm:[&>*]:flex-none" data-testid="wizard-actions">
+            {step > 0 && (
+              <Button variant="secondary" size="lg" onClick={goBack} disabled={submitting}>
                 Wstecz
               </Button>
-            ) : (
-              <span aria-hidden="true" className="hidden sm:block" />
             )}
             {step < STEPS.length - 1 ? (
-              <Button size="lg" className="w-full" onClick={goNext}>
+              <Button size="lg" onClick={goNext}>
                 Dalej: {STEPS[step + 1].next}
+                <ChevronRight aria-hidden="true" className="h-4 w-4" />
               </Button>
             ) : (
-              <Button size="lg" className="w-full" onClick={launch} disabled={!acknowledged || !config.configured || submitting || count === 0 || count === null}>
+              <Button size="lg" onClick={launch} disabled={!acknowledged || !config.configured || submitting || count === 0 || count === null}>
                 {submitting ? 'Uruchamianie…' : 'Uruchom kampanię'}
               </Button>
             )}
           </div>
         </Card>
 
-        <aside aria-labelledby="wizard-preview-heading" className="min-w-0 lg:col-start-2 xl:col-start-3 xl:row-start-1">
+        <aside aria-labelledby="wizard-preview-heading" className="min-w-0 lg:col-start-2">
           <Card className="p-5 sm:p-7">
             <div className="flex items-center justify-between gap-3">
-              <h2 id="wizard-preview-heading" className={CARD_TITLE}>
+              <h2 id="wizard-preview-heading" className="flex items-center gap-2 text-lg font-semibold leading-tight tracking-[-0.01em]">
+                <Eye aria-hidden="true" className="h-[18px] w-[18px] text-muted" strokeWidth={1.75} />
                 Tak zobaczy to pracownik
               </h2>
               {/* Telefon i tablet: podgląd zwinięty (długi mail odsuwałby przyciski kroku). */}

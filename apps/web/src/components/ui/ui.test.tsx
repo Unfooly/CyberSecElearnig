@@ -252,6 +252,15 @@ describe('pola ustawień (D-318)', () => {
   });
 });
 
+describe('PageContainer centered (D-320)', () => {
+  it('na środku obszaru treści, od lg 40 px z boku i 32 px u góry; domyślnie do lewej', () => {
+    const { rerender } = render(<PageContainer size="form" centered>x</PageContainer>);
+    expect(screen.getByRole('main')).toHaveClass('mx-auto', 'lg:px-10', 'lg:pt-8', 'max-w-5xl');
+    rerender(<PageContainer size="form">x</PageContainer>);
+    expect(screen.getByRole('main')).not.toHaveClass('mx-auto');
+  });
+});
+
 describe('PageContainer', () => {
   it.each([
     [760, 'max-w-[760px]'],

@@ -8,6 +8,7 @@ import { fetchOrganization } from '@/lib/organization';
 import PendingHeader from '@/components/PendingHeader';
 import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
+import PageHeader from '@/components/ui/PageHeader';
 import SettingsClient from './SettingsClient';
 import { parseSection } from './sections';
 import { isSettingsHistoryPage, type SettingsHistoryPage } from '@/lib/settings-history';
@@ -46,8 +47,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Rec
       : [null, null, null, null];
 
   const content = (
-    // Wspólny kontener (B-190): margines jak w reszcie panelu; karty sekcji mają własne max 920 px (zakładki na pełną szerokość).
-    <PageContainer size="form">
+    // Wspólny kontener (B-190), wyśrodkowany - makieta D-320 (wyjątek od D-316 tylko dla tego widoku); sekcje w siatce 4/12 + 8/12 (D-318).
+    <PageContainer size="form" centered>
       {result.ok ? (
         <SettingsClient
           organization={result.data}
@@ -60,7 +61,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Rec
         />
       ) : (
         <>
-          <h1 className="mb-4 text-[25px] font-bold leading-tight tracking-[-0.02em]">Ustawienia</h1>
+          {/* Ten sam nagłówek co po wczytaniu (D-320) - przy błędzie nic nie „skacze”. */}
+          <PageHeader title="Ustawienia" breadcrumbs={[{ label: 'Administracja' }, { label: 'Ustawienia' }]} />
           <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger">
             Nie udało się załadować ustawień. Spróbuj odświeżyć stronę za chwilę.
           </p>

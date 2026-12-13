@@ -26,7 +26,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
   // Akcja ryzykowna, ale nie główna (np. „Wyloguj wszędzie”, strefa niebezpieczna w ustawieniach): czerwony obrys i tekst (`danger-ink`,
   // >= 4,5:1 na tle panelu i na `danger-soft`), tło panelu, czerwone wypełnienie po najechaniu (widoczne także w czerwonej strefie
   // niebezpiecznej); potwierdzenie i tak idzie w oknie z przyciskiem `danger`.
-  dangerOutline: 'border-danger/50 bg-surface text-danger hover:bg-danger-soft',
+  // D-320: jaśniejsza ramka (~red-200), przycisk rozpoznaje czerwony tekst (>= 4,5:1), nie sama ramka.
+  dangerOutline: 'border-danger/30 bg-surface text-danger hover:bg-danger-soft',
 };
 
 // Widoczny fokus z klawiatury (przegląd UI 2026-11-29): domyślny obrys przeglądarki bywał niewidoczny na fiolecie.

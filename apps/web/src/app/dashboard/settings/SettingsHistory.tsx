@@ -55,7 +55,7 @@ export default function SettingsHistory({ initial, timezone }: { initial: Settin
                     {subject}: {change}
                   </span>
                   <span className="shrink-0 text-[13px] text-muted [overflow-wrap:anywhere] sm:text-right">
-                    <time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt, timezone)}</time>, {entry.actorEmail}
+                    <time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt, timezone)}</time> · {entry.actorEmail}
                   </span>
                 </li>
               );
@@ -93,7 +93,7 @@ export function HistoryCard({ children }: { children: ReactNode }) {
       title="Historia zmian"
       headingLevel={2}
       region
-      description="Kto i kiedy zmienił ustawienia organizacji."
+      description="Rejestr ostatnich zmian ustawień organizacji."
       titleAddon={
         <InfoTip label="O historii zmian">
           Obejmuje kierownictwo, ścieżkę NIS2 dla zarządu, samodzielne dołączanie, ranking, przypomnienia, strefę czasową, trudność symulacji

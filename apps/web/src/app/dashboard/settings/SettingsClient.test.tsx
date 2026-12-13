@@ -534,7 +534,10 @@ describe('SettingsClient v3: treść sekcji', () => {
   it('nagłówek wg makiety (D-304): tytuł i sekcje jako przełącznik; historia zmian jako osobna karta poza sekcją', () => {
     const { unmount } = renderSettings({ history: { items: [], nextCursor: null } });
     expect(screen.getByRole('heading', { level: 1, name: 'Ustawienia' })).toBeInTheDocument();
+    // Makieta (D-320): ścieżka „Administracja / Ustawienia”, aktywna zakładka w kolorze akcentu.
+    expect(screen.getByRole('navigation', { name: 'Ścieżka nawigacji' })).toHaveTextContent('Administracja/Ustawienia');
     const nav = screen.getByRole('navigation', { name: 'Sekcje ustawień' });
+    expect(within(nav).getByRole('link', { name: 'Organizacja' })).toHaveClass('text-accent');
     expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Organizacja', 'Pracownicy', 'Powiadomienia', 'Prywatność wyników', 'Twoje konto']);
     expect(within(nav).getByRole('link', { name: 'Organizacja' })).toHaveAttribute('aria-current', 'page');
     const history = screen.getByRole('region', { name: 'Historia zmian' });
@@ -577,6 +580,17 @@ describe('SettingsClient v3: treść sekcji', () => {
       expect(visible.filter((element) => element.className.includes('bg-accent-solid')).length).toBeLessThanOrEqual(1);
     },
   );
+});
+
+describe('CardFooterBar (D-320)', () => {
+  it('półprzezroczyste tło; przyklejony na telefonie - kryjące tło (pola nie prześwitują)', async () => {
+    const { CardFooterBar } = await import('./settings-ui');
+    const { rerender, container } = render(<CardFooterBar>x</CardFooterBar>);
+    expect(container.firstElementChild).toHaveClass('bg-raised/50');
+    expect(container.firstElementChild).not.toHaveClass('max-md:sticky');
+    rerender(<CardFooterBar sticky>x</CardFooterBar>);
+    expect(container.firstElementChild).toHaveClass('max-md:sticky', 'max-md:bg-surface');
+  });
 });
 
 describe('SettingsClient v3: „Wyloguj wszędzie”', () => {

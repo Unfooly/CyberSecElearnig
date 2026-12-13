@@ -13,6 +13,10 @@ const SIZES = {
 // Wspólny kontener stron zalogowanych (feat/mobile-app-shell): gutter 16 px na telefonie (px-4), 24 px od sm, 32 px od lg; górny odstęp 24 px.
 // D-316: treść wyrównana do lewej (bez `mx-auto`) - na szerokim ekranie pusta przestrzeń zostaje po prawej, a nie między paskiem bocznym
 // a treścią. `size` to wyłącznie górna granica szerokości, nie układ wewnątrz stron.
-export default function PageContainer({ size, children }: { size: keyof typeof SIZES; children: ReactNode }) {
-  return <main className={`w-full ${SIZES[size]} px-4 pb-12 pt-6 sm:px-6 lg:px-8`}>{children}</main>;
+// `centered` (D-320, makieta Ustawień): wąski widok formularzowy na środku obszaru treści - równa pusta przestrzeń po obu stronach - i
+// większy oddech od lg (40 px z boku, 32 px u góry).
+export default function PageContainer({ size, centered = false, children }: { size: keyof typeof SIZES; centered?: boolean; children: ReactNode }) {
+  return (
+    <main className={`w-full ${SIZES[size]} px-4 pb-12 pt-6 sm:px-6 ${centered ? 'mx-auto lg:px-10 lg:pt-8' : 'lg:px-8'}`}>{children}</main>
+  );
 }

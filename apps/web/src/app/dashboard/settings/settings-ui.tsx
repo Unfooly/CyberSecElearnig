@@ -88,9 +88,10 @@ export function SettingsSection({
 export function CardFooterBar({ children, sticky = false }: { children: ReactNode; sticky?: boolean }) {
   return (
     <div
-      className={`rounded-b-card border-t border-border bg-raised px-5 py-4 sm:px-6 ${
+      className={`rounded-b-card border-t border-border bg-raised/50 px-5 py-4 sm:px-6 ${
         // Telefon: przyklejona do dołu ekranu, póki karta jest w widoku (margines na pasek gestów: safe-area).
-        sticky ? 'max-md:sticky max-md:bottom-0 max-md:z-10 max-md:pb-[calc(14px+env(safe-area-inset-bottom))]' : ''
+        // Półprzezroczyste tło (D-320) tylko poza telefonem - przyklejony pasek nad polami musi być kryjący.
+        sticky ? 'max-md:sticky max-md:bottom-0 max-md:z-10 max-md:bg-surface max-md:pb-[calc(14px+env(safe-area-inset-bottom))]' : ''
       }`}
     >
       {children}

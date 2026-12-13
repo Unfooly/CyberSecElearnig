@@ -66,7 +66,7 @@ describe('SettingsHistory (B-199, D-246)', () => {
     // Wiersz wg makiety (D-304): „zdarzenie: zmiana” po lewej, „data, osoba” po prawej.
     expect(screen.getByText('Samodzielne dołączanie pracowników: wyłączono')).toBeInTheDocument();
     const row = screen.getByText('Samodzielne dołączanie pracowników: wyłączono').closest('li') as HTMLElement;
-    expect(row).toHaveTextContent(/11:00, admin@firma\.pl/);
+    expect(row).toHaveTextContent(/11:00 · admin@firma\.pl/);
 
     fireEvent.click(screen.getByRole('button', { name: 'Pokaż starsze zmiany' }));
     expect(await screen.findByText('Ranking pracowników: włączono')).toBeInTheDocument();

@@ -237,6 +237,21 @@ export class TenantPrismaService {
   }
 
   /**
+   * DWUNASTY wąski wyjątek od Zasady nr 1 (D-322, CLAUDE.md) - WYŁĄCZNIE logowanie kontem Microsoft (Entra ID): po pełnej weryfikacji
+   * tokenu Microsoft (podpis, `iss` z `tid`, `aud`, czas, `nonce`) znamy dzierżawę (`tid`), ale nie organizację. Zwraca WYŁĄCZNIE identyfikator
+   * organizacji, która podłączyła tę dzierżawę (albo null). WŁASNY sentinel `app.bypass_sso_connection_lookup`, honorowany wyłącznie w
+   * polityce SELECT tabeli `organization_sso_connections` (inne tabele go nie znają; generyczny runCrossOrgQuery tej tabeli nie widzi).
+   * Sztywny `findUnique` po dzierżawie i wąski `select`. Wszystko dalej (konto po `entraObjectId`/e-mailu, sesja) idzie przez
+   * runInOrgContext(organizationId).
+   */
+  async runSsoConnectionLookup(entraTenantId: string): Promise<{ organizationId: string } | null> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT set_config('app.bypass_sso_connection_lookup', 'on', true)`;
+      return tx.organizationSsoConnection.findUnique({ where: { entraTenantId }, select: { organizationId: true } });
+    });
+  }
+
+  /**
    * SZÓSTY wąski wyjątek od Zasady nr 1, ten sam sentinel co runCrossOrgQuery - WYŁĄCZNIE dla
    * CampaignReconcileService (zadanie uzgadniające kampanie symulacji). Zwraca TYLKO pary (id, organizationId)
    * kampanii do uzgodnienia: aktywnych (SCHEDULED/RUNNING) oraz anulowanych w ciągu ostatnich `cancelledSince`.

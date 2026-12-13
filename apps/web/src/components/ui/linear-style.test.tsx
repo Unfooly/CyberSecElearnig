@@ -18,6 +18,11 @@ describe('D-314: hierarchia koloru przycisków', () => {
     expect(button.className).not.toMatch(PURPLE);
   });
 
+  it.each(['outline', 'subtle'] as const)('wariant %s (karty modułów, D-317) jest neutralny, bez fioletu', (variant) => {
+    render(<Button variant={variant}>Zacznij</Button>);
+    expect(screen.getByRole('button', { name: 'Zacznij' }).className).not.toMatch(PURPLE);
+  });
+
   it('ghost bez fioletowego tekstu', () => {
     render(<Button variant="ghost">Anuluj</Button>);
     expect(screen.getByRole('button', { name: 'Anuluj' }).className).not.toMatch(PURPLE);

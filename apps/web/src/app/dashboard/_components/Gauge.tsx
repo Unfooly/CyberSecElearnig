@@ -23,6 +23,37 @@ function arc(from: number, to: number) {
   return `M ${a.x.toFixed(2)} ${a.y.toFixed(2)} A ${R} ${R} 0 ${to - from > 180 ? 1 : 0} 1 ${b.x.toFixed(2)} ${b.y.toFixed(2)}`;
 }
 
+/**
+ * Pierścień (D-314, makieta „new desig” Zgodność): pełny szary tor i łuk od góry zgodnie ze wskazówkami zegara do wartości 0-100, w kolorze
+ * `tone`; w środku treść HTML (liczba). Rysunek ukryty dla czytnika - liczba jest tekstem.
+ */
+export function Ring({ value, tone, size, children }: { value: number | null; tone: Tone | null; size: number; children?: ReactNode }) {
+  const radius = 42;
+  const circumference = 2 * Math.PI * radius;
+  const filled = value === null ? 0 : (Math.max(0, Math.min(100, value)) / 100) * circumference;
+  return (
+    <span className="relative mx-auto block" style={{ width: size, height: size, maxWidth: '100%' }}>
+      <svg viewBox="0 0 100 100" className="block h-full w-full -rotate-90" aria-hidden="true" data-ring="">
+        <circle cx={50} cy={50} r={radius} fill="none" strokeWidth={8} className="stroke-border" />
+        {tone && filled > 0 && (
+          <circle
+            cx={50}
+            cy={50}
+            r={radius}
+            fill="none"
+            strokeWidth={8}
+            strokeLinecap="round"
+            strokeDasharray={`${filled} ${circumference}`}
+            data-tone={tone}
+            className={TONE_STROKE[tone]}
+          />
+        )}
+      </svg>
+      {children && <span className="absolute inset-0 flex items-center justify-center text-center">{children}</span>}
+    </span>
+  );
+}
+
 const angleOf = (value: number) => START + (SWEEP * Math.max(0, Math.min(100, value))) / 100;
 
 export default function Gauge({
@@ -30,10 +61,16 @@ export default function Gauge({
   bands,
   size,
   ends = false,
+  fill,
   children,
 }: {
   value: number | null;
   bands: readonly { to: number; tone: Tone }[];
+  /**
+   * Tryb „wypełnienie” (D-314, makieta „new desig” Przegląd): szary tor na całym łuku i łuk od 0 do wartości w jednym kolorze (kolor
+   * poziomu wartości). Bez - łuk podzielony na pasma `bands`.
+   */
+  fill?: Tone;
   /** Szerokość w px (wysokość wynika z łuku). */
   size: number;
   /** Podpisy 0 i 100 przy końcach łuku. */
@@ -58,6 +95,20 @@ export default function Gauge({
       <svg viewBox="0 0 100 84" className="block w-full" aria-hidden="true" data-gauge="">
         {value === null ? (
           <path d={arc(START, START + SWEEP)} fill="none" strokeWidth={STROKE} strokeLinecap="round" className="stroke-border" />
+        ) : fill ? (
+          <>
+            <path d={arc(START, START + SWEEP)} fill="none" strokeWidth={STROKE} strokeLinecap="round" className="stroke-border" />
+            {value > 0 && (
+              <path
+                d={arc(START, angleOf(value))}
+                fill="none"
+                strokeWidth={STROKE}
+                strokeLinecap="round"
+                data-tone={fill}
+                className={TONE_STROKE[fill]}
+              />
+            )}
+          </>
         ) : (
           segments.map((segment, index) => (
             <path

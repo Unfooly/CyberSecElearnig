@@ -1,7 +1,6 @@
 import InfoTip from '@/components/ui/InfoTip';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
 import DashCard, { Bar } from './DashCard';
-import { scoreTone } from './tone';
 import { formatPercent } from '@/lib/dashboard-format';
 
 // Moduły wg makiety `dashboard-pelny` (D-299; dane D-238): każdy kurs z przypisaniami w organizacji - nazwa, „ukończyło z przypisanych”,
@@ -14,6 +13,7 @@ export default function ModulesCard({ modules, hardest }: { modules: DashboardSu
     <DashCard
       title="Moduły"
       titleId="modules-heading"
+      subtitle="Postęp ukończenia szkoleń"
       action={
         modules !== null &&
         modules.length > 0 && (
@@ -37,15 +37,19 @@ export default function ModulesCard({ modules, hardest }: { modules: DashboardSu
       ) : (
         <ol className="flex flex-col">
           {modules.map((module) => (
-            <li key={module.courseId} className="grid min-h-[39px] grid-cols-[minmax(0,1fr)_minmax(60px,92px)_44px] items-center gap-3.5 text-sm">
-              <span className="min-w-0 truncate" title={module.title}>
-                {module.title}
-                <span className="ml-2 text-xs text-muted [font-variant-numeric:tabular-nums]">
+            <li key={module.courseId} className="grid min-h-[44px] grid-cols-[minmax(0,1fr)_minmax(48px,150px)_44px] items-center gap-4 text-sm">
+              {/* Skraca się tylko tytuł; „N z M” zawsze w całości. */}
+              <span className="flex min-w-0 items-baseline">
+                <span className="min-w-0 truncate" title={module.title}>
+                  {module.title}
+                </span>
+                <span className="ml-2 shrink-0 text-xs text-muted [font-variant-numeric:tabular-nums]">
                   {module.completed} z {module.assigned}
                   <span className="sr-only"> ukończyło</span>
                 </span>
               </span>
-              <Bar value={module.completionRate ?? 0} tone={module.completionRate === null ? undefined : scoreTone(module.completionRate)} />
+              {/* Pasek w fiolecie marki (D-314: fiolet na paskach postępu; makieta „new desig” Aktywność). */}
+              <Bar value={module.completionRate ?? 0} />
               <b className="text-right font-extrabold [font-variant-numeric:tabular-nums]">
                 {module.completionRate === null ? '–' : formatPercent(module.completionRate)}
                 <span className="sr-only"> ukończenia</span>

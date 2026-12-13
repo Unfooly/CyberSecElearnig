@@ -1,7 +1,8 @@
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import InfoTip from '@/components/ui/InfoTip';
 import { formatDayTimeShort } from '@/lib/datetime';
-import DashCard, { CARD_LINK } from './DashCard';
+import DashCard, { ACCENT_LINK } from './DashCard';
 import { periodLabel, visibilityDelayNote } from '@/lib/dashboard-format';
 import type { SummaryPeriodDays } from '@/lib/dashboard-summary-types';
 import type { RecentReport, ReportCardStatus, TeamReports } from '@/lib/dashboard-insights-types';
@@ -10,12 +11,12 @@ import type { RecentReport, ReportCardStatus, TeamReports } from '@/lib/dashboar
 // imion i e-maili; zgłoszenia symulacji tylko w liczbie „Wszystkie” (temat i czas wskazałyby odbiorcę małej kampanii). Dane z opóźnieniem
 // widoczności jak wyniki kampanii (API: visibilityDelayMinutes). Za zgłoszenia nie ma punktów. Pełna skrzynka zgłoszeń: /reports.
 
-// Status jako znacznik wg makiety (D-299), w kolorach stanu - zawsze ze słowem.
+// Status jako pigułka wg makiety „new desig” Aktywność 1:1 (D-314): do oceny - fiolet (jak „Nowe” w skrzynce zgłoszeń), zagrożenie -
+// czerwień, bezpieczne - zieleń (ta sama nazwa co w skrzynce); zawsze ze słowem.
 const STATUS: Record<ReportCardStatus, { label: string; className: string }> = {
-  // Kolory stanu (D-299): do oceny - pomarańcz, zagrożenie - czerwień, niegroźne - zieleń; zawsze ze słowem.
-  TO_REVIEW: { label: 'Do oceny', className: 'bg-warning-soft text-warning-ink' },
+  TO_REVIEW: { label: 'Do oceny', className: 'bg-accent-soft text-accent-ink' },
   THREAT: { label: 'Prawdziwe zagrożenie', className: 'bg-danger-soft text-danger-ink' },
-  SAFE: { label: 'Niegroźne', className: 'bg-success-soft text-success-ink' },
+  SAFE: { label: 'Bezpieczne', className: 'bg-success-soft text-success-ink' },
 };
 
 export function reportSubject(report: RecentReport): { text: string; quoted: boolean } {
@@ -47,14 +48,24 @@ export default function TeamReportsCard({
   return (
     <DashCard
       title="Zgłoszenia od zespołu"
+      badge={
+        reports !== null &&
+        reports.awaitingReview > 0 && (
+          <span className="rounded-md border border-border bg-raised px-2 py-0.5 text-[12px] font-medium text-muted">
+            {reports.awaitingReview} do oceny
+          </span>
+        )
+      }
       titleId="reports-heading"
       action={
         <>
           <InfoTip label="Zgłoszenia od zespołu: jak czytać" align="right">
             {periodLabel(days)}. Lista pokazuje zgłoszenia prawdziwych wiadomości; rozpoznane symulacje liczą się w „Wszystkie”.{delay ? ` ${delay}.` : ''}
           </InfoTip>
-          <Link href="/reports" className={CARD_LINK}>
+          {/* Fioletowy link jak na makiecie - prowadzi do osobnej strony, nie jest głównym CTA ekranu. */}
+          <Link href="/reports" className={ACCENT_LINK}>
             Skrzynka zgłoszeń
+            <ArrowRight aria-hidden="true" size={15} strokeWidth={2} />
           </Link>
         </>
       }

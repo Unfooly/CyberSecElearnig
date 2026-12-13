@@ -19,17 +19,13 @@ export default function DepartmentLeagueCard({ league }: { league: DepartmentLea
     <DashCard
       title="Liga działów"
       titleId="league-heading"
+      subtitle={league ? `Najwyżej punktowane zespoły (${league.quarter.label} ${league.quarter.year})` : undefined}
       action={
         league && (
-          <>
-            <InfoTip label="Liga działów: zasady punktów" align="right">
-              100 punktów za każde ukończone szkolenie w tym kwartale, na osobę. Punkty nie zależą od wyników. Działy od {league.minDepartmentSize}{' '}
-              aktywnych osób.
-            </InfoTip>
-            <span className="text-[13.5px] font-bold text-muted">
-              {league.quarter.label} {league.quarter.year}
-            </span>
-          </>
+          <InfoTip label="Liga działów: zasady punktów" align="right">
+            100 punktów za każde ukończone szkolenie w tym kwartale, na osobę. Punkty nie zależą od wyników. Działy od {league.minDepartmentSize}{' '}
+            aktywnych osób.
+          </InfoTip>
         )
       }
     >
@@ -52,15 +48,17 @@ export default function DepartmentLeagueCard({ league }: { league: DepartmentLea
           ) : (
             <ol className="flex flex-col" aria-label={`Ranking działów, ${league.quarter.label} ${league.quarter.year}`}>
               {league.departments.map((department, index) => (
-                <li key={department.departmentId} className="flex min-h-12 items-center gap-3.5 border-t border-border text-[14.5px] first:border-0">
-                  <span className="w-[26px] shrink-0 font-extrabold text-accent-ink [font-variant-numeric:tabular-nums]">{index + 1}</span>
-                  <span className="min-w-0 flex-1 break-words font-semibold">{department.name}</span>
-                  <span className="shrink-0 text-[13px] text-muted">
-                    {department.people} {plural(department.people, 'osoba', 'osoby', 'osób')}
-                  </span>
-                  <span className="w-11 shrink-0 text-right font-extrabold [font-variant-numeric:tabular-nums]">
-                    {department.pointsPerPerson}
-                    <span className="sr-only">{` ${pointsWord(department.pointsPerPerson)} na osobę`}</span>
+                // Makieta „new desig” 1:1 (D-314): „1. Księgowość ... 5 os. • 300 pkt/os” - miejsce i liczby szare, nazwa jasna.
+                <li key={department.departmentId} className="flex min-h-12 items-center gap-3 border-t border-border text-[14.5px] first:border-0">
+                  <span className="w-6 shrink-0 text-muted [font-variant-numeric:tabular-nums]">{index + 1}.</span>
+                  <span className="min-w-0 flex-1 break-words">{department.name}</span>
+                  <span className="shrink-0 text-[13px] text-muted [font-variant-numeric:tabular-nums]">
+                    <span aria-hidden="true">
+                      {department.people} os. • {department.pointsPerPerson} pkt/os
+                    </span>
+                    <span className="sr-only">
+                      {`${department.people} ${plural(department.people, 'osoba', 'osoby', 'osób')}, ${department.pointsPerPerson} ${pointsWord(department.pointsPerPerson)} na osobę`}
+                    </span>
                   </span>
                 </li>
               ))}

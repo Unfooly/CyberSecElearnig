@@ -144,31 +144,38 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
 
   return (
     <section
-      className="card-surface rounded-card border border-border bg-surface shadow-card"
+      className="card-surface h-full rounded-card border border-border bg-surface shadow-card"
       aria-labelledby="users-status-heading"
     >
-      {/* Wiersz wg makiety `dashboard-pelny` (D-299): ikona, tytuł, dymek „i” i „Pokaż osoby” w jednej linii. */}
-      <div className={`flex min-h-[34px] flex-wrap items-center gap-3 px-5 py-4 sm:px-[26px] sm:py-[22px] ${opened ? 'border-b border-border' : ''}`}>
-        <Users size={20} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-muted" />
-        {/* tabIndex=-1: po „Pokaż osoby” przycisk znika, fokus przechodzi na nagłówek sekcji (nie na <body>). */}
-        <h2 ref={headingRef} tabIndex={-1} id="users-status-heading" className="text-base font-bold focus:outline-none">
-          Status pracowników
-        </h2>
-        <InfoTip label="Status pracowników: zasady">
-          Imiona, e-maile i postęp każdej osoby. Wymaga włączonych wyników osobowych, każde otwarcie zapisuje się w dzienniku.
-        </InfoTip>
+      {/* Nagłówek jak w kartach dashboardu (makieta „new desig” Zgodność, D-314): tytuł z dymkiem „i” i szary podtytuł. Lista jest za
+          przyciskiem „Pokaż osoby” (dane osobowe, każde otwarcie w dzienniku - D-279), więc przed kliknięciem karta pokazuje opis i przycisk. */}
+      <div className={`px-5 py-4 sm:px-6 sm:py-5 ${opened ? 'border-b border-border' : ''}`}>
+        <div className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1">
+          {/* tabIndex=-1: po „Pokaż osoby” przycisk znika, fokus przechodzi na nagłówek sekcji (nie na <body>). */}
+          <h2 ref={headingRef} tabIndex={-1} id="users-status-heading" className="text-base font-semibold leading-tight tracking-[-0.01em] focus:outline-none">
+            Status pracowników
+          </h2>
+          <InfoTip label="Status pracowników: zasady">
+            Imiona, e-maile i postęp każdej osoby. Wymaga włączonych wyników osobowych, każde otwarcie zapisuje się w dzienniku.
+          </InfoTip>
+        </div>
+        <p className="mt-1 text-[13px] text-muted">Postęp szkoleń obowiązkowych każdej osoby</p>
         {!opened && !personalDisabled && (
-          <button
-            type="button"
-            onClick={() => {
-              setIsLoading(true); // bez mignięcia pustego stanu w pierwszej klatce
-              setOpened(true);
-              headingRef.current?.focus();
-            }}
-            className={`ml-auto print:hidden ${SOFT_BUTTON}`}
-          >
-            Pokaż osoby
-          </button>
+          <div className="mt-5 flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-8 text-center print:hidden">
+            <Users size={22} strokeWidth={1.75} aria-hidden="true" className="text-muted" />
+            <p className="max-w-sm text-[13px] text-muted">Lista osób z postępem i ostatnią aktywnością. Otwarcie zapisuje się w dzienniku wyników osobowych.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setIsLoading(true); // bez mignięcia pustego stanu w pierwszej klatce
+                setOpened(true);
+                headingRef.current?.focus();
+              }}
+              className={SOFT_BUTTON}
+            >
+              Pokaż osoby
+            </button>
+          </div>
         )}
       </div>
 
@@ -178,7 +185,7 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
       </p>
 
       {!opened && personalDisabled && (
-        <p className="px-5 pb-5 text-sm sm:px-[26px] print:hidden">
+        <p className="px-5 pb-5 text-sm sm:px-6 print:hidden">
           Wyniki osobowe są wyłączone, więc nie pokazujemy listy osób.{' '}
           <Link href="/dashboard/settings?sekcja=prywatnosc" className={`rounded font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}>
             Włącz je w ustawieniach

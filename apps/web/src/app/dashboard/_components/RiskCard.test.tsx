@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { DEMO_RISK, DEMO_TODAY } from '@/lib/dashboard-demo-data';
-import RiskCard from './RiskCard';
+import RiskCard, { RiskProgressCard } from './RiskCard';
 
 // jsdom nie liczy layoutu - ResponsiveContainer nic nie rysuje; asercje po tekście i opisach dla czytnika.
 vi.mock('recharts', async (importOriginal) => {
@@ -104,5 +104,41 @@ describe('RiskCard (makieta „dashboard-pelny”, D-299)', () => {
     expect(within(people).getByRole('tooltip')).toHaveTextContent('Każdy wgląd zapisuje się w dzienniku.');
     expect(fetchMock).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+});
+
+describe('RiskProgressCard - osoby najbardziej narażone (D-314 PR 7; wgląd w dzienniku D-230/D-279)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const people = { people: [{ userId: 'u1', name: 'Ola Nowa', email: null, departmentName: 'IT', score: 71, level: 'HIGH', drivers: [], simulations: { delivered: 3, clicked: 2, submitted: 1, reported: 0 } }], totalScored: 1 };
+
+  it('bez pobierania przed kliknięciem; jedno pobranie, wynik pod kartą z fokusem na nagłówku; ponowne kliknięcie nie robi drugiego wglądu', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => people });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<RiskProgressCard risk={DEMO_RISK} today={DEMO_TODAY} trainingChart={null} />);
+    const trigger = screen.getByRole('button', { name: 'Osoby najbardziej narażone' });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(document.getElementById('risk-people-results')).toBeEmptyDOMElement();
+
+    fireEvent.click(trigger);
+    const heading = await screen.findByRole('heading', { level: 3, name: 'Osoby najbardziej narażone' });
+    expect(await screen.findByText('Ola Nowa')).toBeInTheDocument();
+    expect(document.getElementById('risk-people-results')).toContainElement(heading);
+    expect(heading).toHaveFocus();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith('/api/dashboard/risk/people');
+
+    // Przycisk zostaje fokusowalny (aria-disabled), ale nie pobiera drugi raz.
+    expect(trigger).toHaveAttribute('aria-disabled', 'true');
+    expect(trigger).not.toBeDisabled();
+    fireEvent.click(trigger);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('wyłączone wyniki osobowe (403) - stan z linkiem do ustawień; przycisk można kliknąć ponownie', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403, json: async () => ({ code: 'PERSONAL_RESULTS_DISABLED' }) }));
+    render(<RiskProgressCard risk={DEMO_RISK} today={DEMO_TODAY} trainingChart={null} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Osoby najbardziej narażone' }));
+    expect(await screen.findByRole('link', { name: 'Włącz je w ustawieniach' })).toHaveAttribute('href', '/dashboard/settings?sekcja=prywatnosc');
+    expect(screen.getByRole('button', { name: 'Osoby najbardziej narażone' })).not.toHaveAttribute('aria-disabled');
   });
 });

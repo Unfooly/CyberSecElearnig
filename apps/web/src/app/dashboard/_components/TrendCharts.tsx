@@ -46,18 +46,47 @@ function ToneDot(props: { cx?: number; cy?: number; index?: number; payload?: { 
 /** Do tylu punktów podpisujemy każdy (jak na makiecie); przy dłuższej serii tylko ostatni - inaczej podpisy nachodzą na siebie (telefon, 12 mies.). */
 export const LABEL_ALL_MAX_POINTS = 6;
 
-/** Podpis wartości nad punktem: każdy przy krótkiej serii, przy długiej tylko ostatni punkt z wartością. */
-export function pointLabel(values: (number | null)[]) {
+/**
+ * Wygląd podpisu punktu: `plain` - sam tekst nad punktem; `chip` - pigułka nad punktem (tło karty uniesionej z ramką, tekst w kolorze treści); `chip-below` - pigułka pod
+ * punktem w kolorze ostrzeżenia (makieta „new desig” Aktywność: zgłoszenia nad linią, kliknięcia pod linią, żeby się nie nakładały).
+ */
+export type PointLabelStyle = 'plain' | 'chip' | 'chip-below';
+
+/** Podpis wartości przy punkcie: każdy przy krótkiej serii, przy długiej tylko ostatni punkt z wartością. */
+export function pointLabel(values: (number | null)[], style: PointLabelStyle = 'plain') {
   const last = values.map((value) => value !== null).lastIndexOf(true);
   const all = values.length <= LABEL_ALL_MAX_POINTS;
   function PointLabel(props: { x?: number | string; y?: number | string; value?: unknown; index?: number }) {
     const { x, y, value, index } = props;
     if (value === null || value === undefined || x === undefined || y === undefined) return <g />;
     if (!all && index !== last) return <g />;
+    const text = percent(value);
+    if (style === 'plain') {
+      return (
+        <text x={Number(x)} y={Number(y) - 12} textAnchor="middle" fill={CHART.ink} fontSize={12} fontWeight={700}>
+          {text}
+        </text>
+      );
+    }
+    // Pigułka: szerokość z liczby znaków (cyfry ~7 px przy 12 px), wysokość 22 px, 10 px od punktu.
+    const width = text.length * 7 + 14;
+    const below = style === 'chip-below';
+    const top = below ? Number(y) + 10 : Number(y) - 32;
     return (
-      <text x={Number(x)} y={Number(y) - 12} textAnchor="middle" fill={CHART.ink} fontSize={12} fontWeight={700}>
-        {percent(value)}
-      </text>
+      <g data-point-chip={below ? 'below' : 'above'}>
+        <rect
+          x={Number(x) - width / 2}
+          y={top}
+          width={width}
+          height={22}
+          rx={6}
+          fill={below ? 'var(--warning-soft-c)' : 'rgb(var(--c-raised))'}
+          stroke={below ? 'none' : 'rgb(var(--c-border))'}
+        />
+        <text x={Number(x)} y={top + 15} textAnchor="middle" fill={below ? CHART.warningInk : CHART.ink} fontSize={12} fontWeight={700}>
+          {text}
+        </text>
+      </g>
     );
   }
   return PointLabel;
@@ -103,7 +132,7 @@ export function TrainingProgressChart({ points, embedded = false }: { points: Da
         <>
           <div className="h-[260px] w-full" aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart accessibilityLayer={false} data={data} margin={{ top: 24, right: 56, bottom: 0, left: -14 }}>
+              <AreaChart accessibilityLayer={false} data={data} margin={{ top: 24, right: 64, bottom: 0, left: -14 }}>
                 <defs>
                   {/* Gradient w osi wartości (D-299): współrzędne obszaru wykresu, więc kolor zależy od wartości, nie od zakresu danych. */}
                   <linearGradient id="training-stroke" gradientUnits="userSpaceOnUse" x1="0" y1={PLOT_TOP} x2="0" y2={PLOT_BOTTOM}>
@@ -125,7 +154,7 @@ export function TrainingProgressChart({ points, embedded = false }: { points: Da
                   y={COMPLETION_TARGET}
                   stroke={CHART.ink}
                   strokeDasharray="5 5"
-                  label={{ value: `cel ${COMPLETION_TARGET}%`, position: 'right', fill: CHART.ink, fontSize: 12, fontWeight: 700 }}
+                  label={{ value: `Cel: ${COMPLETION_TARGET}%`, position: 'right', fill: CHART.ink, fontSize: 12, fontWeight: 700 }}
                 />
                 <Tooltip {...CHART_TOOLTIP} formatter={(value) => [percent(value), 'Ukończenie']} />
                 <Area
@@ -177,17 +206,18 @@ export function phishingAxis(highest: number): { top: number; ticks: number[] } 
 export function PhishingTrendChart({ points }: { points: DashboardSummary['phishingTrend'] }) {
   const visible = fromFirstData(points, (point) => point.clickRate !== null || point.reportRate !== null);
   const data = visible.map((point) => ({ ...point, label: formatMonthShort(point.month) }));
-  const clickLabel = useMemo(() => pointLabel(visible.map((point) => point.clickRate)), [points]); // eslint-disable-line react-hooks/exhaustive-deps
-  const reportLabel = useMemo(() => pointLabel(visible.map((point) => point.reportRate)), [points]); // eslint-disable-line react-hooks/exhaustive-deps
+  const clickLabel = useMemo(() => pointLabel(visible.map((point) => point.clickRate), 'chip-below'), [points]); // eslint-disable-line react-hooks/exhaustive-deps
+  const reportLabel = useMemo(() => pointLabel(visible.map((point) => point.reportRate), 'chip'), [points]); // eslint-disable-line react-hooks/exhaustive-deps
   const highest = Math.max(0, ...visible.flatMap((point) => [point.clickRate ?? 0, point.reportRate ?? 0]));
   const { top: phishingTop, ticks: phishingTicks } = phishingAxis(highest);
+  // Makieta „new desig” Aktywność (D-314): kliknięcia bursztynowe, zgłoszenia fioletowe, kropki legendy w kolorach linii.
   const legend = data.length > 0 && (
-    <ul className="flex items-center gap-5 text-[13.5px]" aria-label="Legenda">
+    <ul className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-muted" aria-label="Legenda">
       <li className="flex items-center gap-2">
-        <span aria-hidden="true" className="inline-block h-3 w-3 rounded-[3px] bg-[rgb(var(--c-series-bad))]" /> Kliknięcia
+        <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-warning" /> Kliknięcia w symulacji
       </li>
       <li className="flex items-center gap-2">
-        <span aria-hidden="true" className="inline-block h-3 w-3 rounded-[3px] bg-[rgb(var(--c-series-good))]" /> Zgłoszenia
+        <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-accent" /> Zgłoszenia symulacji
       </li>
     </ul>
   );
@@ -197,34 +227,34 @@ export function PhishingTrendChart({ points }: { points: DashboardSummary['phish
         <Empty text="Wykres pojawi się po kampanii, która dotrze do co najmniej 3 osób w danym miesiącu." />
       ) : (
         <>
-          <div className="h-[260px] w-full" aria-hidden="true">
+          <div className="h-[300px] w-full" aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart accessibilityLayer={false} data={data} margin={{ top: 24, right: 24, bottom: 0, left: -14 }}>
+              <LineChart accessibilityLayer={false} data={data} margin={{ top: 36, right: 28, bottom: 8, left: -14 }}>
                 <CartesianGrid vertical={false} stroke={CHART.grid} />
-                <XAxis dataKey="label" tick={CHART_TICK} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={8} padding={{ left: 16, right: 16 }} />
+                <XAxis dataKey="label" tick={CHART_TICK} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={8} padding={{ left: 24, right: 24 }} />
                 <YAxis domain={[0, phishingTop]} ticks={phishingTicks} unit="%" tick={CHART_TICK} axisLine={false} tickLine={false} />
                 <Tooltip
                   {...CHART_TOOLTIP}
-                  formatter={(value, name) => [percent(value), name === 'clickRate' ? 'Kliknięcia' : 'Zgłoszenia']}
+                  formatter={(value, name) => [percent(value), name === 'clickRate' ? 'Kliknięcia w symulacji' : 'Zgłoszenia symulacji']}
                 />
                 <Line
-                  type="linear"
+                  type="monotone"
                   dataKey="clickRate"
-                  stroke={CHART.seriesBad}
+                  stroke={CHART.warning}
                   strokeWidth={2.5}
-                  dot={{ ...DOT, stroke: CHART.seriesBad }}
-                  activeDot={{ ...DOT, stroke: CHART.seriesBad }}
+                  dot={{ ...DOT, stroke: CHART.warning }}
+                  activeDot={{ ...DOT, stroke: CHART.warning }}
                   label={clickLabel}
                   connectNulls={false}
                   isAnimationActive={false}
                 />
                 <Line
-                  type="linear"
+                  type="monotone"
                   dataKey="reportRate"
-                  stroke={CHART.seriesGood}
+                  stroke={CHART.accent}
                   strokeWidth={2.5}
-                  dot={{ ...DOT, stroke: CHART.seriesGood }}
-                  activeDot={{ ...DOT, stroke: CHART.seriesGood }}
+                  dot={{ ...DOT, stroke: CHART.accent }}
+                  activeDot={{ ...DOT, stroke: CHART.accent }}
                   label={reportLabel}
                   connectNulls={false}
                   isAnimationActive={false}

@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { AlertTriangle, Check } from 'lucide-react';
+import { AlertTriangle, CalendarDays, Check } from 'lucide-react';
 import InfoTip from '@/components/ui/InfoTip';
-import DashCard, { CARD_LINK } from './DashCard';
+import DashCard, { SOFT_BUTTON } from './DashCard';
 import { formatDayMonth, formatDayTimeShort, formatMonthName, weekdayFromMonday } from '@/lib/datetime';
 import { plural } from '@/lib/plural';
 import { visibilityDelayNote } from '@/lib/dashboard-format';
@@ -85,10 +85,12 @@ export function nextCampaignText(campaign: NextCampaign | null, timezone: string
   return `Najbliższa kampania: ${campaign.name}, ${formatDayTimeShort(campaign.sendAt, timezone)}${departments ? `, ${departments}` : ''}, ${campaign.people} ${plural(campaign.people, 'osoba', 'osoby', 'osób')}.`;
 }
 
-// Wygląd wg makiety `dashboard-pelny` (D-299): tytuł „Symulacje, <miesiąc>”, link „Zaplanuj kampanię”, siatka 7 kolumn z komórkami 38 px
+// Wygląd wg makiety „new desig” Aktywność 1:1 (D-314): tytuł „Symulacje (<Miesiąc>)”, przycisk „Zaplanuj kampanię”, siatka 7 kolumn
 // (dziś - pełny fiolet), znaczniki wysyłek pod numerem dnia. Legenda, opóźnienie widoczności i najbliższa kampania - w dymku „i”.
 export default function SimulationCalendarCard({ calendar, timezone, delayMinutes }: { calendar: SimulationCalendar | null; timezone: string; delayMinutes: number }) {
-  const title = calendar ? `Symulacje, ${formatMonthName(calendar.month).toLocaleLowerCase('pl')}` : 'Symulacje';
+  // Makieta „new desig” 1:1 (D-314): „Symulacje (Grudzień)” - nazwa bieżącego miesiąca wielką literą.
+  const monthName = calendar ? formatMonthName(calendar.month) : '';
+  const title = calendar ? `Symulacje (${monthName.charAt(0).toLocaleUpperCase('pl')}${monthName.slice(1)})` : 'Symulacje';
   const delay = visibilityDelayNote(delayMinutes);
   return (
     <DashCard
@@ -111,7 +113,8 @@ export default function SimulationCalendarCard({ calendar, timezone, delayMinute
               {delay && <span className="mt-1 block text-muted">{delay}.</span>}
             </InfoTip>
           )}
-          <Link href="/dashboard/phishing/campaigns/new" className={CARD_LINK}>
+          <Link href="/dashboard/phishing/campaigns/new" className={`${SOFT_BUTTON} gap-2`}>
+            <CalendarDays aria-hidden="true" size={15} strokeWidth={2} />
             Zaplanuj kampanię
           </Link>
         </>
@@ -140,7 +143,7 @@ export default function SimulationCalendarCard({ calendar, timezone, delayMinute
                   if (day === null) return <td key={`empty-${dayIndex}`} aria-hidden="true" />;
                   const isToday = day.date === calendar.today;
                   return (
-                    <td key={day.date} className={`h-[38px] rounded-lg p-0 align-middle ${isToday ? 'bg-accent-solid font-extrabold text-white' : 'bg-raised'}`}>
+                    <td key={day.date} className={`h-11 rounded-lg p-0 align-middle ${isToday ? 'bg-accent-solid font-extrabold text-white' : 'bg-raised'}`}>
                       <span aria-hidden="true" className="relative block leading-none">
                         {Number(day.date.slice(8))}
                         {(day.sent || day.scheduled) && (

@@ -6,11 +6,12 @@ import type { DepartmentWithDifficulty } from '@/lib/simulation-difficulty';
 import DashCard from './DashCard';
 import DepartmentDifficultyButton from './DepartmentDifficultyButton';
 import { LEVEL_SHORT } from './risk-labels';
-import { clickTone, riskTone, scoreTone, TONE_CHIP, TONE_TEXT } from './tone';
+import { riskTone, TONE_TEXT } from './tone';
 import { formatPercent } from '@/lib/dashboard-format';
 
-// Działy wg makiety `dashboard-pelny` (D-299; dane D-238): osoby, ukończenie (kolor oceny), kliknięcia (pigułka w kolorze oceny), zgłoszenia,
-// trudność symulacji (D-242 - ustawienie działu, nie wynik), ryzyko (pigułka w kolorze poziomu). Wiersze na przemian z tłem. Te same progi prywatności co wskaźnik ryzyka: dział od
+// Działy wg makiety „new desig” Przegląd 1:1 (D-314; dane D-238): osoby, ukończenie, kliknięcia, zgłoszenia zwykłym tekstem, trudność
+// symulacji (D-242 - ustawienie działu, nie wynik), ryzyko pogrubioną liczbą w kolorze poziomu; bez pigułek i bez pasków na przemian, wiersze
+// rozdzielone linią, stopka z liczbą działów i okresem phishingu. Te same progi prywatności co wskaźnik ryzyka: dział od
 // minDepartmentSize osób (mniejsze razem jako „Pozostałe działy”), phishing od 3 dostarczonych wiadomości (poniżej - kreska, nigdy liczba).
 // Na telefonie tabela przewija się poziomo we własnej karcie.
 
@@ -25,30 +26,21 @@ function Dash({ text }: { text: string }) {
   );
 }
 
-const CELL = 'h-[52px] px-3 group-even:bg-raised';
-// Pigułka z kolorem oceny (D-299): kliknięcia do 10% / do 20% / powyżej, ryzyko jak poziomy API; liczba zawsze w środku (nie sam kolor).
-const PILL = 'inline-block min-w-[58px] rounded-md px-2 py-[5px] text-center font-bold [font-variant-numeric:tabular-nums]';
+// Makieta „new desig” Przegląd 1:1 (D-314): wiersze rozdzielone linią (bez pasków tła), wartości zwykłym tekstem, tylko ryzyko jako liczba
+// w kolorze poziomu (kolor nie jest jedynym sygnałem - poziom słownie dla czytnika).
+const CELL = 'h-[46px] border-b border-border px-3 group-last:border-b-0';
 
 function Row({ row }: { row: RiskRow }) {
-  const click = pct(row.clickRate);
   return (
     <tr className="group">
-      <th scope="row" className={`${CELL} max-w-[11rem] rounded-l-lg text-left font-semibold`}>
+      <th scope="row" className={`${CELL} max-w-[11rem] text-left font-normal`}>
         <span className="line-clamp-2">{row.name}</span>
       </th>
-      <td className={`${CELL} [font-variant-numeric:tabular-nums]`}>{row.people}</td>
-      <td
-        className={`${CELL} font-semibold [font-variant-numeric:tabular-nums] ${row.completionRate === null || row.completionRate === undefined ? '' : TONE_TEXT[scoreTone(row.completionRate)]}`}
-      >
-        {pct(row.completionRate) ?? <Dash text="brak przypisań" />}
+      <td className={`${CELL} whitespace-nowrap [font-variant-numeric:tabular-nums]`}>
+        {row.people} {plural(row.people, 'osoba', 'osoby', 'osób')}
       </td>
-      <td className={CELL}>
-        {click && row.clickRate !== null && row.clickRate !== undefined ? (
-          <span className={`${PILL} ${TONE_CHIP[clickTone(row.clickRate)]}`}>{click}</span>
-        ) : (
-          <Dash text="za mało danych" />
-        )}
-      </td>
+      <td className={`${CELL} [font-variant-numeric:tabular-nums]`}>{pct(row.completionRate) ?? <Dash text="brak przypisań" />}</td>
+      <td className={`${CELL} [font-variant-numeric:tabular-nums]`}>{pct(row.clickRate) ?? <Dash text="za mało danych" />}</td>
       <td className={`${CELL} [font-variant-numeric:tabular-nums]`}>{pct(row.reportRate) ?? <Dash text="za mało danych" />}</td>
       <td className={CELL}>
         {row.kind === 'DEPARTMENT' && row.simulationDifficulty ? (
@@ -61,9 +53,9 @@ function Row({ row }: { row: RiskRow }) {
           <Dash text="nie dotyczy" />
         )}
       </td>
-      <td className={`${CELL} rounded-r-lg text-right`}>
+      <td className={CELL}>
         {row.score !== null && row.level !== null ? (
-          <span className={`${PILL} min-w-[44px] ${TONE_CHIP[riskTone(row.score)]}`}>
+          <span className={`font-bold [font-variant-numeric:tabular-nums] ${TONE_TEXT[riskTone(row.score)]}`}>
             {row.score}
             <span className="sr-only">, ryzyko {LEVEL_SHORT[row.level]}</span>
           </span>
@@ -90,6 +82,7 @@ export default function DepartmentsRiskTable({
     <DashCard
       title="Działy"
       titleId="departments-heading"
+      subtitle="Wyniki i poziom ryzyka w zespołach"
       action={
         risk !== null && (
           <>
@@ -115,28 +108,33 @@ export default function DepartmentsRiskTable({
       ) : (
         // Przewijanie poziome tylko wewnątrz karty (telefon); fokus z klawiatury pozwala przewinąć strzałkami. `relative`: teksty sr-only
         // w komórkach (position: absolute) muszą mieć blok zawierający wewnątrz przewijanego kontenera - inaczej wystają poza stronę.
-        <div className="relative -mx-1 overflow-x-auto px-1" tabIndex={0} role="group" aria-label="Tabela działów - przewiń w bok, aby zobaczyć wszystkie kolumny">
-          <table className="w-full min-w-[600px] border-separate border-spacing-0 text-[13.5px]">
-            <thead>
-              <tr>
-                {['Dział', 'Osoby', 'Ukończenie', 'Kliknięcia', 'Zgłoszenia', 'Trudność', 'Ryzyko'].map((label, index, all) => (
-                  <th
-                    key={label}
-                    scope="col"
-                    className={`border-b border-border px-3 pb-4 font-semibold ${index === all.length - 1 ? 'text-right' : 'text-left'}`}
-                  >
-                    {label}
-                  </th>
+        <>
+          <div className="relative overflow-x-auto" tabIndex={0} role="group" aria-label="Tabela działów - przewiń w bok, aby zobaczyć wszystkie kolumny">
+            <table className="w-full min-w-[600px] border-separate border-spacing-0 text-[13.5px]">
+              <thead>
+                <tr>
+                  {['Dział', 'Osoby', 'Ukończenie', 'Kliknięcia', 'Zgłoszenia', 'Trudność', 'Ryzyko'].map((label, index, all) => (
+                    <th
+                      key={label}
+                      scope="col"
+                      className={`h-10 border-b border-border bg-raised px-3 text-left font-medium text-muted ${index === 0 ? 'rounded-tl-lg' : ''} ${index === all.length - 1 ? 'rounded-tr-lg' : ''}`}
+                    >
+                      {label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <Row key={`${row.kind}-${row.departmentId ?? row.name}`} row={row} />
                 ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <Row key={`${row.kind}-${row.departmentId ?? row.name}`} row={row} />
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 border-t border-border pt-3 text-[12.5px] text-muted">
+            Wyświetlono {rows.length} {plural(rows.length, 'dział', 'działy', 'działów')} • kliknięcia i zgłoszenia z ostatnich {phishingDays} dni
+          </p>
+        </>
       )}
     </DashCard>
   );

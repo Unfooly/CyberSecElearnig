@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { FOCUS_RING } from './Button';
 
 export interface TabItem<K extends string> {
@@ -6,6 +7,8 @@ export interface TabItem<K extends string> {
   label: string;
   /** Liczba przy etykiecie, np. „Kursy (70)”; brak = bez licznika. */
   count?: number | null;
+  /** Ikona przed etykietą (np. `<LineChart size={16} />` z lucide), dekoracyjna - komponent dodaje `aria-hidden`. */
+  icon?: ReactNode;
   /** Zakładka jako link (osobny adres widoku); bez `href` - przycisk zmieniający stan strony (`onChange`). */
   href?: string;
 }
@@ -42,6 +45,11 @@ export default function Tabs<K extends string>({
           }`;
           const content = (
             <>
+              {item.icon && (
+                <span aria-hidden="true" className="flex shrink-0">
+                  {item.icon}
+                </span>
+              )}
               {item.label}
               {item.count !== undefined && item.count !== null && <span className="tabular-nums text-muted">({item.count})</span>}
             </>

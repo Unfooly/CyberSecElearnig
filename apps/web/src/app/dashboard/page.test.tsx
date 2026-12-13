@@ -11,7 +11,12 @@ import type { DashboardStanding } from '@/lib/dashboard-standing-types';
 vi.mock('./_components/UsersComplianceTable', () => ({
   default: () => <div data-testid="users-compliance-table" />,
 }));
-vi.mock('./_components/RiskPeople', () => ({ default: () => <div data-testid="risk-people" /> }));
+vi.mock('./_components/RiskPeople', () => ({
+  default: () => <div data-testid="risk-people" />,
+  RiskPeopleScope: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  RiskPeopleLink: () => <div data-testid="risk-people" />,
+  RiskPeopleResults: () => null,
+}));
 // jsdom nie liczy layoutu - ResponsiveContainer nic nie rysuje; asercje po tabelach sr-only.
 vi.mock('recharts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('recharts')>();
@@ -236,7 +241,7 @@ describe('DashboardPage (D-238)', () => {
 
     const completion = screen.getByRole('group', { name: 'Ukończenie szkoleń' });
     expect(within(completion).getByText('50%')).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Zaległe szkolenia' })).toHaveTextContent(/^Zaległe szkolenia\s*są zaległości\s*1 osoba\s*1 zaległe przypisanie · najstarsze 3 dni$/);
+    expect(screen.getByRole('group', { name: 'Zaległe szkolenia' })).toHaveTextContent(/^Zaległe szkolenia\s*są zaległości\s*1 osoba\s*1 zaległe przypisanie • najstarsze 3 dni$/);
 
     expect(screen.getByText(/Wykres pojawi się po kampanii/)).toBeInTheDocument();
     expect(screen.getByText(/Porównanie działów pojawi się/)).toBeInTheDocument();
@@ -249,7 +254,7 @@ describe('DashboardPage (D-238)', () => {
     fireEvent.click(within(groups).getByRole('button', { name: 'Grupy ryzyka: jak czytać' }));
     expect(within(groups).getByRole('tooltip')).toHaveTextContent('Dane z opóźnieniem do 1 h.');
     fireEvent.keyDown(document, { key: 'Escape' });
-    const calendarCard = screen.getByRole('region', { name: 'Symulacje, grudzień' });
+    const calendarCard = screen.getByRole('region', { name: 'Symulacje (Grudzień)' });
     fireEvent.click(within(calendarCard).getByRole('button', { name: 'Kalendarz: jak czytać' }));
     expect(within(calendarCard).getByRole('tooltip')).toHaveTextContent('Brak zaplanowanej kampanii.');
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -279,7 +284,7 @@ describe('DashboardPage (D-238)', () => {
       'Liga działów',
       'Aktywność i symulacje',
       'Phishing w czasie',
-      'Symulacje, grudzień',
+      'Symulacje (Grudzień)',
       'Zgłoszenia od zespołu',
       'Moduły',
       'Zgodność i audyt',

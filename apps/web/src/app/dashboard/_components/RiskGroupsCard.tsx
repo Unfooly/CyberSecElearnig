@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { FOCUS_RING } from '@/components/ui/Button';
 import InfoTip from '@/components/ui/InfoTip';
-import DashCard, { Bar } from './DashCard';
+import DashCard from './DashCard';
 import { plural } from '@/lib/plural';
 import { visibilityDelayNote } from '@/lib/dashboard-format';
 import Pill from '@/components/ui/Pill';
@@ -11,7 +11,7 @@ import RiskGroupPeople from './RiskGroupPeople';
 import RiskGroupReactionsButton from './RiskGroupReactionsButton';
 import { GROUP_COPY, MANAGEMENT_SETUP } from './risk-groups-copy';
 
-// „Grupy ryzyka” (D-239, etap B1): ile osób jest w każdej grupie (agregat organizacji, pasek = odsetek wszystkich osób). Liczba od 3 osób
+// „Grupy ryzyka” (D-239, etap B1): ile osób jest w każdej grupie (agregat organizacji; makieta 1:1 D-314 - liczba z jednostką po prawej, bez paska, odsetek dla czytnika). Liczba od 3 osób
 // (0 też) - 1-2 osoby API zwraca jako null i pokazujemy „mniej niż 3 osoby”. Kierownictwo bez ścieżki NIS2 (D-241): bez wskazanej ścieżki
 // zarządu albo oznaczonego kierownictwa - wiersz ze wskazówką i odnośnikiem, bez liczby. Kliknięcia z opóźnieniem widoczności (API).
 // Reakcje automatyczne (D-244): przycisk otwiera ustawienia, znacznik „auto” przy grupach z włączoną reakcją. Lista osób - tylko przez
@@ -30,9 +30,9 @@ function AutoBadge() {
   );
 }
 
-// Wiersz wg makiety (D-299): nazwa grupy, pasek (odsetek wszystkich osób), liczba. 1-2 osoby - „< 3”; kierownictwo bez danych - kreska, a
-// co zrobić - w dymku „i” z odnośnikiem.
-const ROW = 'grid min-h-[39px] grid-cols-[minmax(0,1fr)_minmax(60px,140px)_44px] items-center gap-3.5 text-[14.5px]';
+// Wiersz wg makiety „new desig” Przegląd 1:1 (D-314): nazwa grupy po lewej, liczba osób z jednostką po prawej („19 osób”, „< 3 osoby”),
+// bez paska; odsetek wszystkich osób - dla czytnika. Kierownictwo bez danych - kreska, a co zrobić - w dymku „i” z odnośnikiem.
+const ROW = 'flex min-h-[44px] items-center justify-between gap-4 text-[14.5px]';
 
 function GroupRow({ group, total, minCount, auto }: { group: RiskGroupRow; total: number; minCount: number; auto: boolean }) {
   const copy = GROUP_COPY[group.kind];
@@ -53,8 +53,7 @@ function GroupRow({ group, total, minCount, auto }: { group: RiskGroupRow; total
             )}
           </InfoTip>
         </span>
-        <Bar value={0} />
-        <b className="text-right font-extrabold">
+        <b className="text-right font-bold">
           <span aria-hidden="true">–</span>
           <span className="sr-only">niedostępne</span>
         </b>
@@ -70,21 +69,19 @@ function GroupRow({ group, total, minCount, auto }: { group: RiskGroupRow; total
         <span className="sr-only">: {copy.detail}</span>
         {auto && <AutoBadge />}
       </span>
-      <Bar value={share !== null && group.count !== 0 ? Math.max(share, 3) : 0} />
       {group.count === null ? (
-        <b className="text-right font-extrabold">
-          <span aria-hidden="true">&lt; {minCount}</span>
+        <b className="shrink-0 text-right font-bold">
+          <span aria-hidden="true">
+            &lt; {minCount} {peopleWord(minCount)}
+          </span>
           <span className="sr-only">
             mniej niż {minCount} {peopleWord(minCount)}
           </span>
         </b>
       ) : (
-        <b className="text-right font-extrabold [font-variant-numeric:tabular-nums]">
-          {group.count}
-          <span className="sr-only">
-            {` ${peopleWord(group.count)}`}
-            {share !== null ? `, ${share}% wszystkich osób` : ''}
-          </span>
+        <b className="shrink-0 text-right font-bold [font-variant-numeric:tabular-nums]">
+          {group.count} {peopleWord(group.count)}
+          {share !== null && <span className="sr-only">{`, ${share}% wszystkich osób`}</span>}
         </b>
       )}
     </li>
@@ -113,24 +110,15 @@ export default function RiskGroupsCard({
     <DashCard
       title="Grupy ryzyka"
       titleId="risk-groups-heading"
+      subtitle="Pracownicy wymagający uwagi"
       action={
         riskGroups !== null && (
-          <>
-            <InfoTip label="Grupy ryzyka: jak czytać" align="right">
-              Osoby z podobną potrzebą szkoleniową; pasek to odsetek wszystkich osób ({riskGroups.people}). Liczbę pokazujemy od{' '}
+          <InfoTip label="Grupy ryzyka: jak czytać" align="right">
+              Osoby z podobną potrzebą szkoleniową (wszystkich osób: {riskGroups.people}). Liczbę pokazujemy od{' '}
               {riskGroups.minCount} {plural(riskGroups.minCount, 'osoby', 'osób', 'osób')}, żeby nie wskazywać konkretnych ludzi. Grupy kliknięć
               wypełnią się po kampaniach phishingowych, zaległości - po terminach szkoleń obowiązkowych.{delay ? ` ${delay}.` : ''} Reakcje
               automatyczne (kurs, ścieżka, przypomnienie) są domyślnie wyłączone - „auto” przy grupie oznacza włączoną.
-            </InfoTip>
-            <span className="print:hidden">
-              <RiskGroupReactionsButton
-                timezone={timezone}
-                initialData={reactionsPreview?.data}
-                initialHistory={reactionsPreview?.history}
-                defaultOpen={reactionsPreview?.open}
-              />
-            </span>
-          </>
+          </InfoTip>
         )
       }
     >
@@ -143,7 +131,19 @@ export default function RiskGroupsCard({
               <GroupRow key={group.kind} group={group} total={riskGroups.people} minCount={riskGroups.minCount} auto={auto.has(group.kind)} />
             ))}
           </ul>
-          <RiskGroupPeople />
+          {/* Link do listy osób przy dolnej krawędzi karty (makieta), obok „Reakcje automatyczne →” (ustawienie, na wydruku zbędne). */}
+          <div className="mt-auto">
+            <RiskGroupPeople
+              aside={
+                <RiskGroupReactionsButton
+                  timezone={timezone}
+                  initialData={reactionsPreview?.data}
+                  initialHistory={reactionsPreview?.history}
+                  defaultOpen={reactionsPreview?.open}
+                />
+              }
+            />
+          </div>
         </>
       )}
     </DashCard>

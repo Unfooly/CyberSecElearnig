@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { ArrowRight } from 'lucide-react';
 import { CARD_LINK } from './DashCard';
 import type { ReactionHistoryEntry, RiskGroupReactions } from '@/lib/risk-group-reactions';
 import RiskGroupReactionsDialog from './RiskGroupReactionsDialog';
@@ -25,6 +26,7 @@ export default function RiskGroupReactionsButton({
     <>
       <button type="button" onClick={() => setOpen(true)} className={CARD_LINK}>
         Reakcje automatyczne
+        <ArrowRight aria-hidden="true" size={15} strokeWidth={2} />
       </button>
       {open && (
         <RiskGroupReactionsDialog

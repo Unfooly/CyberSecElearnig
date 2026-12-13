@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { FOCUS_RING } from '@/components/ui/Button';
 import InfoTip from '@/components/ui/InfoTip';
-import { SOFT_BUTTON } from './DashCard';
+import { ArrowRight } from 'lucide-react';
+import { CARD_LINK } from './DashCard';
 import { plural } from '@/lib/plural';
 import type { RiskGroupsPeople } from '@/lib/dashboard-insights-types';
 import { GROUP_COPY } from './risk-groups-copy';
@@ -13,7 +14,8 @@ import { GROUP_COPY } from './risk-groups-copy';
 // zapisuje się w dzienniku wyników osobowych (zakres RISK_GROUPS). Bez włączonych wyników osobowych API zwraca 403 PERSONAL_RESULTS_DISABLED.
 type State = { kind: 'idle' } | { kind: 'loading' } | { kind: 'disabled' } | { kind: 'error' } | { kind: 'ready'; data: RiskGroupsPeople };
 
-export default function RiskGroupPeople() {
+/** `aside` - dodatkowa akcja po prawej w wierszu linku (np. „Reakcje automatyczne →”), przy braku miejsca w nowej linii. */
+export default function RiskGroupPeople({ aside }: { aside?: ReactNode } = {}) {
   const [state, setState] = useState<State>({ kind: 'idle' });
 
   async function load() {
@@ -33,14 +35,20 @@ export default function RiskGroupPeople() {
 
   return (
     <section aria-label="Osoby w grupach ryzyka" className="mt-4 border-t border-border pt-4">
-      <div className="flex min-h-[34px] items-center gap-3">
-        <p className="text-sm font-medium">Lista osób</p>
-        <InfoTip label="Lista osób: zasady">Lista osób wymaga włączonych wyników osobowych. Każde otwarcie zapisuje się w dzienniku.</InfoTip>
-        {state.kind !== 'ready' && (
-          <button type="button" onClick={load} disabled={state.kind === 'loading'} className={`ml-auto ${SOFT_BUTTON}`}>
-            {state.kind === 'loading' ? 'Ładowanie…' : 'Pokaż osoby'}
-          </button>
-        )}
+      {/* Makieta „new desig” 1:1 (D-314): link „Pokaż listę osób →” pod grupami; po wczytaniu - nagłówek „Lista osób”. */}
+      <div className="flex min-h-[34px] flex-wrap items-center gap-x-4 gap-y-2">
+        <span className="flex items-center gap-1.5">
+          {state.kind === 'ready' ? (
+            <p className="text-sm font-medium">Lista osób</p>
+          ) : (
+            <button type="button" onClick={load} disabled={state.kind === 'loading'} className={`${CARD_LINK} disabled:cursor-wait`}>
+              {state.kind === 'loading' ? 'Ładowanie…' : 'Pokaż listę osób'}
+              <ArrowRight aria-hidden="true" size={15} strokeWidth={2} />
+            </button>
+          )}
+          <InfoTip label="Lista osób: zasady">Lista osób wymaga włączonych wyników osobowych. Każde otwarcie zapisuje się w dzienniku.</InfoTip>
+        </span>
+        {aside && <span className="ml-auto print:hidden">{aside}</span>}
       </div>
 
       <div aria-live="polite">

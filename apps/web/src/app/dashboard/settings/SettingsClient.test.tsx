@@ -662,3 +662,30 @@ describe('SettingsClient: układ D-314 (zakładki, karty)', () => {
     expect(within(account).getByRole('button', { name: 'Wyloguj wszędzie' }).className).toMatch(/border-danger/);
   });
 });
+
+describe('SettingsClient: karta „Logowanie kontem Microsoft” (D-322, D-325)', () => {
+  const SSO = { available: true, connected: false, requireSso: false, connectedAt: null };
+
+  it('pierwsza karta sekcji „Pracownicy”, przed kartami zapisywanymi stopką', () => {
+    renderSettings({ initialSection: 'pracownicy', sso: SSO });
+    const headings = screen.getAllByRole('heading').map((heading) => heading.textContent);
+    const sso = headings.indexOf('Logowanie kontem Microsoft');
+    expect(sso).toBeGreaterThanOrEqual(0);
+    expect(sso).toBeLessThan(headings.indexOf('Dołączanie i widoczność'));
+    expect(screen.getByRole('button', { name: 'Podłącz Microsoft 365' })).toBeInTheDocument();
+  });
+
+  it('organizacja PENDING: wyjaśnienie zamiast przycisków; bez propa sso karta ukryta', () => {
+    const { unmount } = renderSettings({
+      initialSection: 'pracownicy',
+      sso: null,
+      organization: { ...BASE, status: 'PENDING_DOMAIN_VERIFICATION', domain: { ...BASE.domain!, verified: false, verifiedAt: null } },
+    });
+    expect(screen.getByText('Logowanie kontem Microsoft będzie dostępne po zweryfikowaniu domeny.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Podłącz Microsoft 365' })).not.toBeInTheDocument();
+    unmount();
+
+    renderSettings({ initialSection: 'pracownicy' });
+    expect(screen.queryByRole('heading', { name: 'Logowanie kontem Microsoft' })).not.toBeInTheDocument();
+  });
+});

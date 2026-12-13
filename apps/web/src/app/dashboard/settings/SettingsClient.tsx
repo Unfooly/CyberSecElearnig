@@ -477,6 +477,15 @@ export default function SettingsClient({
     ),
     pracownicy: (
       <>
+        {/* Logowanie kontem Microsoft (D-322, D-325): pierwsza karta, poza kartami zapisywanymi wspólną stopką „Zapisz zmiany” - jej akcje
+            działają od razu. Po weryfikacji domeny (API odrzuca organizację PENDING). */}
+        {isPending ? (
+          <SettingsSection id="logowanie-microsoft" icon={KeyRound} title="Logowanie kontem Microsoft">
+            <p className="text-sm text-muted">Logowanie kontem Microsoft będzie dostępne po zweryfikowaniu domeny.</p>
+          </SettingsSection>
+        ) : (
+          sso !== undefined && <MicrosoftSsoSettings initialStatus={sso} timezone={timezoneForDates} />
+        )}
         <SettingsSection id="dolaczanie-widocznosc" icon={Users} title="Dołączanie i widoczność" description="Jak pracownicy trafiają do organizacji i co widzą.">
           <SwitchList>
             <SwitchRow
@@ -510,14 +519,6 @@ export default function SettingsClient({
             />
           </SwitchList>
         </SettingsSection>
-        {/* Logowanie kontem Microsoft (D-322): po weryfikacji domeny (API odrzuca organizację PENDING). */}
-        {isPending ? (
-          <SettingsSection id="logowanie-microsoft" icon={KeyRound} title="Logowanie kontem Microsoft">
-            <p className="text-sm text-muted">Logowanie kontem Microsoft będzie dostępne po zweryfikowaniu domeny.</p>
-          </SettingsSection>
-        ) : (
-          sso !== undefined && <MicrosoftSsoSettings initialStatus={sso} />
-        )}
         {/* Dodatek Outlook (D-285): po weryfikacji domeny (API nie wydaje tokenów organizacji PENDING). */}
         {isPending ? (
           <SettingsSection id="outlook" icon={Mail} title="Przycisk „Zgłoś phishing” w Outlooku">

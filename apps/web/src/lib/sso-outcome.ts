@@ -20,7 +20,7 @@ const CONNECT_MESSAGES: Record<SsoOutcome, { ok: boolean; text: string }> = {
   },
   niedostepne: { ok: false, text: 'Logowanie kontem Microsoft jest chwilowo niedostępne. Spróbuj ponownie za chwilę.' },
   anulowano: { ok: false, text: 'Podłączanie przerwane - nic nie zmieniono.' },
-  sesja: { ok: false, text: 'Twoja sesja wygasła w trakcie podłączania. Odśwież stronę i podłącz jeszcze raz.' },
+  sesja: { ok: false, text: 'Twoja sesja wygasła w trakcie podłączania. Zaloguj się ponownie i podłącz jeszcze raz.' },
 };
 
 // Object.hasOwn, nie `in`: `?sso=__proto__` albo `toString` nie może trafić w prototyp (wywróciłoby ekran).

@@ -4,5 +4,54 @@
   "audioVersion": "v1",
   "model": "eleven_multilingual_v2",
   "language": "pl",
-  "entries": {}
+  "entries": {
+    "flagi#narration": {
+      "hash": "0797450d1ccb056e",
+      "key": "audio/faktura-na-piatek/v1/flagi/0797450d1ccb056e.mp3",
+      "textSha": "6979ff1b4ed3befb",
+      "durationMs": 8035,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    },
+    "okup#narration": {
+      "hash": "475b5ecf4170e48d",
+      "key": "audio/faktura-na-piatek/v1/okup/475b5ecf4170e48d.mp3",
+      "textSha": "f4a559e0fda221ef",
+      "durationMs": 6455,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    },
+    "kopia#narration": {
+      "hash": "e405bb2be4df3024",
+      "key": "audio/faktura-na-piatek/v1/kopia/e405bb2be4df3024.mp3",
+      "textSha": "28d146dd7470bdb0",
+      "durationMs": 6873,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    },
+    "zaplata#narration": {
+      "hash": "e5f0dbcd69659e3d",
+      "key": "audio/faktura-na-piatek/v1/zaplata/e5f0dbcd69659e3d.mp3",
+      "textSha": "d915e9d66cb9c5b8",
+      "durationMs": 6827,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    },
+    "pendrive#narration": {
+      "hash": "72aeb0b55430dac0",
+      "key": "audio/faktura-na-piatek/v1/pendrive/72aeb0b55430dac0.mp3",
+      "textSha": "16d97ac730fc8593",
+      "durationMs": 8452,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    },
+    "podsumowanie#narration": {
+      "hash": "3ede6e86e6dfd716",
+      "key": "audio/faktura-na-piatek/v1/podsumowanie/3ede6e86e6dfd716.mp3",
+      "textSha": "8fb3cd743e2df475",
+      "durationMs": 19087,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    }
+  }
 }

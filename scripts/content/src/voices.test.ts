@@ -15,6 +15,7 @@ const valid = {
   pawel: { pl: 'voice-pawel-pl', en: 'voice-pawel-en' },
   oszust: { sameAs: 'pawel' },
   'lektor-siec': 'voice-lektor-siec-12345',
+  'pawel-it': 'voice-pawel-it-12345',
 };
 
 describe('voices.json (rola głosu -> voiceId, D-082; per język i sameAs, D-114)', () => {

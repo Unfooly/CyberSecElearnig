@@ -18,7 +18,7 @@ export type EntraFlowMode = 'login' | 'connect';
 
 const MICROSOFT_LOGIN_HOST = 'login.microsoftonline.com';
 
-const TICKET_FORMAT =/^[A-Za-z0-9_-]{1,2048}$/;
+const TICKET_FORMAT = /^[A-Za-z0-9_-]{1,2048}$/;
 
 const cookieOptions = { httpOnly: true, secure: PRODUCTION, sameSite: 'lax' as const, path: '/' };
 

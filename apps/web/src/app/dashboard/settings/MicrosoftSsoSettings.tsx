@@ -17,7 +17,7 @@ const CONNECTION_ERROR = 'Nie udało się połączyć z serwerem. Sprawdź poł�
  * (adres w zweryfikowanej domenie) - wynik wraca adresem `?sso=` z /auth/microsoft/callback. Przełącznik „Wymagaj” i odłączenie działają
  * od razu (bez „Zapisz zmiany” - jak odłączenie dodatku Outlook), odłączenie z oknem potwierdzenia.
  */
-export default function MicrosoftSsoSettings({ initialStatus }: { initialStatus: SsoStatus | null }) {
+export default function MicrosoftSsoSettings({ initialStatus, timezone }: { initialStatus: SsoStatus | null; timezone?: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [status, setStatus] = useState<SsoStatus | null>(initialStatus);
@@ -109,7 +109,7 @@ export default function MicrosoftSsoSettings({ initialStatus }: { initialStatus:
         ) : (
           <>
             <p className="mb-4 text-sm text-muted">
-              Podłączone{status.connectedAt ? ` ${formatDateLong(status.connectedAt)}` : ''}. Przy pierwszym logowaniu konto Microsoft
+              Podłączone{status.connectedAt ? ` ${formatDateLong(status.connectedAt, timezone)}` : ''}. Przy pierwszym logowaniu konto Microsoft
               wiąże się z kontem w <span translate="no">Unfooly</span> po adresie e-mail.
             </p>
             <SwitchList>

@@ -13,7 +13,8 @@ export type SettingsHistoryKind =
   | 'MAIL_ANALYSIS_AI'
   | 'TRAINING_REMINDERS'
   | 'TIMEZONE'
-  | 'DEPARTMENT_DIFFICULTY';
+  | 'DEPARTMENT_DIFFICULTY'
+  | 'SSO_ENTRA';
 
 type AuditValue = Record<string, unknown> | null;
 
@@ -62,6 +63,12 @@ export function describeSettingsChange(entry: SettingsHistoryEntry): { subject: 
       const to = field(after, 'timezone');
       return { subject: 'Strefa czasowa', change: `${typeof from === 'string' ? from : '?'} → ${typeof to === 'string' ? to : '?'}` };
     }
+    case 'SSO_ENTRA':
+      // Podłączenie/odłączenie: { connected }; przełącznik „Wymagaj”: { requireSso } (apps/api EntraSsoService).
+      if (typeof field(after, 'connected') === 'boolean') {
+        return { subject: 'Logowanie kontem Microsoft', change: field(after, 'connected') === true ? 'podłączono' : 'odłączono' };
+      }
+      return { subject: 'Wymagaj logowania kontem Microsoft', change: onOff(after, 'requireSso') };
     case 'MANAGEMENT_FLAG':
       return {
         subject: `Kierownictwo: ${entry.objectLabel ?? 'usunięte konto'}`,

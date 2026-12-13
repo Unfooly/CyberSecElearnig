@@ -9,10 +9,11 @@ import { DEFAULT_TIMEZONE } from '@/lib/datetime';
 import type { OrganizationOverview } from '@/lib/organization';
 import type { PersonalResultsSettings, VisibilityAuditEntry } from '@/lib/phishing-types';
 import type { SettingsHistoryPage } from '@/lib/settings-history';
-import { Bell, Building2, CalendarClock, LogOut, Mail, MonitorSmartphone, ShieldCheck, UserRound, Users } from 'lucide-react';
+import { Bell, Building2, CalendarClock, KeyRound, LogOut, Mail, MonitorSmartphone, ShieldCheck, UserRound, Users } from 'lucide-react';
 import Pill from '@/components/ui/Pill';
 import { Role } from '@cyberszkolo/shared';
 import { ROLE_LABELS } from '@/lib/users-types';
+import MicrosoftSsoSettings, { type SsoStatus } from './MicrosoftSsoSettings';
 import OutlookAddinSettings from './OutlookAddinSettings';
 import PhishingResultsSettings from './PhishingResultsSettings';
 import SettingsHistory, { HistoryCard } from './SettingsHistory';
@@ -91,6 +92,8 @@ export interface SettingsClientProps {
   remindersEnabled: boolean | null;
   personalResults: { settings: PersonalResultsSettings; audit: VisibilityAuditEntry[] } | null;
   history: SettingsHistoryPage | null;
+  /** Logowanie kontem Microsoft (D-322); null - nie udało się wczytać albo organizacja PENDING; brak propa = karta ukryta. */
+  sso?: SsoStatus | null;
   /** E-mail i rola zalogowanej osoby (z tokenu) - karta „Profil”. */
   userEmail?: string | null;
   userRole?: Role | null;
@@ -107,7 +110,16 @@ const ROLE_NAMES: Record<Role, string> = {
  * osobowych i odłączenie dodatku to akcje natychmiastowe z oknem potwierdzenia. Wyjście z sekcji albo ze strony z niezapisanymi zmianami
  * pyta o potwierdzenie (nawigacja w sekcjach, wstecz/dalej, linki strony, zamknięcie karty).
  */
-export default function SettingsClient({ organization, initialSection, remindersEnabled, personalResults, history, userEmail, userRole }: SettingsClientProps) {
+export default function SettingsClient({
+  organization,
+  initialSection,
+  remindersEnabled,
+  personalResults,
+  history,
+  sso,
+  userEmail,
+  userRole,
+}: SettingsClientProps) {
   const router = useRouter();
   const isPending = organization.status === 'PENDING_DOMAIN_VERIFICATION';
   const domainVerified = organization.domain?.verified === true;
@@ -497,6 +509,14 @@ export default function SettingsClient({ organization, initialSection, reminders
             />
           </SwitchList>
         </SettingsSection>
+        {/* Logowanie kontem Microsoft (D-322): po weryfikacji domeny (API odrzuca organizację PENDING). */}
+        {isPending ? (
+          <SettingsSection id="logowanie-microsoft" icon={KeyRound} title="Logowanie kontem Microsoft">
+            <p className="text-sm text-muted">Logowanie kontem Microsoft będzie dostępne po zweryfikowaniu domeny.</p>
+          </SettingsSection>
+        ) : (
+          sso !== undefined && <MicrosoftSsoSettings initialStatus={sso} />
+        )}
         {/* Dodatek Outlook (D-285): po weryfikacji domeny (API nie wydaje tokenów organizacji PENDING). */}
         {isPending ? (
           <SettingsSection id="outlook" icon={Mail} title="Przycisk „Zgłoś phishing” w Outlooku">

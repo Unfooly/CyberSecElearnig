@@ -100,6 +100,11 @@ const PROTECTED: Row[] = [
   // Organizacja
   { route: './organization/domain/check/route.ts', method: 'POST', body: {} },
   { route: './organization/settings/route.ts', method: 'PATCH', body: { selfJoinEnabled: true } },
+  // Logowanie kontem Microsoft (D-322): podłączenie dzierżawy, „Wymagaj”, odłączenie; start logowania (bez sesji, ale tylko z naszej strony).
+  { route: './organization/sso/connect/start/route.ts', method: 'POST' },
+  { route: './organization/sso/route.ts', method: 'PATCH', body: { requireSso: true } },
+  { route: './organization/sso/route.ts', method: 'DELETE' },
+  { route: './auth/microsoft/start/route.ts', method: 'POST' },
   // Symulacje phishingowe
   { route: './phishing/campaigns/route.ts', method: 'POST', body: {
     name: 'Kampania',

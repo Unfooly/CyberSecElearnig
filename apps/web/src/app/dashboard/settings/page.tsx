@@ -10,6 +10,7 @@ import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import PageHeader from '@/components/ui/PageHeader';
 import SettingsClient from './SettingsClient';
+import { isSsoStatus, type SsoStatus } from './MicrosoftSsoSettings';
 import { parseSection } from './sections';
 import { isSettingsHistoryPage, type SettingsHistoryPage } from '@/lib/settings-history';
 
@@ -35,7 +36,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Rec
 
   // Ustawienia wyników osobowych, przypomnień i historia: tylko dla organizacji ACTIVE (API blokuje PENDING).
   const init = { headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store' as const };
-  const [resultsSettings, resultsAudit, reminderSettings, settingsHistory] =
+  const [resultsSettings, resultsAudit, reminderSettings, settingsHistory, ssoStatus] =
     result.ok && !isPending
       ? await Promise.all([
           fetchJson<PersonalResultsSettings>(`${API_URL}/phishing/results/settings`, init),
@@ -43,8 +44,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Rec
           fetchJson<{ remindersEnabled: boolean }>(`${API_URL}/course-assignments/settings`, init),
           // Historia zmian ustawień (B-199, D-246); jej błąd ukrywa tylko tę listę.
           fetchJson<SettingsHistoryPage>(`${API_URL}/organization/settings/history`, init),
+          // Logowanie kontem Microsoft (D-322); błąd pokazuje komunikat tylko w tej karcie.
+          fetchJson<SsoStatus>(`${API_URL}/organization/sso`, init),
         ])
-      : [null, null, null, null];
+      : [null, null, null, null, null];
 
   const content = (
     // Wspólny kontener (B-190): przy lewej krawędzi jak reszta panelu (D-316, D-321), do ~1152 px; sekcje w siatce 4/12 + 8/12 (D-318).
@@ -56,6 +59,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Rec
           remindersEnabled={reminderSettings?.ok && typeof reminderSettings.data.remindersEnabled === 'boolean' ? reminderSettings.data.remindersEnabled : null}
           personalResults={resultsSettings?.ok ? { settings: resultsSettings.data, audit: resultsAudit?.ok ? resultsAudit.data : [] } : null}
           history={settingsHistory?.ok && isSettingsHistoryPage(settingsHistory.data) ? settingsHistory.data : null}
+          sso={ssoStatus?.ok && isSsoStatus(ssoStatus.data) ? ssoStatus.data : null}
           userEmail={userEmail}
           userRole={tokenPayload?.role ?? null}
         />

@@ -213,6 +213,47 @@ describe('LoginPage', () => {
     expect(screen.getByRole('link', { name: /załóż organizację/i })).toHaveAttribute('href', '/register');
   });
 
+  it('„Zaloguj kontem Microsoft”: start przez BFF i przejście na adres Microsoftu z odpowiedzi (D-322)', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ authorizationUrl: 'https://login.microsoftonline.com/organizations/x' }) });
+    vi.stubGlobal('fetch', fetchMock);
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign });
+    render(<LoginPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zaloguj kontem Microsoft' }));
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('https://login.microsoftonline.com/organizations/x'));
+    expect(fetchMock).toHaveBeenCalledWith('/api/auth/microsoft/start', { method: 'POST' });
+  });
+
+  it('logowanie Microsoft niedostępne: komunikat z odpowiedzi, przycisk znów aktywny', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({ message: 'Logowanie kontem Microsoft jest chwilowo niedostępne.' }) }));
+    render(<LoginPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zaloguj kontem Microsoft' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('chwilowo niedostępne');
+    expect(screen.getByRole('button', { name: 'Zaloguj kontem Microsoft' })).toBeEnabled();
+  });
+
+  it('?sso=blad po powrocie od Microsoftu: nasz stały komunikat; nieznana wartość - nic', () => {
+    searchParams = new URLSearchParams({ sso: 'blad' });
+    const { unmount } = render(<LoginPage />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Nie udało się zalogować kontem Microsoft.');
+    unmount();
+
+    searchParams = new URLSearchParams({ sso: '<b>Twoje hasło wygasło</b>' });
+    render(<LoginPage />);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it.each(['__proto__', 'toString', 'constructor', 'sesja', 'podlaczono'])('?sso=%s: brak komunikatu, ekran działa', (value) => {
+    searchParams = new URLSearchParams({ sso: value });
+    render(<LoginPage />);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Zaloguj kontem Microsoft' })).toBeInTheDocument();
+  });
+
   it.each(['//evil.com', '/\evil.com', '/\t/evil.com', 'https://evil.com', 'javascript:alert(1)', undefined])(
     'wrogie redirectTo %j nie powoduje wyjścia poza aplikację - fallback /courses',
     async (redirectTo) => {

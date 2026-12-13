@@ -47,7 +47,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Rec
 
   const content = (
     // Wspólny kontener (B-190): margines jak w reszcie panelu; karty sekcji mają własne max 920 px (zakładki na pełną szerokość).
-    <PageContainer size={1280}>
+    <PageContainer size="form">
       {result.ok ? (
         <SettingsClient
           organization={result.data}

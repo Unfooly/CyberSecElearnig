@@ -114,7 +114,7 @@ export function RiskSummary({ risk, today }: { risk: RiskOverview; today: string
             <span className="min-w-0">
               Trend
               {lastMonths.length > 0 && (
-                <span className="ml-2 text-[12.5px] text-muted">
+                <span className="ml-2 text-[13px] text-muted">
                   {lastMonths.map((point) => `${formatMonthShort(point.month)} ${point.score}`).join(', ')}
                 </span>
               )}
@@ -157,7 +157,7 @@ function ScoreLabel({ score, level, size = 'lg' }: { score: number; level: RiskO
 /** Składowa w karcie połączonej (makieta 1:1): nazwa po lewej, liczba po prawej, bez paska. */
 function PlainLine({ label, value }: { label: string; value: number | null }) {
   return (
-    <div className="flex min-h-[42px] items-center justify-between gap-4 text-[14.5px]" data-risk-line={label}>
+    <div className="flex min-h-[42px] items-center justify-between gap-3 text-sm" data-risk-line={label}>
       <span className="min-w-0">{label}</span>
       {value === null ? (
         <span className="text-xs text-muted">brak danych</span>
@@ -195,7 +195,7 @@ export function RiskProgressCard({
                 Nie udało się wczytać wskaźnika ryzyka. Odśwież stronę za chwilę.
               </p>
             ) : (
-              <div className="grid items-center gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,180px)_minmax(0,1fr)]">
+              <div className="grid items-center gap-x-5 gap-y-4 sm:grid-cols-[minmax(0,180px)_minmax(0,1fr)]">
                 <div>
                   {risk.organization.score === null ? (
                     <NoScore />
@@ -210,7 +210,7 @@ export function RiskProgressCard({
                   <PlainLine label="Phishing" value={risk.organization.phishingScore} />
                   <PlainLine label="Zgłaszanie" value={reportingScore(risk)} />
                   {lastMonths.length > 0 && (
-                    <p aria-hidden="true" className="text-[12.5px] text-muted">
+                    <p aria-hidden="true" className="text-xs leading-relaxed text-muted">
                       Trend: {lastMonths.map((point) => `${formatMonthShort(point.month)} ${point.score}`).join(', ')}
                     </p>
                   )}

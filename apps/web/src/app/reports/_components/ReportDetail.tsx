@@ -269,7 +269,7 @@ export default function ReportDetail({ id }: { id: string }) {
                 ))}
               </ul>
               <form onSubmit={addNote} className="space-y-2">
-                <label className="block text-sm font-semibold">
+                <label className="block text-sm font-medium text-ink-2">
                   Nowa notatka
                   <textarea
                     value={note}
@@ -370,7 +370,7 @@ function HeadersCard({ headers }: { headers: string | null }) {
             tabIndex={0}
             role="region"
             aria-label="Nagłówki wiadomości"
-            className={`max-h-80 overflow-auto whitespace-pre rounded-btn border border-border bg-raised px-4 py-3 font-mono text-[12.5px] leading-relaxed text-ink ${FOCUS_RING}`}
+            className={`max-h-80 overflow-auto whitespace-pre rounded-btn border border-border bg-raised px-4 py-3 font-mono text-[13px] leading-relaxed text-ink ${FOCUS_RING}`}
           >
             {headers}
           </pre>

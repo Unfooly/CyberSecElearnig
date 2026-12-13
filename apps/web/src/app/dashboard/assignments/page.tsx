@@ -16,7 +16,7 @@ export default function AssignmentsPage() {
 
   return (
     <AppShell userEmail={userEmail}>
-      <PageContainer size={1280}>
+      <PageContainer size="wide">
         <AssignmentsPageClient />
       </PageContainer>
     </AppShell>

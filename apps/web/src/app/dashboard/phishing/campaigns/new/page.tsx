@@ -40,7 +40,7 @@ export default async function NewPhishingCampaignPage({ searchParams }: { search
 
   return (
     <AppShell userEmail={userEmail}>
-      <PageContainer size={1280}>
+      <PageContainer size="wide">
         <PageHeader
           title="Nowa kampania"
           actions={

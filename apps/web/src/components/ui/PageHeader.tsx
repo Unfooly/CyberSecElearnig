@@ -69,7 +69,7 @@ export default function PageHeader({
               </span>
             )}
           </div>
-          {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+          {subtitle && <p className="mt-1 text-sm leading-relaxed text-muted">{subtitle}</p>}
         </div>
         {/* Poniżej sm akcje zajmują pełną szerokość i każdy przycisk rośnie do równego udziału (flex-1) - od sm
             wracają do naturalnej szerokości (flex-none). */}

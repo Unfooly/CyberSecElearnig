@@ -33,7 +33,7 @@ export default async function GenerateTemplatePage() {
 
   return (
     <AppShell userEmail={userEmail}>
-      <PageContainer size={1280}>
+      <PageContainer size="wide">
         {/* Bez linku „Szablony” w nagłówku: przejście w aplikacji nie wywołuje beforeunload, a szkic (zużyte miejsce w limicie)
             istnieje tylko w pamięci strony. Powrót: „Wróć do listy” w edytorze (pyta o niezapisane zmiany). */}
         <PageHeader title="Szablon ze zrzutu maila" />

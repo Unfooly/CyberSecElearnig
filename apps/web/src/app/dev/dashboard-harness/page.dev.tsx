@@ -235,7 +235,7 @@ export default function DashboardHarnessPage({
   const days = parsePeriod(searchParams.days);
   return (
     <AppShell userEmail={HARNESS_ADMIN.email} navPreview={HARNESS_ADMIN.nav} currentPath="/dashboard">
-      <PageContainer size="full">
+      <PageContainer size="wide">
         <DashboardView
           summary={{ ...(small ? SMALL : DEMO), periodDays: days }}
           risk={small ? SMALL_RISK : DEMO_RISK}

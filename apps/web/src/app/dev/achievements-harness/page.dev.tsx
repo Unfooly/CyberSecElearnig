@@ -177,7 +177,7 @@ export default function AchievementsHarnessPage({ searchParams = {} }: { searchP
   return (
     // Ten sam szkielet co /courses/achievements - ta sama osoba demo w menu i na stronie.
     <AppShell userEmail={HARNESS_EMPLOYEE.email} role={Role.EMPLOYEE} navPreview={HARNESS_EMPLOYEE.nav} currentPath="/courses/achievements">
-      <PageContainer size="full">
+      <PageContainer size="wide">
         <AchievementsProfile
           badges={empty ? BADGES.map((badge) => ({ ...badge, isUnlocked: false, unlockedAt: null, pinned: null, ...(badge.hidden ? { title: null, description: null, conditionText: null, icon: 'pl/osiagniecie-tajne-zablokowane' } : {}) })) : BADGES}
           overview={empty ? { xp: 0, level: 1, nextLevelXp: 100, currentLevelProgressPercent: 0 } : { xp: HARNESS_EMPLOYEE.xp, level: HARNESS_EMPLOYEE.level, nextLevelXp: 450, currentLevelProgressPercent: 62 }}

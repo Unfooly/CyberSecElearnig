@@ -239,12 +239,19 @@ describe('PageHeader', () => {
 });
 
 describe('PageContainer', () => {
-  it.each([760, 900, 1080, 1280] as const)('size=%d ustawia max-w-[%dpx] i gutter 16 px na telefonie, 32 px od lg, górny odstęp 24 px (D-314)', (size) => {
+  it.each([
+    [760, 'max-w-[760px]'],
+    [900, 'max-w-[900px]'],
+    [1080, 'max-w-[1080px]'],
+    ['form', 'max-w-4xl'],
+    ['wide', 'max-w-[1440px]'],
+  ] as const)('size=%s ustawia %s, gutter 16 px na telefonie, 32 px od lg, górny odstęp 24 px; treść do lewej, bez mx-auto (D-314, D-316)', (size, maxW) => {
     render(<PageContainer size={size}>x</PageContainer>);
     const main = screen.getByText('x');
     expect(main.tagName).toBe('MAIN');
-    expect(main).toHaveClass(`max-w-[${size}px]`, 'mx-auto', 'w-full', 'px-4', 'pb-12', 'pt-6', 'sm:px-6', 'lg:px-8');
-    expect(main).not.toHaveClass('sm:pt-9', 'lg:px-10');
+    expect(main).toHaveClass(maxW, 'w-full', 'px-4', 'pb-12', 'pt-6', 'sm:px-6', 'lg:px-8');
+    // Osobno: `not.toHaveClass(a, b)` przechodzi, gdy brakuje choć jednej z klas.
+    for (const cls of ['mx-auto', 'sm:pt-9', 'lg:px-10']) expect(main).not.toHaveClass(cls);
   });
 });
 

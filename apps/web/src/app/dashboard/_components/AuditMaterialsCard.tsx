@@ -18,7 +18,7 @@ function Row({ title, format, children }: { title: string; format: string; child
     <li className="flex items-center gap-3 border-t border-border py-3.5 first:border-0 first:pt-0">
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">{title}</p>
-        <p className="text-[12.5px] text-muted">{format}</p>
+        <p className="text-[13px] text-muted">{format}</p>
       </div>
       {children}
     </li>

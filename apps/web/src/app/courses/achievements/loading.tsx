@@ -9,7 +9,7 @@ export default function AchievementsLoading() {
       <p className="sr-only" role="status">
         Ładowanie…
       </p>
-      <div className="mx-auto w-full max-w-[1280px] px-4 pb-12 pt-6 sm:px-6 sm:pt-9 lg:px-10" aria-busy="true" aria-hidden="true">
+      <div className="w-full max-w-[1440px] px-4 pb-12 pt-6 sm:px-6 lg:px-8" aria-busy="true" aria-hidden="true">
         <div className="mb-6 h-8 w-56 rounded-lg bg-border motion-safe:animate-pulse" />
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {[0, 1, 2, 3, 4, 5, 6, 7].map((index) => (

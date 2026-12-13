@@ -77,6 +77,11 @@
   --warning-soft-c: #fff3df;
   --danger-soft-c: #fdecea;
 
+  /* Typografia (D-316): font marki i `text-xs` 12/16 px; panel po zalogowaniu nadpisuje niżej ([data-ui='saas']). */
+  --font-ui: var(--font-jakarta), 'Plus Jakarta Sans', system-ui, sans-serif;
+  --fs-xs: 12px;
+  --lh-xs: 16px;
+
   --r-card: 16px;
   --r-btn: 10px;
   /* Promień przycisku (Button) - w ciemnym panelu pigułka (D-257), w jasnym motywie jak `--r-btn`. */
@@ -100,6 +105,10 @@
    raportu zostają jasne (:root i @media print). Kontrast tekstu (AA) sprawdza src/lib/theme-contrast.test.ts. */
 [data-theme='dark'] {
   color-scheme: dark;
+  /* Wygładzanie w skali szarości (D-316) wyłącznie pod jasnym tekstem na ciemnym tle - na jasnym tle odchudza glify, więc jasny motyw
+     (i jasne wyspy niżej) zostaje przy domyślnym renderowaniu systemu. */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   --c-ink: 255 255 255;
   --c-ink-2: 228 224 236;
   /* Tło strony #0B0810, rama treści panelu administratora #0E0A14, karta #16111E. */
@@ -186,6 +195,8 @@
 [data-theme='light'] {
   color-scheme: light;
   color: var(--ink);
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
   --glow-top: transparent;
   --card-sheen: transparent;
 }
@@ -207,8 +218,34 @@ body:has([data-theme='dark']) {
     font-size: 14px;
     line-height: 1.5;
     font-weight: 500;
-    -webkit-font-smoothing: antialiased;
   }
+}
+
+/* Typografia panelu po zalogowaniu (D-316, oba motywy i wydruk - ten sam układ niezależnie od motywu): Inter, tekst główny 14 px w wadze
+   regularnej, `text-xs` 13/20 px (opisy pomocnicze i daty nie mniejsze niż 13 px). Etykiety i nawigacja - `font-medium` w komponentach.
+   Uwaga: reguła stoi po `@tailwind utilities` z tą samą specyficznością co klasa, więc klasa `font-*` przekazana do samego kontenera
+   `ThemeScope` byłaby zignorowana - wagę i krój ustawiaj na elementach wewnątrz. Jasna wyspa (`data-theme="light"`, D-270) wewnątrz panelu
+   wróciłaby do tokenów z :root (Jakarta, `text-xs` 12 px) - dziś wysp w panelu nie ma; dodając taką, powtórz tam te trzy tokeny. */
+[data-ui='saas'] {
+  --font-ui: var(--font-inter), 'Inter', system-ui, sans-serif;
+  --fs-xs: 13px;
+  --lh-xs: 20px;
+  font-family: var(--font-ui);
+  font-weight: 400;
+  /* Warianty glifów Intera (cv02 otwarta 4, cv03/cv04 g i j bez ogonków, cv11 jednopiętrowe a) - czytelniejsze cyfry i litery w małych
+     rozmiarach. Bez wpływu na landing i odtwarzacz (inny font). */
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}
+/* Liczby w tabelach panelu w cyfrach o stałej szerokości - kolumny wartości trzymają się w pionie (karty KPI: klasa `tabular-nums`). */
+[data-ui='saas'] :is(td, th) {
+  font-variant-numeric: tabular-nums;
+}
+/* Pola tylko do odczytu (D-316, jasny motyw, zlecenie właściciela): lżejsza ramka (zinc-200) i szare tło (zinc-50) - odróżniają się od
+   pól edytowalnych. Ramka świadomie poniżej 3:1 (to nie kontrolka do obsługi, etykieta i treść zostają w pełnym kontraście). Specyficzność
+   (0,3,1) wygrywa też z `focus:border-*` i `aria-[invalid]:border-*` - pole readonly nie bywa błędne, a fokus rysuje pierścień z klas. */
+[data-ui='saas'][data-theme='light'] :is(input:not([type='checkbox'], [type='radio']), textarea)[readonly] {
+  border-color: #e4e4e7;
+  background-color: #fafafa;
 }
 
 /* Ustawienia v3 (D-291): bez opóźnienia dotyku (podwójne stuknięcie nie powiększa) na kontrolkach strony; na telefonie przyklejona stopka
@@ -331,8 +368,10 @@ body:has([data-theme='dark']) {
 @media screen {
   [data-ui='saas'][data-theme='light'] {
     color-scheme: light;
-    --c-ink: 22 17 30;
-    --c-ink-2: 58 52 70;
+    /* Tekst (D-316): neutralna skala zinc - główny zinc-900 (#18181B), etykiety i nawigacja zinc-700 (#3F3F46), pomocniczy, daty
+       i placeholder zinc-600 (#52525B, >= 6:1 na polu formularza i tłach „soft” - AA z zapasem). */
+    --c-ink: 24 24 27;
+    --c-ink-2: 63 63 70;
     --c-paper: 248 247 251;
     --c-frame: 248 247 251;
     --c-surface: 255 255 255;
@@ -343,8 +382,8 @@ body:has([data-theme='dark']) {
     --c-nav-panel: 255 255 255;
     --c-field: 243 241 247;
     --c-info: 124 58 237;
-    --c-muted: 107 101 119;
-    --c-muted-2: 107 101 119;
+    --c-muted: 82 82 91;
+    --c-muted-2: 82 82 91;
     --c-accent: 124 58 237;
     --c-accent-solid: 124 58 237;
     --c-accent-hover: 109 40 217;
@@ -369,12 +408,12 @@ body:has([data-theme='dark']) {
     --warning-soft-c: #ffedd5;
     --danger-soft-c: #fee2e2;
 
-    --ink: #16111e;
+    --ink: #18181b;
     --paper: #f8f7fb;
     --surface: #ffffff;
     --border: #eeebf3;
-    --muted: #6b6577;
-    --muted-2: #6b6577;
+    --muted: #52525b;
+    --muted-2: #52525b;
     --accent: #7c3aed;
     --accent-hover: #6d28d9;
     --accent-soft: #f1eafe;

@@ -69,7 +69,7 @@ export default async function AchievementsPage() {
     // Tło, kontener i błąd w tokenach aplikacji (B-190: strona miała własną paletę slate i inny kontener niż reszta). Bez małego linku
     // „← Wróć do kursów” - „Kursy” są w górnym menu, a link był celem dotyku poniżej 44 px.
     <AppShell userEmail={userEmail} role={payload?.role}>
-      <PageContainer size="full">
+      <PageContainer size="wide">
         {result.ok && Array.isArray(result.data) ? (
           <AchievementsProfile
             badges={result.data}

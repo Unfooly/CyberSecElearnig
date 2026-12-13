@@ -16,7 +16,8 @@ export const CHART = {
   ink: 'rgb(var(--c-ink))',
 } as const;
 
-export const CHART_TICK = { fontSize: 12, fill: CHART.axis } as const;
+// 13 px (D-316): osie to miesiące i wartości - daty i opisy w panelu nie mniejsze niż 13 px.
+export const CHART_TICK = { fontSize: 13, fill: CHART.axis } as const;
 
 export const CHART_TOOLTIP: { contentStyle: CSSProperties; labelStyle: CSSProperties; itemStyle: CSSProperties } = {
   contentStyle: {
@@ -24,7 +25,7 @@ export const CHART_TOOLTIP: { contentStyle: CSSProperties; labelStyle: CSSProper
     border: '1px solid rgb(var(--c-border-strong))',
     borderRadius: 10,
     color: 'rgb(var(--c-ink))',
-    fontSize: 12,
+    fontSize: 13,
   },
   labelStyle: { color: 'rgb(var(--c-muted))' },
   itemStyle: { color: 'rgb(var(--c-ink))' },

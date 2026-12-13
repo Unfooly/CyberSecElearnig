@@ -27,7 +27,7 @@ export default function ReportDetailPage({ params }: { params: { id: string } })
   return (
     <AppShell userEmail={payload.email ?? null} role={payload.role}>
       {/* Dwie kolumny od lg (D-314) - szerzej niż dawna jedna kolumna (900). */}
-      <PageContainer size={1280}>
+      <PageContainer size="wide">
         <ReportDetail id={params.id} />
       </PageContainer>
     </AppShell>

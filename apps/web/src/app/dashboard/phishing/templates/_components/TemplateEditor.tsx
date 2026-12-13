@@ -9,7 +9,7 @@ import { formatDateTime } from '@/lib/datetime';
 import { TEMPLATE_EDITABLE_FIELDS, type PhishingTemplate, type PhishingTemplateEdit, type TemplatePreview } from '@/lib/phishing-types';
 
 const INPUT =
-  'h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:bg-paper disabled:text-muted';
+  'h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-normal focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:bg-paper disabled:text-muted';
 const TEXTAREA =
   'w-full rounded-btn border border-border-strong bg-surface p-3 font-mono text-[13px] focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:bg-paper disabled:text-muted';
 
@@ -181,15 +181,15 @@ export default function TemplateEditor({
           <CardHeader title="Nadawca i temat" />
           <div className="space-y-4 p-5">
             <div>
-              <label htmlFor="name" className="mb-1 block text-sm font-semibold">Nazwa szablonu</label>
+              <label htmlFor="name" className="mb-1 block text-sm font-medium text-ink-2">Nazwa szablonu</label>
               <input id="name" className={INPUT} value={values.name} disabled={readOnly} onChange={(e) => set('name', e.target.value)} />
             </div>
             <div>
-              <label htmlFor="senderName" className="mb-1 block text-sm font-semibold">Nazwa wyświetlana nadawcy</label>
+              <label htmlFor="senderName" className="mb-1 block text-sm font-medium text-ink-2">Nazwa wyświetlana nadawcy</label>
               <input id="senderName" className={INPUT} value={values.senderName} disabled={readOnly} onChange={(e) => set('senderName', e.target.value)} />
             </div>
             <div>
-              <label htmlFor="senderLocalPart" className="mb-1 block text-sm font-semibold">Adres nadawcy</label>
+              <label htmlFor="senderLocalPart" className="mb-1 block text-sm font-medium text-ink-2">Adres nadawcy</label>
               <div className="flex items-center gap-2">
                 <input id="senderLocalPart" aria-describedby="senderLocalPart-hint" className={INPUT} value={values.senderLocalPart} disabled={readOnly} spellCheck={false} autoComplete="off" onChange={(e) => set('senderLocalPart', e.target.value)} />
                 <span className="shrink-0 text-sm font-semibold text-muted">@{domain ?? '(domena nieskonfigurowana)'}</span>
@@ -199,7 +199,7 @@ export default function TemplateEditor({
               </p>
             </div>
             <div>
-              <label htmlFor="subject" className="mb-1 block text-sm font-semibold">Temat</label>
+              <label htmlFor="subject" className="mb-1 block text-sm font-medium text-ink-2">Temat</label>
               <input id="subject" className={INPUT} value={values.subject} disabled={readOnly} onChange={(e) => set('subject', e.target.value)} />
             </div>
           </div>

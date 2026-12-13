@@ -11,7 +11,7 @@ export default function ReportDetailHarnessPage() {
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   return (
     <AppShell userEmail={HARNESS_ADMIN.email} navPreview={HARNESS_ADMIN.nav} currentPath="/reports">
-      <PageContainer size={1280}>
+      <PageContainer size="wide">
         <ReportDetail id="harness" />
       </PageContainer>
     </AppShell>

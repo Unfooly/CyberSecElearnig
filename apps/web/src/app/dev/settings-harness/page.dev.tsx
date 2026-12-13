@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { Role } from '@cyberszkolo/shared';
 import AppShell from '@/components/shell/AppShell';
 import { HARNESS_ADMIN, HARNESS_DOMAIN } from '../harness-org';
 import PageContainer from '@/components/ui/PageContainer';
@@ -44,6 +45,8 @@ export default function SettingsHarnessPage({
         <SettingsClient
           organization={organization}
           initialSection={parseSection(searchParams.sekcja)}
+          userEmail={HARNESS_ADMIN.email}
+          userRole={Role.ORG_ADMIN}
           remindersEnabled={pending ? null : true}
           personalResults={
             pending

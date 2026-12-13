@@ -9,14 +9,38 @@ import { DEFAULT_TIMEZONE } from '@/lib/datetime';
 import type { OrganizationOverview } from '@/lib/organization';
 import type { PersonalResultsSettings, VisibilityAuditEntry } from '@/lib/phishing-types';
 import type { SettingsHistoryPage } from '@/lib/settings-history';
+import { Bell, Building2, CalendarClock, LogOut, Mail, MonitorSmartphone, ShieldCheck, UserRound, Users } from 'lucide-react';
+import Pill from '@/components/ui/Pill';
+import { Role } from '@cyberszkolo/shared';
+import { ROLE_LABELS } from '@/lib/users-types';
 import OutlookAddinSettings from './OutlookAddinSettings';
 import PhishingResultsSettings from './PhishingResultsSettings';
-import SettingsHistory from './SettingsHistory';
+import SettingsHistory, { HistoryCard } from './SettingsHistory';
 import { SECTIONS, parseSection, sectionHref, sectionLabel, type SectionId } from './sections';
-import { ConfirmDialog, FIELD_CLASS, FieldError, LiveRegion, SettingsFooter, Subsection, SwitchRow, type LiveMessage } from './settings-ui';
+import {
+  ConfirmDialog,
+  FIELD_CLASS,
+  FieldError,
+  LiveRegion,
+  SettingsCard,
+  SettingsFooter,
+  SwitchList,
+  SwitchRow,
+  type IconType,
+  type LiveMessage,
+} from './settings-ui';
 
 const COUNTRY_NAMES: Record<string, string> = { PL: 'Polska' };
 const TIMEZONE_CHOICES = ['Europe/Warsaw', 'Europe/Berlin', 'Europe/London', 'Europe/Kyiv', 'UTC'];
+const SECTION_ICONS: Record<SectionId, IconType> = {
+  organizacja: Building2,
+  pracownicy: Users,
+  powiadomienia: Bell,
+  prywatnosc: ShieldCheck,
+  konto: UserRound,
+};
+/** Stały harmonogram przypomnień (D-233; zadanie w API, bez ustawienia). */
+const REMINDER_SCHEDULE = ['Tydzień przed terminem', 'Dzień przed', 'Dzień po terminie'];
 
 /** Wartości zapisywane przyciskiem „Zapisz” (sekcje ze stopką). `reminders` = null - ustawienie niedostępne (błąd API albo PENDING). */
 interface Values {
@@ -49,7 +73,7 @@ const FIELD_INPUT_ID: Record<Field, string> = {
   reminders: 'ustawienia-przypomnienia',
 };
 
-const NETWORK_ERROR = 'Nie udało się połączyć z serwerem. Sprawdź połączenie i kliknij „Zapisz” ponownie.';
+const NETWORK_ERROR = 'Nie udało się połączyć z serwerem. Sprawdź połączenie i kliknij „Zapisz zmiany” ponownie.';
 
 function apiError(data: unknown, fallback: string): string {
   const message = (data as { message?: unknown } | null)?.message;
@@ -67,15 +91,23 @@ export interface SettingsClientProps {
   remindersEnabled: boolean | null;
   personalResults: { settings: PersonalResultsSettings; audit: VisibilityAuditEntry[] } | null;
   history: SettingsHistoryPage | null;
+  /** E-mail i rola zalogowanej osoby (z tokenu) - karta „Profil”. */
+  userEmail?: string | null;
+  userRole?: Role | null;
 }
 
+const ROLE_NAMES: Record<Role, string> = {
+  ...ROLE_LABELS,
+  [Role.SUPER_ADMIN]: 'Super administrator',
+};
+
 /**
- * Ustawienia organizacji (D-291, układ D-304): przełącznik sekcji w nagłówku (`?sekcja=`), karta sekcji z podsekcjami i osobna karta
- * „Historia zmian”. Zmiany przełączników i strefy czasowej zostają lokalne do „Zapisz” (sekcja ze stopką); „Wyloguj wszędzie”, włączenie wyników
+ * Ustawienia organizacji (D-291, układ D-314): zakładki z ikonami pod tytułem (`?sekcja=`), każda część sekcji w osobnej karcie i osobna
+ * karta „Historia zmian”. Zmiany przełączników i strefy czasowej zostają lokalne do „Zapisz zmiany” (karta ze stopką); „Wyloguj wszędzie”, włączenie wyników
  * osobowych i odłączenie dodatku to akcje natychmiastowe z oknem potwierdzenia. Wyjście z sekcji albo ze strony z niezapisanymi zmianami
  * pyta o potwierdzenie (nawigacja w sekcjach, wstecz/dalej, linki strony, zamknięcie karty).
  */
-export default function SettingsClient({ organization, initialSection, remindersEnabled, personalResults, history }: SettingsClientProps) {
+export default function SettingsClient({ organization, initialSection, remindersEnabled, personalResults, history, userEmail, userRole }: SettingsClientProps) {
   const router = useRouter();
   const isPending = organization.status === 'PENDING_DOMAIN_VERIFICATION';
   const domainVerified = organization.domain?.verified === true;
@@ -307,7 +339,7 @@ export default function SettingsClient({ organization, initialSection, reminders
     setErrors(nextErrors);
     const failed = fields.filter((field) => nextErrors[field]);
     if (failed.length > 0) {
-      setMessage({ kind: 'error', text: 'Nie wszystko zapisano. Popraw zaznaczone ustawienia i kliknij „Zapisz” ponownie.' });
+      setMessage({ kind: 'error', text: 'Nie wszystko zapisano. Popraw zaznaczone ustawienia i kliknij „Zapisz zmiany” ponownie.' });
       setFocusField(failed[0]);
     } else {
       setMessage({ kind: 'success', text: 'Zapisano' });
@@ -327,11 +359,17 @@ export default function SettingsClient({ organization, initialSection, reminders
 
   const panels: Record<SectionId, ReactNode> = {
     organizacja: (
-      <>
-        <Subsection title="Dane firmy">
+      <SettingsCard
+        id="dane-organizacji"
+        icon={Building2}
+        title="Dane organizacji"
+        description="Dane firmy z rejestracji, domena i strefa czasowa."
+        footer={section === 'organizacja' ? footer : undefined}
+      >
+        <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+          <ReadOnlyField id="ustawienia-nazwa" name="nazwaWyswietlana" label="Nazwa wyświetlana" value={organization.name} />
           {billing ? (
-            <div className="grid gap-x-[22px] gap-y-4 sm:grid-cols-2">
-              <ReadOnlyField id="ustawienia-nazwa" name="nazwaWyswietlana" label="Nazwa wyświetlana" value={organization.name} />
+            <>
               <ReadOnlyField id="ustawienia-pelna-nazwa" name="pelnaNazwa" label="Pełna nazwa firmy" value={billing.legalName} />
               <ReadOnlyField id="ustawienia-nip" name="nip" label="NIP" value={billing.taxId} numeric />
               <ReadOnlyField id="ustawienia-kraj" name="kraj" label="Kraj" value={COUNTRY_NAMES[billing.country] ?? billing.country} />
@@ -343,18 +381,13 @@ export default function SettingsClient({ organization, initialSection, reminders
                   value={`${billing.addressLine}, ${billing.postalCode} ${billing.city}`}
                 />
               </div>
-            </div>
+            </>
           ) : (
-            <div className="grid gap-x-[22px] gap-y-4 sm:grid-cols-2">
-              <ReadOnlyField id="ustawienia-nazwa" name="nazwaWyswietlana" label="Nazwa wyświetlana" value={organization.name} />
-              <p className="text-sm text-muted sm:col-span-2">Brak danych firmy.</p>
-            </div>
+            <p className="self-end text-sm text-muted sm:pb-3">Brak danych firmy.</p>
           )}
-          <p className="mt-2 text-[12.5px] text-muted">Zmiana danych: napisz do nas.</p>
-        </Subsection>
+          <p className="-mt-1 text-[12.5px] text-muted sm:col-span-2">Zmiana danych firmy: napisz do nas.</p>
 
-        <Subsection title="Domena i czas">
-          <div className="grid gap-x-[22px] gap-y-4 sm:grid-cols-2">
+          <div className="min-w-0 border-t border-border pt-4 sm:col-span-2 sm:grid sm:grid-cols-2 sm:gap-x-5">
             <div className="min-w-0">
               {domain ? (
                 <>
@@ -372,13 +405,12 @@ export default function SettingsClient({ organization, initialSection, reminders
                       value={domain.name}
                       title={domain.name}
                       aria-describedby="ustawienia-domena-stan"
-                      className={`${FIELD_CLASS} truncate pr-44`}
+                      className={`${FIELD_CLASS} truncate pr-48`}
                     />
-                    <span
-                      id="ustawienia-domena-stan"
-                      className={`pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[13px] font-bold ${domain.verified ? 'text-success' : 'text-warning'}`}
-                    >
-                      {domain.verified ? 'zweryfikowana' : 'czeka na weryfikację'}
+                    <span id="ustawienia-domena-stan" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
+                      <Pill tone={domain.verified ? 'ok' : 'warn'} dot>
+                        {domain.verified ? 'zweryfikowana' : 'czeka na weryfikację'}
+                      </Pill>
                     </span>
                   </div>
                   {!domain.verified && (
@@ -394,7 +426,7 @@ export default function SettingsClient({ organization, initialSection, reminders
                 </>
               )}
             </div>
-            <div className="min-w-0">
+            <div className="mt-4 min-w-0 sm:mt-0">
               <label htmlFor={FIELD_INPUT_ID.timezone} className="mb-1.5 block text-[13px] font-semibold">
                 Strefa czasowa
               </label>
@@ -421,71 +453,103 @@ export default function SettingsClient({ organization, initialSection, reminders
               <FieldError id="ustawienia-strefa-blad" message={errors.timezone} />
             </div>
           </div>
-        </Subsection>
-      </>
+        </div>
+      </SettingsCard>
     ),
     pracownicy: (
       <>
-        <Subsection title="Dołączanie">
-          <SwitchRow
-            id={FIELD_INPUT_ID.selfJoin}
-            name="samodzielneDolaczanie"
-            label="Pozwól pracownikom dołączać samodzielnie"
-            checked={draft.selfJoin}
-            disabled={!domainVerified}
-            onChange={(next) => setField('selfJoin', next)}
-            error={errors.selfJoin}
-            description={
-              // Nic jeszcze nie czyta `selfJoinEnabled` (CLAUDE.md, „Planowane”) - opis nie obiecuje działania, którego nie ma (B-190).
-              <>
-                Osoby z domeny <span translate="no">{domain?.name ?? 'firmowej'}</span> dołączą bez zaproszenia. Zacznie działać wkrótce, wybór
-                zapamiętamy.
-              </>
-            }
-          />
-          {!domainVerified && <p className="text-[13px] text-muted">Ta opcja będzie dostępna po zweryfikowaniu domeny.</p>}
-        </Subsection>
-        <Subsection title="Ranking">
-          <SwitchRow
-            id={FIELD_INPUT_ID.leaderboard}
-            name="ranking"
-            label="Pokazuj ranking organizacji"
-            checked={draft.leaderboard}
-            onChange={(next) => setField('leaderboard', next)}
-            error={errors.leaderboard}
-            description="Pierwsza dziesiątka i własne miejsce (imię, inicjał nazwiska, XP), tylko w Twojej organizacji."
-          />
-        </Subsection>
+        <SettingsCard id="dolaczanie-widocznosc" icon={Users} title="Dołączanie i widoczność" description="Jak pracownicy trafiają do organizacji i co widzą.">
+          <SwitchList>
+            <SwitchRow
+              id={FIELD_INPUT_ID.selfJoin}
+              name="samodzielneDolaczanie"
+              label="Pozwól pracownikom dołączać samodzielnie"
+              checked={draft.selfJoin}
+              disabled={!domainVerified}
+              onChange={(next) => setField('selfJoin', next)}
+              error={errors.selfJoin}
+              description={
+                // Nic jeszcze nie czyta `selfJoinEnabled` (CLAUDE.md, „Planowane”) - opis nie obiecuje działania, którego nie ma (B-190).
+                domainVerified ? (
+                  <>
+                    Osoby z domeny <span translate="no">{domain?.name ?? 'firmowej'}</span> dołączą bez zaproszenia. Zacznie działać wkrótce,
+                    wybór zapamiętamy.
+                  </>
+                ) : (
+                  'Ta opcja będzie dostępna po zweryfikowaniu domeny.'
+                )
+              }
+            />
+            <SwitchRow
+              id={FIELD_INPUT_ID.leaderboard}
+              name="ranking"
+              label="Pokazuj ranking organizacji"
+              checked={draft.leaderboard}
+              onChange={(next) => setField('leaderboard', next)}
+              error={errors.leaderboard}
+              description="Pierwsza dziesiątka i własne miejsce (imię, inicjał nazwiska, XP), tylko w Twojej organizacji."
+            />
+          </SwitchList>
+        </SettingsCard>
         {/* Dodatek Outlook (D-285): po weryfikacji domeny (API nie wydaje tokenów organizacji PENDING). */}
         {isPending ? (
-          <Subsection title="Przycisk „Zgłoś phishing” w Outlooku">
+          <SettingsCard id="outlook" icon={Mail} title="Przycisk „Zgłoś phishing” w Outlooku">
             <p className="text-sm text-muted">Dodatek będzie dostępny po zweryfikowaniu domeny.</p>
-          </Subsection>
+          </SettingsCard>
         ) : (
           <OutlookAddinSettings aiEnabled={draft.ai} onAiChange={(next) => setField('ai', next)} aiError={errors.ai} />
+        )}
+        {/* Przełączniki z dwóch kart zapisuje jeden przycisk - osobny pasek pod kartami sekcji. Na telefonie przyklejony do dołu ekranu
+            przez całą sekcję (rodzicem jest <section> ze wszystkimi kartami, więc sticky ma gdzie się przesuwać). */}
+        {section === 'pracownicy' && (
+          <div className="rounded-card border border-border bg-surface max-md:sticky max-md:bottom-0 max-md:z-10 [&>div]:rounded-t-card [&>div]:border-t-0">
+            {footer}
+          </div>
         )}
       </>
     ),
     powiadomienia: (
-      <>
-        <Subsection title="Przypomnienia">
-          {draft.reminders === null ? (
-            <p className="text-sm text-muted">
-              {isPending ? 'Przypomnienia będą dostępne po zweryfikowaniu domeny.' : 'Nie udało się wczytać ustawienia przypomnień. Odśwież stronę za chwilę.'}
-            </p>
-          ) : (
-            <SwitchRow
-              id={FIELD_INPUT_ID.reminders}
-              name="przypomnienia"
-              label="Wysyłaj przypomnienia e-mailem"
-              checked={draft.reminders}
-              onChange={(next) => setField('reminders', next)}
-              error={errors.reminders}
-              description="Do osób z nieukończonym kursem: tydzień przed terminem, dzień przed i dzień po, w godzinach 8-18."
-            />
-          )}
-        </Subsection>
-      </>
+      <SettingsCard
+        id="przypomnienia"
+        icon={Bell}
+        title="Przypomnienia e-mail"
+        description="Do osób z nieukończonym kursem, w godzinach 8-18."
+        footer={section === 'powiadomienia' && draft.reminders !== null ? footer : undefined}
+      >
+        {draft.reminders === null ? (
+          <p className="text-sm text-muted">
+            {isPending ? 'Przypomnienia będą dostępne po zweryfikowaniu domeny.' : 'Nie udało się wczytać ustawienia przypomnień. Odśwież stronę za chwilę.'}
+          </p>
+        ) : (
+          <>
+            <SwitchList>
+              <SwitchRow
+                id={FIELD_INPUT_ID.reminders}
+                name="przypomnienia"
+                label="Wysyłaj przypomnienia e-mailem"
+                checked={draft.reminders}
+                onChange={(next) => setField('reminders', next)}
+                error={errors.reminders}
+                description="Automatycznie, według stałego harmonogramu poniżej."
+              />
+            </SwitchList>
+            {/* Harmonogram jest stały (API nie pozwala go zmieniać) - chipy tylko informują, nie są przyciskami. */}
+            <div className={`mt-3 border-t border-border pt-4 ${draft.reminders ? '' : 'opacity-60'}`}>
+              <p id="harmonogram-przypomnien" className="text-[13px] font-medium text-muted">
+                Harmonogram
+              </p>
+              <ul aria-labelledby="harmonogram-przypomnien" className="mt-2 flex flex-wrap gap-2">
+                {REMINDER_SCHEDULE.map((label) => (
+                  <li key={label} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-raised px-3 text-[13px] font-medium">
+                    <CalendarClock className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
+                    {label}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </>
+        )}
+      </SettingsCard>
     ),
     prywatnosc: personalResults ? (
       <PhishingResultsSettings
@@ -496,13 +560,13 @@ export default function SettingsClient({ organization, initialSection, reminders
         resetSignal={privacyReset}
       />
     ) : (
-      <Subsection title="Wyniki osobowe symulacji">
+      <SettingsCard id="wyniki-osobowe" icon={ShieldCheck} title="Wyniki osobowe symulacji">
         <p className="text-sm text-muted">
           {isPending ? 'Ustawienie będzie dostępne po zweryfikowaniu domeny.' : 'Nie udało się wczytać ustawienia. Odśwież stronę za chwilę.'}
         </p>
-      </Subsection>
+      </SettingsCard>
     ),
-    konto: <AccountSection />,
+    konto: <AccountSection userEmail={userEmail ?? null} roleName={userRole ? (ROLE_NAMES[userRole] ?? null) : null} organizationName={organization.name} />,
   };
 
   // „Historia zmian” (D-246) dotyczy ustawień organizacji - osobna karta pod sekcjami organizacji (nie pod „Twoje konto” ani „Prywatność
@@ -512,73 +576,69 @@ export default function SettingsClient({ organization, initialSection, reminders
   return (
     // data-settings-v3: zaczepienie stylów strony (scroll-padding pod przyklejoną stopką, touch-action) w globals.css.
     <div data-settings-v3>
-      {/* Makieta „ustawienia” (D-304): tytuł i sekcje jako przełącznik w nagłówku; linki z `?sekcja=` (nawigacja, nie filtr). */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className={PAGE_TITLE}>Ustawienia</h1>
-        <nav aria-label="Sekcje ustawień" data-settings-nav className="w-full min-w-0 sm:w-auto">
-          <ul className="flex gap-0.5 overflow-x-auto rounded-[10px] bg-surface p-0.5">
-            {SECTIONS.map((item) => {
-              const active = item.id === section;
-              return (
-                <li key={item.id} className="shrink-0">
-                  <a
-                    href={sectionHref(item.id)}
-                    aria-current={active ? 'page' : undefined}
-                    onClick={(event) => onNavClick(event, item.id)}
-                    className={`inline-flex h-11 items-center whitespace-nowrap rounded-[8px] px-3.5 text-sm font-semibold ${FOCUS_RING} focus-visible:outline-offset-[-2px] ${
-                      active ? 'bg-accent-soft text-accent-ink' : 'text-ink hover:bg-raised'
-                    }`}
-                  >
-                    {item.label}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      </div>
+      {/* D-314: tytuł, pod nim poziome zakładki z ikonami (aktywna - fioletowe podkreślenie); linki z `?sekcja=` (nawigacja, nie filtr). */}
+      <h1 className={PAGE_TITLE}>Ustawienia</h1>
+      {/* Wygląd jak wspólne `Tabs` (D-314), ale zwykłe <a> z własną obsługą kliknięcia: przejście między sekcjami pyta o niezapisane zmiany. */}
+      <nav aria-label="Sekcje ustawień" data-settings-nav className="mb-6 mt-5 overflow-x-auto border-b border-border">
+        <ul className="flex gap-6">
+          {SECTIONS.map((item) => {
+            const active = item.id === section;
+            const Icon = SECTION_ICONS[item.id];
+            return (
+              <li key={item.id} className="shrink-0">
+                <a
+                  href={sectionHref(item.id)}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={(event) => onNavClick(event, item.id)}
+                  // Kreska aktywnej zakładki jako `after:` wewnątrz linku - `overflow-x-auto` nawigacji uciąłby kreskę z ujemnym marginesem.
+                  className={`relative inline-flex h-11 items-center gap-2 whitespace-nowrap text-sm font-semibold transition-colors ${FOCUS_RING} focus-visible:outline-offset-[-2px] ${
+                    active
+                      ? 'text-ink after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-accent'
+                      : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  <Icon className={`h-4 w-4 ${active ? 'text-accent' : ''}`} aria-hidden="true" />
+                  {item.label}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
 
-      {SECTIONS.map((item) => {
-        const active = item.id === section;
-        return (
-          <section
-            key={item.id}
-            aria-labelledby={`ustawienia-${item.id}-naglowek`}
-            hidden={!active}
-            className={active ? 'flex flex-col rounded-card bg-surface px-4 pb-6 pt-1 sm:px-8 md:pb-8' : 'hidden'}
-          >
-            {/* Nazwa sekcji jest w przełączniku - nagłówek tylko dla czytnika ekranu (i cel fokusu po zmianie sekcji). */}
-            <h2
-              id={`ustawienia-${item.id}-naglowek`}
-              ref={(element) => {
-                headingRefs.current[item.id] = element;
-              }}
-              tabIndex={-1}
-              className="sr-only"
-            >
-              {item.label}
-            </h2>
-            <div className="max-w-[820px]">{panels[item.id]}</div>
-            {/* Stopka tylko w aktywnej sekcji z polami do zapisania (jeden region komunikatów na stronie). */}
-            {active && SECTION_FIELDS[item.id] && footer}
-          </section>
-        );
-      })}
-
-      {showHistory &&
-        (history ? (
-          // key = najnowszy wpis: po zapisie (router.refresh) nowa pierwsza strona zastępuje stan listy (także dociągnięte starsze).
-          <SettingsHistory key={history.items[0]?.id ?? 'pusto'} initial={history} timezone={timezoneForDates} />
-        ) : (
-          !isPending && (
-            <section aria-labelledby="historia-zmian-naglowek" className="mt-5 rounded-card bg-surface px-4 py-6 sm:px-8">
-              <h2 id="historia-zmian-naglowek" className="text-[17px] font-bold">
-                Historia zmian
+      <div className="max-w-[920px] space-y-5">
+        {SECTIONS.map((item) => {
+          const active = item.id === section;
+          return (
+            <section key={item.id} aria-labelledby={`ustawienia-${item.id}-naglowek`} hidden={!active} className={active ? 'space-y-5' : 'hidden'}>
+              {/* Nazwa sekcji jest w zakładkach - nagłówek tylko dla czytnika ekranu (i cel fokusu po zmianie sekcji). */}
+              <h2
+                id={`ustawienia-${item.id}-naglowek`}
+                ref={(element) => {
+                  headingRefs.current[item.id] = element;
+                }}
+                tabIndex={-1}
+                className="sr-only"
+              >
+                {item.label}
               </h2>
-              <p className="mt-2 text-sm text-muted">Nie udało się wczytać historii zmian. Odśwież stronę za chwilę.</p>
+              {panels[item.id]}
             </section>
-          )
-        ))}
+          );
+        })}
+
+        {showHistory &&
+          (history ? (
+            // key = najnowszy wpis: po zapisie (router.refresh) nowa pierwsza strona zastępuje stan listy (także dociągnięte starsze).
+            <SettingsHistory key={history.items[0]?.id ?? 'pusto'} initial={history} timezone={timezoneForDates} />
+          ) : (
+            !isPending && (
+              <HistoryCard>
+                <p className="px-5 py-5 text-sm text-muted sm:px-6">Nie udało się wczytać historii zmian. Odśwież stronę za chwilę.</p>
+              </HistoryCard>
+            )
+          ))}
+      </div>
 
       {pending && (
         <ConfirmDialog
@@ -590,7 +650,7 @@ export default function SettingsClient({ organization, initialSection, reminders
           onConfirm={confirmLeave}
           onCancel={stay}
         >
-          <p>Jeśli przejdziesz dalej, zmiany w sekcji „{sectionLabel(section)}” przepadną. Żeby je zachować, wróć i kliknij „Zapisz”.</p>
+          <p>Jeśli przejdziesz dalej, zmiany w sekcji „{sectionLabel(section)}” przepadną. Żeby je zachować, wróć i kliknij „Zapisz zmiany”.</p>
         </ConfirmDialog>
       )}
     </div>
@@ -617,8 +677,11 @@ function ReadOnlyField({ id, name, label, value, numeric }: { id: string; name: 
   );
 }
 
-/** „Twoje konto”: sesje i „Wyloguj wszędzie” - akcja natychmiastowa z oknem potwierdzenia (kończy też bieżącą sesję, B-190). */
-function AccountSection() {
+/**
+ * „Twoje konto” (D-314): karta „Profil” (dane w kolumnach, tylko odczyt) i karta „Sesje” z „Wyloguj wszędzie” - akcja natychmiastowa z oknem
+ * potwierdzenia (kończy też bieżącą sesję, B-190). Bez listy urządzeń i bez 2FA - API ich nie ma (decyzja w D-314, PR 6).
+ */
+function AccountSection({ userEmail, roleName, organizationName }: { userEmail: string | null; roleName: string | null; organizationName: string }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -645,13 +708,37 @@ function AccountSection() {
     }
   }
 
+  const profile: { label: string; value: string; translate?: boolean }[] = [
+    { label: 'E-mail', value: userEmail ?? '-', translate: false },
+    { label: 'Rola', value: roleName ?? '-' },
+    { label: 'Organizacja', value: organizationName },
+  ];
+
   return (
-    <Subsection title="Sesje">
-      <p className="text-sm text-muted">Wylogowuje Cię ze wszystkich urządzeń, także tego.</p>
-      <Button variant="secondary" className="mt-3" onClick={() => setConfirming(true)}>
-        Wyloguj wszędzie
-      </Button>
-      <LiveRegion message={message} className="mt-2" />
+    <>
+      <SettingsCard id="profil" icon={UserRound} title="Profil" description="Dane Twojego konta.">
+        <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-3">
+          {profile.map((item) => (
+            <div key={item.label} className="min-w-0">
+              <dt className="text-[13px] font-medium text-muted">{item.label}</dt>
+              <dd className="mt-1 text-[14.5px] font-medium [overflow-wrap:anywhere]" translate={item.translate === false ? 'no' : undefined}>
+                {item.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </SettingsCard>
+
+      <SettingsCard id="sesje" icon={MonitorSmartphone} title="Sesje" description="Wylogowanie ze wszystkich urządzeń.">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted">Wylogowuje Cię ze wszystkich urządzeń, także tego.</p>
+          <Button variant="dangerOutline" className="shrink-0" onClick={() => setConfirming(true)}>
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            Wyloguj wszędzie
+          </Button>
+        </div>
+        <LiveRegion message={message} className="mt-2 empty:mt-0 empty:min-h-0" />
+      </SettingsCard>
       {confirming && (
         <ConfirmDialog
           id="wyloguj-wszedzie"
@@ -665,6 +752,6 @@ function AccountSection() {
           <p>Na pewno? Wylogujesz też tę przeglądarkę.</p>
         </ConfirmDialog>
       )}
-    </Subsection>
+    </>
   );
 }

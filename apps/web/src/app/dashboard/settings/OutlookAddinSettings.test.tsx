@@ -11,10 +11,17 @@ describe('OutlookAddinSettings (D-285, ustawienia v3)', () => {
   it('plik dodatku do pobrania i instrukcja wdrożenia w Microsoft 365', () => {
     render(<OutlookAddinSettings aiEnabled={false} onAiChange={() => undefined} />);
     expect(screen.getByRole('link', { name: 'Pobierz plik dodatku' })).toHaveAttribute('href', '/outlook/manifest.xml');
-    // Instrukcja zwinięta pod „Jak wdrożyć?” (D-313).
-    expect(screen.getByText('Jak wdrożyć?').closest('details')).not.toHaveAttribute('open');
-    expect(screen.getByText(/Zintegrowane aplikacje/).closest('details')).not.toBeNull();
+    // D-314: instrukcja widoczna krok po kroku (lista numerowana), bez zwijania.
+    const steps = screen.getByRole('list', { name: 'Jak wdrożyć dodatek' });
+    expect(steps.tagName).toBe('OL');
+    expect(steps.querySelectorAll('li')).toHaveLength(4);
+    expect(screen.getByText(/Zintegrowane aplikacje/).closest('details')).toBeNull();
     expect(screen.getByRole('heading', { level: 3, name: 'Przycisk „Zgłoś phishing” w Outlooku' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Funkcje i analiza AI' })).toBeInTheDocument();
+    // Strefa niebezpieczna: odłączenie w osobnej grupie, przycisk z czerwonym obrysem (nie pełny fiolet).
+    const danger = screen.getByRole('group', { name: 'Odłącz dodatek u wszystkich' });
+    expect(danger.className).toMatch(/border-danger/);
+    expect(screen.getByRole('button', { name: 'Odłącz u wszystkich' }).className).toMatch(/text-danger/);
   });
 
   it('odłączenie u wszystkich - okno potwierdzenia; po nim POST i liczba odłączonych w aria-live', async () => {

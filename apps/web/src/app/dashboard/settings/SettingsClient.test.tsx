@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import SettingsClient, { type SettingsClientProps } from './SettingsClient';
 import type { OrganizationOverview } from '@/lib/organization';
+import { Role } from '@cyberszkolo/shared';
 
 const pushMock = vi.fn();
 const refreshMock = vi.fn();
@@ -48,7 +49,7 @@ function renderSettings(props: Partial<SettingsClientProps> = {}) {
 const ok = (body: unknown) => ({ ok: true, json: async () => body });
 const fail = (body: unknown) => ({ ok: false, json: async () => body });
 const nav = (name: string) => screen.getByRole('link', { name });
-const save = () => fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }));
+const save = () => fireEvent.click(screen.getByRole('button', { name: 'Zapisz zmiany' }));
 
 beforeEach(() => {
   pushMock.mockClear();
@@ -219,7 +220,7 @@ describe('SettingsClient v3: zapis', () => {
     renderSettings({ initialSection: 'pracownicy' });
     fireEvent.click(screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' }));
     save();
-    expect(await screen.findByText(/Sprawdź połączenie i kliknij „Zapisz” ponownie/)).toBeInTheDocument();
+    expect(await screen.findByText(/Sprawdź połączenie i kliknij „Zapisz zmiany” ponownie/)).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' })).not.toBeChecked();
   });
 
@@ -356,7 +357,7 @@ describe('SettingsClient v3: niezapisane zmiany', () => {
       },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Wyłącz wyniki osobowe' }));
-    expect(await screen.findByText('wyłączone')).toBeInTheDocument();
+    expect(await screen.findByText('Wyłączone')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Uzasadnienie włączenia/), { target: { value: 'coś wpisanego' } });
     fireEvent.click(nav('Organizacja'));
@@ -364,7 +365,7 @@ describe('SettingsClient v3: niezapisane zmiany', () => {
     fireEvent.click(nav('Prywatność wyników'));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByText('wyłączone')).toBeInTheDocument();
+    expect(screen.getByText('Wyłączone')).toBeInTheDocument();
     expect(screen.getByLabelText(/Uzasadnienie włączenia/)).toHaveValue('');
   });
 
@@ -472,6 +473,8 @@ describe('SettingsClient v3: treść sekcji', () => {
     const organization = { ...BASE, domain: { ...BASE.domain!, verified: false, verifiedAt: null } };
     const { unmount } = renderSettings({ organization });
     expect(screen.getByRole('link', { name: 'Zweryfikuj domenę' })).toHaveAttribute('href', '/onboarding');
+    // D-314: bursztynowa pigułka stanu domeny w polu.
+    expect(screen.getByText('czeka na weryfikację').className).toMatch(/text-warning-ink/);
     unmount();
     renderSettings({ organization, initialSection: 'pracownicy' });
     expect(screen.getByRole('switch', { name: 'Pozwól pracownikom dołączać samodzielnie' })).toBeDisabled();
@@ -483,20 +486,37 @@ describe('SettingsClient v3: treść sekcji', () => {
     const { unmount } = renderSettings({ organization, initialSection: 'powiadomienia', remindersEnabled: null });
     expect(screen.getByText('Przypomnienia będą dostępne po zweryfikowaniu domeny.')).toBeInTheDocument();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    // D-314: bez ustawienia do zapisania karta nie ma stopki „Zapisz zmiany”.
+    expect(screen.queryByRole('button', { name: 'Zapisz zmiany' })).not.toBeInTheDocument();
     unmount();
     renderSettings({ organization, initialSection: 'prywatnosc', remindersEnabled: null });
     expect(screen.getByText('Ustawienie będzie dostępne po zweryfikowaniu domeny.')).toBeInTheDocument();
   });
 
+  it('błąd wczytania przypomnień (organizacja ACTIVE): komunikat, bez przełącznika i bez stopki „Zapisz zmiany”', () => {
+    renderSettings({ initialSection: 'powiadomienia', remindersEnabled: null });
+    expect(screen.getByText(/Nie udało się wczytać ustawienia przypomnień/)).toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Zapisz zmiany' })).not.toBeInTheDocument();
+  });
+
+  it('stopka: „Anuluj” przed „Zapisz zmiany” w DOM (kolejność Tab = kolejność na ekranie)', () => {
+    renderSettings({ initialSection: 'pracownicy' });
+    fireEvent.click(screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' }));
+    const cancel = screen.getByRole('button', { name: 'Anuluj' });
+    const save = screen.getByRole('button', { name: 'Zapisz zmiany' });
+    expect(cancel.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('Prywatność i Twoje konto nie mają stopki „Zapisz”', () => {
     const { unmount } = renderSettings({ initialSection: 'konto' });
-    expect(screen.queryByRole('button', { name: 'Zapisz' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Zapisz zmiany' })).not.toBeInTheDocument();
     unmount();
     renderSettings({
       initialSection: 'prywatnosc',
       personalResults: { settings: { personalResultsEnabled: false, justification: null, changedByEmail: null, updatedAt: null }, audit: [] },
     });
-    expect(screen.queryByRole('button', { name: 'Zapisz' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Zapisz zmiany' })).not.toBeInTheDocument();
   });
 
   it('długa domena (60+ znaków): pole domeny ucina tekst (pełna nazwa w title), nie rozpycha układu', () => {
@@ -557,5 +577,39 @@ describe('SettingsClient v3: „Wyloguj wszędzie”', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tak, wyloguj wszędzie' }));
     expect(await screen.findByText(/Nie udało się wylogować/)).toBeInTheDocument();
     expect(pushMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('SettingsClient: układ D-314 (zakładki, karty)', () => {
+  it('zakładki pod tytułem z ikonami, aktywna podkreślona fioletem; sekcja w kartach z nagłówkiem h3', () => {
+    renderSettings();
+    const tabs = screen.getByRole('navigation', { name: 'Sekcje ustawień' });
+    expect(screen.getByRole('heading', { level: 1, name: 'Ustawienia' }).compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const links = within(tabs).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual(['Organizacja', 'Pracownicy', 'Powiadomienia', 'Prywatność wyników', 'Twoje konto']);
+    links.forEach((link) => expect(link.querySelector('svg')).not.toBeNull());
+    expect(nav('Organizacja')).toHaveAttribute('aria-current', 'page');
+    expect(nav('Organizacja').className).toMatch(/after:bg-accent/);
+    expect(nav('Pracownicy').className).not.toMatch(/after:bg-accent/);
+
+    const section = screen.getByRole('region', { name: 'Organizacja' });
+    expect(within(section).getByRole('heading', { level: 3, name: 'Dane organizacji' })).toBeInTheDocument();
+    // Domena z zielonym oznaczeniem obok strefy czasowej, „Zapisz zmiany” w stopce tej karty.
+    expect(screen.getByText('zweryfikowana').className).toMatch(/text-success-ink/);
+    expect(within(section).getByRole('button', { name: 'Zapisz zmiany' })).toBeInTheDocument();
+  });
+
+  it('Powiadomienia: stały harmonogram jako chipy (nie przyciski); Twoje konto: profil i „Wyloguj wszędzie” z czerwonym obrysem', () => {
+    renderSettings({ initialSection: 'powiadomienia', userEmail: 'ja@firma.pl', userRole: Role.ORG_ADMIN });
+    const schedule = screen.getByRole('list', { name: 'Harmonogram' });
+    expect(within(schedule).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Tydzień przed terminem', 'Dzień przed', 'Dzień po terminie']);
+    expect(within(schedule).queryByRole('button')).toBeNull();
+
+    fireEvent.click(nav('Twoje konto'));
+    const account = screen.getByRole('region', { name: 'Twoje konto' });
+    expect(within(account).getByText('ja@firma.pl')).toBeInTheDocument();
+    expect(within(account).getByText('Acme')).toBeInTheDocument();
+    expect(within(account).getByText('Administrator organizacji')).toBeInTheDocument(); // rola z tokenu, nie wpisana na sztywno
+    expect(within(account).getByRole('button', { name: 'Wyloguj wszędzie' }).className).toMatch(/border-danger/);
   });
 });

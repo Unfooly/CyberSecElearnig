@@ -1,23 +1,73 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import Button, { FOCUS_RING } from '@/components/ui/Button';
+import Card from '@/components/ui/Card';
 import Modal from '@/components/ui/Modal';
 import Switch from '@/components/ui/Switch';
 
-// Wspólne elementy ustawień (D-291, układ D-304: karta sekcji + osobna karta historii): podsekcja (h3 + jedno zdanie), wiersz przełącznika
-// (cały wiersz to jeden cel kliknięcia), pole, stopka „Zapisz / Anuluj”, okno potwierdzenia. Kolory wyłącznie z tokenów; bez kart w kartach
-// (karta sekcji nie zawiera kolejnych kart), ikon i wersalików.
+// Wspólne elementy ustawień (D-291; układ D-314: zakładki pod tytułem, każda część w osobnej karcie z ramką 1 px, nagłówkiem z małą ikoną
+// i jednym zdaniem opisu): karta, wiersz przełącznika (cały wiersz to jeden cel kliknięcia, przełącznik po prawej), pole, stopka karty
+// „Anuluj / Zapisz zmiany” po prawej, okno potwierdzenia. Kolory wyłącznie z tokenów; bez kart w kartach i wersalików.
 
 /** Tło i obwódka pól formularza (obwódka >= 3:1 do tła - D-290). Select ma jawne tło i kolor tekstu (natywna lista w ciemnym motywie). */
 export const FIELD_CLASS = `h-11 w-full min-w-0 rounded-btn border border-border-strong bg-field px-3.5 text-[15px] text-ink ${FOCUS_RING} aria-[invalid=true]:border-danger`;
 
-// Bez podtytułu pod nagłówkiem sekcji (D-313: minimum tekstu) - `description` tylko tam, gdzie naprawdę coś wyjaśnia.
-export function Subsection({ title, description, children, id }: { title: string; description?: ReactNode; children: ReactNode; id?: string }) {
+export type IconType = LucideIcon;
+
+/**
+ * Karta ustawień: nagłówek (ikona, tytuł h3, opis), treść, opcjonalna stopka (`footer` - np. `SettingsFooter`). `flush` - treść bez
+ * wewnętrznego marginesu (tabela od krawędzi do krawędzi). `action` - element po prawej w nagłówku (np. przycisk pobierania).
+ */
+export function SettingsCard({
+  icon: Icon,
+  title,
+  description,
+  action,
+  children,
+  footer,
+  id,
+  flush = false,
+}: {
+  icon: IconType;
+  title: string;
+  description?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+  id: string;
+  flush?: boolean;
+}) {
   return (
-    <div className="mt-7" id={id}>
-      <h3 className={`text-[16.5px] font-bold ${description ? '' : 'mb-3.5'}`}>{title}</h3>
-      {description && <p className="mb-3.5 mt-0.5 text-[13px] text-muted">{description}</p>}
+    <Card id={id}>
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-3 border-b border-border px-5 py-4 sm:px-6">
+        <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-raised text-muted">
+          <Icon className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1 basis-[200px]">
+          <h3 id={`${id}-tytul`} className="text-[15px] font-semibold leading-8">
+            {title}
+          </h3>
+          {description && <p className="text-[13px] text-muted">{description}</p>}
+        </div>
+        {action && <div className="shrink-0">{action}</div>}
+      </div>
+      <div className={flush ? '' : 'px-5 py-5 sm:px-6'}>{children}</div>
+      {footer}
+    </Card>
+  );
+}
+
+/** Pasek u dołu karty (ramka u góry, treść po prawej) - stopka zapisu albo akcja karty. */
+export function CardFooterBar({ children, sticky = false }: { children: ReactNode; sticky?: boolean }) {
+  return (
+    <div
+      className={`rounded-b-card border-t border-border bg-surface px-5 py-3.5 sm:px-6 ${
+        // Telefon: przyklejona do dołu ekranu, póki karta jest w widoku (margines na pasek gestów: safe-area).
+        sticky ? 'max-md:sticky max-md:bottom-0 max-md:z-10 max-md:pb-[calc(14px+env(safe-area-inset-bottom))]' : ''
+      }`}
+    >
       {children}
     </div>
   );
@@ -30,6 +80,11 @@ export function FieldError({ id, message }: { id: string; message: string | null
       {message}
     </p>
   );
+}
+
+/** Lista wierszy z przełącznikami (separator między wierszami). */
+export function SwitchList({ children }: { children: ReactNode }) {
+  return <div className="-my-1 divide-y divide-border">{children}</div>;
 }
 
 export function SwitchRow({
@@ -53,19 +108,14 @@ export function SwitchRow({
 }) {
   const errorId = `${id}-blad`;
   return (
-    <div className="mb-2.5">
+    <div className="py-3.5">
       {/* Cały wiersz jest etykietą przełącznika - klik w tekst też przełącza. Nazwa dostępna = sam tytuł (aria-labelledby), opis osobno. */}
-      <label
-        htmlFor={id}
-        className={`flex min-h-[44px] items-center gap-6 rounded-[12px] bg-raised px-[18px] py-4 ${
-          disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-field'
-        }`}
-      >
+      <label htmlFor={id} className={`flex min-h-[44px] items-center gap-6 ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}>
         <span className="min-w-0 flex-1">
-          <span id={`${id}-tytul`} className="block text-[15px] font-semibold">
+          <span id={`${id}-tytul`} className="block text-[14.5px] font-medium">
             {label}
           </span>
-          <span id={`${id}-opis`} className="block text-[13.5px] text-muted [overflow-wrap:anywhere]">
+          <span id={`${id}-opis`} className="mt-0.5 block text-[13px] text-muted [overflow-wrap:anywhere]">
             {description}
           </span>
         </span>
@@ -107,8 +157,8 @@ export function LiveRegion({ message, className = '' }: { message: LiveMessage; 
 }
 
 /**
- * Stopka sekcji: „Zapisz” zawsze aktywne (bez zmian - komunikat „Brak zmian do zapisania”, bez żądania), „Anuluj” tylko przy niezapisanych
- * zmianach. Na telefonie przyklejona do dołu ekranu z przyciskami na całą szerokość (margines na pasek gestów: safe-area).
+ * Stopka zapisu w karcie: „Zapisz zmiany” zawsze aktywne (bez zmian - komunikat „Brak zmian do zapisania”, bez żądania), „Anuluj” tylko
+ * przy niezapisanych zmianach. Przyciski po prawej, komunikat po lewej; na telefonie przyklejona do dołu ekranu, przyciski na całą szerokość.
  */
 export function SettingsFooter({
   dirty,
@@ -124,11 +174,17 @@ export function SettingsFooter({
   onCancel: () => void;
 }) {
   return (
-    // Makieta „ustawienia” (D-304): „Zapisz” pod polami, po lewej, w karcie sekcji; na telefonie przyklejona stopka jak dotąd.
-    <div className="mt-8 bg-surface max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-4 max-md:border-t max-md:border-border max-md:px-4 max-md:pb-[calc(12px+env(safe-area-inset-bottom))] max-md:pt-4 sm:max-md:-mx-8 sm:max-md:px-8">
-      {/* Kolejność w DOM = kolejność na ekranie; „Zapisz” pierwszy, żeby nie przeskakiwał, gdy po zmianie pojawia się „Anuluj”. */}
-      <div className="flex flex-col gap-3 md:flex-row md:items-center">
-        <div className="flex gap-2.5 max-md:[&>*]:flex-1 md:[&>*]:min-w-[140px]">
+    <CardFooterBar sticky>
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <LiveRegion message={message} className="max-md:empty:min-h-0" />
+        {/* Kolejność w DOM = kolejność na ekranie („Anuluj”, „Zapisz zmiany”). Grupa wyrównana do prawej, więc „Zapisz zmiany” nie
+            przeskakuje, gdy po lewej pojawia się „Anuluj”. */}
+        <div className="flex gap-2.5 max-md:[&>*]:flex-1 md:justify-end md:[&>*]:min-w-[120px]">
+          {dirty && (
+            <Button variant="secondary" onClick={onCancel} disabled={saving}>
+              Anuluj
+            </Button>
+          )}
           <Button onClick={onSave} aria-disabled={saving} aria-busy={saving}>
             {saving ? (
               <>
@@ -136,18 +192,12 @@ export function SettingsFooter({
                 Zapisywanie…
               </>
             ) : (
-              'Zapisz'
+              'Zapisz zmiany'
             )}
           </Button>
-          {dirty && (
-            <Button variant="secondary" onClick={onCancel} disabled={saving}>
-              Anuluj
-            </Button>
-          )}
         </div>
-        <LiveRegion message={message} />
       </div>
-    </div>
+    </CardFooterBar>
   );
 }
 

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'soft' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'soft' | 'danger' | 'dangerOutline';
 
 // Hierarchia koloru (D-314, styl „Linear/Vercel”): pełny fiolet (`primary`) najwyżej RAZ na ekran - tylko główna akcja. Każda inna akcja
 // (drugorzędna, w wierszu tabeli, „Anuluj”, „Eksport CSV”) jest neutralna: grafitowe tło z ramką 1 px.
@@ -17,6 +17,10 @@ const VARIANTS: Record<ButtonVariant, string> = {
   soft: NEUTRAL,
   // Akcja nieodwracalna (anulowanie kampanii, usunięcie): ciemniejszy odcień czerwieni marki, biały tekst >= 4.5:1 (#B83A2F ~5.6:1).
   danger: 'border-transparent bg-danger-fill text-white hover:bg-danger-fill-hover',
+  // Akcja ryzykowna, ale nie główna (np. „Wyloguj wszędzie”, strefa niebezpieczna w ustawieniach): czerwony obrys i tekst (`danger-ink`,
+  // >= 4,5:1 na tle panelu i na `danger-soft`), tło panelu, czerwone wypełnienie po najechaniu (widoczne także w czerwonej strefie
+  // niebezpiecznej); potwierdzenie i tak idzie w oknie z przyciskiem `danger`.
+  dangerOutline: 'border-danger/50 bg-surface text-danger hover:bg-danger-soft',
 };
 
 // Widoczny fokus z klawiatury (przegląd UI 2026-11-29): domyślny obrys przeglądarki bywał niewidoczny na fiolecie.

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import PhishingResultsSettings from './PhishingResultsSettings';
 import type { PersonalResultsSettings, VisibilityAuditEntry } from '@/lib/phishing-types';
 
@@ -23,7 +23,7 @@ describe('PhishingResultsSettings (ustawienia v3)', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<PhishingResultsSettings initial={off} initialAudit={[]} />);
 
-    expect(screen.getByText('wyłączone')).toBeInTheDocument();
+    expect(screen.getByText('Wyłączone')).toBeInTheDocument();
     fireEvent.change(field(), { target: { value: `${' '.repeat(30)}krótko` } });
     expect(screen.getByText(/6 \/ 500 znaków - jeszcze 14 do minimum/)).toBeInTheDocument();
     enable();
@@ -50,7 +50,7 @@ describe('PhishingResultsSettings (ustawienia v3)', () => {
     expect(screen.getByRole('dialog', { name: 'Włączyć wyniki osobowe?' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Tak, włącz' }));
 
-    expect(await screen.findByText('włączone')).toBeInTheDocument();
+    expect(await screen.findByText('Włączone')).toBeInTheDocument();
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('/api/phishing/results/settings/personal-results');
     expect(JSON.parse(init.body)).toEqual({ enabled: true, justification: JUSTIFICATION });
@@ -67,7 +67,7 @@ describe('PhishingResultsSettings (ustawienia v3)', () => {
     enable();
     fireEvent.click(screen.getByRole('button', { name: 'Anuluj' }));
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(screen.getByText('wyłączone')).toBeInTheDocument();
+    expect(screen.getByText('Wyłączone')).toBeInTheDocument();
   });
 
   it('wyłączenie: od razu POST bez uzasadnienia', async () => {
@@ -80,7 +80,7 @@ describe('PhishingResultsSettings (ustawienia v3)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Wyłącz wyniki osobowe' }));
 
-    await waitFor(() => expect(screen.getByText('wyłączone')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Wyłączone')).toBeInTheDocument());
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ enabled: false });
   });
 
@@ -93,7 +93,7 @@ describe('PhishingResultsSettings (ustawienia v3)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tak, włącz' }));
 
     expect(await screen.findByText('Uzasadnienie jest za krótkie.')).toHaveAttribute('id', 'ustawienia-uzasadnienie-blad');
-    expect(screen.getByText('wyłączone')).toBeInTheDocument();
+    expect(screen.getByText('Wyłączone')).toBeInTheDocument();
   });
 
   it('wpisane uzasadnienie zgłaszane jako niezapisana zmiana', () => {
@@ -111,7 +111,7 @@ describe('PhishingResultsSettings (ustawienia v3)', () => {
     expect(screen.getByText('Włączono wyniki osobowe')).toBeInTheDocument();
     expect(screen.getByText('Wgląd w wyniki osobowe')).toBeInTheDocument();
     expect(screen.getAllByText(/admin@firma.pl/).length).toBeGreaterThan(0);
-    expect(screen.getByText('Zakres: Nieudane i niepewne, osób: 2')).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Nieudane i niepewne, osób: 2' })).toBeInTheDocument();
   });
 
   it('D-279: zmiany ustawienia osobną listą - 30 wglądów nie wypycha włączenia z uzasadnieniem', () => {
@@ -127,11 +127,13 @@ describe('PhishingResultsSettings (ustawienia v3)', () => {
     }));
     render(<PhishingResultsSettings initial={on} initialAudit={[...views, audit[1]]} />);
 
-    const changes = screen.getByRole('heading', { level: 3, name: 'Zmiany ustawienia' }).parentElement as HTMLElement;
+    // D-314: dwie tabele z nagłówkami kolumn (region przewijany ma nazwę tytułu karty).
+    const changes = screen.getByRole('region', { name: 'Zmiany ustawień' });
+    expect(within(changes).getByRole('columnheader', { name: 'Uzasadnienie' })).toBeInTheDocument();
     expect(changes).toHaveTextContent('Włączono wyniki osobowe');
-    expect(changes).toHaveTextContent('Uzasadnienie: Weryfikacja skuteczności szkoleń w dziale sprzedaży.');
-    const views20 = screen.getByRole('heading', { level: 3, name: 'Wglądy i eksporty (ostatnie 20)' }).parentElement as HTMLElement;
-    expect(views20.querySelectorAll('li')).toHaveLength(20);
-    expect(views20).toHaveTextContent('Zakres: Status pracowników i CSV (dashboard), osób: 10');
+    expect(changes).toHaveTextContent('Weryfikacja skuteczności szkoleń w dziale sprzedaży.');
+    const views20 = screen.getByRole('region', { name: 'Wglądy i eksporty' });
+    expect(within(views20).getAllByRole('row')).toHaveLength(21); // nagłówek + 20
+    expect(views20).toHaveTextContent('Status pracowników i CSV (dashboard), osób: 10');
   });
 });

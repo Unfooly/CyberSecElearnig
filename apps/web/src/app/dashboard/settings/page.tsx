@@ -20,7 +20,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Rec
   if (!accessToken) {
     redirect('/login');
   }
-  const userEmail = decodeJwtPayload(accessToken)?.email ?? null;
+  const tokenPayload = decodeJwtPayload(accessToken);
+  const userEmail = tokenPayload?.email ?? null;
   const initialSection = parseSection(searchParams?.sekcja);
 
   const result = await fetchOrganization(accessToken);
@@ -45,7 +46,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Rec
       : [null, null, null, null];
 
   const content = (
-    // Wspólny kontener (B-190): margines jak w reszcie panelu; treść sekcji ma własne max ~820 px.
+    // Wspólny kontener (B-190): margines jak w reszcie panelu; karty sekcji mają własne max 920 px (zakładki na pełną szerokość).
     <PageContainer size={1280}>
       {result.ok ? (
         <SettingsClient
@@ -54,6 +55,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Rec
           remindersEnabled={reminderSettings?.ok && typeof reminderSettings.data.remindersEnabled === 'boolean' ? reminderSettings.data.remindersEnabled : null}
           personalResults={resultsSettings?.ok ? { settings: resultsSettings.data, audit: resultsAudit?.ok ? resultsAudit.data : [] } : null}
           history={settingsHistory?.ok && isSettingsHistoryPage(settingsHistory.data) ? settingsHistory.data : null}
+          userEmail={userEmail}
+          userRole={tokenPayload?.role ?? null}
         />
       ) : (
         <>

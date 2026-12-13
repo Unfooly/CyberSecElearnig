@@ -1,13 +1,26 @@
 'use client';
 
 import { useState } from 'react';
-import Button, { buttonClasses, FOCUS_RING } from '@/components/ui/Button';
-import { ConfirmDialog, LiveRegion, Subsection, SwitchRow, type LiveMessage } from './settings-ui';
+import { Download, Mail, Sparkles } from 'lucide-react';
+import Button, { buttonClasses } from '@/components/ui/Button';
+import { ConfirmDialog, LiveRegion, SettingsCard, SwitchList, SwitchRow, type LiveMessage } from './settings-ui';
+
+const STEPS = [
+  <>
+    Pobierz plik dodatku (<span translate="no">manifest.xml</span>) przyciskiem „Pobierz plik dodatku”.
+  </>,
+  <>Microsoft 365: Ustawienia → Zintegrowane aplikacje → Przekaż aplikacje niestandardowe → „Dodatek pakietu Office” → pobrany plik.</>,
+  <>Przypisz dodatek wszystkim albo wybranym osobom. Przycisk pojawi się w Outlooku w ciągu kilku godzin.</>,
+  <>
+    Przy pierwszym zgłoszeniu pracownik loguje się do <span translate="no">Unfooly</span> jeden raz.
+  </>,
+];
 
 /**
- * Dodatek „Zgłoś phishing” w Outlooku (D-285) w sekcji „Pracownicy”: plik dodatku do wgrania w Microsoft 365, krótka instrukcja,
- * przełącznik oceny maila przez AI (D-288, domyślnie wyłączony; zapisywany razem z sekcją przyciskiem „Zapisz” - stan trzyma strona)
- * i awaryjne odłączenie dodatku u wszystkich pracowników (akcja natychmiastowa z oknem potwierdzenia, D-291).
+ * Dodatek „Zgłoś phishing” w Outlooku (D-285) w sekcji „Pracownicy” - dwie karty (D-314): instrukcja wdrożenia krok po kroku z plikiem
+ * dodatku oraz „Funkcje i analiza AI”: przełącznik oceny maila przez AI (D-288, domyślnie wyłączony; zapisywany razem z sekcją przyciskiem
+ * „Zapisz zmiany” - stan trzyma strona) i strefa niebezpieczna z awaryjnym odłączeniem dodatku u wszystkich (akcja natychmiastowa z oknem
+ * potwierdzenia, D-291).
  */
 export default function OutlookAddinSettings({
   aiEnabled,
@@ -46,52 +59,71 @@ export default function OutlookAddinSettings({
   }
 
   return (
-    <Subsection id="outlook" title="Przycisk „Zgłoś phishing” w Outlooku">
-      <div className="space-y-3 text-sm">
-        <p className="text-muted">Zgłaszanie i sprawdzanie podejrzanych wiadomości jednym przyciskiem w Outlooku.</p>
-        <a href="/outlook/manifest.xml" download className={buttonClasses('secondary')}>
-          Pobierz plik dodatku
-        </a>
-        {/* Instrukcja wdrożenia zwinięta (D-313: minimum tekstu na ekranie). */}
-        <details>
-          <summary className={`w-fit cursor-pointer rounded font-semibold text-accent-ink ${FOCUS_RING}`}>
-            Jak wdrożyć?
-          </summary>
-          <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted">
-            <li>
-              Microsoft 365: Ustawienia → Zintegrowane aplikacje → Przekaż aplikacje niestandardowe → „Dodatek pakietu Office” → pobrany plik.
+    <>
+      <SettingsCard
+        id="outlook"
+        icon={Mail}
+        title="Przycisk „Zgłoś phishing” w Outlooku"
+        description="Zgłaszanie i sprawdzanie podejrzanych wiadomości jednym przyciskiem w Outlooku."
+        action={
+          <a href="/outlook/manifest.xml" download className={buttonClasses('secondary', 'sm')}>
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Pobierz plik dodatku
+          </a>
+        }
+      >
+        <ol aria-label="Jak wdrożyć dodatek" className="space-y-3 text-sm">
+          {STEPS.map((step, index) => (
+            <li key={index} className="flex gap-3">
+              <span
+                aria-hidden="true"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border bg-raised text-xs font-semibold tabular-nums text-muted"
+              >
+                {index + 1}
+              </span>
+              <span className="min-w-0 pt-0.5 [overflow-wrap:anywhere]">{step}</span>
             </li>
-            <li>Przypisz dodatek wszystkim albo wybranym osobom. Przycisk pojawi się w Outlooku w ciągu kilku godzin.</li>
-            <li>
-              Przy pierwszym zgłoszeniu pracownik loguje się do <span translate="no">Unfooly</span> jeden raz.
-            </li>
-            <li>Starszy dodatek bez „Sprawdź maila”: wgraj plik ponownie.</li>
-          </ol>
-        </details>
-      </div>
-      <div className="mt-4">
-        <SwitchRow
-          id="ustawienia-ocena-ai"
-          name="ocenaAi"
-          label="Ocena AI w „Sprawdź maila”"
-          checked={aiEnabled}
-          onChange={onAiChange}
-          error={aiError}
-          description={
-            <>
-              Na prośbę pracownika nadawca, temat, treść, linki (pełne adresy) i nagłówki tej jednej wiadomości trafiają do dostawcy AI (Anthropic,
-              USA). My ich nie zapisujemy. Ocena AI może się mylić. Limit: 5 ocen na osobę i 200 na organizację na dobę.
-            </>
-          }
-        />
-      </div>
-      <div className="mt-4 text-sm">
-        <p className="font-semibold">Odłącz dodatek u wszystkich</p>
-        <Button variant="secondary" className="mt-3" onClick={() => setConfirming(true)}>
-          Odłącz u wszystkich
-        </Button>
-        <LiveRegion message={message} className="mt-2" />
-      </div>
+          ))}
+        </ol>
+        <p className="mt-4 text-[13px] text-muted">Masz starszy dodatek bez „Sprawdź maila”? Wgraj plik ponownie.</p>
+      </SettingsCard>
+
+      <SettingsCard id="funkcje-ai" icon={Sparkles} title="Funkcje i analiza AI" description="Ocena podejrzanych wiadomości w dodatku do Outlooka.">
+        <SwitchList>
+          <SwitchRow
+            id="ustawienia-ocena-ai"
+            name="ocenaAi"
+            label="Ocena AI w „Sprawdź maila”"
+            checked={aiEnabled}
+            onChange={onAiChange}
+            error={aiError}
+            description={
+              <>
+                Na prośbę pracownika nadawca, temat, treść, linki (pełne adresy) i nagłówki tej jednej wiadomości trafiają do dostawcy AI
+                (Anthropic, USA). My ich nie zapisujemy. Ocena AI może się mylić. Limit: 5 ocen na osobę i 200 na organizację na dobę.
+              </>
+            }
+          />
+        </SwitchList>
+
+        {/* Strefa niebezpieczna: delikatnie czerwone tło i obrys, akcja natychmiastowa (bez „Zapisz zmiany”). */}
+        <div role="group" aria-labelledby="odlacz-dodatek-strefa" className="mt-5 rounded-[10px] border border-danger/35 bg-danger-soft px-4 py-4 sm:px-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 text-sm">
+              <p id="odlacz-dodatek-strefa" className="font-semibold text-danger">
+                Odłącz dodatek u wszystkich
+              </p>
+              <p className="mt-0.5 text-[13px] text-muted">Np. gdy zginął komputer. Każdy przy następnym zgłoszeniu zaloguje się ponownie.</p>
+            </div>
+            <Button variant="dangerOutline" className="shrink-0" onClick={() => setConfirming(true)}>
+              Odłącz u wszystkich
+            </Button>
+          </div>
+          {/* Pusty region nie zajmuje miejsca (zostaje w drzewie dostępności, więc komunikat nadal jest ogłaszany). */}
+          <LiveRegion message={message} className="mt-2 empty:mt-0 empty:min-h-0" />
+        </div>
+      </SettingsCard>
+
       {confirming && (
         <ConfirmDialog
           id="odlacz-dodatek"
@@ -108,6 +140,6 @@ export default function OutlookAddinSettings({
           </p>
         </ConfirmDialog>
       )}
-    </Subsection>
+    </>
   );
 }

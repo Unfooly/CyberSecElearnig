@@ -30,7 +30,7 @@ export default function PinnedBadges({ pinned, className = '' }: { pinned: Pinne
 
   return (
     <ul ref={rootRef} className={`inline-flex items-center gap-1 ${className}`} aria-label="Przypięte osiągnięcia" data-testid="pinned-badges">
-      {shown.map((badge) => {
+      {shown.map((badge, index) => {
         const image = achievementImage(badge.icon);
         return (
           <li key={badge.code} className="relative">
@@ -49,9 +49,11 @@ export default function PinnedBadges({ pinned, className = '' }: { pinned: Pinne
               )}
             </button>
             {open === badge.code && (
+              // Dymek pierwszej odznaki od jej lewej krawędzi (nie wyśrodkowany): odznaki bywają przy lewej krawędzi wąskiej karty (podium
+              // na 844 px, D-319) i wyśrodkowany dymek wychodził poza ekran.
               <span
                 role="tooltip"
-                className="absolute bottom-full left-1/2 z-20 mb-1 -translate-x-1/2 whitespace-nowrap rounded-btn border border-border bg-surface px-2 py-1 text-xs font-semibold text-ink shadow-card"
+                className={`absolute bottom-full z-20 mb-1 ${index === 0 ? 'left-0' : 'left-1/2 -translate-x-1/2'} whitespace-nowrap rounded-btn border border-border bg-surface px-2 py-1 text-xs font-semibold text-ink shadow-card`}
               >
                 {badge.title}
               </span>

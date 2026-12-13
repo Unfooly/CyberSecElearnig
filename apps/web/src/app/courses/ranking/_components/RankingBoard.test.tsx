@@ -75,6 +75,61 @@ describe('RankingBoard (D-310)', () => {
     expect(within(card).getByRole('tooltip')).toHaveTextContent('Flawless Case');
   });
 
+  it('podium (D-319): puchar w kolorze miejsca zamiast cyfry (remis - ten sam), fioletowa ramka 1. miejsca i własnej karty', () => {
+    render(<RankingBoard leaderboard={board({ me: TOP[2] })} currentUserId="u3" />);
+    const trophies = screen.getAllByTestId('podium-trophy');
+    expect(trophies.map((trophy) => trophy.getAttribute('data-place'))).toEqual(['1', '2', '2']);
+    expect(trophies[0]).toHaveTextContent('Miejsce 1');
+    expect(trophies.map((trophy) => trophy.getAttribute('title'))).toEqual(['Miejsce 1', 'Miejsce 2', 'Miejsce 2']);
+    const cards = screen.getAllByTestId('podium-card');
+    expect(cards.map((card) => card.getAttribute('data-highlighted'))).toEqual(['true', null, 'true']);
+  });
+
+  it('tabela w jednej karcie: nagłówek z #, linie między wierszami, stopka z licznikiem bez paginacji', () => {
+    render(<RankingBoard leaderboard={board()} currentUserId="u4" />);
+    const table = screen.getByRole('table');
+    expect(within(table).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['# Miejsce', 'Pracownik', 'Dział', 'Poziom', 'Odznaki', 'XP']);
+    expect(table.querySelector('tbody')).toHaveClass('divide-y');
+    expect(screen.getByTestId('ranking-count')).toHaveTextContent('Pierwsza dziesiątka organizacji');
+    expect(screen.queryByRole('button', { name: /Następna|Poprzednia/ })).not.toBeInTheDocument();
+  });
+
+  it('wyszukiwarka filtruje wiersze tabeli po imieniu i dziale (bez polskich znaków i wielkości liter); brak wyników - komunikat', () => {
+    const me = entry(15, 'me', 'Łucja', { xp: 20, department: 'Księgowość' });
+    render(<RankingBoard leaderboard={board({ me })} currentUserId="me" />);
+    const search = screen.getByRole('searchbox', { name: 'Szukaj pracownika' });
+    expect(screen.getByTestId('ranking-count')).toHaveTextContent('Pierwsza dziesiątka organizacji i Twoje miejsce');
+
+    fireEvent.change(search, { target: { value: 'adr' } });
+    expect(screen.getAllByTestId('ranking-row').map((row) => within(row).getByTestId('leaderboard-name').textContent)).toEqual(['Adrian K.']);
+    expect(screen.getByTestId('ranking-count')).toHaveTextContent('Wyświetlono 1 z 3 w tabeli');
+
+    fireEvent.change(search, { target: { value: 'ksiegowosc' } });
+    expect(screen.getAllByTestId('ranking-row')).toHaveLength(1);
+    expect(screen.getByTestId('ranking-row')).toHaveAttribute('data-me', 'true');
+    // Sam własny wiersz - bez separatora „⋯” nad nim.
+    expect(screen.queryByText('⋯')).not.toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: 'lucja' } });
+    expect(screen.getByTestId('ranking-row')).toHaveTextContent('Łucja K.');
+
+    fireEvent.change(search, { target: { value: 'zzz' } });
+    expect(screen.queryByTestId('ranking-row')).not.toBeInTheDocument();
+    expect(screen.getByText('Nikt w tabeli nie pasuje do „zzz”.')).toBeInTheDocument();
+    expect(screen.getByTestId('ranking-count')).toHaveTextContent('Wyświetlono 0 z 3 w tabeli');
+    // Podium nie podlega filtrowi.
+    expect(screen.getAllByTestId('podium-card')).toHaveLength(3);
+  });
+
+  it('wyszukiwarka, „Ty” w dziesiątce: wiersz z pigułką zostaje przy dopasowaniu, licznik bez własnego miejsca', () => {
+    render(<RankingBoard leaderboard={board()} currentUserId="u4" />);
+    expect(screen.getByTestId('ranking-count')).toHaveTextContent(/^Pierwsza dziesiątka organizacji$/);
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Szukaj pracownika' }), { target: { value: 'tom' } });
+    expect(screen.getByTestId('ranking-row')).toHaveAttribute('data-me', 'true');
+    expect(screen.getByTestId('ranking-row')).toHaveTextContent('Ty');
+    expect(screen.getByTestId('ranking-count')).toHaveTextContent('Wyświetlono 1 z 2 w tabeli');
+  });
+
   it('pusty ranking - komunikat zamiast podium i tabeli', () => {
     render(<RankingBoard leaderboard={board({ top: [], me: null })} currentUserId="u1" />);
     expect(screen.getByText('Ranking jest jeszcze pusty')).toBeInTheDocument();

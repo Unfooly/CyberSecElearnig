@@ -91,7 +91,7 @@ export default function RankingHarnessPage({ searchParams = {} }: { searchParams
   return (
     <AppShell userEmail={HARNESS_EMPLOYEE.email} role={Role.EMPLOYEE} navPreview={HARNESS_EMPLOYEE.nav} currentPath="/courses/ranking">
       <PageContainer size="wide">
-        <PageHeader title="Ranking" info="Pierwsza dziesiątka organizacji i Twoje miejsce." />
+        <PageHeader title="Ranking" subtitle="Najaktywniejsi pracownicy i średnie wyniki działów." info="Pierwsza dziesiątka organizacji i Twoje miejsce." />
         <RankingView
           leaderboard={leaderboardFor(searchParams.state)}
           currentUserId="dev-me"

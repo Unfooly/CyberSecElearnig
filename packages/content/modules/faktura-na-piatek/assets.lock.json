@@ -2,6 +2,31 @@
   "lockVersion": 1,
   "slug": "faktura-na-piatek",
   "entries": {
+    "module#thumbnail": {
+      "original": "images/miniatura.webp",
+      "hash": "7a8e1c0b",
+      "key": "assets/faktura-na-piatek/images/miniatura.7a8e1c0b.webp"
+    },
+    "module#cover.start": {
+      "original": "images/start.webp",
+      "hash": "54841d96",
+      "key": "assets/faktura-na-piatek/images/start.54841d96.webp"
+    },
+    "module#cover.end": {
+      "original": "images/koniec.webp",
+      "hash": "8d6a3ff9",
+      "key": "assets/faktura-na-piatek/images/koniec.8d6a3ff9.webp"
+    },
+    "module#cover.startPortrait": {
+      "original": "images/start-pion.webp",
+      "hash": "2b2dcee1",
+      "key": "assets/faktura-na-piatek/images/start-pion.2b2dcee1.webp"
+    },
+    "module#cover.endPortrait": {
+      "original": "images/koniec-pion.webp",
+      "hash": "579f7f4d",
+      "key": "assets/faktura-na-piatek/images/koniec-pion.579f7f4d.webp"
+    },
     "akt1#src": {
       "original": "video/akt1.mp4",
       "hash": "28d37d84",

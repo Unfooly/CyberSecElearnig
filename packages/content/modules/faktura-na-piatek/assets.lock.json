@@ -1,0 +1,31 @@
+{
+  "lockVersion": 1,
+  "slug": "faktura-na-piatek",
+  "entries": {
+    "akt1#src": {
+      "original": "video/akt1.mp4",
+      "hash": "28d37d84",
+      "key": "assets/faktura-na-piatek/video/akt1.28d37d84.mp4"
+    },
+    "akt2#src": {
+      "original": "video/akt2.mp4",
+      "hash": "bca1eae2",
+      "key": "assets/faktura-na-piatek/video/akt2.bca1eae2.mp4"
+    },
+    "akt3#src": {
+      "original": "video/akt3.mp4",
+      "hash": "d971f14d",
+      "key": "assets/faktura-na-piatek/video/akt3.d971f14d.mp4"
+    },
+    "akt4#src": {
+      "original": "video/akt4.mp4",
+      "hash": "8ed394c7",
+      "key": "assets/faktura-na-piatek/video/akt4.8ed394c7.mp4"
+    },
+    "akt5#src": {
+      "original": "video/akt5.mp4",
+      "hash": "8610c7a7",
+      "key": "assets/faktura-na-piatek/video/akt5.8610c7a7.mp4"
+    }
+  }
+}

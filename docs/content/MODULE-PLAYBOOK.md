@@ -169,7 +169,7 @@ albo jest owinięty ramką monitora.
 ## 7. Nagrania (TTS)
 
 - **Role, nie głosy:** każda narracja (także nagranie w zbliżeniu, `media.narration`) ma `voice` z listy ról schematu (`VOICE_ROLES`:
-  `narrator` - domyślny, `komisarz`, `bank`, `marek`); rola -> głos ElevenLabs w commitowanym `scripts/content/voices.json`. Nowa postać
+  `narrator` - domyślny, `komisarz`, `bank`, `marek`, od v6 także `karol`, `pawel`, `oszust`, `lektor-siec` i `pawel-it`); rola -> głos ElevenLabs w commitowanym `scripts/content/voices.json`. Nowa postać
   mówiąca = nowa rola w schemacie i w `voices.json` (D-082). Klucz API tylko w `scripts/content/.env.local` (D-060).
 - **`text` a `spokenText`:** `text` to napis na ekranie i w transkrypcji; `spokenText` (opcjonalny, niewysyłany do klienta) to to, co
   czyta głos. Używaj go zawsze, gdy zapis różni się od wymowy: **liczby i godziny słownie** („9:40” → „dziewiąta czterdzieści”,

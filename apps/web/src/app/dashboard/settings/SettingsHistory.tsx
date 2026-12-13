@@ -3,11 +3,10 @@
 import { useState, type ReactNode } from 'react';
 import { History } from 'lucide-react';
 import Button from '@/components/ui/Button';
-import Card from '@/components/ui/Card';
 import { formatDateTime } from '@/lib/datetime';
 import { describeSettingsChange, isSettingsHistoryPage, type SettingsHistoryEntry, type SettingsHistoryPage } from '@/lib/settings-history';
 import InfoTip from '@/components/ui/InfoTip';
-import { LiveRegion, Spinner } from './settings-ui';
+import { LiveRegion, SettingsSection, Spinner } from './settings-ui';
 
 /**
  * „Historia zmian” ustawień organizacji (B-199, D-246) - osobna karta pod sekcjami Organizacja, Pracownicy i Powiadomienia (D-304): kto, kiedy i co zmienił - najnowsze
@@ -85,23 +84,25 @@ export default function SettingsHistory({ initial, timezone }: { initial: Settin
   );
 }
 
-/** Rama karty „Historia zmian” (także dla komunikatu o błędzie wczytania na stronie ustawień). */
+/** Sekcja „Historia zmian” (także dla komunikatu o błędzie wczytania na stronie ustawień) - ten sam układ dwukolumnowy co reszta (D-318). */
 export function HistoryCard({ children }: { children: ReactNode }) {
   return (
-    <Card id="historia-zmian" role="region" aria-labelledby="historia-zmian-naglowek">
-      <div className="flex items-center gap-3 border-b border-border px-5 py-4 sm:px-6">
-        <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-raised text-muted">
-          <History className="h-4 w-4" aria-hidden="true" />
-        </span>
-        <h2 id="historia-zmian-naglowek" className="text-[15px] font-semibold">
-          Historia zmian
-        </h2>
+    <SettingsSection
+      id="historia-zmian"
+      icon={History}
+      title="Historia zmian"
+      headingLevel={2}
+      region
+      description="Kto i kiedy zmienił ustawienia organizacji."
+      titleAddon={
         <InfoTip label="O historii zmian">
-          Kto i kiedy zmienił ustawienia organizacji: kierownictwo, ścieżkę NIS2 dla zarządu, samodzielne dołączanie, ranking, przypomnienia,
-          strefę czasową, trudność symulacji działów i reakcje automatyczne. Wpisów nie można zmienić ani usunąć.
+          Obejmuje kierownictwo, ścieżkę NIS2 dla zarządu, samodzielne dołączanie, ranking, przypomnienia, strefę czasową, trudność symulacji
+          działów i reakcje automatyczne. Wpisów nie można zmienić ani usunąć.
         </InfoTip>
-      </div>
+      }
+      flush
+    >
       {children}
-    </Card>
+    </SettingsSection>
   );
 }

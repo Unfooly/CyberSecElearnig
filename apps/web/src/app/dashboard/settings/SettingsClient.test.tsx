@@ -465,8 +465,10 @@ describe('SettingsClient v3: treść sekcji', () => {
     unmount();
 
     renderSettings({ organization: { ...BASE, billing: null } });
-    expect(screen.getByText(/Brak danych firmy/)).toBeInTheDocument();
+    // D-318: jedno zdanie jako opis pola „Nazwa wyświetlana”, bez osobnej linii „Zmiana danych firmy”.
     expect(screen.getByLabelText('Nazwa wyświetlana')).toHaveValue('Acme');
+    expect(screen.getByLabelText('Nazwa wyświetlana')).toHaveAccessibleDescription('Brak danych firmy. Aby je uzupełnić, napisz do nas.');
+    expect(screen.queryByText('Zmiana danych firmy: napisz do nas.')).toBeNull();
   });
 
   it('domena niezweryfikowana: przełącznik dołączania zablokowany, link do weryfikacji, wyjaśnienie', () => {
@@ -542,6 +544,39 @@ describe('SettingsClient v3: treść sekcji', () => {
     renderSettings({ initialSection: 'konto', history: { items: [], nextCursor: null } });
     expect(screen.queryByRole('region', { name: 'Historia zmian' })).toBeNull();
   });
+
+  const privacy = (enabled: boolean) => ({
+    settings: { personalResultsEnabled: enabled, justification: enabled ? 'Weryfikacja skuteczności szkoleń.' : null, changedByEmail: 'a@firma.pl', updatedAt: '2027-01-01T10:00:00Z' },
+    audit: [],
+  });
+  it.each([
+    ['organizacja', null],
+    ['pracownicy', null],
+    ['powiadomienia', null],
+    ['prywatnosc', null],
+    ['prywatnosc', privacy(false)],
+    ['prywatnosc', privacy(true)],
+    ['konto', null],
+  ] as const)(
+    'układ dwukolumnowy (D-318), sekcja %s (wyniki osobowe: %o): każda część to opis 4/12 i karta 8/12; najwyżej jedno pełne fioletowe CTA',
+    (section, personalResults) => {
+      const { container } = renderSettings({ initialSection: section, personalResults, history: { items: [], nextCursor: null } });
+      const parts = container.querySelectorAll('[data-settings-section]');
+      expect(parts.length).toBeGreaterThan(0);
+      for (const part of Array.from(parts)) {
+        expect(part).toHaveClass('lg:grid-cols-12');
+        expect(part.children[0]).toHaveClass('lg:col-span-4');
+        expect(part.children[1]).toHaveClass('lg:col-span-8');
+      }
+      if (section === 'prywatnosc' && personalResults) {
+        // Widok „Prywatność wyników”: ustawienie i dwa dzienniki (ukryte zakładki pomijamy).
+        expect(Array.from(parts).filter((part) => !part.closest('[hidden]'))).toHaveLength(3);
+      }
+      // Pełne fioletowe CTA = wariant `primary` przycisku (tło `accent-solid`, D-290).
+      const visible = Array.from(container.querySelectorAll('button, a')).filter((element) => !element.closest('[hidden]'));
+      expect(visible.filter((element) => element.className.includes('bg-accent-solid')).length).toBeLessThanOrEqual(1);
+    },
+  );
 });
 
 describe('SettingsClient v3: „Wyloguj wszędzie”', () => {

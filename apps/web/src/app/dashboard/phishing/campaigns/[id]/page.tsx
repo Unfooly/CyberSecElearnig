@@ -48,7 +48,7 @@ export default async function PhishingCampaignPage({ params }: { params: { id: s
 
   return (
     <AppShell userEmail={userEmail}>
-      <PageContainer size={1280}>
+      <PageContainer size="wide">
         {/* Powrót do listy kampanii (B-190: wcześniej tylko przez górne menu). */}
         <PageHeader
           title={result.ok ? result.data.name : 'Kampania'}

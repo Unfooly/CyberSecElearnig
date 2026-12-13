@@ -43,7 +43,7 @@ function ManagementLine({ management }: { management: ManagementCoverage }) {
     );
   }
   return (
-    <p className="border-t border-border px-4 py-3 text-[12.5px] font-semibold text-ink" data-management-line>
+    <p className="border-t border-border px-4 py-3 text-[13px] font-semibold text-ink" data-management-line>
       {managementSummary(management.completed, management.people, boardPath.name)}
     </p>
   );
@@ -94,7 +94,7 @@ export default function ComplianceCard({ compliance }: { compliance: DashboardCo
                   >
                     <b className="text-[15px] font-semibold">{item.name}</b>
                     {/* Miejsce na dwie linie odwołania - pierścienie w rzędzie na tej samej wysokości. */}
-                    <span className="mt-0.5 min-h-[2.75em] text-[12.5px] leading-snug text-muted">{item.reference}</span>
+                    <span className="mt-0.5 min-h-[2.75em] text-[13px] leading-snug text-muted">{item.reference}</span>
                     {/* Kolor oceny (D-299): do 60% czerwień, 61-80% pomarańcz, od 81% zieleń. */}
                     <span className="mt-4 block">
                       <Ring value={rate} tone={rate === null ? null : scoreTone(rate)} size={112}>
@@ -114,7 +114,7 @@ export default function ComplianceCard({ compliance }: { compliance: DashboardCo
                   {item.code === 'NIS2' ? (
                     <ManagementLine management={compliance.management} />
                   ) : (
-                    <p className="px-4 pb-4 text-[12.5px] text-muted [font-variant-numeric:tabular-nums]">
+                    <p className="px-4 pb-4 text-[13px] leading-relaxed text-muted [font-variant-numeric:tabular-nums]">
                       {compliance.rate === null
                         ? 'Brak aktywnych osób'
                         : `${compliance.covered}/${compliance.scopePeople} ${plural(compliance.scopePeople, 'osoby', 'osób', 'osób')} z kompletem szkoleń`}

@@ -38,7 +38,7 @@ export default async function PhishingCampaignsPage() {
 
   return (
     <AppShell userEmail={userEmail}>
-      <PageContainer size={1280}>
+      <PageContainer size="wide">
         {/* Lista ma własny nagłówek z filtrem statusu (makieta „kampanie”, D-302); przy błędzie - sam nagłówek z akcjami. */}
         {result.ok ? (
           <CampaignsList campaigns={result.data} timezone={timezone} />

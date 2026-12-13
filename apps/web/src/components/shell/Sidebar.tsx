@@ -80,8 +80,8 @@ export function SidebarContent({
                   aria-current={active ? 'page' : undefined}
                   // D-314 (makiety „new desig”): pozycja jako zaokrąglony wiersz z odstępem od krawędzi, aktywna = jednolite delikatne tło
                   // i fioletowy tekst z kreską przy krawędzi paska (zamiast gradientu); ikony obrysowe.
-                  className={`relative mx-3 flex h-11 items-center [@media(max-height:820px)]:h-10 gap-3 rounded-btn pl-[18px] pr-3 text-[15px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
-                    active ? 'bg-accent-soft font-semibold text-accent-ink' : 'text-muted hover:bg-hover hover:text-ink'
+                  className={`relative mx-3 flex h-11 items-center [@media(max-height:820px)]:h-10 gap-3 rounded-btn pl-[18px] pr-3 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
+                    active ? 'bg-accent-soft font-semibold text-accent-ink' : 'font-medium text-ink-2 hover:bg-hover hover:text-ink dark:text-muted'
                   }`}
                 >
                   {active && <span aria-hidden="true" className="absolute inset-y-2 -left-3 w-[3px] rounded-r bg-accent" />}
@@ -187,7 +187,7 @@ function UserRow({
   }
 
   return (
-    <div ref={containerRef} className="relative mt-5 flex items-center gap-1 border-t border-border px-5 pt-4">
+    <div ref={containerRef} className="relative mt-5 flex items-center gap-1 border-t border-border px-5 pb-4 pt-4">
       <button
         ref={triggerRef}
         type="button"
@@ -206,7 +206,7 @@ function UserRow({
           <span className="block truncate text-[13.5px] font-bold text-ink" title={summary.firstName ? name : userEmail}>
             <bdi>{name}</bdi>
           </span>
-          {caption && <span className="block truncate text-[11.5px] text-muted">{caption}</span>}
+          {caption && <span className="block truncate text-xs text-muted">{caption}</span>}
         </span>
       </button>
       <button
@@ -239,7 +239,7 @@ function UserRow({
           </Link>
           <fieldset className="mt-1 border-t border-border px-2 pt-2">
             <legend className="sr-only">Motyw</legend>
-            <p aria-hidden="true" className="pb-1 text-[12px] font-semibold text-muted">
+            <p aria-hidden="true" className="pb-1 text-[13px] font-medium text-muted">
               Motyw
             </p>
             <div className="space-y-0.5">

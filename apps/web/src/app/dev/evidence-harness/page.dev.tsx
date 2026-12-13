@@ -73,7 +73,7 @@ export default function EvidenceHarnessPage({ searchParams = {} }: { searchParam
   const days = parsePeriod(searchParams.days, 365);
   return (
     <AppShell userEmail={HARNESS_ADMIN.email} navPreview={HARNESS_ADMIN.nav} currentPath="/dashboard/evidence">
-      <PageContainer size={1280}>
+      <PageContainer size="wide">
         <EvidenceView evidence={{ ...(searchParams.data === 'empty' ? EMPTY : DEMO), periodDays: days }} />
       </PageContainer>
     </AppShell>

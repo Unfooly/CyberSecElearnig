@@ -150,7 +150,7 @@ export default function DepartmentDifficultyDialog({
               const id = `difficulty-${department.id}`;
               return (
                 <li key={department.id} className="flex flex-col gap-1.5 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                  <label htmlFor={id} className="min-w-0 break-words text-sm font-semibold">
+                  <label htmlFor={id} className="min-w-0 break-words text-sm font-medium text-ink-2">
                     {department.name}
                   </label>
                   <SelectField

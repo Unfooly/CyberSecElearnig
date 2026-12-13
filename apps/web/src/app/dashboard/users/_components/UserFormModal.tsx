@@ -10,11 +10,11 @@ import Switch from '@/components/ui/Switch';
 // główna fioletowa - jedyny fiolet w oknie). Logika formularzy (pola, walidacja, wywołania API) zostaje w samych oknach.
 
 export const FIELD_CLASS =
-  'h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40';
+  'h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-normal focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40';
 
 export function FieldLabel({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-ink">
+    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-ink-2">
       {children}
     </label>
   );
@@ -71,7 +71,7 @@ export function ManagementBox({ id, checked, onChange }: { id: string; checked: 
   return (
     <div className="flex items-start justify-between gap-4 rounded-card border border-border bg-raised/40 p-4">
       <div className="min-w-0">
-        <label htmlFor={id} className="block text-sm font-medium text-ink">
+        <label htmlFor={id} className="block text-sm font-medium text-ink-2">
           Kierownictwo (organ zarządzający - szkolenia NIS2)
         </label>
         <p id={`${id}-help`} className="mt-1 text-xs text-muted">

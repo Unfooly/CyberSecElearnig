@@ -269,7 +269,7 @@ export default function RiskGroupReactionsDialog({
                   </div>
                   {target === 'COURSE' && (
                     <div className="flex flex-col gap-1 pl-7 sm:flex-row sm:items-center sm:gap-3">
-                      <label htmlFor={targetId} className="text-xs font-semibold text-ink-2 sm:w-16 sm:shrink-0">
+                      <label htmlFor={targetId} className="text-xs font-medium text-ink-2 sm:w-16 sm:shrink-0">
                         Kurs
                       </label>
                       <SelectField
@@ -303,7 +303,7 @@ export default function RiskGroupReactionsDialog({
                       </p>
                     ) : (
                       <div className="flex flex-col gap-1 pl-7 sm:flex-row sm:items-center sm:gap-3">
-                        <label htmlFor={targetId} className="text-xs font-semibold text-ink-2 sm:w-16 sm:shrink-0">
+                        <label htmlFor={targetId} className="text-xs font-medium text-ink-2 sm:w-16 sm:shrink-0">
                           Ścieżka
                         </label>
                         <SelectField

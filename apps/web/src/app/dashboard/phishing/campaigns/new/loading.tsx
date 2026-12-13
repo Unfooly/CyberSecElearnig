@@ -11,7 +11,7 @@ export default function NewCampaignLoading() {
   const userEmail = token ? (decodeJwtPayload(token)?.email ?? null) : null;
   return (
     <AppShell userEmail={userEmail}>
-      <PageContainer size={1280}>
+      <PageContainer size="wide">
         {/* Komunikat poza poddrzewem aria-busy - czytniki wstrzymują ogłoszenia z „zajętego” fragmentu. */}
         <p role="status" className="sr-only">
           Wczytywanie kreatora kampanii…

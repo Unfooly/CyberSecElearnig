@@ -122,7 +122,7 @@ export default function CourseAssignmentsPanel({ courseId, onChanged }: { course
       {rows && rows.length === 0 && <p className="px-5 py-4 text-sm text-muted">Nikt nie ma jeszcze tego kursu.</p>}
       {rows && presentSources.length > 1 && (
         <div className="flex flex-wrap items-center gap-2 px-5 py-3 text-sm">
-          <label htmlFor={`source-filter-${courseId}`} className="font-semibold">
+          <label htmlFor={`source-filter-${courseId}`} className="font-medium text-ink-2">
             Źródło
           </label>
           <select

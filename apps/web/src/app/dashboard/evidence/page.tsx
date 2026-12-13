@@ -35,7 +35,7 @@ export default async function EvidencePage({ searchParams = {} }: { searchParams
 
   return (
     <AppShell userEmail={userEmail}>
-      <PageContainer size={1280}>
+      <PageContainer size="wide">
         {result.ok ? (
           <EvidenceView evidence={result.data} />
         ) : (

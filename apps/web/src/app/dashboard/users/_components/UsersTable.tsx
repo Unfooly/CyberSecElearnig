@@ -61,6 +61,8 @@ const COLUMNS: readonly RowColumn<UserListItem>[] = [
     sortKey: 'department',
     hideOnPhone: true,
     className: 'md:w-[15%]',
+    // Kolumny drugorzędne (Dział, Rola; D-316): `font-medium text-ink-2` - słabsze od nazwiska, mocniejsze od tekstu pomocniczego.
+    cellClassName: 'font-medium text-ink-2',
     cell: (user) => (
       <span className="block truncate">{user.department ? user.department.name : <span className="text-muted">Brak działu</span>}</span>
     ),
@@ -71,7 +73,7 @@ const COLUMNS: readonly RowColumn<UserListItem>[] = [
     sortKey: 'role',
     hideOnPhone: true,
     className: 'md:w-[22%]',
-    cellClassName: 'text-muted',
+    cellClassName: 'font-medium text-ink-2',
     // Kierownictwo (D-241, liczone w szkoleniach NIS2 dla zarządu) obok roli, nie przy nazwisku (D-314) - neutralna pigułka w tej samej
     // linii, gdy się mieści; długa rola („Administrator organizacji”) spycha pigułkę do drugiej linii zamiast obcinać nazwę roli.
     cell: (user) => (

@@ -19,7 +19,7 @@ export default function UsersPage() {
 
   return (
     <AppShell userEmail={userEmail}>
-      <PageContainer size={1280}>
+      <PageContainer size="wide">
         <UsersPageClient />
       </PageContainer>
     </AppShell>

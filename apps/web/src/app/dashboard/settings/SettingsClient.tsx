@@ -385,13 +385,13 @@ export default function SettingsClient({ organization, initialSection, reminders
           ) : (
             <p className="self-end text-sm text-muted sm:pb-3">Brak danych firmy.</p>
           )}
-          <p className="-mt-1 text-[12.5px] text-muted sm:col-span-2">Zmiana danych firmy: napisz do nas.</p>
+          <p className="-mt-1 text-[13px] leading-relaxed text-muted sm:col-span-2">Zmiana danych firmy: napisz do nas.</p>
 
           <div className="min-w-0 border-t border-border pt-4 sm:col-span-2 sm:grid sm:grid-cols-2 sm:gap-x-5">
             <div className="min-w-0">
               {domain ? (
                 <>
-                  <label htmlFor="ustawienia-domena" className="mb-1.5 block text-[13px] font-semibold">
+                  <label htmlFor="ustawienia-domena" className="mb-1.5 block text-[13px] font-medium text-ink-2">
                     Domena
                   </label>
                   <div className="relative">
@@ -427,7 +427,7 @@ export default function SettingsClient({ organization, initialSection, reminders
               )}
             </div>
             <div className="mt-4 min-w-0 sm:mt-0">
-              <label htmlFor={FIELD_INPUT_ID.timezone} className="mb-1.5 block text-[13px] font-semibold">
+              <label htmlFor={FIELD_INPUT_ID.timezone} className="mb-1.5 block text-[13px] font-medium text-ink-2">
                 Strefa czasowa
               </label>
               <select
@@ -447,7 +447,7 @@ export default function SettingsClient({ organization, initialSection, reminders
                 ))}
               </select>
               {/* Tekst dla klienta (B-190); stan faktyczny bez zmian - ekrany używają jeszcze stałej strefy. */}
-              <p id="ustawienia-strefa-opis" className="mt-1.5 text-[12.5px] text-muted">
+              <p id="ustawienia-strefa-opis" className="mt-1.5 text-[13px] leading-relaxed text-muted">
                 Na razie aplikacja pokazuje czas w strefie {DEFAULT_TIMEZONE}. Wybrana zacznie obowiązywać wkrótce.
               </p>
               <FieldError id="ustawienia-strefa-blad" message={errors.timezone} />
@@ -660,7 +660,7 @@ export default function SettingsClient({ organization, initialSection, reminders
 function ReadOnlyField({ id, name, label, value, numeric }: { id: string; name: string; label: string; value: string; numeric?: boolean }) {
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="mb-1.5 block text-[13px] font-semibold">
+      <label htmlFor={id} className="mb-1.5 block text-[13px] font-medium text-ink-2">
         {label}
       </label>
       <input

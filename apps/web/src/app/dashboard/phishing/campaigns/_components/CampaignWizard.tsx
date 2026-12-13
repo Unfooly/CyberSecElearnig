@@ -24,8 +24,8 @@ const STEPS = [
 ] as const;
 // Formularz wg wzoru `szablon-saas/Add-Customer` i `Create-Invoice` (redesign saas 4.5, D-311): etykieta nad polem, pole 48 px z ramką
 // (kontrast granicy pola 3:1 - samo wypełnienie bez ramki nie wystarcza), nagłówki kart 22 px, para przycisków na dole.
-const FIELD_LABEL = 'block text-[15px] font-semibold';
-const FIELD = 'mt-2 h-12 w-full rounded-btn border border-border-strong bg-field px-4 font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40';
+const FIELD_LABEL = 'block text-sm font-medium text-ink-2';
+const FIELD = 'mt-2 h-12 w-full rounded-btn border border-border-strong bg-field px-4 text-sm font-normal focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40';
 const CARD_TITLE = 'text-[22px] font-bold leading-tight tracking-[-0.02em]';
 const HOUR = 3_600_000;
 const LEAVE_WARNING = 'Kampania nie została uruchomiona. Jeśli wyjdziesz, wpisane dane przepadną. Wyjść z kreatora?';

@@ -56,7 +56,7 @@ export default async function DashboardPage({ searchParams = {} }: { searchParam
   if (!summaryResult.ok && !riskResult.ok) {
     return (
       <AppShell userEmail={userEmail}>
-        <PageContainer size="full">
+        <PageContainer size="wide">
           <PageHeader title="Dashboard" />
           <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger-ink">
             Nie udało się załadować danych dashboardu. Spróbuj odświeżyć stronę za chwilę.
@@ -73,7 +73,7 @@ export default async function DashboardPage({ searchParams = {} }: { searchParam
 
   return (
     <AppShell userEmail={userEmail}>
-      <PageContainer size="full">
+      <PageContainer size="wide">
         <DashboardView
           summary={summaryResult.ok ? summaryResult.data : null}
           risk={riskResult.ok ? riskResult.data : null}

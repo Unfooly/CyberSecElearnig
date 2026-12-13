@@ -26,7 +26,7 @@ export default function AdminThemeHarnessPage({ searchParams = {} }: { searchPar
         ? { userEmail: HARNESS_EMPLOYEE.email, role: Role.EMPLOYEE, navPreview: HARNESS_EMPLOYEE.nav, currentPath: '/courses' }
         : { userEmail: HARNESS_ADMIN.email, navPreview: HARNESS_ADMIN.nav, currentPath: '/dashboard' })}
     >
-      <PageContainer size={1280}>
+      <PageContainer size="wide">
         <PageHeader title="Elementy panelu" info="Podgląd motywu" />
 
         <Card className="mb-6 p-5">

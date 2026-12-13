@@ -10,7 +10,7 @@ export default function CoursesLoading() {
       <p className="sr-only" role="status">
         Ładowanie…
       </p>
-      <div className="mx-auto w-full max-w-[1280px] px-4 pb-12 pt-6 sm:px-6 sm:pt-9 lg:px-10" aria-busy="true" aria-hidden="true">
+      <div className="w-full max-w-[1440px] px-4 pb-12 pt-6 sm:px-6 lg:px-8" aria-busy="true" aria-hidden="true">
         <div className="mb-5 h-8 w-48 rounded-lg bg-border motion-safe:animate-pulse" />
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="h-[300px] rounded-card bg-surface motion-safe:animate-pulse" />

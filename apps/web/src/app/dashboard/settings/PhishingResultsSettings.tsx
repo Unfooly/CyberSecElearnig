@@ -173,7 +173,7 @@ export default function PhishingResultsSettings({
             )
           ) : (
             <div>
-              <label htmlFor="ustawienia-uzasadnienie" className="block text-[13px] font-semibold">
+              <label htmlFor="ustawienia-uzasadnienie" className="block text-[13px] font-medium text-ink-2">
                 Uzasadnienie włączenia (min. {MIN_JUSTIFICATION} znaków)
               </label>
               <textarea
@@ -187,7 +187,7 @@ export default function PhishingResultsSettings({
                 rows={3}
                 aria-invalid={fieldError ? true : undefined}
                 aria-describedby={fieldError ? 'ustawienia-uzasadnienie-licznik ustawienia-uzasadnienie-blad' : 'ustawienia-uzasadnienie-licznik'}
-                className="mt-1.5 w-full rounded-btn border border-border-strong bg-field px-3.5 py-2.5 text-[15px] text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-[invalid=true]:border-danger"
+                className="mt-1.5 w-full rounded-btn border border-border-strong bg-field px-3.5 py-2.5 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-[invalid=true]:border-danger"
               />
               <div className="mt-1 flex flex-wrap justify-between gap-x-4">
                 <FieldError id="ustawienia-uzasadnienie-blad" message={fieldError} />

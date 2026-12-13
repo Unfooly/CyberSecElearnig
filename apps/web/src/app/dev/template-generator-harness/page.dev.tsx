@@ -17,7 +17,7 @@ export default function TemplateGeneratorHarnessPage({ searchParams }: { searchP
   const status = searchParams.zestaw === 'limit' ? { ...STATUS, remaining: 0, resetsAt: '2026-12-11T09:30:00.000Z' } : STATUS;
   return (
     <AppShell userEmail={HARNESS_ADMIN.email} navPreview={HARNESS_ADMIN.nav} currentPath="/dashboard/phishing/templates/generate">
-      <PageContainer size={1280}>
+      <PageContainer size="wide">
         <PageHeader title="Szablon ze zrzutu maila" />
         <GenerateTemplateFlow status={status} senderDomain="symulacje-unfooly.example" />
       </PageContainer>

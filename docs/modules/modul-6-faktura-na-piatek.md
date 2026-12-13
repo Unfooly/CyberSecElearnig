@@ -7,7 +7,8 @@ schemaVersion 6), tylko PL, ok. 9 min.
 
 Animowany film z serii YourCompany, odcinek „Faktura na piątek” (2D, postacie Ola, Paweł z IT, Karol, Krystyna i przestępca Gładki),
 przygotowany przez właściciela poza repo: klatki w Google Flow, animacja w Google Vids, montaż w Remotion, głosy ElevenLabs. Napisy są
-wpalone w obraz, film ma własnego lektora (Paweł prowadzi odcinek), więc bloki modułu nie mają narracji.
+wpalone w obraz, film ma własnego lektora (Paweł prowadzi odcinek). Pytania i podsumowanie czyta też Paweł, tym samym głosem
+(rola `pawel-it`, D-315 - wyjątek od D-218); blok wideo nie ma narracji.
 
 Decyzja właściciela (2026-12-13): tytuł modułu „Ransomware”, quiz na końcu jak w innych modułach (wzorzec modułu 5: wideo → quiz →
 podsumowanie), nie pytania między aktami.

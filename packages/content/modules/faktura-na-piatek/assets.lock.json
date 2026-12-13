@@ -27,30 +27,35 @@
       "hash": "579f7f4d",
       "key": "assets/faktura-na-piatek/images/koniec-pion.579f7f4d.webp"
     },
-    "akt1#src": {
-      "original": "video/akt1.mp4",
-      "hash": "28d37d84",
-      "key": "assets/faktura-na-piatek/video/akt1.28d37d84.mp4"
+    "film#src": {
+      "original": "video/film.mp4",
+      "hash": "9f7c2b10",
+      "key": "assets/faktura-na-piatek/video/film.9f7c2b10.mp4"
     },
-    "akt2#src": {
-      "original": "video/akt2.mp4",
-      "hash": "bca1eae2",
-      "key": "assets/faktura-na-piatek/video/akt2.bca1eae2.mp4"
+    "flagi#illustration.image": {
+      "original": "images/quiz-mail.webp",
+      "hash": "cef73a9f",
+      "key": "assets/faktura-na-piatek/images/quiz-mail.cef73a9f.webp"
     },
-    "akt3#src": {
-      "original": "video/akt3.mp4",
-      "hash": "d971f14d",
-      "key": "assets/faktura-na-piatek/video/akt3.d971f14d.mp4"
+    "okup#illustration.image": {
+      "original": "images/quiz-poniedzialek.webp",
+      "hash": "31808cae",
+      "key": "assets/faktura-na-piatek/images/quiz-poniedzialek.31808cae.webp"
     },
-    "akt4#src": {
-      "original": "video/akt4.mp4",
-      "hash": "8ed394c7",
-      "key": "assets/faktura-na-piatek/video/akt4.8ed394c7.mp4"
+    "kopia#illustration.image": {
+      "original": "images/quiz-kopia.webp",
+      "hash": "ec542676",
+      "key": "assets/faktura-na-piatek/images/quiz-kopia.ec542676.webp"
     },
-    "akt5#src": {
-      "original": "video/akt5.mp4",
-      "hash": "8610c7a7",
-      "key": "assets/faktura-na-piatek/video/akt5.8610c7a7.mp4"
+    "zaplata#illustration.image": {
+      "original": "images/quiz-okup.webp",
+      "hash": "f5821b95",
+      "key": "assets/faktura-na-piatek/images/quiz-okup.f5821b95.webp"
+    },
+    "pendrive#illustration.image": {
+      "original": "images/quiz-pendrive.webp",
+      "hash": "b9060cb7",
+      "key": "assets/faktura-na-piatek/images/quiz-pendrive.b9060cb7.webp"
     }
   }
 }

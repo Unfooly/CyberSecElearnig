@@ -1,8 +1,8 @@
 {
   "schemaVersion": 6,
   "slug": "faktura-na-piatek",
-  "title": "Faktura na piątek",
-  "subtitle": "Ransomware, kopie zapasowe i jeden mail przed weekendem. Obejrzysz film w pięciu częściach, a po każdej odpowiesz na pytanie.",
+  "title": "Ransomware",
+  "subtitle": "Jeden mail z „fakturą” w piątek po południu wystarczy, żeby w poniedziałek cała firma stanęła. Obejrzysz film o tym, jak działa ransomware, a potem sprawdzisz w quizie, jak się przed nim chronić.",
   "category": "MALWARE",
   "level": "basic",
   "durationMinutes": 9,
@@ -27,11 +27,11 @@
   },
   "blocks": [
     {
-      "id": "akt1",
+      "id": "film",
       "type": "VIDEO",
-      "title": "Piątek",
-      "src": "assets/faktura-na-piatek/video/akt1.28d37d84.mp4",
-      "durationSeconds": 66
+      "title": "Ransomware",
+      "src": "assets/faktura-na-piatek/video/film.9f7c2b10.mp4",
+      "durationSeconds": 316
     },
     {
       "id": "flagi",
@@ -66,14 +66,11 @@
           "feedback": "Samo słowo niczego nie znaczy, faktury przychodzą codziennie. Liczy się to, co jest dookoła."
         }
       ],
-      "hint": "Spójrz na załącznik, nadawcę, ton i godzinę wysłania."
-    },
-    {
-      "id": "akt2",
-      "type": "VIDEO",
-      "title": "Weekend i poniedziałek",
-      "src": "assets/faktura-na-piatek/video/akt2.bca1eae2.mp4",
-      "durationSeconds": 47
+      "hint": "Spójrz na załącznik, nadawcę, ton i godzinę wysłania.",
+      "illustration": {
+        "image": "assets/faktura-na-piatek/images/quiz-mail.cef73a9f.webp",
+        "alt": "Ola siedzi przy biurku przed komputerem i niepewnie patrzy na ekran."
+      }
     },
     {
       "id": "okup",
@@ -97,14 +94,11 @@
           "feedback": "Okup nie daje gwarancji, a o płatnościach nie decyduje jedna osoba. Odłącz komputer i dzwoń do IT."
         }
       ],
-      "hint": "Najpierw zatrzymaj rozprzestrzenianie się, potem zawiadom tych, którzy pomogą."
-    },
-    {
-      "id": "akt3",
-      "type": "VIDEO",
-      "title": "Kryzys",
-      "src": "assets/faktura-na-piatek/video/akt3.d971f14d.mp4",
-      "durationSeconds": 85
+      "hint": "Najpierw zatrzymaj rozprzestrzenianie się, potem zawiadom tych, którzy pomogą.",
+      "illustration": {
+        "image": "assets/faktura-na-piatek/images/quiz-poniedzialek.31808cae.webp",
+        "alt": "Poniedziałkowy poranek w biurze: troje pracowników siada przed wyłączonymi monitorami."
+      }
     },
     {
       "id": "kopia",
@@ -128,7 +122,11 @@
           "feedback": "Kopia na serwerze w sieci zostałaby zaszyfrowana razem z resztą."
         }
       ],
-      "hint": "Pomyśl, do czego ransomware może dosięgnąć."
+      "hint": "Pomyśl, do czego ransomware może dosięgnąć.",
+      "illustration": {
+        "image": "assets/faktura-na-piatek/images/quiz-kopia.ec542676.webp",
+        "alt": "Paweł z działu IT stoi w biurze z kanapką w ręce i drugą dłonią daje znak „stop”."
+      }
     },
     {
       "id": "zaplata",
@@ -152,14 +150,11 @@
           "feedback": "Termin to tylko presja. Zapłata w terminie też niczego nie gwarantuje."
         }
       ],
-      "hint": "Przypomnij sobie, co Paweł powiedział Krystynie."
-    },
-    {
-      "id": "akt4",
-      "type": "VIDEO",
-      "title": "Zasady",
-      "src": "assets/faktura-na-piatek/video/akt4.8ed394c7.mp4",
-      "durationSeconds": 51
+      "hint": "Przypomnij sobie, co Paweł powiedział Krystynie.",
+      "illustration": {
+        "image": "assets/faktura-na-piatek/images/quiz-okup.f5821b95.webp",
+        "alt": "Krystyna z założonymi rękami i Paweł w sali spotkań przed wyłączonym ekranem."
+      }
     },
     {
       "id": "pendrive",
@@ -183,14 +178,11 @@
           "feedback": "Prywatny laptop też łączy się z firmową pocztą i chmurą. Oddaj pendrive do IT."
         }
       ],
-      "hint": "Przypomnij sobie, co zrobił Karol."
-    },
-    {
-      "id": "akt5",
-      "type": "VIDEO",
-      "title": "Ten sam piątek",
-      "src": "assets/faktura-na-piatek/video/akt5.8610c7a7.mp4",
-      "durationSeconds": 68
+      "hint": "Przypomnij sobie, co zrobił Karol.",
+      "illustration": {
+        "image": "assets/faktura-na-piatek/images/quiz-pendrive.b9060cb7.webp",
+        "alt": "Karol siedzi przy laptopie i trzyma w dłoni pendrive z naklejką „Wypłaty 2026”."
+      }
     },
     {
       "id": "podsumowanie",

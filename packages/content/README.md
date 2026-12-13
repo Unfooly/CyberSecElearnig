@@ -140,7 +140,7 @@ jeden). Pełny wzór każdego typu: `src/fixtures.ts` (`fullBlocks()`).
 - Warstwa tekstu `textLayer` (D-114, tekst rysowany przez odtwarzacz na grafice) jest USUNIĘTA (i18n-4, D-137): pole jest odrzucane jak
   każde nieznane, a tekst sceny wpala kompozytor w grafikę (sekcja niżej).
 - Notatki `kind`: `call`, `log`, `web`; role głosu: `karol`, `pawel`, `oszust` (`voices.json`: `"oszust": { "sameAs": "pawel" }`),
-  `lektor-siec` (lektor modułu 5, D-160).
+  `lektor-siec` (lektor modułu 5, D-160), `pawel-it` (Paweł z IT, prowadzący filmu i lektor modułu 6, D-315).
 - Wszystko powyżej wymaga `schemaVersion: 6`. Moduł 1 (v5) jest bez zmian bajt w bajt (`src/module-1-golden.spec.ts`).
 - `CALL_RECORDING` (D-115, oceniany, domyślna waga 1): `segments[]` (2-40) `{ id, speaker, narration (z `voice`), gapAfterMs? }`,
   `flags[]` `{ segmentId, category }` (`urgency` | `authority` | `fear` | `code_request` | `install_request`), `flagWindowAfterMs?`

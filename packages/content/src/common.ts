@@ -128,7 +128,8 @@ export const cueSchema = z
 // `sameAs: "pawel"`, ten sam głos w każdym języku).
 // `lektor-siec` - lektor modułu 5 „Bezpieczeństwo sieci” (głos wybrany przez właściciela 2026-11-16, D-160; od schemaVersion 6).
 // `pawel-it` - Paweł z IT, prowadzący filmu modułu 6 „Ransomware” (seria YourCompany); czyta pytania i podsumowanie tym samym głosem
-// co w filmie (decyzja właściciela 2026-12-13, D-315 - wyjątek od D-218). To inna postać i inny głos niż `pawel` z modułu 2.
+// co w filmie (decyzja właściciela 2026-12-13, D-315 - wyjątek od D-218). To inna postać i inny głos niż `pawel` z modułu 2;
+// voiceId ten sam co `marek` (moduł 1) - świadomie osobny wpis w voices.json, nie `sameAs` (różne postaci, D-315).
 export const VOICE_ROLES = ['narrator', 'komisarz', 'bank', 'marek', 'karol', 'pawel', 'oszust', 'lektor-siec', 'pawel-it'] as const;
 export type VoiceRole = (typeof VOICE_ROLES)[number];
 /** Role dostępne dopiero od schemaVersion 6 (semantics.ts, sprawdzenie wersji). */

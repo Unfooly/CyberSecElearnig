@@ -28,6 +28,7 @@ describe('AuthService — reset hasła', () => {
   let revokeAllInTransaction: jest.Mock;
   let publishRevocation: jest.Mock;
   let revokedAt: Date;
+  let ssoConnectionFindUnique: jest.Mock;
 
   beforeEach(async () => {
     passwordResetTokenDeleteMany = jest.fn();
@@ -51,6 +52,7 @@ describe('AuthService — reset hasła', () => {
     revokeAllInTransaction = jest.fn().mockResolvedValue(revokedAt);
     publishRevocation = jest.fn().mockResolvedValue(undefined);
     runPasswordResetTokenLookup = jest.fn();
+    ssoConnectionFindUnique = jest.fn().mockResolvedValue(null);
     runInOrgContext = jest.fn((_organizationId: string, fn: (tx: unknown) => unknown) =>
       fn({
         passwordResetToken: {
@@ -60,6 +62,7 @@ describe('AuthService — reset hasła', () => {
         },
         user: { update: userUpdate },
         organization: { findUnique: jest.fn().mockResolvedValue({ name: 'firma.pl' }) },
+        organizationSsoConnection: { findUnique: ssoConnectionFindUnique },
         emailVerificationToken: {
           create: verificationTokenCreate,
           deleteMany: verificationTokenDeleteMany,
@@ -88,6 +91,48 @@ describe('AuthService — reset hasła', () => {
   });
 
   // Testy rejestracji: registration.service.spec.ts.
+
+  describe('„Wymagaj SSO” przy logowaniu hasłem (D-322)', () => {
+    async function verifiedUser(role: string) {
+      return {
+        id: 'u1',
+        organizationId: 'o1',
+        role,
+        email: 'a@firma.pl',
+        passwordHash: await bcrypt.hash('SuperSecret123!', 4),
+        emailVerifiedAt: new Date(),
+      };
+    }
+
+    it.each(['EMPLOYEE', 'DEPARTMENT_MANAGER'])('%s: włączone „Wymagaj SSO” = 403 SSO_REQUIRED po poprawnym haśle', async (role) => {
+      runAuthLookup.mockResolvedValue(await verifiedUser(role));
+      ssoConnectionFindUnique.mockResolvedValue({ requireSso: true });
+
+      await expect(service.login({ email: 'a@firma.pl', password: 'SuperSecret123!' })).rejects.toMatchObject({
+        status: 403,
+        response: expect.objectContaining({ code: 'SSO_REQUIRED' }),
+      });
+      expect(startSession).not.toHaveBeenCalled();
+    });
+
+    it('ORG_ADMIN loguje się hasłem mimo „Wymagaj SSO” (dostęp awaryjny); bez wymogu pracownik też', async () => {
+      runAuthLookup.mockResolvedValue(await verifiedUser('ORG_ADMIN'));
+      ssoConnectionFindUnique.mockResolvedValue({ requireSso: true });
+      await expect(service.login({ email: 'a@firma.pl', password: 'SuperSecret123!' })).resolves.toEqual({ accessToken: 'a', refreshToken: 'r' });
+
+      runAuthLookup.mockResolvedValue(await verifiedUser('EMPLOYEE'));
+      ssoConnectionFindUnique.mockResolvedValue({ requireSso: false });
+      await expect(service.login({ email: 'a@firma.pl', password: 'SuperSecret123!' })).resolves.toEqual({ accessToken: 'a', refreshToken: 'r' });
+    });
+
+    it('złe hasło: ta sama odpowiedź co zawsze (wymóg SSO nie ujawnia, że konto istnieje)', async () => {
+      runAuthLookup.mockResolvedValue(await verifiedUser('EMPLOYEE'));
+      ssoConnectionFindUnique.mockResolvedValue({ requireSso: true });
+
+      await expect(service.login({ email: 'a@firma.pl', password: 'ZleHaslo12345!' })).rejects.toMatchObject({ status: 401 });
+      expect(ssoConnectionFindUnique).not.toHaveBeenCalled();
+    });
+  });
 
   describe('weryfikacja adresu e-mail', () => {
     const validRecord = {

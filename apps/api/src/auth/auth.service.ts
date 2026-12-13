@@ -57,6 +57,10 @@ const REGISTRATION_ACTIVATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 
 const RESEND_VERIFICATION_RESPONSE_MESSAGE =
   'Jeśli konto o podanym adresie czeka na potwierdzenie, wysłaliśmy nowy link weryfikacyjny.';
+const SSO_REQUIRED = {
+  code: 'SSO_REQUIRED',
+  message: 'Twoja organizacja loguje się kontem Microsoft. Użyj przycisku „Zaloguj kontem Microsoft”.',
+};
 const EMAIL_NOT_VERIFIED = {
   code: 'EMAIL_NOT_VERIFIED',
   message: 'Adres e-mail nie został jeszcze potwierdzony. Kliknij link z wiadomości weryfikacyjnej.',
@@ -97,6 +101,16 @@ export class AuthService {
     // i nieistniejących kont (enumeracja).
     if (!user.emailVerifiedAt) {
       throw new ForbiddenException(EMAIL_NOT_VERIFIED);
+    }
+    // „Wymagaj SSO” (D-322): pracownik i kierownik działu logują się wyłącznie kontem Microsoft; ORG_ADMIN zachowuje hasło jako dostęp
+    // awaryjny. Też PO haśle (bez enumeracji).
+    if (user.role === Role.EMPLOYEE || user.role === Role.DEPARTMENT_MANAGER) {
+      const connection = await this.tenantPrisma.runInOrgContext(user.organizationId, (tx) =>
+        tx.organizationSsoConnection.findUnique({ where: { organizationId: user.organizationId }, select: { requireSso: true } }),
+      );
+      if (connection?.requireSso) {
+        throw new ForbiddenException(SSO_REQUIRED);
+      }
     }
 
     return this.sessions.startSession({

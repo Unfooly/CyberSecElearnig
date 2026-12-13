@@ -1,0 +1,61 @@
+{
+  "lockVersion": 1,
+  "slug": "haslo-do-wszystkiego",
+  "entries": {
+    "module#thumbnail": {
+      "original": "images/miniatura.webp",
+      "hash": "d574ca21",
+      "key": "assets/haslo-do-wszystkiego/images/miniatura.d574ca21.webp"
+    },
+    "module#cover.start": {
+      "original": "images/start.webp",
+      "hash": "64a40a69",
+      "key": "assets/haslo-do-wszystkiego/images/start.64a40a69.webp"
+    },
+    "module#cover.end": {
+      "original": "images/koniec.webp",
+      "hash": "49737772",
+      "key": "assets/haslo-do-wszystkiego/images/koniec.49737772.webp"
+    },
+    "module#cover.startPortrait": {
+      "original": "images/start-pion.webp",
+      "hash": "cdb028ec",
+      "key": "assets/haslo-do-wszystkiego/images/start-pion.cdb028ec.webp"
+    },
+    "module#cover.endPortrait": {
+      "original": "images/koniec-pion.webp",
+      "hash": "678cd6b6",
+      "key": "assets/haslo-do-wszystkiego/images/koniec-pion.678cd6b6.webp"
+    },
+    "film#src": {
+      "original": "video/film.mp4",
+      "hash": "350dbe65",
+      "key": "assets/haslo-do-wszystkiego/video/film.350dbe65.mp4"
+    },
+    "najsilniejsze#illustration.image": {
+      "original": "images/quiz-najsilniejsze.webp",
+      "hash": "5fe3ae0d",
+      "key": "assets/haslo-do-wszystkiego/images/quiz-najsilniejsze.5fe3ae0d.webp"
+    },
+    "profil#illustration.image": {
+      "original": "images/quiz-profil.webp",
+      "hash": "cacda075",
+      "key": "assets/haslo-do-wszystkiego/images/quiz-profil.cacda075.webp"
+    },
+    "karteczka#illustration.image": {
+      "original": "images/quiz-karteczka.webp",
+      "hash": "21d6cd46",
+      "key": "assets/haslo-do-wszystkiego/images/quiz-karteczka.21d6cd46.webp"
+    },
+    "dwuetapowa#illustration.image": {
+      "original": "images/quiz-dwuetapowa.webp",
+      "hash": "d537a1f4",
+      "key": "assets/haslo-do-wszystkiego/images/quiz-dwuetapowa.d537a1f4.webp"
+    },
+    "kod#illustration.image": {
+      "original": "images/quiz-kod.webp",
+      "hash": "0e07ba24",
+      "key": "assets/haslo-do-wszystkiego/images/quiz-kod.0e07ba24.webp"
+    }
+  }
+}

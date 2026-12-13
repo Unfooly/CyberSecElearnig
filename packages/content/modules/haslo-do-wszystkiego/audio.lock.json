@@ -1,0 +1,57 @@
+{
+  "lockVersion": 2,
+  "slug": "haslo-do-wszystkiego",
+  "audioVersion": "v1",
+  "model": "eleven_multilingual_v2",
+  "language": "pl",
+  "entries": {
+    "najsilniejsze#narration": {
+      "hash": "910f22d817b68569",
+      "key": "audio/haslo-do-wszystkiego/v1/najsilniejsze/910f22d817b68569.mp3",
+      "textSha": "549812092d6a65d8",
+      "durationMs": 5248,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    },
+    "profil#narration": {
+      "hash": "c48545cad06c907c",
+      "key": "audio/haslo-do-wszystkiego/v1/profil/c48545cad06c907c.mp3",
+      "textSha": "f3e2366eaf1eb86a",
+      "durationMs": 10635,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    },
+    "karteczka#narration": {
+      "hash": "54cc0b2bb281651a",
+      "key": "audio/haslo-do-wszystkiego/v1/karteczka/54cc0b2bb281651a.mp3",
+      "textSha": "afa6bd515e4cfd23",
+      "durationMs": 6966,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    },
+    "dwuetapowa#narration": {
+      "hash": "848cc8346c3ea02a",
+      "key": "audio/haslo-do-wszystkiego/v1/dwuetapowa/848cc8346c3ea02a.mp3",
+      "textSha": "b407014e3e9c0a0b",
+      "durationMs": 6502,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    },
+    "kod#narration": {
+      "hash": "654c43a7dbe6aa66",
+      "key": "audio/haslo-do-wszystkiego/v1/kod/654c43a7dbe6aa66.mp3",
+      "textSha": "e4a5e42a7e7769ab",
+      "durationMs": 9427,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    },
+    "podsumowanie#narration": {
+      "hash": "2f158c5fdded89bd",
+      "key": "audio/haslo-do-wszystkiego/v1/podsumowanie/2f158c5fdded89bd.mp3",
+      "textSha": "8bc975a81df75a8e",
+      "durationMs": 16951,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    }
+  }
+}

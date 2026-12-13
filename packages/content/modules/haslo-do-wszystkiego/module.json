@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 6,
+  "slug": "haslo-do-wszystkiego",
+  "title": "Hasła",
+  "subtitle": "Gładkiemu wystarczyło imię psa i rok urodzenia, żeby wejść do skrzynki Karola. Obejrzysz film o tym, jak przestępcy zgadują hasła, a potem sprawdzisz w quizie, jak zbudować hasło, którego nikt nie zgadnie.",
+  "category": "IT_HYGIENE",
+  "level": "basic",
+  "durationMinutes": 7,
+  "mandatory": true,
+  "simpleMode": true,
+  "locales": [
+    "pl"
+  ],
+  "objectives": [
+    "Rozpoznać słabe hasło: popularne, krótkie albo zbudowane z informacji o sobie.",
+    "Tworzyć długie hasła z przypadkowych słów, osobne dla każdego konta.",
+    "Przechowywać hasła w menedżerze haseł zamiast na kartkach i w plikach.",
+    "Włączyć weryfikację dwuetapową i nikomu nie podawać kodów logowania."
+  ],
+  "thumbnail": "assets/haslo-do-wszystkiego/images/miniatura.d574ca21.webp",
+  "caseNumber": 7,
+  "cover": {
+    "start": "assets/haslo-do-wszystkiego/images/start.64a40a69.webp",
+    "end": "assets/haslo-do-wszystkiego/images/koniec.49737772.webp",
+    "startPortrait": "assets/haslo-do-wszystkiego/images/start-pion.cdb028ec.webp",
+    "endPortrait": "assets/haslo-do-wszystkiego/images/koniec-pion.678cd6b6.webp"
+  },
+  "blocks": [
+    {
+      "id": "film",
+      "type": "VIDEO",
+      "title": "Hasło do wszystkiego",
+      "src": "assets/haslo-do-wszystkiego/video/film.350dbe65.mp4",
+      "durationSeconds": 204
+    },
+    {
+      "id": "najsilniejsze",
+      "type": "QUIZ",
+      "title": "Najsilniejsze hasło",
+      "narration": {
+        "text": "Zacznijmy od prostego. Które z tych trzech haseł najtrudniej zgadnąć?",
+        "voice": "pawel-it",
+        "audioUrl": "audio/haslo-do-wszystkiego/v1/najsilniejsze/910f22d817b68569.mp3",
+        "durationMs": 5248,
+        "cues": [
+          {
+            "text": "Zacznijmy od prostego.",
+            "startMs": 0
+          },
+          {
+            "text": "Które z tych trzech haseł najtrudniej zgadnąć?",
+            "startMs": 1509
+          }
+        ]
+      },
+      "prompt": "Które hasło jest najsilniejsze?",
+      "options": [
+        {
+          "text": "Burek2019!",
+          "correct": false,
+          "feedback": "Imię psa i rok z wykrzyknikiem. Gładki zgadł takie hasło po jednym zdjęciu z profilu."
+        },
+        {
+          "text": "P@ssw0rd",
+          "correct": false,
+          "feedback": "Zamiana liter na znaki nic nie daje. Programy do łamania haseł znają te sztuczki od lat."
+        },
+        {
+          "text": "Kalosz-Herbata-Kometa-82",
+          "correct": true,
+          "feedback": "Tak. Trzy przypadkowe słowa i liczba: długie, łatwe do zapamiętania i trudne do zgadnięcia."
+        }
+      ],
+      "hint": "Liczy się długość i to, czy hasło da się przewidzieć albo wywnioskować.",
+      "illustration": {
+        "image": "assets/haslo-do-wszystkiego/images/quiz-najsilniejsze.5fe3ae0d.webp",
+        "alt": "Karol siedzi przy laptopie z ręką przy brodzie i zastanawia się, patrząc w górę."
+      }
+    },
+    {
+      "id": "profil",
+      "type": "QUIZ",
+      "title": "Co widać na profilu",
+      "narration": {
+        "text": "Gładki przejrzał publiczny profil Karola. Których informacji nie warto używać w haśle? Zaznacz wszystkie poprawne odpowiedzi.",
+        "voice": "pawel-it",
+        "audioUrl": "audio/haslo-do-wszystkiego/v1/profil/c48545cad06c907c.mp3",
+        "durationMs": 10635,
+        "cues": [
+          {
+            "text": "Gładki przejrzał publiczny profil Karola.",
+            "startMs": 0
+          },
+          {
+            "text": "Których informacji nie warto używać w haśle?",
+            "startMs": 3158
+          },
+          {
+            "text": "Zaznacz wszystkie poprawne odpowiedzi.",
+            "startMs": 7430
+          }
+        ]
+      },
+      "multiple": true,
+      "prompt": "Których informacji nie używać w haśle?",
+      "options": [
+        {
+          "text": "Imienia zwierzaka",
+          "correct": true,
+          "feedback": "Tak. Zdjęcia psa czy kota to pierwsze, co przestępca znajdzie w sieci."
+        },
+        {
+          "text": "Daty urodzin",
+          "correct": true,
+          "feedback": "Tak. Datę urodzin zna każdy, kto składał ci życzenia, i często widać ją na profilu."
+        },
+        {
+          "text": "Nazwy ulubionej drużyny",
+          "correct": true,
+          "feedback": "Tak. Szalik w tle zdjęcia albo komentarz po meczu mówią wszystko."
+        },
+        {
+          "text": "Imion dzieci albo partnera",
+          "correct": true,
+          "feedback": "Tak. Rodzina pojawia się na zdjęciach i w życzeniach, więc łatwo ją znaleźć."
+        },
+        {
+          "text": "Trzech przypadkowych, niezwiązanych ze sobą słów",
+          "correct": false,
+          "feedback": "Tych akurat używaj. Słów bez związku z tobą nie da się wyczytać z żadnego profilu."
+        }
+      ],
+      "hint": "Pomyśl, co każdy może znaleźć o tobie w internecie.",
+      "illustration": {
+        "image": "assets/haslo-do-wszystkiego/images/quiz-profil.cacda075.webp",
+        "alt": "Karol pisze na laptopie przy biurku, obok stoi zdjęcie psa w ramce."
+      }
+    },
+    {
+      "id": "karteczka",
+      "type": "QUIZ",
+      "title": "Karteczka",
+      "narration": {
+        "text": "Karol wymyślił dobre hasło i od razu zapisał je na karteczce. Gdzie powinien je trzymać?",
+        "voice": "pawel-it",
+        "audioUrl": "audio/haslo-do-wszystkiego/v1/karteczka/54cc0b2bb281651a.mp3",
+        "durationMs": 6966,
+        "cues": [
+          {
+            "text": "Karol wymyślił dobre hasło i od razu zapisał je na karteczce.",
+            "startMs": 0
+          },
+          {
+            "text": "Gdzie powinien je trzymać?",
+            "startMs": 5039
+          }
+        ]
+      },
+      "prompt": "Gdzie trzymać nowe hasło?",
+      "options": [
+        {
+          "text": "Na karteczce schowanej pod klawiaturą",
+          "correct": false,
+          "feedback": "To pierwsze miejsce, do którego zajrzy ktoś, kto stanie przy biurku."
+        },
+        {
+          "text": "W menedżerze haseł zatwierdzonym przez IT",
+          "correct": true,
+          "feedback": "Tak. Menedżer pamięta wszystkie hasła za ciebie, a ty pamiętasz tylko jedno, główne."
+        },
+        {
+          "text": "W arkuszu z hasłami w skrzynce pocztowej",
+          "correct": false,
+          "feedback": "Taki arkusz Gładki znalazł w skrzynce Karola. Plik z hasłami to prezent dla przestępcy."
+        }
+      ],
+      "hint": "Przypomnij sobie, co Paweł powiedział o zapisywaniu haseł.",
+      "illustration": {
+        "image": "assets/haslo-do-wszystkiego/images/quiz-karteczka.21d6cd46.webp",
+        "alt": "Karol siedzi przy laptopie i zadowolony pisze coś ołówkiem na żółtej karteczce."
+      }
+    },
+    {
+      "id": "dwuetapowa",
+      "type": "QUIZ",
+      "title": "Drugi zamek",
+      "narration": {
+        "text": "Załóżmy, że Gładki jakimś cudem zgadł nowe hasło Karola. Co i tak by go zatrzymało?",
+        "voice": "pawel-it",
+        "audioUrl": "audio/haslo-do-wszystkiego/v1/dwuetapowa/848cc8346c3ea02a.mp3",
+        "durationMs": 6502,
+        "cues": [
+          {
+            "text": "Załóżmy, że Gładki jakimś cudem zgadł nowe hasło Karola.",
+            "startMs": 0
+          },
+          {
+            "text": "Co i tak by go zatrzymało?",
+            "startMs": 4389
+          }
+        ]
+      },
+      "prompt": "Co zatrzyma przestępcę, który zna już hasło Karola?",
+      "options": [
+        {
+          "text": "Weryfikacja dwuetapowa, czyli kod z telefonu Karola",
+          "correct": true,
+          "feedback": "Tak. Bez telefonu Karola samo hasło nie wystarczy."
+        },
+        {
+          "text": "Wykrzyknik na końcu hasła",
+          "correct": false,
+          "feedback": "Wykrzyknik nic nie da, jeśli ktoś hasło już zna."
+        },
+        {
+          "text": "Antywirus na komputerze Karola",
+          "correct": false,
+          "feedback": "Antywirus chroni komputer Karola, a Gładki loguje się ze swojego. Tu pomaga dopiero drugi krok logowania."
+        }
+      ],
+      "hint": "Przypomnij sobie, czego Gładkiemu zabrakło na końcu filmu.",
+      "illustration": {
+        "image": "assets/haslo-do-wszystkiego/images/quiz-dwuetapowa.d537a1f4.webp",
+        "alt": "Gładki w ciemnym pokoju ze złością uderza pięścią w biurko przy laptopie."
+      }
+    },
+    {
+      "id": "kod",
+      "type": "QUIZ",
+      "title": "Telefon z „IT”",
+      "narration": {
+        "text": "Dzwoni ktoś, kto przedstawia się jako dział IT, i prosi o kod, który właśnie przyszedł ci SMS-em. Co robisz?",
+        "voice": "pawel-it",
+        "audioUrl": "audio/haslo-do-wszystkiego/v1/kod/654c43a7dbe6aa66.mp3",
+        "durationMs": 9427,
+        "cues": [
+          {
+            "text": "Dzwoni ktoś, kto przedstawia się jako dział IT, i prosi o kod, który właśnie przyszedł ci SMS-em.",
+            "startMs": 0
+          },
+          {
+            "text": "Co robisz?",
+            "startMs": 8394
+          }
+        ]
+      },
+      "prompt": "Co robisz, gdy ktoś z „IT” prosi przez telefon o kod z SMS-a?",
+      "options": [
+        {
+          "text": "Nie podaję kodu, rozłączam się i dzwonię do IT na znany mi numer",
+          "correct": true,
+          "feedback": "Tak. Prawdziwe IT nigdy nie prosi o kod. Kod z SMS-a to twój drugi zamek, nie oddawaj od niego klucza."
+        },
+        {
+          "text": "Podaję kod, skoro dzwoni IT",
+          "correct": false,
+          "feedback": "Właśnie tak przestępcy obchodzą weryfikację dwuetapową. Kodu nie podajesz nikomu."
+        },
+        {
+          "text": "Podaję tylko pierwsze trzy cyfry",
+          "correct": false,
+          "feedback": "Połowa kodu to też za dużo. Kod jest tylko dla ciebie."
+        }
+      ],
+      "hint": "Kod z SMS-a działa jak klucz: kto go ma, ten wchodzi.",
+      "illustration": {
+        "image": "assets/haslo-do-wszystkiego/images/quiz-kod.0e07ba24.webp",
+        "alt": "Karol z kubkiem w dłoni rozmawia przez telefon komórkowy przy biurku."
+      }
+    },
+    {
+      "id": "podsumowanie",
+      "type": "SUMMARY",
+      "title": "5 zasad dobrego hasła",
+      "narration": {
+        "text": "To już wszystko. Pięć zasad masz na ekranie. Jeśli zapamiętasz tylko jedną, niech to będzie ta: jedno hasło to jeden klucz. Nie rób z niego klucza do wszystkich drzwi, a drzwi zamknij jeszcze na drugi zamek.",
+        "voice": "pawel-it",
+        "audioUrl": "audio/haslo-do-wszystkiego/v1/podsumowanie/2f158c5fdded89bd.mp3",
+        "durationMs": 16951,
+        "cues": [
+          {
+            "text": "To już wszystko.",
+            "startMs": 0
+          },
+          {
+            "text": "Pięć zasad masz na ekranie.",
+            "startMs": 1614
+          },
+          {
+            "text": "Jeśli zapamiętasz tylko jedną, niech to będzie ta: jedno hasło to jeden klucz.",
+            "startMs": 3994
+          },
+          {
+            "text": "Nie rób z niego klucza do wszystkich drzwi, a drzwi zamknij jeszcze na drugi zamek.",
+            "startMs": 10902
+          }
+        ]
+      },
+      "text": "1. Nie używaj popularnych haseł ani ich przeróbek, takich jak 123456, qwerty czy P@ssw0rd.\n2. Nie buduj hasła z informacji o sobie: imię zwierzaka, data urodzin, ulubiona drużyna.\n3. Twórz hasła z trzech przypadkowych słów i liczby. Każde konto ma własne hasło.\n4. Nie zapisuj haseł na kartkach ani w plikach i nie udostępniaj ich nikomu, także kolegom. Od tego jest menedżer haseł.\n5. Włącz weryfikację dwuetapową i nikomu nie podawaj kodów z SMS-a ani z aplikacji."
+    }
+  ]
+}

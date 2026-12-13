@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNo
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Button, { FOCUS_RING } from '@/components/ui/Button';
-import { PAGE_TITLE } from '@/components/ui/PageHeader';
+import PageHeader from '@/components/ui/PageHeader';
 import { DEFAULT_TIMEZONE } from '@/lib/datetime';
 import type { OrganizationOverview } from '@/lib/organization';
 import type { PersonalResultsSettings, VisibilityAuditEntry } from '@/lib/phishing-types';
@@ -586,12 +586,16 @@ export default function SettingsClient({ organization, initialSection, reminders
   return (
     // data-settings-v3: zaczepienie stylów strony (scroll-padding pod przyklejoną stopką, touch-action) w globals.css.
     <div data-settings-v3>
-      {/* D-314: tytuł, pod nim poziome zakładki z ikonami (aktywna - fioletowe podkreślenie); linki z `?sekcja=` (nawigacja, nie filtr). */}
-      <h1 className={PAGE_TITLE}>Ustawienia</h1>
-      <p className="mt-1 text-sm leading-relaxed text-muted">Dane organizacji, pracownicy, powiadomienia, prywatność wyników i Twoje konto.</p>
+      {/* D-314, makieta D-320: ścieżka, tytuł z podtytułem, pod nim poziome zakładki z ikonami (aktywna - fiolet i podkreślenie); linki
+          z `?sekcja=` (nawigacja, nie filtr). */}
+      <PageHeader
+        title="Ustawienia"
+        subtitle="Zarządzanie kontem organizacji, domenami, integracjami i bezpieczeństwem."
+        breadcrumbs={[{ label: 'Administracja' }, { label: 'Ustawienia' }]}
+      />
       {/* Wygląd jak wspólne `Tabs` (D-314), ale zwykłe <a> z własną obsługą kliknięcia: przejście między sekcjami pyta o niezapisane zmiany. */}
-      <nav aria-label="Sekcje ustawień" data-settings-nav className="mb-6 mt-5 overflow-x-auto border-b border-border">
-        <ul className="flex gap-6">
+      <nav aria-label="Sekcje ustawień" data-settings-nav className="mb-8 overflow-x-auto border-b border-border">
+        <ul className="flex gap-7">
           {SECTIONS.map((item) => {
             const active = item.id === section;
             const Icon = SECTION_ICONS[item.id];
@@ -602,13 +606,13 @@ export default function SettingsClient({ organization, initialSection, reminders
                   aria-current={active ? 'page' : undefined}
                   onClick={(event) => onNavClick(event, item.id)}
                   // Kreska aktywnej zakładki jako `after:` wewnątrz linku - `overflow-x-auto` nawigacji uciąłby kreskę z ujemnym marginesem.
-                  className={`relative inline-flex h-11 items-center gap-2 whitespace-nowrap text-sm font-semibold transition-colors ${FOCUS_RING} focus-visible:outline-offset-[-2px] ${
+                  className={`relative inline-flex h-12 items-center gap-2 whitespace-nowrap text-[15px] font-medium transition-colors ${FOCUS_RING} focus-visible:outline-offset-[-2px] ${
                     active
-                      ? 'text-ink after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-accent'
-                      : 'text-muted hover:text-ink'
+                      ? 'text-accent after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-accent'
+                      : 'text-ink-2 hover:text-ink'
                   }`}
                 >
-                  <Icon className={`h-4 w-4 ${active ? 'text-accent' : ''}`} aria-hidden="true" />
+                  <Icon className="h-4 w-4" aria-hidden="true" />
                   {item.label}
                 </a>
               </li>

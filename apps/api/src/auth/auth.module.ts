@@ -13,12 +13,18 @@ import { AuthController } from './auth.controller';
 import { RegistrationService } from './registration.service';
 import { RegistrationMailLimiter } from './registration-mail-limiter';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { EntraAuthController, OrganizationSsoController } from './entra/entra.controller';
+import { EntraOidcService } from './entra/entra-oidc.service';
+import { EntraSsoService } from './entra/entra-sso.service';
 
 @Module({
   imports: [PassportModule, JwtModule.register({}), EmailModule, JobsModule, AddressClaimModule],
-  controllers: [AuthController],
+  controllers: [AuthController, EntraAuthController, OrganizationSsoController],
   providers: [
     AuthService,
+    // Logowanie kontem Microsoft Entra ID (D-322).
+    EntraOidcService,
+    EntraSsoService,
     SessionsService,
     RefreshTokenCleanupService,
     RegistrationService,

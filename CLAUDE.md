@@ -21,7 +21,8 @@ Pełna specyfikacja: `docs/mvp-spec.md` (skopiuj tam wcześniejszy dokument MVP)
 - **ORM / baza:** PostgreSQL + Prisma
 - **Frontend:** Next.js (React) + TypeScript + Tailwind CSS
 - **Kolejki / scheduler:** BullMQ + Redis (wysyłka kampanii phishingowych, przypomnienia mailowe). Dziś działa jeden worker w procesie API (`apps/api/src/jobs/`), obsługujący zadania cykliczne - patrz sekcja „Zadania w tle”.
-- **Auth:** własny JWT (access + refresh token); SSO/SAML/OIDC to backlog v2, nie buduj teraz
+- **Auth:** własny JWT (access + refresh token); logowanie kontem Microsoft Entra ID (OIDC) - D-322, w budowie; SAML, inni dostawcy i
+  SCIM to backlog v2, nie buduj teraz
 - **E-mail:** MailerSend (REST API `POST /v1/email`, klient w `apps/api/src/email`, szablony renderowane w kodzie) — kampanie phishingowe idą z OSOBNEJ domeny niż e-maile transakcyjne; przed produkcją wymagana własna, zweryfikowana domena nadawcy (dziś domena trial MailerSend)
 - **Płatności:** Stripe (subskrypcje per liczba licencji) — na MVP wystarczy webhook + ręczna obsługa planów, pełny self-service billing to v2
 - **Hosting:** UE (wymóg RODO) — zakładamy AWS eu-central-1
@@ -41,7 +42,7 @@ To jest najważniejsza reguła w całym projekcie. Złamanie jej = wyciek danych
 
 ### Wyjątki od Zasady nr 1 (omijanie RLS): pełna lista
 
-Wyjątki 1-7, 9 i 11 idą przez `TenantPrismaService` (sentinel `app.bypass_tenant_rls` albo własny sentinel wyjątku, w politykach RLS
+Wyjątki 1-7, 9, 11 i 12 idą przez `TenantPrismaService` (sentinel `app.bypass_tenant_rls` albo własny sentinel wyjątku, w politykach RLS
 wyłącznie w `USING` odczytu, nigdy w `WITH CHECK`); wyjątek 8 to rola bazodanowa poza aplikacją; wyjątek 10 to skrypty seed poza aplikacją
 (ten sam sentinel, tylko odczyt). Nowy wyjątek wymaga decyzji, opisu w kodzie i wpisu tutaj.
 Zapisy zawsze przez `runInOrgContext(organizationId)` po odczycie.
@@ -94,6 +95,21 @@ Zapisy zawsze przez `runInOrgContext(organizationId)` po odczycie.
    Bearer, więc `ActiveOrganizationGuard` jej nie obejmuje), aktywne konto, rolę klienta i brak „wyloguj wszędzie”/resetu hasła po wydaniu
    tokenu. Wydanie tokenu (`POST /report-tokens`, sesja JWT) też decyduje z bazy: odmawia, gdy `sessionsRevokedAt` jest późniejsze niż wydanie
    JWT (nie polega tylko na Redisie).
+12. `runSsoConnectionLookup` (D-322) - logowanie kontem Microsoft (Entra ID): po PEŁNEJ weryfikacji tokenu Microsoft (podpis kluczami
+   Microsoft, `iss` z identyfikatorem dzierżawy, `aud`, czas, `nonce`) znamy dzierżawę (`tid`), ale nie organizację. Zwraca WYŁĄCZNIE
+   `organizationId` organizacji, która podłączyła tę dzierżawę (albo null). WŁASNY sentinel `app.bypass_sso_connection_lookup`, honorowany
+   wyłącznie w polityce SELECT tabeli `organization_sso_connections` (generyczny `runCrossOrgQuery` połączeń NIE widzi, inne tabele nie znają
+   tego sentinela). Sztywny `findUnique` po `entraTenantId` i wąski `select`. Dlaczego bezpieczne: `tid` pochodzi z tokenu podpisanego przez
+   Microsoft, nie z żądania; dzierżawę podłącza wyłącznie ORG_ADMIN organizacji, logując się kontem Microsoft z adresem w ZWERYFIKOWANEJ
+   (DNS) domenie organizacji, a jedna dzierżawa może należeć do jednej organizacji (unikalny indeks); konto szukamy dalej pod
+   `runInOrgContext(organizationId)` (po `users.entraObjectId`, przy pierwszym logowaniu po e-mailu), nowych kont nie zakładamy, a każda
+   porażka daje tę samą odpowiedź. Warunki wymuszane w API (bez nich wyjątek NIE jest bezpieczny, bo e-mail w Entra ustawia administrator
+   dzierżawy, a Microsoft go nie weryfikuje - atak typu nOAuth): (a) wiązanie po e-mailu (podłączenie dzierżawy i pierwsze logowanie) tylko,
+   gdy domena adresu jest zweryfikowana W DZIERŻAWIE Microsoft (claim `xms_edov`/`verified_primary_email`), a nie tylko u nas; (b) bez kont
+   gości B2B (`acct` = 1 albo obecny `idp`); (c) aplikacja Azure jako `organizations` (bez kont prywatnych), a wspólnej dzierżawy kont
+   prywatnych nie da się podłączyć (CHECK w bazie); (d) organizacja PENDING = ta sama porażka (logowanie SSO nie ma Bearer, więc
+   `ActiveOrganizationGuard` go nie obejmuje); (e) `tid`/`oid` walidowane jako UUID przed zapytaniem (bez 500), konflikt unikalności przy
+   podłączaniu = ogólny błąd (bez „dzierżawa zajęta”).
 
 Nie jest wyjątkiem, ale wymaga tu wzmianki: `TenantPrismaService.runInOrgContextsSequence` (jedna transakcja, w której kolejne
 kroki idą pod RLS RÓŻNYCH organizacji; bez sentinela bypass, polityki bez zmian) służy **wyłącznie do przejęcia adresu**
@@ -132,7 +148,10 @@ Dane do faktury (`organization_billing_details`) są osobną tabelą z RLS (`org
 nowe dane firmowe/osobowe dodawaj do tabel objętych RLS, nie do `organizations`. Tabela `organizations` jest wyjątkiem:
 zapytania na niej filtruj po `id` organizacji z JWT (albo po `id` konkretnej organizacji w jobach).
 
-**Planowane (nie buduj bez decyzji):** SSO Microsoft (Entra ID), fakturowanie w Stripe z danych
+**W budowie (D-322, decyzja właściciela 2026-12-13):** logowanie kontem Microsoft (Entra ID, OIDC) - tylko istniejące konta, dzierżawę
+podłącza ORG_ADMIN, przełącznik „Wymagaj SSO” (ORG_ADMIN zachowuje hasło awaryjnie); wyjątek 12 wyżej.
+
+**Planowane (nie buduj bez decyzji):** fakturowanie w Stripe z danych
 `organization_billing_details`, pełny flow samodzielnego dołączania pracowników (dziś jest tylko przełącznik
 `selfJoinEnabled`, którego nic jeszcze nie czyta), kraje poza PL i numer VAT. Szczegóły i pozostały backlog: README.
 
@@ -347,7 +366,7 @@ npx dotenv -e .env -- node scripts/e2e-registration.mjs
 
 ## Czego NIE robić w MVP (backlog v2+)
 
-- SSO/SCIM (Okta, Entra ID, Google Workspace)
+- SSO poza logowaniem Entra ID z D-322 (SAML, Okta, Google Workspace) i SCIM
 - AI chatbot bezpieczeństwa
 - Automatyczna personalizacja trudności treningu wg profilu ryzyka
 - Benchmarking branżowy

@@ -252,23 +252,14 @@ describe('pola ustawień (D-318)', () => {
   });
 });
 
-describe('PageContainer centered (D-320)', () => {
-  it('na środku obszaru treści, od lg 40 px z boku i 32 px u góry; domyślnie do lewej', () => {
-    const { rerender } = render(<PageContainer size="form" centered>x</PageContainer>);
-    expect(screen.getByRole('main')).toHaveClass('mx-auto', 'lg:px-10', 'lg:pt-8', 'max-w-5xl');
-    rerender(<PageContainer size="form">x</PageContainer>);
-    expect(screen.getByRole('main')).not.toHaveClass('mx-auto');
-  });
-});
-
 describe('PageContainer', () => {
   it.each([
     [760, 'max-w-[760px]'],
     [900, 'max-w-[900px]'],
     [1080, 'max-w-[1080px]'],
-    ['form', 'max-w-5xl'],
+    ['form', 'max-w-6xl'],
     ['wide', 'max-w-[1440px]'],
-  ] as const)('size=%s ustawia %s, gutter 16 px na telefonie, 32 px od lg, górny odstęp 24 px; treść do lewej, bez mx-auto (D-314, D-316, D-318)', (size, maxW) => {
+  ] as const)('size=%s ustawia %s, gutter 16 px na telefonie, 32 px od lg, górny odstęp 24 px; treść do lewej, bez mx-auto (D-314, D-316, D-321)', (size, maxW) => {
     render(<PageContainer size={size}>x</PageContainer>);
     const main = screen.getByText('x');
     expect(main.tagName).toBe('MAIN');

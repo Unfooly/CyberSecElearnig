@@ -2,68 +2,93 @@
 
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import Button, { FOCUS_RING } from '@/components/ui/Button';
+import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Modal from '@/components/ui/Modal';
 import Switch from '@/components/ui/Switch';
 
-// Wspólne elementy ustawień (D-291; układ D-314: zakładki pod tytułem, każda część w osobnej karcie z ramką 1 px, nagłówkiem z małą ikoną
-// i jednym zdaniem opisu): karta, wiersz przełącznika (cały wiersz to jeden cel kliknięcia, przełącznik po prawej), pole, stopka karty
-// „Anuluj / Zapisz zmiany” po prawej, okno potwierdzenia. Kolory wyłącznie z tokenów; bez kart w kartach i wersalików.
+// Wspólne elementy ustawień (D-291; zakładki pod tytułem D-314; układ dwukolumnowy D-318 - jak Stripe/Linear): sekcja z opisem po lewej
+// i kartą po prawej, wiersz przełącznika (cały wiersz to jeden cel kliknięcia, przełącznik po prawej), pole, stopka karty „Anuluj / Zapisz
+// zmiany” po prawej, okno potwierdzenia. Kolory wyłącznie z tokenów; bez kart w kartach i wersalików.
 
-/** Tło i obwódka pól formularza (obwódka >= 3:1 do tła - D-290). Select ma jawne tło i kolor tekstu (natywna lista w ciemnym motywie). */
-export const FIELD_CLASS = `h-11 w-full min-w-0 rounded-btn border border-border-strong bg-field px-3.5 text-sm text-ink ${FOCUS_RING} aria-[invalid=true]:border-danger`;
+/**
+ * Pola edytowalne ustawień (D-318): lżejsza ramka (`ink/20` ~ zinc-300 w jasnym motywie) zamiast `border-strong`, fokus - ramka w kolorze
+ * akcentu i delikatna poświata. Świadomie poniżej 3:1 dla samej ramki (zlecenie właściciela, D-318); pole wyróżnia tło `field`, etykieta i
+ * fokus. Select ma jawne tło i kolor tekstu (natywna lista w ciemnym motywie). Pola `readonly` - reguła w globals.css (D-316).
+ */
+export const FIELD_CLASS =
+  'h-11 w-full min-w-0 rounded-btn border border-ink/20 bg-field px-3.5 text-sm text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 aria-[invalid=true]:border-danger';
 
 export type IconType = LucideIcon;
 
 /**
- * Karta ustawień: nagłówek (ikona, tytuł h3, opis), treść, opcjonalna stopka (`footer` - np. `SettingsFooter`). `flush` - treść bez
- * wewnętrznego marginesu (tabela od krawędzi do krawędzi). `action` - element po prawej w nagłówku (np. przycisk pobierania).
+ * Sekcja ustawień (D-318): od `lg` dwie kolumny (4/12 - ikona, tytuł i opis; 8/12 - karta z treścią), niżej jedna pod drugą. Sekcje
+ * rozdziela linia rodzica (`divide-y`). Treść karty z marginesem (`flush` - bez, np. tabela od krawędzi do krawędzi), opcjonalna stopka
+ * (`footer` - np. `SettingsFooter`), `action` - element pod opisem (np. przycisk pobierania), `titleAddon` - obok tytułu (np. dymek „i”).
+ * `id` na całej sekcji (kotwice, testy), tytuł ma `${id}-tytul`.
  */
-export function SettingsCard({
+export function SettingsSection({
   icon: Icon,
   title,
   description,
   action,
+  titleAddon,
   children,
   footer,
   id,
   flush = false,
+  headingLevel = 3,
+  region = false,
 }: {
   icon: IconType;
   title: string;
   description?: ReactNode;
   action?: ReactNode;
+  titleAddon?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   id: string;
   flush?: boolean;
+  headingLevel?: 2 | 3;
+  /** Punkt orientacyjny z nazwą tytułu (np. „Historia zmian” poza sekcją zakładki). Zwykłe sekcje bez niego - mniej szumu dla czytnika. */
+  region?: boolean;
 }) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
-    <Card id={id}>
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-3 border-b border-border px-5 py-4 sm:px-6">
-        <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-raised text-muted">
+    <div
+      id={id}
+      data-settings-section
+      role={region ? 'region' : undefined}
+      aria-labelledby={region ? `${id}-tytul` : undefined}
+      className="grid grid-cols-1 gap-x-8 gap-y-4 py-8 first:pt-0 lg:grid-cols-12"
+    >
+      <div className="min-w-0 lg:col-span-4">
+        <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-raised text-muted">
           <Icon className="h-4 w-4" aria-hidden="true" />
         </span>
-        <div className="min-w-0 flex-1 basis-[200px]">
-          <h3 id={`${id}-tytul`} className="text-[15px] font-semibold leading-8">
+        <div className="mt-3 flex items-center gap-2">
+          <Heading id={`${id}-tytul`} className="text-base font-semibold text-ink">
             {title}
-          </h3>
-          {description && <p className="text-[13px] text-muted">{description}</p>}
+          </Heading>
+          {titleAddon}
         </div>
-        {action && <div className="shrink-0">{action}</div>}
+        {description && <p className="mt-1 text-sm leading-relaxed text-muted">{description}</p>}
+        {action && <div className="mt-3">{action}</div>}
       </div>
-      <div className={flush ? '' : 'px-5 py-5 sm:px-6'}>{children}</div>
-      {footer}
-    </Card>
+      {/* `self-start`: karta ma wysokość swojej treści, nie lewej kolumny (krótka karta „Brak wpisów” obok dłuższego opisu). */}
+      <Card className="min-w-0 lg:col-span-8 lg:self-start">
+        <div className={flush ? '' : 'px-5 py-5 sm:px-6'}>{children}</div>
+        {footer}
+      </Card>
+    </div>
   );
 }
 
-/** Pasek u dołu karty (ramka u góry, treść po prawej) - stopka zapisu albo akcja karty. */
+/** Pasek u dołu karty (ramka u góry, szare tło, treść po prawej) - stopka zapisu albo akcja karty. */
 export function CardFooterBar({ children, sticky = false }: { children: ReactNode; sticky?: boolean }) {
   return (
     <div
-      className={`rounded-b-card border-t border-border bg-surface px-5 py-3.5 sm:px-6 ${
+      className={`rounded-b-card border-t border-border bg-raised px-5 py-4 sm:px-6 ${
         // Telefon: przyklejona do dołu ekranu, póki karta jest w widoku (margines na pasek gestów: safe-area).
         sticky ? 'max-md:sticky max-md:bottom-0 max-md:z-10 max-md:pb-[calc(14px+env(safe-area-inset-bottom))]' : ''
       }`}

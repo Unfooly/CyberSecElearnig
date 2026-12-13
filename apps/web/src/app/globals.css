@@ -246,6 +246,13 @@ body:has([data-theme='dark']) {
 [data-ui='saas'][data-theme='light'] :is(input:not([type='checkbox'], [type='radio']), textarea)[readonly] {
   border-color: #e4e4e7;
   background-color: #fafafa;
+  /* D-318: tekst zinc-700 - wartość tylko do odczytu lżejsza od edytowalnej (zinc-900), wciąż >= 9:1 na zinc-50. */
+  color: #3f3f46;
+}
+/* Fokus pola tylko do odczytu (D-318): reguła wyżej przebija `focus:border-accent` z klas, a sama poświata `ring-accent/20` ma ~1,3:1 -
+   ramka w kolorze akcentu (~5:1) przywraca widoczny fokus z klawiatury (WCAG 2.4.7). */
+[data-ui='saas'][data-theme='light'] :is(input:not([type='checkbox'], [type='radio']), textarea)[readonly]:focus {
+  border-color: rgb(var(--c-accent));
 }
 
 /* Ustawienia v3 (D-291): bez opóźnienia dotyku (podwójne stuknięcie nie powiększa) na kontrolkach strony; na telefonie przyklejona stopka

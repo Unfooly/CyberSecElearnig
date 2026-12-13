@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Download, Mail, Sparkles } from 'lucide-react';
 import Button, { buttonClasses } from '@/components/ui/Button';
-import { ConfirmDialog, LiveRegion, SettingsCard, SwitchList, SwitchRow, type LiveMessage } from './settings-ui';
+import { ConfirmDialog, LiveRegion, SettingsSection, SwitchList, SwitchRow, type LiveMessage } from './settings-ui';
 
 const STEPS = [
   <>
@@ -60,7 +60,7 @@ export default function OutlookAddinSettings({
 
   return (
     <>
-      <SettingsCard
+      <SettingsSection
         id="outlook"
         icon={Mail}
         title="Przycisk „Zgłoś phishing” w Outlooku"
@@ -86,9 +86,9 @@ export default function OutlookAddinSettings({
           ))}
         </ol>
         <p className="mt-4 text-[13px] text-muted">Masz starszy dodatek bez „Sprawdź maila”? Wgraj plik ponownie.</p>
-      </SettingsCard>
+      </SettingsSection>
 
-      <SettingsCard id="funkcje-ai" icon={Sparkles} title="Funkcje i analiza AI" description="Ocena podejrzanych wiadomości w dodatku do Outlooka.">
+      <SettingsSection id="funkcje-ai" icon={Sparkles} title="Funkcje i analiza AI" description="Ocena podejrzanych wiadomości w dodatku do Outlooka.">
         <SwitchList>
           <SwitchRow
             id="ustawienia-ocena-ai"
@@ -122,7 +122,7 @@ export default function OutlookAddinSettings({
           {/* Pusty region nie zajmuje miejsca (zostaje w drzewie dostępności, więc komunikat nadal jest ogłaszany). */}
           <LiveRegion message={message} className="mt-2 empty:mt-0 empty:min-h-0" />
         </div>
-      </SettingsCard>
+      </SettingsSection>
 
       {confirming && (
         <ConfirmDialog

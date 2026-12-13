@@ -113,9 +113,11 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 - Akceptacja: hasło ze zmiennej env (jak `APP_DB_PASSWORD`), port tylko na `127.0.0.1`.
 
 ### B-017 SSO Microsoft (Entra ID)
-- Etykiety: `P3`, `feature`, `decision-needed`, `mod:auth` · Źródło: CLAUDE.md „Planowane”
-- Opis: uzupełnienie potwierdzania domeny i logowania. Nie budować bez decyzji.
-- Akceptacja: decyzja i projekt; implementacja w osobnych zgłoszeniach.
+- **Status: w toku** (decyzja D-322, 2026-12-13; PR 1 - schemat, RLS, wyjątek 12; dalej PR 2 - API, PR 3 - web)
+- Etykiety: `P3`, `feature`, `mod:auth` · Źródło: CLAUDE.md „Planowane”
+- Opis: uzupełnienie potwierdzania domeny i logowania. Zakres wg D-322: tylko Entra ID (OIDC), tylko istniejące konta, dzierżawę podłącza
+  ORG_ADMIN, przełącznik „Wymagaj SSO”.
+- Akceptacja: decyzja i projekt (D-322); implementacja w trzech PR-ach.
 
 ### B-018 Fakturowanie w Stripe z `organization_billing_details`
 - Etykiety: `P3`, `feature`, `decision-needed` · Źródło: CLAUDE.md „Planowane”

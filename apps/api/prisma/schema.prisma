@@ -148,6 +148,7 @@ model Organization {
   settingsAudit              OrganizationSettingsAudit[]
   templateGenerations        PhishingTemplateGeneration[]
   mailAnalysisRequests       MailAnalysisRequest[]
+  ssoConnection              OrganizationSsoConnection?
 
   // Job sprzątania szuka organizacji PENDING starszych niż N dni.
   @@index([status, createdAt])
@@ -180,6 +181,25 @@ model OrganizationDomain {
   @@index([organizationId])
   @@index([domain])
   @@map("organization_domains")
+}
+
+// Logowanie przez Microsoft Entra ID (D-322): dzierżawa (tenant) Microsoft podłączona przez admina organizacji. Logowanie kontem
+// Microsoft przyjmujemy wyłącznie z tej dzierżawy i wyłącznie dla istniejących kont. RLS + FORCE; odczyt po `entraTenantId`, zanim znamy
+// organizację, WYŁĄCZNIE przez TenantPrismaService.runSsoConnectionLookup (własny sentinel tylko w SELECT, wyjątek 12 w CLAUDE.md).
+model OrganizationSsoConnection {
+  id             String   @id @default(cuid())
+  organizationId String   @unique
+  // `tid` z tokenu Microsoft. Unikalne: jedna dzierżawa = jedna organizacja. CHECK w migracji (tylko SQL): nigdy wspólna dzierżawa kont
+  // prywatnych Microsoft (9188040d-6c67-4c5b-b112-36a304b66dad).
+  entraTenantId  String   @unique @db.Uuid
+  // „Wymagaj SSO”: pracownicy i kierownicy działów nie logują się hasłem; ORG_ADMIN zachowuje hasło jako dostęp awaryjny.
+  requireSso     Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("organization_sso_connections")
 }
 
 // Dane do faktury (dane firmowe i osobowe). Osobna tabela zamiast kolumn na
@@ -898,6 +918,9 @@ model User {
   // ORG_ADMIN tej organizacji (PATCH /users/:id), nigdy dla SUPER_ADMIN. Grupa ryzyka „Kierownictwo bez ścieżki NIS2”, karta zgodności i
   // pakiet dowodów liczą konta ACTIVE z tą flagą względem ścieżki oznaczonej `LearningPath.isBoardPath`.
   isManagement      Boolean    @default(false)
+  // Stały identyfikator osoby w dzierżawie Microsoft (`oid`, D-322). Ustawiany przy pierwszym logowaniu kontem Microsoft; dalej konto
+  // wiążemy po nim, nie po e-mailu. Unikalny w obrębie organizacji.
+  entraObjectId     String?    @db.Uuid
   createdAt         DateTime   @default(now())
 
   organization            Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -923,6 +946,7 @@ model User {
 
   // Cel złożonego FK z LegalAcceptance (użytkownik tej samej organizacji).
   @@unique([organizationId, id])
+  @@unique([organizationId, entraObjectId])
   @@index([organizationId])
   @@index([departmentId])
   @@map("users")

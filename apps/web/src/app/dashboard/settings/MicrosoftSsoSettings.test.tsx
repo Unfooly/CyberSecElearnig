@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
-import MicrosoftSsoSettings, { type SsoStatus } from './MicrosoftSsoSettings';
+import MicrosoftSsoSettings from './MicrosoftSsoSettings';
+import type { SsoStatus } from '@/lib/sso-status';
 
 const refreshMock = vi.fn();
 let searchParams = new URLSearchParams();

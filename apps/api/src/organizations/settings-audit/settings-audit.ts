@@ -18,6 +18,8 @@ export const SETTINGS_AUDIT_KINDS = [
   'DEPARTMENT_DIFFICULTY',
   // Ocena maila przez AI w dodatku Outlooka (D-288).
   'MAIL_ANALYSIS_AI',
+  // Logowanie kontem Microsoft (D-322): podłączenie/odłączenie dzierżawy (bez identyfikatora dzierżawy w wartości) i „Wymagaj SSO”.
+  'SSO_ENTRA',
 ] as const;
 export type SettingsAuditKind = (typeof SETTINGS_AUDIT_KINDS)[number];
 

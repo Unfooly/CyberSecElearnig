@@ -52,3 +52,19 @@ CREATE POLICY "organization_sso_connections_delete" ON "organization_sso_connect
 
 -- TRUNCATE omija RLS - rola aplikacji go nie potrzebuje.
 REVOKE TRUNCATE ON TABLE "organization_sso_connections" FROM "cyberszkolo_app";
+
+-- Dziennik ustawień: podłączenie/odłączenie dzierżawy i „Wymagaj SSO” (lista musi się zgadzać z SETTINGS_AUDIT_KINDS w apps/api;
+-- ten blok musi zostać NA KOŃCU pliku - test porównuje wszystko od ADD CONSTRAINT do końca).
+ALTER TABLE "organization_settings_audit" DROP CONSTRAINT "organization_settings_audit_kind_check";
+ALTER TABLE "organization_settings_audit" ADD CONSTRAINT "organization_settings_audit_kind_check" CHECK ("kind" IN (
+  'RISK_GROUP_REACTION',
+  'MANAGEMENT_FLAG',
+  'BOARD_PATH',
+  'SELF_JOIN',
+  'LEADERBOARD',
+  'TRAINING_REMINDERS',
+  'TIMEZONE',
+  'DEPARTMENT_DIFFICULTY',
+  'MAIL_ANALYSIS_AI',
+  'SSO_ENTRA'
+));

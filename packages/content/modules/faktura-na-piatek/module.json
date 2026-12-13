@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 6,
+  "slug": "faktura-na-piatek",
+  "title": "Faktura na piątek",
+  "subtitle": "Ransomware, kopie zapasowe i jeden mail przed weekendem. Obejrzysz film w pięciu częściach, a po każdej odpowiesz na pytanie.",
+  "category": "MALWARE",
+  "level": "basic",
+  "durationMinutes": 9,
+  "mandatory": true,
+  "simpleMode": true,
+  "locales": [
+    "pl"
+  ],
+  "objectives": [
+    "Rozpoznać sygnały ostrzegawcze w mailu z załącznikiem.",
+    "Wiedzieć, co zrobić najpierw, gdy na ekranie pojawi się żądanie okupu.",
+    "Rozumieć, dlaczego kopia odłączona od sieci ratuje firmę, a okup niczego nie gwarantuje.",
+    "Trzymać pliki tam, gdzie obejmuje je kopia, aktualizować system i nie podłączać obcych pendrive'ów."
+  ],
+  "caseNumber": 6,
+  "blocks": [
+    {
+      "id": "akt1",
+      "type": "VIDEO",
+      "title": "Piątek",
+      "src": "assets/faktura-na-piatek/video/akt1.28d37d84.mp4",
+      "durationSeconds": 66
+    },
+    {
+      "id": "flagi",
+      "type": "QUIZ",
+      "title": "Czerwone flagi",
+      "multiple": true,
+      "prompt": "Co w mailu z „fakturą” powinno było zaniepokoić Olę?",
+      "options": [
+        {
+          "text": "Załącznik .pdf.zip zamiast zwykłego PDF-a",
+          "correct": true,
+          "feedback": "Tak. PDF spakowany w ZIP to typowy sposób na przemycenie programu."
+        },
+        {
+          "text": "Dopisek PILNE i presja czasu",
+          "correct": true,
+          "feedback": "Tak. Pośpiech ma sprawić, że klikniesz, zanim pomyślisz."
+        },
+        {
+          "text": "Zero zamiast litery „o” w adresie nadawcy",
+          "correct": true,
+          "feedback": "Tak. Podrobiona domena to jeden z najmocniejszych sygnałów."
+        },
+        {
+          "text": "Piątek, kwadrans przed szesnastą",
+          "correct": true,
+          "feedback": "Tak. Przed weekendem mniej osób sprawdza i nikt szybko nie zareaguje."
+        },
+        {
+          "text": "Słowo „faktura” w temacie",
+          "correct": false,
+          "feedback": "Samo słowo niczego nie znaczy, faktury przychodzą codziennie. Liczy się to, co jest dookoła."
+        }
+      ],
+      "hint": "Spójrz na załącznik, nadawcę, ton i godzinę wysłania."
+    },
+    {
+      "id": "akt2",
+      "type": "VIDEO",
+      "title": "Weekend i poniedziałek",
+      "src": "assets/faktura-na-piatek/video/akt2.bca1eae2.mp4",
+      "durationSeconds": 47
+    },
+    {
+      "id": "okup",
+      "type": "QUIZ",
+      "title": "Ekran z okupem",
+      "prompt": "Co robisz najpierw, gdy na ekranie widzisz żądanie okupu?",
+      "options": [
+        {
+          "text": "Odłączam komputer od sieci i dzwonię do IT",
+          "correct": true,
+          "feedback": "Tak. Odłączony komputer nie zaraża reszty sieci, a IT wie, że trzeba działać."
+        },
+        {
+          "text": "Wyłączam komputer",
+          "correct": false,
+          "feedback": "Lepiej nie. Wyłączenie zaciera ślady, które pomagają IT. Odłącz od sieci i zadzwoń."
+        },
+        {
+          "text": "Płacę, żeby firma szybciej wróciła do pracy",
+          "correct": false,
+          "feedback": "Okup nie daje gwarancji, a o płatnościach nie decyduje jedna osoba. Odłącz komputer i dzwoń do IT."
+        }
+      ],
+      "hint": "Najpierw zatrzymaj rozprzestrzenianie się, potem zawiadom tych, którzy pomogą."
+    },
+    {
+      "id": "akt3",
+      "type": "VIDEO",
+      "title": "Kryzys",
+      "src": "assets/faktura-na-piatek/video/akt3.d971f14d.mp4",
+      "durationSeconds": 85
+    },
+    {
+      "id": "kopia",
+      "type": "QUIZ",
+      "title": "Kopia z szafki",
+      "prompt": "Dlaczego kopia Pawła przetrwała atak?",
+      "options": [
+        {
+          "text": "Dysk był odłączony od sieci i zamknięty w szafce",
+          "correct": true,
+          "feedback": "Tak. Ransomware szyfruje wszystko, do czego dosięgnie w sieci. Przetrwa tylko to, czego nie widzi."
+        },
+        {
+          "text": "Kopia była zabezpieczona hasłem",
+          "correct": false,
+          "feedback": "Hasło nie pomoże, ransomware zaszyfruje plik razem z hasłem. Liczy się odłączenie od sieci."
+        },
+        {
+          "text": "Kopia leżała na firmowym serwerze",
+          "correct": false,
+          "feedback": "Kopia na serwerze w sieci zostałaby zaszyfrowana razem z resztą."
+        }
+      ],
+      "hint": "Pomyśl, do czego ransomware może dosięgnąć."
+    },
+    {
+      "id": "zaplata",
+      "type": "QUIZ",
+      "title": "Zapłacić?",
+      "prompt": "Czy zapłacenie okupu załatwia sprawę?",
+      "options": [
+        {
+          "text": "Tak, przestępcom zależy na reputacji",
+          "correct": false,
+          "feedback": "Nie ma na to żadnej gwarancji. Płacisz i nadal możesz nie odzyskać plików."
+        },
+        {
+          "text": "Nie, nie ma gwarancji odzyskania plików",
+          "correct": true,
+          "feedback": "Dokładnie. Do tego finansujesz kolejne ataki. Ratunkiem jest kopia, nie przelew."
+        },
+        {
+          "text": "Tak, jeśli zapłacimy w ciągu 72 godzin",
+          "correct": false,
+          "feedback": "Termin to tylko presja. Zapłata w terminie też niczego nie gwarantuje."
+        }
+      ],
+      "hint": "Przypomnij sobie, co Paweł powiedział Krystynie."
+    },
+    {
+      "id": "akt4",
+      "type": "VIDEO",
+      "title": "Zasady",
+      "src": "assets/faktura-na-piatek/video/akt4.8ed394c7.mp4",
+      "durationSeconds": 51
+    },
+    {
+      "id": "pendrive",
+      "type": "QUIZ",
+      "title": "Znaleziony pendrive",
+      "prompt": "Co robisz z pendrive'em „Wypłaty 2026” znalezionym na parkingu?",
+      "options": [
+        {
+          "text": "Nie podłączam go nigdzie i oddaję do IT",
+          "correct": true,
+          "feedback": "Super. Pendrive to jedna z dróg ataku, a taki napis ma zachęcić do podłączenia."
+        },
+        {
+          "text": "Podłączam do firmowego komputera, żeby sprawdzić, czyj jest",
+          "correct": false,
+          "feedback": "Na to liczą przestępcy. Ransomware może uruchomić się w chwili podłączenia."
+        },
+        {
+          "text": "Podłączam do prywatnego laptopa",
+          "correct": false,
+          "feedback": "Prywatny laptop też łączy się z firmową pocztą i chmurą. Oddaj pendrive do IT."
+        }
+      ],
+      "hint": "Przypomnij sobie, co zrobił Karol."
+    },
+    {
+      "id": "akt5",
+      "type": "VIDEO",
+      "title": "Ten sam piątek",
+      "src": "assets/faktura-na-piatek/video/akt5.8610c7a7.mp4",
+      "durationSeconds": 68
+    },
+    {
+      "id": "podsumowanie",
+      "type": "SUMMARY",
+      "title": "5 zasad na każdy piątek",
+      "text": "1. Nieoczekiwany załącznik? Nie otwieraj, zadzwoń do nadawcy na znany numer.\n2. Coś dziwnego po kliknięciu? Zgłoś od razu, nawet w piątek o 15:50.\n3. Ekran z okupem? Odłącz od sieci, dzwoń do IT, nie płać.\n4. Pliki trzymaj tam, gdzie obejmuje je kopia: dysk firmowy albo firmowy OneDrive / Google Drive.\n5. Aktualizuj od razu. Obcych pendrive'ów nie podłączaj, oddaj je do IT."
+    }
+  ]
+}

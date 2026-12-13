@@ -224,6 +224,10 @@ Jedno miejsce dla wszystkich modułów: nazwa, rodzaj, moduł, status sprawdzeni
 | „Darmowy VPN”, NSK/2026/1023 | opis rozszerzenia (nazwa rodzajowa), sygnatura sprawy | 4 `na-skroty` | rodzajowa / wymyślona - bezpieczne |
 | Anna | postać z wideo (koleżanka z brandkitu); inna osoba niż Anna z modułu 1 | 5 `najlatwiejsze-drzwi` | fikcyjna; imię z wideo - **zostaje, decyzja właściciela 2026-11-16** |
 | „Unfooly”, „Unfooly-Gość” | nazwy sieci Wi-Fi (firmowa i dla gości) | 5 `najlatwiejsze-drzwi` | własna marka produktu - bezpieczne |
+| YourCompany | firma ofiary (nazwa rodzajowa, w filmie) | 6 `faktura-na-piatek` | rodzajowa - bezpieczne |
+| `faktury-transp0rt.com`, `rozliczenia@faktury-transp0rt.com` | domena i nadawca fałszywej faktury (wpalone w film) | 6 `faktura-na-piatek` | fikcyjna; 2026-12-13: brak w rejestrze .com (RDAP Verisign 404) i brak DNS - wolna |
+| Ola, Paweł, Karol, Krystyna, Gładki | postacie z filmu (bez nazwisk) | 6 `faktura-na-piatek` | fikcyjne, same imiona - bez odniesień do prawdziwych osób |
+| „Wypłaty 2026” | napis na znalezionym pendrivie | 6 `faktura-na-piatek` | rodzajowy - bezpieczne |
 
 ## 9. Zakazy (D-108)
 

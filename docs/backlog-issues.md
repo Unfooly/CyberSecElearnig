@@ -2293,3 +2293,21 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   wejść na podpisy osi X; (6) `RiskGroupPeople` - kliknięty przycisk dostaje `disabled` i fokus spada na `<body>` (stan sprzed PR 7);
   (7) zdanie „Otwarcie zapisuje się w dzienniku…” w ramce „Status pracowników” powtarza dymek „i” (minimum tekstu, D-313).
 - Akceptacja: punkty 1-6 poprawione z testami (kontrast pary, fokus po wczytaniu listy grup), punkt 7 rozstrzygnięty przez właściciela.
+
+### B-231 Paginacja rankingu osób (`/courses/ranking`) - API zwraca tylko pierwszą dziesiątkę (D-319)
+- Etykiety: `P3`, `feature`, `mod:grywalizacja` · Źródło: D-319 (zlecenie właściciela: stopka tabeli „Wyświetlono 1–10 z X pracowników”,
+  przyciski „Poprzednia / Następna”)
+- Opis: `GET /gamification/leaderboard` zwraca wyłącznie `top` (pierwsza dziesiątka) i `me` (własny wpis), bez łącznej liczby osób i bez
+  kolejnych stron. D-319 dlatego nie dodał paginacji ani licznika „z X”; wyszukiwarka filtruje tylko załadowane wiersze tabeli.
+- Akceptacja: endpoint z kursorem albo `page`/`pageSize` i `total` (ta sama zasada remisów i progu 5 aktywnych osób z D-309, te same pola
+  wpisu - imię z inicjałem, dział od 5 osób, poziom, przypięte odznaki, XP), test izolacji A/B; web: stopka „Wyświetlono N–M z X”, neutralne
+  przyciski „Poprzednia / Następna”, wyszukiwarka po stronie API (albo jawnie tylko na bieżącej stronie). Decyzja właściciela przed
+  startem: czy pracownik ma widzieć całą listę organizacji (dziś świadomie tylko dziesiątka, D-309 - prywatność).
+
+### B-232 Dymek przypiętej odznaki na prawej karcie podium może wyjść za prawą krawędź ekranu (D-319)
+- Etykiety: `P3`, `bug`, `mod:grywalizacja` · Źródło: D-319 (przegląd code-reviewer)
+- Opis: `PinnedBadges` (`apps/web/src/app/courses/_components/PinnedBadges.tsx`) pokazuje dymek pierwszej odznaki od jej lewej krawędzi
+  (poprawka layout-check k2 na 844 px), pozostałe wyśrodkowane. Gdy na trzeciej karcie podium odznaki stoją przy prawej krawędzi ekranu,
+  długi tytuł odznaki wychodzi w dymku poza ekran. layout-check tego nie łapie (sprawdza tylko pierwszą odznakę pierwszej karty).
+- Akceptacja: dymek mieści się w ekranie niezależnie od położenia odznaki (pomiar i przesunięcie albo wyrównanie do krawędzi karty);
+  layout-check (sekcja `ranking`) sprawdza dymek ostatniej odznaki ostatniej karty z długim tytułem na 390, 844 i 1024 px.

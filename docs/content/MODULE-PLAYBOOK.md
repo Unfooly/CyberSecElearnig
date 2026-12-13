@@ -228,6 +228,11 @@ Jedno miejsce dla wszystkich modułów: nazwa, rodzaj, moduł, status sprawdzeni
 | `faktury-transp0rt.com`, `rozliczenia@faktury-transp0rt.com` | domena i nadawca fałszywej faktury (wpalone w film) | 6 `faktura-na-piatek` | fikcyjna; 2026-12-13: brak w rejestrze .com (RDAP Verisign 404) i brak DNS - wolna |
 | Ola, Paweł, Karol, Krystyna, Gładki | postacie z filmu (bez nazwisk) | 6 `faktura-na-piatek` | fikcyjne, same imiona - bez odniesień do prawdziwych osób |
 | „Wypłaty 2026” | napis na znalezionym pendrivie | 6 `faktura-na-piatek` | rodzajowy - bezpieczne |
+| `yourcompany.example` (`login.`, `poczta.`, `konto.`), `karol@yourcompany.example` | domena i adres firmy ofiary (wpalone w film) | 7 `haslo-do-wszystkiego` | zarezerwowana domena `.example` (D-108) - bezpieczne |
+| ProfilPro, `profilpro.pl` | sieć zawodowa w filmie (fikcyjna) | 7 `haslo-do-wszystkiego` | fikcyjna; 2026-12-13: brak DNS (NXDOMAIN); rejestracja w dns.pl do sprawdzenia przez właściciela |
+| szukajka24, `szukajka24.pl` | wyszukiwarka w filmie (fikcyjna) | 7 `haslo-do-wszystkiego` | fikcyjna; 2026-12-13: brak DNS (NXDOMAIN); rejestracja w dns.pl do sprawdzenia przez właściciela |
+| `psiaki-foto.pl`, „@karol_i_burek” | serwis ze zdjęciami i profil Karola w wynikach wyszukiwania (fikcyjne) | 7 `haslo-do-wszystkiego` | fikcyjna; 2026-12-13: brak DNS (NXDOMAIN); rejestracja w dns.pl do sprawdzenia przez właściciela |
+| Hurtownia Kowalczyk, Trans-Max, Anna Kowalczyk, Marek Zając, KS Orły, Burek | kontrahenci, komentujący, drużyna i pies w filmie | 7 `haslo-do-wszystkiego` | fikcyjne, rodzajowe - bez odniesień do prawdziwych osób i firm |
 
 ## 9. Zakazy (D-108)
 

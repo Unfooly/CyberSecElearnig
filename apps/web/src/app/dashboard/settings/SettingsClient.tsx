@@ -13,7 +13,8 @@ import { Bell, Building2, CalendarClock, KeyRound, LogOut, Mail, MonitorSmartpho
 import Pill from '@/components/ui/Pill';
 import { Role } from '@cyberszkolo/shared';
 import { ROLE_LABELS } from '@/lib/users-types';
-import MicrosoftSsoSettings, { type SsoStatus } from './MicrosoftSsoSettings';
+import MicrosoftSsoSettings from './MicrosoftSsoSettings';
+import type { SsoStatus } from '@/lib/sso-status';
 import OutlookAddinSettings from './OutlookAddinSettings';
 import PhishingResultsSettings from './PhishingResultsSettings';
 import SettingsHistory, { HistoryCard } from './SettingsHistory';

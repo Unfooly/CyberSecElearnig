@@ -10,7 +10,7 @@ import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import PageHeader from '@/components/ui/PageHeader';
 import SettingsClient from './SettingsClient';
-import { isSsoStatus, type SsoStatus } from './MicrosoftSsoSettings';
+import { isSsoStatus, type SsoStatus } from '@/lib/sso-status';
 import { parseSection } from './sections';
 import { isSettingsHistoryPage, type SettingsHistoryPage } from '@/lib/settings-history';
 

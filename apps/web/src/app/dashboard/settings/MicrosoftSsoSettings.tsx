@@ -6,27 +6,9 @@ import { KeyRound } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { formatDateLong } from '@/lib/datetime';
 import { ssoConnectMessage } from '@/lib/sso-outcome';
+import { isSsoStatus, type SsoStatus } from '@/lib/sso-status';
 import { ConfirmDialog, LiveRegion, SettingsSection, SwitchList, SwitchRow, type LiveMessage } from './settings-ui';
 
-/** Kontrakt `GET /organization/sso` (apps/api, D-322). */
-export interface SsoStatus {
-  available: boolean;
-  connected: boolean;
-  requireSso: boolean;
-  connectedAt: string | null;
-}
-
-export const isSsoStatus = (value: unknown): value is SsoStatus => {
-  const candidate = value as SsoStatus | null;
-  return (
-    typeof candidate === 'object' &&
-    candidate !== null &&
-    typeof candidate.available === 'boolean' &&
-    typeof candidate.connected === 'boolean' &&
-    typeof candidate.requireSso === 'boolean' &&
-    (candidate.connectedAt === null || typeof candidate.connectedAt === 'string')
-  );
-};
 
 const CONNECTION_ERROR = 'Nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie.';
 

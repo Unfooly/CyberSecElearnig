@@ -106,7 +106,7 @@ Zapisy zawsze przez `runInOrgContext(organizationId)` po odczycie.
    porażka daje tę samą odpowiedź. Warunki wymuszane w API (bez nich wyjątek NIE jest bezpieczny, bo e-mail w Entra ustawia administrator
    dzierżawy, a Microsoft go nie weryfikuje - atak typu nOAuth): (a) wiązanie po e-mailu (podłączenie dzierżawy i pierwsze logowanie) tylko,
    gdy domena adresu jest zweryfikowana W DZIERŻAWIE Microsoft (claim `xms_edov`/`verified_primary_email`), a nie tylko u nas; (b) bez kont
-   gości B2B (`acct` = 1 albo obecny `idp`); (c) aplikacja Azure jako `organizations` (bez kont prywatnych), a wspólnej dzierżawy kont
+   gości B2B (`acct` różne od 0, gdy claim jest; bez `acct` - `idp` innej dzierżawy niż wydająca token); (c) aplikacja Azure jako `organizations` (bez kont prywatnych), a wspólnej dzierżawy kont
    prywatnych nie da się podłączyć (CHECK w bazie); (d) organizacja PENDING = ta sama porażka (logowanie SSO nie ma Bearer, więc
    `ActiveOrganizationGuard` go nie obejmuje); (e) `tid`/`oid` walidowane jako UUID przed zapytaniem (bez 500), konflikt unikalności przy
    podłączaniu = ogólny błąd (bez „dzierżawa zajęta”).

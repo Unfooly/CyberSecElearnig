@@ -50,13 +50,15 @@ export default function RankingView({
     );
   }
   return (
-    // Dwie kolumny dopiero od 1400 px okna: obok menu (od lg) i ligi 400 px ranking osób potrzebuje ~680 px na podium i pełną tabelę
-    // (przy lg-xl rozjeżdżał się - przegląd PR 11b). Niżej liga pod rankingiem, na pełnej szerokości.
-    <div className="grid items-start gap-6 min-[1400px]:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
+    // Siatka 12 kolumn (D-319): ranking osób 8/12, „Działy” 4/12. Dwie kolumny dopiero od 1400 px okna: obok menu ranking osób potrzebuje
+    // ~680 px na podium i pełną tabelę (przy lg-xl rozjeżdżał się - przegląd PR 11b). Niżej „Działy” pod rankingiem, na pełnej szerokości.
+    <div className="grid grid-cols-1 items-start gap-6 min-[1400px]:grid-cols-12">
       {leaderboard.available ? (
-        <RankingBoard leaderboard={leaderboard} currentUserId={currentUserId} />
+        <div className="min-w-0 min-[1400px]:col-span-8">
+          <RankingBoard leaderboard={leaderboard} currentUserId={currentUserId} />
+        </div>
       ) : (
-        <Card data-testid="ranking-unavailable">
+        <Card data-testid="ranking-unavailable" className="min-[1400px]:col-span-8">
           {/* Nagłówek sekcji dla czytników (tytuł EmptyState to h3) - kolejność nagłówków h1 → h2 → h3. */}
           <h2 className="sr-only">Ranking osób</h2>
           <EmptyState
@@ -66,7 +68,9 @@ export default function RankingView({
           />
         </Card>
       )}
-      <DepartmentLeague quarter={quarter} all={all} />
+      <div className="min-w-0 min-[1400px]:col-span-4">
+        <DepartmentLeague quarter={quarter} all={all} />
+      </div>
     </div>
   );
 }

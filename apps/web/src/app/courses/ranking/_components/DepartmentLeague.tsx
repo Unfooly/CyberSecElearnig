@@ -82,7 +82,8 @@ export default function DepartmentLeague({ quarter, all }: { quarter: Department
                 </span>
               </div>
               <div className="mt-2.5 pl-8">
-                <ProgressBar value={(row.pointsPerPerson / max) * 100} thick label={`${row.name}: ${POINTS.format(row.pointsPerPerson)} pkt na osobę`} />
+                {/* Cienki pasek 6 px (D-319). */}
+                <ProgressBar value={(row.pointsPerPerson / max) * 100} label={`${row.name}: ${POINTS.format(row.pointsPerPerson)} pkt na osobę`} />
               </div>
             </li>
           ))}

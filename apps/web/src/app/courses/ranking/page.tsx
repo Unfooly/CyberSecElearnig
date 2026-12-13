@@ -37,7 +37,10 @@ export default async function RankingPage() {
     <AppShell userEmail={payload?.email ?? null} role={payload?.role}>
       <PageContainer size="wide">
         {/* Dymek zostaje (D-313): jedyne miejsce, które mówi pracownikowi, jakie jego dane widzą inni. */}
-        <PageHeader title="Ranking" info="Widać imię z inicjałem nazwiska, dział (od 5 osób), poziom, przypięte odznaki i XP. Ta sama liczba XP to to samo miejsce." />
+        <PageHeader
+          title="Ranking"
+          subtitle="Najaktywniejsi pracownicy i średnie wyniki działów."
+          info="Widać imię z inicjałem nazwiska, dział (od 5 osób), poziom, przypięte odznaki i XP. Ta sama liczba XP to to samo miejsce." />
         <RankingView
           leaderboard={result.ok ? result.data : null}
           currentUserId={payload?.sub ?? null}

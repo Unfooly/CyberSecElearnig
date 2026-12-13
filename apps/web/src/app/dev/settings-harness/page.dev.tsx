@@ -41,7 +41,7 @@ export default function SettingsHarnessPage({
   };
   return (
     <AppShell userEmail={HARNESS_ADMIN.email} navPreview={HARNESS_ADMIN.nav} currentPath="/dashboard/settings">
-      <PageContainer size={1280}>
+      <PageContainer size="form">
         <SettingsClient
           organization={organization}
           initialSection={parseSection(searchParams.sekcja)}

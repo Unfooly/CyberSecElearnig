@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Courier_Prime, Plus_Jakarta_Sans } from 'next/font/google';
+import { Courier_Prime, Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { SITE_URL } from '@/lib/landing-config';
 import { SITE_DESCRIPTION, SITE_ICONS, SITE_MANIFEST, SITE_NAME, socialMetadata } from '@/lib/site-metadata';
@@ -9,6 +9,15 @@ const jakarta = Plus_Jakarta_Sans({
   weight: ['500', '600', '700', '800'],
   display: 'swap',
   variable: '--font-jakarta',
+});
+
+// Font UI panelu po zalogowaniu (`data-ui="saas"`, D-315): czytelniejszy w małych rozmiarach niż Jakarta. Zmienna, nie klasa - przełącza go
+// token `--font-ui` w globals.css; landing, odtwarzacz i ekrany logowania zostają przy foncie marki. Bez listy wag: Inter jest fontem
+// zmiennym, więc to jeden plik na podzbiór (wszystkie wagi 100-900) zamiast pięciu.
+const inter = Inter({
+  subsets: ['latin', 'latin-ext'],
+  display: 'swap',
+  variable: '--font-inter',
 });
 
 // Font "maszynowy" WYŁĄCZNIE do numeru sprawy (odprawa) i treści dokumentów w teczce (docs/brand/BRAND.md, D-081). next/font
@@ -51,7 +60,7 @@ export const dynamic = 'force-dynamic';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pl" className={`${jakarta.variable} ${typewriter.variable}`}>
+    <html lang="pl" className={`${jakarta.variable} ${inter.variable} ${typewriter.variable}`}>
       <body className="font-sans">{children}</body>
     </html>
   );

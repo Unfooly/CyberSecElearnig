@@ -151,7 +151,7 @@ export default function CampaignResults({ campaignId, view, personalResultsEnabl
               To dane osobowe pracowników. Każdy wgląd i eksport CSV jest zapisywany w dzienniku audytu (kto i kiedy).
             </p>
             <div className="flex flex-wrap items-end gap-3">
-              <label className="text-sm font-bold">
+              <label className="text-sm font-medium text-ink-2">
                 Zakres
                 <SelectField
                   value={filter}

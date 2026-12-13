@@ -8,7 +8,7 @@ import { plural } from '@/lib/plural';
 import type { CourseAssignmentOverview, LearningPath } from '@/lib/assignment-types';
 
 const FIELD =
-  'h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40';
+  'h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-normal focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40';
 const MAX_COURSES = 20;
 
 interface Row {
@@ -125,13 +125,13 @@ export default function LearningPathEditor({
       </h2>
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div>
-          <label htmlFor="path-name" className="mb-1 block text-sm font-semibold text-ink">
+          <label htmlFor="path-name" className="mb-1 block text-sm font-medium text-ink-2">
             Nazwa
           </label>
           <input id="path-name" value={name} maxLength={120} onChange={(event) => setName(event.target.value)} className={FIELD} placeholder="np. Onboarding" />
         </div>
         <div>
-          <label htmlFor="path-description" className="mb-1 block text-sm font-semibold text-ink">
+          <label htmlFor="path-description" className="mb-1 block text-sm font-medium text-ink-2">
             Opis (opcjonalnie)
           </label>
           <input id="path-description" value={description} maxLength={500} onChange={(event) => setDescription(event.target.value)} className={FIELD} />
@@ -148,7 +148,7 @@ export default function LearningPathEditor({
             className={`mt-0.5 h-5 w-5 shrink-0 accent-accent ${FOCUS_RING}`}
           />
           <div>
-            <label htmlFor="path-board" className="block text-sm font-semibold text-ink">
+            <label htmlFor="path-board" className="block text-sm font-medium text-ink-2">
               Ścieżka NIS2 dla zarządu (jedna w organizacji)
             </label>
             <p id="path-board-help" className="text-xs text-muted">

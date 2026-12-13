@@ -68,7 +68,7 @@ export default function EmployeeHomeHarnessPage({ searchParams = {} }: { searchP
   return (
     // Ten sam szkielet co /courses (AppShell z rolą pracownika) - ta sama osoba demo w menu i na stronie.
     <AppShell userEmail={HARNESS_EMPLOYEE.email} role={Role.EMPLOYEE} navPreview={HARNESS_EMPLOYEE.nav} currentPath="/courses">
-      <PageContainer size={1280}>
+      <PageContainer size="wide">
         <EmployeeHome
           courses={courses}
           catalog={catalog}

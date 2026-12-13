@@ -90,7 +90,7 @@ export default function RankingHarnessPage({ searchParams = {} }: { searchParams
   const unavailable = searchParams.state === 'unavailable';
   return (
     <AppShell userEmail={HARNESS_EMPLOYEE.email} role={Role.EMPLOYEE} navPreview={HARNESS_EMPLOYEE.nav} currentPath="/courses/ranking">
-      <PageContainer size="full">
+      <PageContainer size="wide">
         <PageHeader title="Ranking" info="Pierwsza dziesiątka organizacji i Twoje miejsce." />
         <RankingView
           leaderboard={leaderboardFor(searchParams.state)}

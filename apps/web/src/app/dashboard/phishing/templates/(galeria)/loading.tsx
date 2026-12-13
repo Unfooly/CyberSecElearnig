@@ -14,7 +14,7 @@ export default function TemplatesLoading() {
   const userEmail = token ? (decodeJwtPayload(token)?.email ?? null) : null;
   return (
     <AppShell userEmail={userEmail}>
-      <PageContainer size={1280}>
+      <PageContainer size="wide">
         <div aria-busy="true">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <h1 className={PAGE_TITLE}>Szablony symulacji</h1>

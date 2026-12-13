@@ -150,8 +150,8 @@ describe('AchievementsPage', () => {
     // Nawigacja wyłącznie z menu bocznego (D-298); token bez roli = menu administratora.
     expect(screen.getByRole('complementary', { name: 'Menu' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /wróć do kursów/i })).not.toBeInTheDocument();
-    // Trzy kolumny makiety potrzebują pełnej szerokości (D-308).
-    expect(container.querySelector('main')).toHaveClass('max-w-none');
+    // Trzy kolumny makiety potrzebują szerokiego kontenera (D-308, D-315: 'wide' zastępuje pełną szerokość).
+    expect(container.querySelector('main')).toHaveClass('max-w-[1440px]');
   });
 
   it('pobiera moduły i pierwszą stronę osi czasu (D-307/D-308); błąd osi - komunikat w karcie, reszta strony działa', async () => {

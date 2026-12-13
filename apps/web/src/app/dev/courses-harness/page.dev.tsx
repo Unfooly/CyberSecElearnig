@@ -56,7 +56,7 @@ export default function CoursesHarnessPage({ searchParams = {} }: { searchParams
 
   return (
     <div className="min-h-dvh bg-paper px-4 py-6 sm:px-8">
-      <div className="mx-auto max-w-[1280px] space-y-7">
+      <div className="max-w-[1440px] space-y-7">
         <CourseLibrary courses={mine} contentBase={contentBase} />
         <CourseCatalog courses={catalog} contentBase={contentBase} />
       </div>

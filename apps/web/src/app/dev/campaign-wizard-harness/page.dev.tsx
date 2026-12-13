@@ -66,7 +66,7 @@ export default function CampaignWizardHarnessPage({ searchParams }: { searchPara
   const requested = typeof searchParams.szablon === 'string' ? searchParams.szablon : null;
   return (
     <AppShell userEmail={HARNESS_ADMIN.email} navPreview={HARNESS_ADMIN.nav} currentPath="/dashboard/phishing/campaigns/new">
-      <PageContainer size={1280}>
+      <PageContainer size="wide">
         <PageHeader
           title="Nowa kampania"
           actions={

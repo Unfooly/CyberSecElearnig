@@ -355,11 +355,13 @@ describe('styl „dashboard-saas” (D-298)', () => {
     }
   });
 
-  it('jasny motyw z makiety: tło #F8F7FB, karta biała, tekst #16111E, szary #6B6577, akcent #7C3AED', () => {
+  // Tekst w skali zinc (D-315): główny zinc-900, etykiety zinc-700, pomocniczy zinc-600.
+  it('jasny motyw: tło #F8F7FB, karta biała, tekst #18181B, etykiety #3F3F46, szary #52525B, akcent #7C3AED', () => {
     expect(saasLight.paper).toEqual([248, 247, 251]);
     expect(saasLight.surface).toEqual([255, 255, 255]);
-    expect(saasLight.ink).toEqual([22, 17, 30]);
-    expect(saasLight.muted).toEqual([107, 101, 119]);
+    expect(saasLight.ink).toEqual([24, 24, 27]);
+    expect(saasLight['ink-2']).toEqual([63, 63, 70]);
+    expect(saasLight.muted).toEqual([82, 82, 91]);
     expect(saasLight['accent-solid']).toEqual([124, 58, 237]);
     expect(saasDark.paper).toEqual([11, 8, 16]);
     expect(saasDark.surface).toEqual([22, 17, 30]);

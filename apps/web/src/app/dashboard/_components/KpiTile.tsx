@@ -50,7 +50,7 @@ export default function KpiTile({
           </>
         )}
       </p>
-      {!empty && detail && <p className="mt-2 text-[12.5px] leading-snug text-muted [font-variant-numeric:tabular-nums]">{detail}</p>}
+      {!empty && detail && <p className="mt-2 text-[13px] leading-snug text-muted [font-variant-numeric:tabular-nums]">{detail}</p>}
     </div>
   );
 }

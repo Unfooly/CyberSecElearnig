@@ -62,7 +62,7 @@ export default function CampaignsHarnessPage({ searchParams }: { searchParams: R
   const campaigns = searchParams.zestaw === 'pusty' ? [] : CAMPAIGNS;
   return (
     <AppShell userEmail={HARNESS_ADMIN.email} navPreview={HARNESS_ADMIN.nav} currentPath="/dashboard/phishing/campaigns">
-      <PageContainer size={1280}>
+      <PageContainer size="wide">
         <CampaignsList campaigns={campaigns} timezone="Europe/Warsaw" />
       </PageContainer>
     </AppShell>

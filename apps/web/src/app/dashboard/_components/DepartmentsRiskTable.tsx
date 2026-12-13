@@ -131,7 +131,7 @@ export default function DepartmentsRiskTable({
               </tbody>
             </table>
           </div>
-          <p className="mt-3 border-t border-border pt-3 text-[12.5px] text-muted">
+          <p className="mt-3 border-t border-border pt-3 text-[13px] leading-relaxed text-muted">
             Wyświetlono {rows.length} {plural(rows.length, 'dział', 'działy', 'działów')} • kliknięcia i zgłoszenia z ostatnich {phishingDays} dni
           </p>
         </>

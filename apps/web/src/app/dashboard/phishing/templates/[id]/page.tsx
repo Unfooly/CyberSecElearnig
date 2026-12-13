@@ -38,7 +38,7 @@ export default async function PhishingTemplatePage({ params }: { params: { id: s
 
   return (
     <AppShell userEmail={userEmail}>
-      <PageContainer size={1280}>
+      <PageContainer size="wide">
         <PageHeader title={templateResult.ok ? templateResult.data.name : 'Szablon'} />
         {templateResult.ok ? (
           <TemplateEditor template={templateResult.data} edits={editsResult.ok ? editsResult.data : []} />

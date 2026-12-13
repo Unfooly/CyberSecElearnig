@@ -24,7 +24,7 @@ export default function EmptyState({
         <Icon size={28} strokeWidth={2} aria-hidden="true" />
       </span>
       <Heading className="text-base font-bold">{title}</Heading>
-      <p className="max-w-sm text-muted">{description}</p>
+      <p className="max-w-sm leading-relaxed text-muted">{description}</p>
       {action}
     </div>
   );

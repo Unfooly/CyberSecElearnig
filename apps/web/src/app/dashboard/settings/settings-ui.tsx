@@ -12,7 +12,7 @@ import Switch from '@/components/ui/Switch';
 // „Anuluj / Zapisz zmiany” po prawej, okno potwierdzenia. Kolory wyłącznie z tokenów; bez kart w kartach i wersalików.
 
 /** Tło i obwódka pól formularza (obwódka >= 3:1 do tła - D-290). Select ma jawne tło i kolor tekstu (natywna lista w ciemnym motywie). */
-export const FIELD_CLASS = `h-11 w-full min-w-0 rounded-btn border border-border-strong bg-field px-3.5 text-[15px] text-ink ${FOCUS_RING} aria-[invalid=true]:border-danger`;
+export const FIELD_CLASS = `h-11 w-full min-w-0 rounded-btn border border-border-strong bg-field px-3.5 text-sm text-ink ${FOCUS_RING} aria-[invalid=true]:border-danger`;
 
 export type IconType = LucideIcon;
 

@@ -9,6 +9,7 @@ export default function DashCard({
   title,
   titleId,
   subtitle,
+  badge,
   action,
   children,
   className = '',
@@ -16,6 +17,8 @@ export default function DashCard({
   title: ReactNode;
   titleId: string;
   subtitle?: ReactNode;
+  /** Mała pigułka obok tytułu (poza nagłówkiem - nie zmienia nazwy regionu), np. „3 do oceny”. */
+  badge?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -23,14 +26,18 @@ export default function DashCard({
   return (
     <Card className={`flex min-w-0 flex-col p-5 sm:p-6 print:break-inside-avoid ${className}`}>
       <section aria-labelledby={titleId} className="flex min-w-0 flex-1 flex-col">
+        {/* Tytuł ma bazę 12rem: akcja stoi w jednej linii z tytułem, a spada pod niego dopiero, gdy obok nie zmieści się 12rem tytułu. */}
         <div className="mb-5 flex min-h-6 flex-wrap items-start gap-x-4 gap-y-2">
-          <div className="min-w-0">
-            <h2 id={titleId} className="text-base font-semibold leading-tight tracking-[-0.01em]">
-              {title}
-            </h2>
+          <div className="min-w-0 flex-[1_1_12rem]">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <h2 id={titleId} className="text-base font-semibold leading-tight tracking-[-0.01em]">
+                {title}
+              </h2>
+              {badge}
+            </div>
             {subtitle && <p className="mt-1 text-[13px] text-muted">{subtitle}</p>}
           </div>
-          {action && <div className="ml-auto flex items-center gap-3">{action}</div>}
+          {action && <div className="ml-auto flex shrink-0 items-center gap-3">{action}</div>}
         </div>
         {children}
       </section>
@@ -44,6 +51,10 @@ export default function DashCard({
  */
 export const CARD_LINK =
   '-my-3 inline-flex min-h-11 items-center gap-1.5 text-[13.5px] font-semibold text-ink hover:text-ink-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded';
+
+/** Fioletowy link do innej strony (makieta „new desig” 1:1: „Skrzynka zgłoszeń →”, „Pokaż wszystkich pracowników →”). */
+export const ACCENT_LINK =
+  '-my-3 inline-flex min-h-11 items-center gap-1.5 text-[13.5px] font-semibold text-accent-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded';
 
 /** Mały przycisk (np. „Pokaż osoby”, „Wskaż ścieżkę”): neutralny z ramką 1 px (D-314), 34 px wysokości wizualnie, 44 px celu dotyku. */
 export const SOFT_BUTTON =

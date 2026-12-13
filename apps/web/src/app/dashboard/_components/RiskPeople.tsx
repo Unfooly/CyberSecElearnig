@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { Users } from 'lucide-react';
+import { ArrowRight, Users } from 'lucide-react';
 import InfoTip from '@/components/ui/InfoTip';
 import Pill from '@/components/ui/Pill';
-import { SOFT_BUTTON } from './DashCard';
+import { CARD_LINK, SOFT_BUTTON } from './DashCard';
 import { FOCUS_RING } from '@/components/ui/Button';
 import { plural } from '@/lib/plural';
 import type { RiskPeople as RiskPeopleData, RiskPerson } from '@/lib/dashboard-types';
@@ -30,7 +30,7 @@ export function personReasons(person: RiskPerson): string[] {
 // PERSONAL_RESULTS_DISABLED - pokazujemy, gdzie je włączyć.
 type State = { kind: 'idle' } | { kind: 'loading' } | { kind: 'disabled' } | { kind: 'error' } | { kind: 'ready'; data: RiskPeopleData };
 
-export default function RiskPeople() {
+function useRiskPeopleLoader() {
   const [state, setState] = useState<State>({ kind: 'idle' });
 
   async function load() {
@@ -48,6 +48,76 @@ export default function RiskPeople() {
     }
   }
 
+  return { state, load };
+}
+
+const PeopleContext = createContext<ReturnType<typeof useRiskPeopleLoader> | null>(null);
+
+/**
+ * Wspólny stan listy osób dla karty „Ryzyko ludzkie & Postęp szkoleń” (D-314, makieta 1:1): przycisk-link „Osoby najbardziej narażone →”
+ * stoi pod zegarem i składowymi, a wynik rozwija się pod całą kartą (`RiskPeopleResults`).
+ */
+export function RiskPeopleScope({ children }: { children: ReactNode }) {
+  const value = useRiskPeopleLoader();
+  return <PeopleContext.Provider value={value}>{children}</PeopleContext.Provider>;
+}
+
+function usePeopleContext() {
+  const value = useContext(PeopleContext);
+  if (!value) throw new Error('RiskPeopleLink/RiskPeopleResults wymagają RiskPeopleScope');
+  return value;
+}
+
+/** „Osoby najbardziej narażone →” - pobiera listę dopiero po kliknięciu (wgląd zapisuje się w dzienniku). */
+export function RiskPeopleLink() {
+  const { state, load } = usePeopleContext();
+  // Po wczytaniu lista jest pod kartą - ponowne kliknięcie zapisałoby kolejny wgląd w dzienniku. `aria-disabled` zamiast `disabled`:
+  // kliknięty przycisk zostaje fokusowalny (fokus nie spada na <body>), a po wyniku fokus przechodzi na nagłówek wyników.
+  const blocked = state.kind === 'loading' || state.kind === 'ready';
+  return (
+    <span className="flex items-center gap-1.5">
+      <button
+        type="button"
+        onClick={() => {
+          if (!blocked) void load();
+        }}
+        aria-disabled={blocked || undefined}
+        aria-controls="risk-people-results"
+        className={`${CARD_LINK} text-left aria-disabled:cursor-default aria-disabled:hover:no-underline`}
+      >
+        {state.kind === 'loading' ? 'Ładowanie…' : 'Osoby najbardziej narażone'}
+        <ArrowRight aria-hidden="true" size={15} strokeWidth={2} />
+      </button>
+      <InfoTip label="Osoby najbardziej narażone: zasady">Wymaga włączonych wyników osobowych. Każdy wgląd zapisuje się w dzienniku.</InfoTip>
+    </span>
+  );
+}
+
+/** Wynik pobrania listy osób - pod całą kartą (pełna szerokość), z regionem na żywo. */
+export function RiskPeopleResults() {
+  const { state } = usePeopleContext();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shown = state.kind !== 'idle' && state.kind !== 'loading';
+  // Wynik jest pod całą kartą (daleko od przycisku) - fokus na jego nagłówek. Stan inny niż idle powstaje wyłącznie po kliknięciu.
+  useEffect(() => {
+    if (shown) heading.current?.focus();
+  }, [shown]);
+  return (
+    // Bez aria-live: fokus przechodzi na nagłówek wyniku (region na żywo czytałby początek drugi raz).
+    <div id="risk-people-results" className={shown ? 'mt-5 border-t border-border pt-4' : ''}>
+      {shown && (
+        <h3 ref={heading} tabIndex={-1} className={`rounded text-sm font-semibold ${FOCUS_RING}`}>
+          Osoby najbardziej narażone
+        </h3>
+      )}
+      <PeopleOutcome state={state} />
+    </div>
+  );
+}
+
+export default function RiskPeople() {
+  const { state, load } = useRiskPeopleLoader();
+
   return (
     <section aria-labelledby="risk-people-heading" className="mt-4 border-t border-border pt-4">
       <div className="flex min-h-[34px] items-center gap-3">
@@ -64,6 +134,15 @@ export default function RiskPeople() {
       </div>
 
       <div aria-live="polite">
+        <PeopleOutcome state={state} />
+      </div>
+    </section>
+  );
+}
+
+function PeopleOutcome({ state }: { state: State }) {
+  return (
+    <>
         {state.kind === 'disabled' && (
           <p className="mt-3 rounded-btn border border-border bg-paper p-3 text-sm">
             Wyniki osobowe są wyłączone, więc pokazujemy tylko działy.{' '}
@@ -79,8 +158,7 @@ export default function RiskPeople() {
           </p>
         )}
         {state.kind === 'ready' && <PeopleList data={state.data} />}
-      </div>
-    </section>
+    </>
   );
 }
 

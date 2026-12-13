@@ -6,6 +6,7 @@ export const CHART = {
   accent: 'rgb(var(--c-accent))',
   success: 'rgb(var(--c-success))',
   warning: 'rgb(var(--c-warning))',
+  warningInk: 'rgb(var(--c-warning-ink))',
   danger: 'rgb(var(--c-danger))',
   // Para kliknięcia / zgłoszenia (D-238) - sprawdzona walidatorem palety w obu motywach; zawsze z legendą i etykietą przy linii.
   seriesBad: 'rgb(var(--c-series-bad))',

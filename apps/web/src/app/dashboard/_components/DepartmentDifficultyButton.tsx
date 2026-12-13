@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { ArrowRight } from 'lucide-react';
 import { CARD_LINK } from './DashCard';
 import type { DepartmentWithDifficulty } from '@/lib/simulation-difficulty';
 import DepartmentDifficultyDialog from './DepartmentDifficultyDialog';
@@ -21,6 +22,7 @@ export default function DepartmentDifficultyButton({
     <>
       <button type="button" onClick={() => setOpen(true)} className={CARD_LINK}>
         Ustaw trudność symulacji
+        <ArrowRight aria-hidden="true" size={15} strokeWidth={2} />
       </button>
       {open && (
         <DepartmentDifficultyDialog

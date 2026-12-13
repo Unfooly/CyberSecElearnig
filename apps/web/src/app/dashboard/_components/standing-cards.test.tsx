@@ -17,6 +17,7 @@ import {
   SAME_SCOPE_NOTE,
 } from './compliance-copy';
 import { MANAGEMENT_SETUP } from './risk-groups-copy';
+import { TABS } from './DashboardView';
 
 afterEach(cleanup);
 
@@ -44,10 +45,12 @@ describe('Liga działów (D-240)', () => {
   it('ranking po punktach na osobę z liczbą osób działu; kwartał z rokiem w nagłówku; zasady punktów (bez wyników) w dymku', () => {
     render(<DepartmentLeagueCard league={league()} />);
     const card = screen.getByRole('region', { name: 'Liga działów' });
-    expect(within(card).getByText('Q4 2026')).toBeInTheDocument();
+    expect(within(card).getByText('Najwyżej punktowane zespoły (Q4 2026)')).toBeInTheDocument();
     const rows = within(screen.getByRole('list', { name: 'Ranking działów, Q4 2026' })).getAllByRole('listitem');
-    expect(rows[0]).toHaveTextContent(/^1IT5 osób120 punktów na osobę$/);
-    expect(rows[1]).toHaveTextContent(/^2Sprzedaż12 osób60 punktów na osobę$/);
+    // Makieta 1:1 (D-314): „1. IT ... 5 os. • 120 pkt/os” wizualnie, pełne zdanie dla czytnika.
+    expect(rows[0]).toHaveTextContent(/^1\.IT5 os\. • 120 pkt\/os5 osób, 120 punktów na osobę$/);
+    expect(rows[1]).toHaveTextContent(/^2\.Sprzedaż12 os\. • 60 pkt\/os12 osób, 60 punktów na osobę$/);
+    expect(within(rows[0]).getByText('5 os. • 120 pkt/os')).toHaveAttribute('aria-hidden', 'true');
     expect(within(rows[0]).getByText(/punktów na osobę/)).toHaveClass('sr-only');
     // Bez paska w wierszu (makieta) - liczba punktów jest jedynym sygnałem.
     expect(rows[0].querySelector('[style]')).toBeNull();
@@ -87,16 +90,17 @@ describe('Liga działów (D-240)', () => {
 describe('Zgodność i audyt (D-240)', () => {
   const normButton = (name: RegExp) => within(screen.getByRole('list', { name: 'Normy i regulacje' })).getByRole('button', { name });
 
-  it('pięć norm jako przyciski (nazwa i procent; odwołanie tylko w szczegółach, D-313), nic nie wybrane na starcie; link do pakietu dowodów', () => {
+  it('pięć norm jako przyciski (nazwa, odwołanie do przepisu i procent w pierścieniu - makieta 1:1, D-314), nic nie wybrane na starcie', () => {
     render(<ComplianceCard compliance={compliance} />);
     const buttons = within(screen.getByRole('list', { name: 'Normy i regulacje' })).getAllByRole('button');
     expect(buttons.map((button) => button.textContent)).toEqual([
-      'NIS2 / KSC46%',
-      'RODO46%',
-      'ISO 2700146%',
-      'DORA46%',
-      'Polityka wewnętrzna46%',
+      'NIS2 / KSCart. 20 ust. 2, art. 21 ust. 2 lit. g (szkolenia i świadomość)46%',
+      'RODOart. 32, art. 39 ust. 1 lit. b (szkolenia i świadomość)46%',
+      'ISO 27001załącznik A.6.3 (świadomość i edukacja)46%',
+      'DORAart. 13 ust. 6 (szkolenia ICT dla personelu)46%',
+      'Polityka wewnętrznacoroczne odświeżenie szkoleń46%',
     ]);
+    for (const button of buttons) expect(button.querySelector('svg[data-ring]')).not.toBeNull();
     for (const button of buttons) {
       expect(button).toHaveAttribute('aria-expanded', 'false');
       expect(button).not.toHaveAttribute('aria-controls');
@@ -321,6 +325,8 @@ describe('Pakiet dowodów (D-240)', () => {
 
 describe('Zakazane sformułowania (decyzja właściciela, D-240)', () => {
   const allCopy = [
+    // Podtytuły zakładek dashboardu (D-314 PR 7) - makieta „Stan spełnienia wymagań…” zastąpiona neutralnym opisem.
+    ...TABS.map((tab) => tab.subtitle),
     COMPLETION_VS_COMPLIANCE,
     COMPLIANCE_VS_COMPLETION,
     IN_UNFOOLY,

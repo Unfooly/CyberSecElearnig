@@ -7,7 +7,7 @@ import Recommendations, { recommendationCopy, SEVERITY_BY_KIND } from './Recomme
 import ModulesCard from './ModulesCard';
 import { fromFirstData, LABEL_ALL_MAX_POINTS, PhishingTrendChart, phishingAxis, pointLabel, TrainingProgressChart } from './TrendCharts';
 import KpiTile from './KpiTile';
-import KpiGrid from './KpiGrid';
+import KpiGrid, { changeSentence, pointsChange } from './KpiGrid';
 import { monthlyRisk } from './risk-trend';
 
 // jsdom nie liczy layoutu - ResponsiveContainer nic nie rysuje; asercje po tekstowym odpowiedniku (tabele sr-only) i pustych stanach.
@@ -251,7 +251,7 @@ describe('wykresy 12-miesięczne', () => {
 
   it('phishing: legenda dwóch serii, obie wartości w tabeli; poniżej progu w każdym miesiącu - opis', () => {
     const { rerender } = render(<PhishingTrendChart points={[{ month: '2026-11', clickRate: 12.4, reportRate: 38 }]} />);
-    expect(screen.getByRole('list', { name: 'Legenda' })).toHaveTextContent(/Kliknięcia\s*Zgłoszenia/);
+    expect(screen.getByRole('list', { name: 'Legenda' })).toHaveTextContent(/Kliknięcia w symulacji\s*Zgłoszenia symulacji/);
     expect(screen.getByText('12,4%')).toBeInTheDocument();
     expect(screen.getByText('38%')).toBeInTheDocument();
     rerender(<PhishingTrendChart points={[{ month: '2026-11', clickRate: null, reportRate: null }]} />);
@@ -296,6 +296,23 @@ describe('wykresy 12-miesięczne', () => {
     expect(labels([null, null, null, null, null, null, null])).toEqual([]);
   });
 
+  it('pointLabel w pigułce (wykres phishingu, D-314): zgłoszenia nad punktem, kliknięcia pod punktem', () => {
+    const Above = pointLabel([22], 'chip');
+    const Below = pointLabel([15], 'chip-below');
+    const { container } = render(
+      <svg>
+        <Above x={100} y={50} value={22} index={0} />
+        <Below x={100} y={80} value={15} index={0} />
+      </svg>,
+    );
+    const above = container.querySelector('[data-point-chip="above"]')!;
+    const below = container.querySelector('[data-point-chip="below"]')!;
+    expect(above.textContent).toBe('22%');
+    expect(below.textContent).toBe('15%');
+    expect(Number(above.querySelector('rect')!.getAttribute('y'))).toBeLessThan(50);
+    expect(Number(below.querySelector('rect')!.getAttribute('y'))).toBeGreaterThan(80);
+  });
+
   it('oś Y phishingu: minimum 40%, kreski kończą się dokładnie na szczycie', () => {
     expect(phishingAxis(0)).toEqual({ top: 40, ticks: [0, 10, 20, 30, 40] });
     expect(phishingAxis(12)).toEqual({ top: 40, ticks: [0, 10, 20, 30, 40] });
@@ -316,28 +333,20 @@ describe('KpiTile', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Zgłaszalność: kiedy pojawi się liczba' }));
     expect(screen.getByRole('tooltip')).toHaveTextContent('Pojawi się później.');
 
-    rerender(<KpiTile label="Zgłaszalność" value="38%" detail="cel 50%" progress={{ value: 38, tone: 'warn' }} emptyText="-" />);
+    rerender(<KpiTile label="Zgłaszalność" value="38%" detail="Cel: 50%" emptyText="-" />);
     expect(screen.getByText('38%')).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Zgłaszalność' })).toHaveTextContent(/38%\s*cel 50%/);
+    expect(screen.getByRole('group', { name: 'Zgłaszalność' })).toHaveTextContent(/38%\s*Cel: 50%/);
     expect(screen.queryByRole('button', { name: /kiedy pojawi się liczba/ })).toBeNull();
-    // Makieta „new desig”: bez kółka z ikoną; cienki pasek postępu tylko z przekazaną wartością.
+    // Makieta „new desig” 1:1 (D-314): bez kółka z ikoną i bez paska postępu.
     expect(container.querySelector('svg')).toBeNull();
-    expect(container.querySelector('[data-kpi-progress]')).not.toBeNull();
+    expect(container.querySelector('[data-kpi-progress]')).toBeNull();
   });
 
-  it('opis, pasek i kropka statusu tylko przy wartości (brak danych - bez „celu” obok kreski)', () => {
+  it('opis i kropka statusu tylko przy wartości (brak danych - bez „celu” obok kreski)', () => {
     const { container } = render(
-      <KpiTile
-        label="Zgłaszalność"
-        value={null}
-        detail="cel 50%"
-        progress={{ value: 38, tone: 'warn' }}
-        status={{ tone: 'warn', label: 'poniżej celu' }}
-        emptyText="Później."
-      />,
+      <KpiTile label="Zgłaszalność" value={null} detail="Cel: 50%" status={{ tone: 'warn', label: 'poniżej celu' }} emptyText="Później." />,
     );
-    expect(screen.getByRole('group', { name: 'Zgłaszalność' })).not.toHaveTextContent('cel');
-    expect(container.querySelector('[data-kpi-progress]')).toBeNull();
+    expect(screen.getByRole('group', { name: 'Zgłaszalność' })).not.toHaveTextContent('Cel');
     expect(container.querySelector('[data-kpi-status]')).toBeNull();
   });
 });
@@ -369,7 +378,7 @@ describe('KpiGrid', () => {
       'Zgłoszenia zespołu',
     ]);
     // Aktywni użytkownicy w opisie ukończenia, obok celu.
-    expect(screen.getByRole('group', { name: 'Ukończenie szkoleń' })).toHaveTextContent(/80%\s*3\/5 aktywnych · cel 90%/);
+    expect(screen.getByRole('group', { name: 'Ukończenie szkoleń' })).toHaveTextContent(/80%\s*3\/5 aktywnych • Cel: 90%/);
     // D-305: przy liczbie dymek „i” z różnicą względem zgodności.
     fireEvent.click(screen.getByRole('button', { name: 'Ukończenie szkoleń: co oznacza liczba' }));
     expect(screen.getByRole('tooltip')).toHaveTextContent(/każde szkolenie liczy się osobno.*Zgodność i audyt/);
@@ -379,7 +388,7 @@ describe('KpiGrid', () => {
     expect(overdue).not.toHaveTextContent(/przypisa|najstarsze/);
     expect(overdue.querySelector('[data-kpi-status]')).toBeNull();
     const team = screen.getByRole('group', { name: 'Zgłoszenia zespołu' });
-    expect(team).toHaveTextContent(/64\s*2 czeka na ocenę · 3 prawdziwe zagrożenia/);
+    expect(team).toHaveTextContent(/64\s*2 czeka na ocenę • 3 prawdziwe zagrożenia/);
     expect(team.querySelector('[data-kpi-status="warn"]')).not.toBeNull();
   });
 
@@ -388,15 +397,15 @@ describe('KpiGrid', () => {
     expect(screen.getByRole('group', { name: 'Zgłoszenia zespołu' })).toHaveTextContent('–');
     rerender(<KpiGrid kpis={kpis(0, null)} reports={{ total: 5, realThreats: 1, awaitingReview: 0 }} />);
     const team = screen.getByRole('group', { name: 'Zgłoszenia zespołu' });
-    expect(team).toHaveTextContent(/0 czeka na ocenę · 1 prawdziwe zagrożenie/);
+    expect(team).toHaveTextContent(/0 czeka na ocenę • 1 prawdziwe zagrożenie/);
     expect(team.querySelector('[data-kpi-status]')).toBeNull();
   });
 
   it('w rzędzie sześć kolumn tylko na stronie, w podglądzie strony głównej najwyżej trzy', () => {
     const { rerender } = render(<KpiGrid kpis={kpis(0, null)} reports={reports} />);
-    expect(screen.getByRole('region', { name: 'Najważniejsze liczby' })).toHaveClass('min-[1400px]:grid-cols-6');
+    expect(screen.getByRole('region', { name: 'Najważniejsze liczby' })).toHaveClass('min-[1600px]:grid-cols-6');
     rerender(<KpiGrid kpis={kpis(0, null)} reports={reports} layout="preview" />);
-    expect(screen.getByRole('region', { name: 'Najważniejsze liczby' })).not.toHaveClass('min-[1400px]:grid-cols-6');
+    expect(screen.getByRole('region', { name: 'Najważniejsze liczby' })).not.toHaveClass('min-[1600px]:grid-cols-6');
   });
 
   it('zaległe: osoby (jak w rekomendacji) z jednostką, przypisania obowiązkowe w opisie (D-305: 45 obok 24 osób)', () => {
@@ -404,7 +413,7 @@ describe('KpiGrid', () => {
     render(<KpiGrid kpis={{ ...base, overdue: { ...base.overdue, mandatory: { count: 38, people: 24, oldestDays: 57 } } }} reports={reports} />);
     const overdue = screen.getByRole('group', { name: 'Zaległe szkolenia' });
     expect(overdue).toHaveTextContent('24 osoby');
-    expect(overdue).toHaveTextContent('38 zaległych przypisań · najstarsze 57 dni');
+    expect(overdue).toHaveTextContent('38 zaległych przypisań • najstarsze 57 dni');
     expect(overdue).not.toHaveTextContent('45');
     expect(overdue.querySelector('[data-kpi-status="warn"]')).not.toBeNull();
   });
@@ -431,7 +440,7 @@ describe('KpiGrid', () => {
     expect(overdue()).toHaveTextContent('najstarsze 1 dzień');
   });
 
-  it('kliknięcia z odsetkiem wpisanych danych, zgłaszalność z celem i paskiem, mediana w minutach', () => {
+  it('kliknięcia z odsetkiem wpisanych danych, zgłaszalność z celem, mediana w minutach; bez porównania (previous: null) - bez zmiany', () => {
     render(
       <KpiGrid
         kpis={{
@@ -445,9 +454,51 @@ describe('KpiGrid', () => {
     );
     expect(screen.getByRole('group', { name: 'Kliknięcia w symulacji' })).toHaveTextContent(/12,5%\s*10,8% wpisało dane/);
     const reporting = screen.getByRole('group', { name: 'Zgłaszalność symulacji' });
-    expect(reporting).toHaveTextContent(/38%\s*cel 50%/);
-    expect(reporting.querySelector('[data-kpi-progress]')).not.toBeNull();
+    expect(reporting).toHaveTextContent(/38%\s*Cel: 50%$/);
+    expect(screen.getByRole('group', { name: 'Kliknięcia w symulacji' })).not.toHaveTextContent('poprz');
     expect(screen.getByRole('group', { name: 'Mediana czasu zgłoszenia' })).toHaveTextContent('203 min');
+  });
+
+  it('zmiana względem poprzedniego okresu w pp: kliknięcia neutralnie, zgłaszalność ▲ zieleń / ▼ czerwień; pełne zdanie dla czytnika', () => {
+    const { rerender } = render(
+      <KpiGrid
+        kpis={{
+          ...kpis(0, null),
+          clickRate: { value: 25.3, previous: 23.9, series: [], submitRate: 10.8 },
+          reportRate: { value: 24.1, previous: 19.9, series: [], target: 50 },
+        }}
+        reports={reports}
+      />,
+    );
+    const clicks = screen.getByRole('group', { name: 'Kliknięcia w symulacji' });
+    expect(clicks).toHaveTextContent('10,8% wpisało dane • +1,4 pp vs poprz.');
+    expect(within(clicks).getByText('wzrost o 1,4 punktu procentowego względem poprzedniego okresu')).toHaveClass('sr-only');
+    const reporting = screen.getByRole('group', { name: 'Zgłaszalność symulacji' });
+    expect(reporting).toHaveTextContent('Cel: 50% • ▲ 4,2 pp');
+    expect(within(reporting).getByText('▲ 4,2 pp').parentElement).toHaveClass('text-success-ink');
+
+    rerender(
+      <KpiGrid
+        kpis={{ ...kpis(0, null), clickRate: { ...kpi(12), submitRate: null }, reportRate: { value: 20, previous: 30, series: [], target: 50 } }}
+        reports={reports}
+      />,
+    );
+    expect(within(screen.getByRole('group', { name: 'Zgłaszalność symulacji' })).getByText('▼ 10 pp').parentElement).toHaveClass('text-danger-ink');
+  });
+
+  it('pointsChange: zaokrąglenie do 0,1 pp; brak porównania albo zero - null', () => {
+    expect(pointsChange(25.3, 23.9)).toBe(1.4);
+    expect(pointsChange(20, 30)).toBe(-10);
+    expect(pointsChange(20, null)).toBeNull();
+    expect(pointsChange(null, 20)).toBeNull();
+    expect(pointsChange(20.01, 20)).toBeNull();
+  });
+
+  it('zdanie zmiany dla czytnika: odmiana „punkt procentowy” dla liczb całkowitych, dopełniacz dla ułamków', () => {
+    expect(changeSentence(1.4)).toBe('wzrost o 1,4 punktu procentowego względem poprzedniego okresu');
+    expect(changeSentence(1)).toBe('wzrost o 1 punkt procentowy względem poprzedniego okresu');
+    expect(changeSentence(-2)).toBe('spadek o 2 punkty procentowe względem poprzedniego okresu');
+    expect(changeSentence(-10)).toBe('spadek o 10 punktów procentowych względem poprzedniego okresu');
   });
 });
 

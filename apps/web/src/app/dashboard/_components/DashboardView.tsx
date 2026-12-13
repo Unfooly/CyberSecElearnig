@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Activity, LineChart, ShieldCheck } from 'lucide-react';
 import { plural } from '@/lib/plural';
 import { periodLabel } from '@/lib/dashboard-format';
 import type { RiskOverview } from '@/lib/dashboard-types';
@@ -30,10 +31,29 @@ import UsersComplianceTable from './UsersComplianceTable';
 /** Zakładki dashboardu (D-314): adres `?tab=` (domyślnie przegląd - bez parametru). */
 export type DashboardTab = 'przeglad' | 'aktywnosc' | 'zgodnosc';
 
-const TABS: { key: DashboardTab; label: string }[] = [
-  { key: 'przeglad', label: 'Przegląd' },
-  { key: 'aktywnosc', label: 'Aktywność i symulacje' },
-  { key: 'zgodnosc', label: 'Zgodność i audyt' },
+export const TABS: { key: DashboardTab; label: string; icon: ReactNode; crumb: string; subtitle: string }[] = [
+  {
+    key: 'przeglad',
+    label: 'Przegląd',
+    icon: <LineChart size={16} strokeWidth={2} />,
+    crumb: 'Przegląd',
+    subtitle: 'Ogólny stan świadomości zagrożeń, ryzyko ludzkie i priorytety organizacji',
+  },
+  {
+    key: 'aktywnosc',
+    label: 'Aktywność i symulacje',
+    icon: <Activity size={16} strokeWidth={2} />,
+    crumb: 'Aktywność',
+    subtitle: 'Analiza aktywności, zgłoszenia incydentów i kampanie symulowane',
+  },
+  {
+    key: 'zgodnosc',
+    label: 'Zgodność i audyt',
+    icon: <ShieldCheck size={16} strokeWidth={2} />,
+    crumb: 'Zgodność i audyt',
+    // Nie „stan spełnienia wymagań” z makiety - Unfooly nie ocenia zgodności, tylko zbiera dowody szkoleń (compliance-copy.ts).
+    subtitle: 'Dowody szkoleń wymaganych przez regulacje (NIS2, RODO, ISO 27001, DORA) i materiały do audytu',
+  },
 ];
 
 export function parseDashboardTab(value: string | string[] | undefined): DashboardTab {
@@ -112,16 +132,30 @@ export default function DashboardView({
 }) {
   const timezone = insights?.timezone ?? DEFAULT_TIMEZONE;
   const delayMinutes = insights?.visibilityDelayMinutes ?? 0;
-  const subtitle = summary
+  // Stan na dziś (data, osoby, działy, okres): na ekranie w dymku „i” przy tytule, na wydruku zamiast podtytułu zakładki - raport dla
+  // zarządu musi mówić, z jakiego dnia i okresu są liczby.
+  const stateLine = summary
     ? `Stan organizacji na dziś, ${todayLabel} · ${summary.people} ${plural(summary.people, 'osoba', 'osoby', 'osób')}, ${summary.departmentsCount} ${plural(summary.departmentsCount, 'dział', 'działy', 'działów')} · ${periodLabel(days)}`
     : `Stan organizacji na dziś, ${todayLabel} · ${periodLabel(days)}`;
   const tabParam = tab === 'przeglad' ? undefined : tab;
+  const current = TABS.find((item) => item.key === tab) ?? TABS[0];
+  const breadcrumbs =
+    tab === 'przeglad'
+      ? [{ label: 'Analityka' }, { label: 'Dashboard' }]
+      : [{ label: 'Analityka' }, { label: 'Dashboard', href: dashboardHref('przeglad', days) }, { label: current.crumb }];
 
   return (
     <>
       <PageHeader
         title="Dashboard"
-        subtitle={subtitle}
+        breadcrumbs={breadcrumbs}
+        info={stateLine}
+        subtitle={
+          <>
+            <span className="print:hidden">{current.subtitle}</span>
+            <span className="hidden print:inline">{stateLine}</span>
+          </>
+        }
         actions={
           <>
             <PeriodSwitch value={days} tab={tabParam} />
@@ -163,7 +197,8 @@ export default function DashboardView({
           </div>
           <div className={RISK_ROW_GRID}>
             <DepartmentsRiskTable risk={risk} difficultyPreview={difficultyPreview} />
-            <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
+            {/* Makieta 1:1 (D-314): Grupy ryzyka i Liga obok siebie w prawej kolumnie od 1600 px okna (niżej jedna pod drugą). */}
+            <div className="grid min-w-0 gap-4 sm:gap-6 min-[1600px]:grid-cols-2 min-[1600px]:gap-[26px]">
               <RiskGroupsCard
                 riskGroups={insights ? insights.riskGroups : null}
                 delayMinutes={delayMinutes}

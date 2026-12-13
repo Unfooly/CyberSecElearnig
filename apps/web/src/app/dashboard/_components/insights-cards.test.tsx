@@ -33,9 +33,11 @@ describe('Grupy ryzyka (D-239)', () => {
     // Opis grupy (wcześniej widoczny pod nazwą) - dla czytnika po dwukropku, dla myszy w `title`.
     expect(items[0]).toHaveTextContent(/Pierwsze kliknięcie: .+5 osób, 25% wszystkich osób/);
     expect(within(items[1]).getByText(': 2+ razy w ciągu 6 miesięcy')).toHaveClass('sr-only');
-    expect(within(items[0]).getByText(/osób, 25% wszystkich osób/)).toHaveClass('sr-only');
-    // 1-2 osoby: wizualnie „< 3”, czytnik „mniej niż 3 osoby”; bez procentu i bez liczby osób.
-    expect(within(items[1]).getByText('< 3')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(items[0]).getByText(', 25% wszystkich osób')).toHaveClass('sr-only');
+    // Makieta 1:1 (D-314): liczba z jednostką po prawej, bez paska.
+    expect(items[0].querySelector('[style]')).toBeNull();
+    // 1-2 osoby: wizualnie „< 3 osoby”, czytnik „mniej niż 3 osoby”; bez procentu i bez liczby osób.
+    expect(within(items[1]).getByText('< 3 osoby')).toHaveAttribute('aria-hidden', 'true');
     expect(within(items[1]).getByText('mniej niż 3 osoby')).toHaveClass('sr-only');
     expect(items[1]).not.toHaveTextContent(/\d+%/);
     expect(items[1].textContent?.replace('< 3', '').replace('mniej niż 3 osoby', '').replace('2+ razy w ciągu 6 miesięcy', '')).not.toMatch(/\d/);
@@ -60,7 +62,7 @@ describe('Grupy ryzyka (D-239)', () => {
     expect(card).not.toHaveTextContent('Dane z opóźnieniem');
     fireEvent.click(within(card).getByRole('button', { name: 'Grupy ryzyka: jak czytać' }));
     const tip = within(card).getByRole('tooltip');
-    expect(tip).toHaveTextContent('pasek to odsetek wszystkich osób (20)');
+    expect(tip).toHaveTextContent('(wszystkich osób: 20)');
     expect(tip).toHaveTextContent('Dane z opóźnieniem do 1 h.');
     expect(tip).toHaveTextContent('Liczbę pokazujemy od 3 osób,');
     expect(tip).toHaveTextContent('Reakcje automatyczne (kurs, ścieżka, przypomnienie) są domyślnie wyłączone');
@@ -107,17 +109,19 @@ describe('Grupy ryzyka (D-239)', () => {
     expect(screen.getByText(/Nie udało się wczytać grup ryzyka/)).toBeInTheDocument();
   });
 
-  it('„Pokaż osoby” dopiero po kliknięciu; wyłączone wyniki osobowe - stan zablokowany z linkiem do ustawień', async () => {
+  it('„Pokaż listę osób” dopiero po kliknięciu; wyłączone wyniki osobowe - stan zablokowany z linkiem do ustawień', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 403, json: async () => ({ code: 'PERSONAL_RESULTS_DISABLED' }) });
     vi.stubGlobal('fetch', fetchMock);
     render(<RiskGroupsCard riskGroups={groups()} delayMinutes={0} />);
     const people = screen.getByRole('region', { name: 'Osoby w grupach ryzyka' });
-    expect(people).toHaveTextContent('Lista osób');
+    expect(people).toHaveTextContent('Pokaż listę osób');
+    // „Reakcje automatyczne →” w tym samym wierszu, przy dolnej krawędzi karty (makieta 1:1).
+    expect(within(people).getByRole('button', { name: 'Reakcje automatyczne' })).toBeInTheDocument();
     fireEvent.click(within(people).getByRole('button', { name: 'Lista osób: zasady' }));
     expect(within(people).getByRole('tooltip')).toHaveTextContent('Lista osób wymaga włączonych wyników osobowych. Każde otwarcie zapisuje się w dzienniku.');
     expect(fetchMock).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pokaż osoby' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pokaż listę osób' }));
     expect(await screen.findByRole('link', { name: 'Włącz je w ustawieniach' })).toHaveAttribute('href', '/dashboard/settings?sekcja=prywatnosc');
     expect(fetchMock).toHaveBeenCalledWith('/api/dashboard/risk-groups/people');
   });
@@ -142,14 +146,14 @@ describe('Grupy ryzyka (D-239)', () => {
       }),
     );
     render(<RiskGroupsCard riskGroups={groups()} delayMinutes={0} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Pokaż osoby' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pokaż listę osób' }));
     expect(await screen.findByText('Ola Nowa')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Kierownictwo bez ścieżki NIS2 · 1' })).toBeInTheDocument();
     expect(screen.getByText('Zofia Prezes')).toBeInTheDocument();
     expect(screen.getByText('jan@firma.pl')).toBeInTheDocument();
     expect(screen.getByText('Bez działu')).toBeInTheDocument();
     expect(screen.getByText('Pokazujemy 1 z 60 osób.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Pokaż osoby' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Pokaż listę osób' })).toBeNull();
   });
 });
 
@@ -193,8 +197,8 @@ describe('Kalendarz symulacji (D-239)', () => {
         delayMinutes={60}
       />,
     );
-    expect(screen.getByRole('heading', { level: 2, name: 'Symulacje, grudzień' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Symulacje, grudzień' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Symulacje (Grudzień)' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Symulacje (Grudzień)' })).toBeInTheDocument();
     const table = screen.getByRole('table', { name: /grudzień/ });
     expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd']);
     const firstWeek = within(table).getAllByRole('row')[1];
@@ -299,7 +303,7 @@ describe('Zgłoszenia od zespołu (D-239)', () => {
     expect(items[0]).not.toHaveTextContent('„');
     expect(within(items[0]).getByText('Zmiana numeru konta')).toHaveAttribute('title', 'Zmiana numeru konta');
     expect(items[1]).toHaveTextContent(/Treść usunięta po 90 dniach.*Prawdziwe zagrożenie/);
-    expect(items[2]).toHaveTextContent('Niegroźne');
+    expect(items[2]).toHaveTextContent('Bezpieczne');
     expect(items[3]).toHaveTextContent('Bez tematu');
     expect(card).not.toHaveTextContent(/pkt|Symulacja rozpoznana|dział/i);
     expect(within(card).getByRole('link', { name: 'Skrzynka zgłoszeń' })).toHaveAttribute('href', '/reports');

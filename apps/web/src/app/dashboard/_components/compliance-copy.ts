@@ -18,6 +18,8 @@ export interface NormCopy {
   title: string;
   /** „Czego wymaga” - z podstawą prawną. */
   requires: string;
+  /** Krótkie odwołanie pod nazwą na karcie normy (D-314, makieta „new desig” Zgodność) - te same przepisy co w `requires`. */
+  reference: string;
   /** Dodatek do „Co masz w Unfooly” dla tej normy (opcjonalny). */
   note?: string;
 }
@@ -30,6 +32,7 @@ export const NORMS: NormCopy[] = [
     name: 'NIS2 / KSC',
     title: 'NIS2 i ustawa o KSC',
     requires: 'Szkolenia kierownictwa oraz cyberhigiena i szkolenia pracowników (art. 20 ust. 2 i art. 21 ust. 2 lit. g dyrektywy NIS2).',
+    reference: 'art. 20 ust. 2, art. 21 ust. 2 lit. g (szkolenia i świadomość)',
     // Linia „Kierownictwo: X z Y…” (D-241) - z danych API, w ComplianceCard (`ManagementLine`), nie stała.
   },
   {
@@ -39,6 +42,7 @@ export const NORMS: NormCopy[] = [
     name: 'RODO',
     title: 'RODO',
     requires: 'Odpowiednie środki organizacyjne (art. 32) oraz działania zwiększające świadomość i szkolenia personelu (art. 39 ust. 1 lit. b).',
+    reference: 'art. 32, art. 39 ust. 1 lit. b (szkolenia i świadomość)',
   },
   {
     code: 'ISO27001',
@@ -47,6 +51,7 @@ export const NORMS: NormCopy[] = [
     name: 'ISO 27001',
     title: 'ISO/IEC 27001:2022',
     requires: 'Załącznik A, zabezpieczenie 6.3: świadomość, edukacja i szkolenia w zakresie bezpieczeństwa informacji.',
+    reference: 'załącznik A.6.3 (świadomość i edukacja)',
   },
   {
     code: 'DORA',
@@ -55,6 +60,7 @@ export const NORMS: NormCopy[] = [
     name: 'DORA',
     title: 'DORA',
     requires: 'Programy podnoszenia świadomości w zakresie bezpieczeństwa ICT i szkolenia (art. 13 ust. 6).',
+    reference: 'art. 13 ust. 6 (szkolenia ICT dla personelu)',
   },
   {
     code: 'INTERNAL',
@@ -63,6 +69,7 @@ export const NORMS: NormCopy[] = [
     name: 'Polityka wewnętrzna',
     title: 'Polityka wewnętrzna',
     requires: 'Coroczne odświeżenie szkoleń według polityki firmy.',
+    reference: 'coroczne odświeżenie szkoleń',
     note: 'Daty ukończeń w pakiecie pokazują, kto przeszedł szkolenie w ostatnich 12 miesiącach.',
   },
 ];

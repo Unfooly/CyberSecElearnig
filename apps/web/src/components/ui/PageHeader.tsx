@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ChevronRight } from 'lucide-react';
 import { FOCUS_RING } from './Button';
 import InfoTip from './InfoTip';
 
@@ -49,7 +48,11 @@ export default function PageHeader({
                       {crumb.label}
                     </span>
                   )}
-                  {!last && <ChevronRight aria-hidden="true" size={14} className="text-muted-2" />}
+                  {!last && (
+                    <span aria-hidden="true" className="px-1 text-muted-2">
+                      /
+                    </span>
+                  )}
                 </li>
               );
             })}

@@ -6,8 +6,8 @@ import DashCard, { CARD_LINK } from './DashCard';
 import type { DashboardRecommendation } from '@/lib/dashboard-summary-types';
 
 // „Co zrobić najpierw” (D-238): do 4 rekomendacji z API (tylko liczby dla całej organizacji, bez osób i działów), każda z przyciskiem do
-// istniejącego ekranu. Teksty i adresy tutaj - API zwraca rodzaj i liczby. Gdy nic do zrobienia - jedna pozycja z ptaszkiem. Układ D-299:
-// tytuł + akcja, bez zdania pod tytułem (uwaga właściciela).
+// istniejącego ekranu. Teksty i adresy tutaj - API zwraca rodzaj i liczby. Gdy nic do zrobienia - jedna pozycja z ptaszkiem. Układ D-314
+// (makieta „new desig” 1:1, prośba właściciela 2026-12-13): tytuł z szarym podtytułem, wiersze rozdzielone linią.
 
 interface Copy {
   title: string;
@@ -98,7 +98,7 @@ export default function Recommendations({
   overdueHref?: string;
 }) {
   return (
-    <DashCard title="Co zrobić najpierw" titleId="todo-heading">
+    <DashCard title="Co zrobić najpierw" titleId="todo-heading" subtitle="Zalecane działania na podstawie analizy">
       {items === null ? (
         <p className="text-sm text-muted">Nie udało się wczytać rekomendacji. Odśwież stronę za chwilę.</p>
       ) : (
@@ -116,7 +116,7 @@ export default function Recommendations({
             return (
               <li
                 key={`${item.kind}-${index}`}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border py-3 text-sm first:border-0 first:pt-0"
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border py-3.5 text-sm first:border-0 first:pt-0"
               >
                 {severity ? (
                   <span data-severity className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.04em] ${severity.className}`}>

@@ -2283,3 +2283,13 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   Zachowanie sprzed D-314; nowy przepływ „wybierz, potem zapisz” wydłuża okno.
 - Akceptacja: DTO przyjmuje `expectedStatus` (status widziany przez admina), API zwraca 409 przy niezgodności (warunek w `updateMany`),
   web wysyła go z widoku szczegółów i menu „•••” listy; test e2e dwóch adminów, test izolacji A/B bez zmian.
+
+### B-230 Porządki po dashboardzie 1:1 (D-314 PR 7)
+- Etykiety: `P3`, `tech-debt`, `mod:dashboard` · Źródło: D-314 PR 7 (przegląd code-reviewer)
+- Opis: drobne uwagi odłożone z przeglądu: (1) `KpiGrid` ma własny `Intl.NumberFormat` dla „pp” obok `PERCENT` z `lib/dashboard-format.ts` -
+  jeden formatter; (2) nazwa miesiąca wielką literą w `SimulationCalendarCard` (`charAt(0).toLocaleUpperCase`) - helper w `lib/datetime.ts`;
+  (3) martwe `CHART.seriesBad`/`seriesGood` i `clickTone`/`SCORE_BANDS` (już tylko w testach) po zmianie wykresu phishingu na bursztyn/fiolet;
+  (4) para `--c-warning`/`--c-accent` wykresu poza `theme-contrast.test.ts`; (5) pigułka `chip-below` przy kliknięciach bliskich 0% może
+  wejść na podpisy osi X; (6) `RiskGroupPeople` - kliknięty przycisk dostaje `disabled` i fokus spada na `<body>` (stan sprzed PR 7);
+  (7) zdanie „Otwarcie zapisuje się w dzienniku…” w ramce „Status pracowników” powtarza dymek „i” (minimum tekstu, D-313).
+- Akceptacja: punkty 1-6 poprawione z testami (kontrast pary, fokus po wczytaniu listy grup), punkt 7 rozstrzygnięty przez właściciela.

@@ -113,7 +113,8 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 - Akceptacja: hasło ze zmiennej env (jak `APP_DB_PASSWORD`), port tylko na `127.0.0.1`.
 
 ### B-017 SSO Microsoft (Entra ID)
-- **Status: w toku** (decyzja D-322, 2026-12-13; PR 1 - schemat, RLS, wyjątek 12; dalej PR 2 - API, PR 3 - web)
+- **Status: zrobione w kodzie, do sprawdzenia na żywo** (decyzja D-322, 2026-12-13; PR 1 - schemat, RLS, wyjątek 12; PR 2 - API, D-324;
+  PR 3 - panel, D-325). Przed włączeniem u klienta: logowanie na prawdziwej dzierżawie (także konto z domeny federacyjnej - `acct`/`idp`).
 - Etykiety: `P3`, `feature`, `mod:auth` · Źródło: CLAUDE.md „Planowane”
 - Opis: uzupełnienie potwierdzania domeny i logowania. Zakres wg D-322: tylko Entra ID (OIDC), tylko istniejące konta, dzierżawę podłącza
   ORG_ADMIN, przełącznik „Wymagaj SSO”.
@@ -2313,3 +2314,11 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   długi tytuł odznaki wychodzi w dymku poza ekran. layout-check tego nie łapie (sprawdza tylko pierwszą odznakę pierwszej karty).
 - Akceptacja: dymek mieści się w ekranie niezależnie od położenia odznaki (pomiar i przesunięcie albo wyrównanie do krawędzi karty);
   layout-check (sekcja `ranking`) sprawdza dymek ostatniej odznaki ostatniej karty z długim tytułem na 390, 844 i 1024 px.
+
+### B-233 Logowanie kontem Microsoft z okienka dodatku Outlook wraca na stronę startową (D-325)
+- Etykiety: `P3`, `feature`, `mod:auth` · Źródło: D-325 (przegląd security-reviewer PR 3)
+- Opis: ekran logowania otwarty z okienka łączenia dodatku (`/login?po=outlook`) po haśle wraca do `/outlook/connect.html`, a po
+  „Zaloguj kontem Microsoft” - na stronę startową roli (powrót od Microsoftu nie zna `po=outlook`). Pracownik musi wtedy połączyć dodatek
+  jeszcze raz; przy „Wymagaj logowania kontem Microsoft” to jedyna droga.
+- Akceptacja: cel powrotu jako stała wartość z allowlisty zapisana w ciasteczku przepływu (nie w adresie); test callbacku; okienko
+  łączenia działa w Outlooku (przeglądarka i klient desktop - ramka dodatku może blokować przekierowanie na Microsoft).

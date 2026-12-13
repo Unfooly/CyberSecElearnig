@@ -6,7 +6,7 @@ import Button from '@/components/ui/Button';
 import Pill from '@/components/ui/Pill';
 import { formatDateTime } from '@/lib/datetime';
 import { AUDIT_ACTION_LABELS, PEOPLE_FILTER_LABELS, type PeopleFilter, type PersonalResultsSettings, type VisibilityAuditEntry } from '@/lib/phishing-types';
-import { CardFooterBar, ConfirmDialog, FieldError, LiveRegion, SettingsCard, Spinner, type IconType, type LiveMessage } from './settings-ui';
+import { CardFooterBar, ConfirmDialog, FieldError, LiveRegion, SettingsSection, Spinner, type IconType, type LiveMessage } from './settings-ui';
 
 const MIN_JUSTIFICATION = 20;
 const MAX_JUSTIFICATION = 500;
@@ -113,7 +113,7 @@ export default function PhishingResultsSettings({
   const enabled = settings.personalResultsEnabled;
   return (
     <>
-      <SettingsCard
+      <SettingsSection
         id="wyniki-osobowe"
         icon={ShieldCheck}
         title="Wyniki osobowe symulacji"
@@ -187,7 +187,7 @@ export default function PhishingResultsSettings({
                 rows={3}
                 aria-invalid={fieldError ? true : undefined}
                 aria-describedby={fieldError ? 'ustawienia-uzasadnienie-licznik ustawienia-uzasadnienie-blad' : 'ustawienia-uzasadnienie-licznik'}
-                className="mt-1.5 w-full rounded-btn border border-border-strong bg-field px-3.5 py-2.5 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-[invalid=true]:border-danger"
+                className="mt-1.5 w-full rounded-btn border border-ink/20 bg-field px-3.5 py-2.5 text-sm text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 aria-[invalid=true]:border-danger"
               />
               <div className="mt-1 flex flex-wrap justify-between gap-x-4">
                 <FieldError id="ustawienia-uzasadnienie-blad" message={fieldError} />
@@ -198,7 +198,7 @@ export default function PhishingResultsSettings({
             </div>
           )}
         </div>
-      </SettingsCard>
+      </SettingsSection>
 
       {/* Zmiany ustawienia osobno (decyzja właściciela 2026-12-07, D-279): wglądy w Status pracowników (każda strona tabeli) nie mogą
           wypchnąć z widoku, kto i dlaczego włączył wyniki osobowe. */}
@@ -271,7 +271,7 @@ function AuditTable({
   timezone?: string;
 }) {
   return (
-    <SettingsCard id={id} icon={icon} title={title} description={description} flush>
+    <SettingsSection id={id} icon={icon} title={title} description={description} flush>
       {entries.length === 0 ? (
         <p className="px-5 py-5 text-sm text-muted sm:px-6">Brak wpisów.</p>
       ) : (
@@ -309,6 +309,6 @@ function AuditTable({
           </table>
         </div>
       )}
-    </SettingsCard>
+    </SettingsSection>
   );
 }

@@ -4,8 +4,8 @@ const SIZES = {
   760: 'max-w-[760px]',
   900: 'max-w-[900px]',
   1080: 'max-w-[1080px]',
-  // Widoki formularzowe (Ustawienia, D-316).
-  form: 'max-w-4xl',
+  // Widoki formularzowe (Ustawienia, D-316; D-318 - dwie kolumny „opis | karta” potrzebują 5xl).
+  form: 'max-w-5xl',
   // Widoki z tabelami i dashboard (D-316, zastępuje dawne 1280 px i pełną szerokość dashboardu z 2026-12-02).
   wide: 'max-w-[1440px]',
 } as const;

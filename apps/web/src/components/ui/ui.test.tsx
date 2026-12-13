@@ -238,14 +238,28 @@ describe('PageHeader', () => {
   });
 });
 
+describe('pola ustawień (D-318)', () => {
+  it('pole edytowalne: lżejsza ramka, fokus = ramka akcentu i poświata; pole readonly ma ramkę akcentu przy fokusie w globals.css', async () => {
+    const { FIELD_CLASS } = await import('@/app/dashboard/settings/settings-ui');
+    expect(FIELD_CLASS).toContain('border-ink/20');
+    expect(FIELD_CLASS).toContain('focus:border-accent');
+    expect(FIELD_CLASS).toContain('focus:ring-2');
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    // Ścieżka od pliku testu (nie od cwd) - działa niezależnie od katalogu, z którego uruchomiono Vitest.
+    const css = readFileSync(resolve(__dirname, '../../app/globals.css'), 'utf8');
+    expect(css).toMatch(/\[readonly\]:focus\s*\{\s*border-color:\s*rgb\(var\(--c-accent\)\);/);
+  });
+});
+
 describe('PageContainer', () => {
   it.each([
     [760, 'max-w-[760px]'],
     [900, 'max-w-[900px]'],
     [1080, 'max-w-[1080px]'],
-    ['form', 'max-w-4xl'],
+    ['form', 'max-w-5xl'],
     ['wide', 'max-w-[1440px]'],
-  ] as const)('size=%s ustawia %s, gutter 16 px na telefonie, 32 px od lg, górny odstęp 24 px; treść do lewej, bez mx-auto (D-314, D-316)', (size, maxW) => {
+  ] as const)('size=%s ustawia %s, gutter 16 px na telefonie, 32 px od lg, górny odstęp 24 px; treść do lewej, bez mx-auto (D-314, D-316, D-318)', (size, maxW) => {
     render(<PageContainer size={size}>x</PageContainer>);
     const main = screen.getByText('x');
     expect(main.tagName).toBe('MAIN');

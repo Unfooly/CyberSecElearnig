@@ -22,7 +22,7 @@ import {
   FIELD_CLASS,
   FieldError,
   LiveRegion,
-  SettingsCard,
+  SettingsSection,
   SettingsFooter,
   SwitchList,
   SwitchRow,
@@ -359,7 +359,7 @@ export default function SettingsClient({ organization, initialSection, reminders
 
   const panels: Record<SectionId, ReactNode> = {
     organizacja: (
-      <SettingsCard
+      <SettingsSection
         id="dane-organizacji"
         icon={Building2}
         title="Dane organizacji"
@@ -367,8 +367,15 @@ export default function SettingsClient({ organization, initialSection, reminders
         footer={section === 'organizacja' ? footer : undefined}
       >
         <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
-          <ReadOnlyField id="ustawienia-nazwa" name="nazwaWyswietlana" label="Nazwa wyświetlana" value={organization.name} />
-          {billing ? (
+          <ReadOnlyField
+            id="ustawienia-nazwa"
+            name="nazwaWyswietlana"
+            label="Nazwa wyświetlana"
+            value={organization.name}
+            // D-318: bez danych firmy jedno zdanie pod polem zamiast samotnego tekstu obok i osobnej linii „napisz do nas”.
+            hint={billing ? undefined : 'Brak danych firmy. Aby je uzupełnić, napisz do nas.'}
+          />
+          {billing && (
             <>
               <ReadOnlyField id="ustawienia-pelna-nazwa" name="pelnaNazwa" label="Pełna nazwa firmy" value={billing.legalName} />
               <ReadOnlyField id="ustawienia-nip" name="nip" label="NIP" value={billing.taxId} numeric />
@@ -381,11 +388,9 @@ export default function SettingsClient({ organization, initialSection, reminders
                   value={`${billing.addressLine}, ${billing.postalCode} ${billing.city}`}
                 />
               </div>
+              <p className="-mt-1 text-[13px] leading-relaxed text-muted sm:col-span-2">Zmiana danych firmy: napisz do nas.</p>
             </>
-          ) : (
-            <p className="self-end text-sm text-muted sm:pb-3">Brak danych firmy.</p>
           )}
-          <p className="-mt-1 text-[13px] leading-relaxed text-muted sm:col-span-2">Zmiana danych firmy: napisz do nas.</p>
 
           <div className="min-w-0 border-t border-border pt-4 sm:col-span-2 sm:grid sm:grid-cols-2 sm:gap-x-5">
             <div className="min-w-0">
@@ -405,7 +410,8 @@ export default function SettingsClient({ organization, initialSection, reminders
                       value={domain.name}
                       title={domain.name}
                       aria-describedby="ustawienia-domena-stan"
-                      className={`${FIELD_CLASS} truncate pr-48`}
+                      // Miejsce na znacznik stanu po prawej (najdłuższy, „czeka na weryfikację”, ~170 px).
+                      className={`${FIELD_CLASS} truncate ${domain.verified ? 'pr-36' : 'pr-48'}`}
                     />
                     <span id="ustawienia-domena-stan" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
                       <Pill tone={domain.verified ? 'ok' : 'warn'} dot>
@@ -454,11 +460,11 @@ export default function SettingsClient({ organization, initialSection, reminders
             </div>
           </div>
         </div>
-      </SettingsCard>
+      </SettingsSection>
     ),
     pracownicy: (
       <>
-        <SettingsCard id="dolaczanie-widocznosc" icon={Users} title="Dołączanie i widoczność" description="Jak pracownicy trafiają do organizacji i co widzą.">
+        <SettingsSection id="dolaczanie-widocznosc" icon={Users} title="Dołączanie i widoczność" description="Jak pracownicy trafiają do organizacji i co widzą.">
           <SwitchList>
             <SwitchRow
               id={FIELD_INPUT_ID.selfJoin}
@@ -490,26 +496,30 @@ export default function SettingsClient({ organization, initialSection, reminders
               description="Pierwsza dziesiątka i własne miejsce (imię, inicjał nazwiska, XP), tylko w Twojej organizacji."
             />
           </SwitchList>
-        </SettingsCard>
+        </SettingsSection>
         {/* Dodatek Outlook (D-285): po weryfikacji domeny (API nie wydaje tokenów organizacji PENDING). */}
         {isPending ? (
-          <SettingsCard id="outlook" icon={Mail} title="Przycisk „Zgłoś phishing” w Outlooku">
+          <SettingsSection id="outlook" icon={Mail} title="Przycisk „Zgłoś phishing” w Outlooku">
             <p className="text-sm text-muted">Dodatek będzie dostępny po zweryfikowaniu domeny.</p>
-          </SettingsCard>
+          </SettingsSection>
         ) : (
           <OutlookAddinSettings aiEnabled={draft.ai} onAiChange={(next) => setField('ai', next)} aiError={errors.ai} />
         )}
         {/* Przełączniki z dwóch kart zapisuje jeden przycisk - osobny pasek pod kartami sekcji. Na telefonie przyklejony do dołu ekranu
-            przez całą sekcję (rodzicem jest <section> ze wszystkimi kartami, więc sticky ma gdzie się przesuwać). */}
+            przez całą sekcję (rodzicem jest kontener ze wszystkimi kartami, więc sticky ma gdzie się przesuwać). */}
+        {/* D-318: pod kolumną kart (od `lg` 8/12 po prawej), bez linii nad sobą (linie rysują się tylko między częściami).
+            Odstęp pod paskiem dopiero od md - na telefonie padding elementu sticky podniósłby pasek nad dolną krawędź ekranu. */}
         {section === 'pracownicy' && (
-          <div className="rounded-card border border-border bg-surface max-md:sticky max-md:bottom-0 max-md:z-10 [&>div]:rounded-t-card [&>div]:border-t-0">
-            {footer}
+          <div className="md:pb-8 max-md:sticky max-md:bottom-0 max-md:z-10 lg:grid lg:grid-cols-12 lg:gap-x-8">
+            <div className="rounded-card border border-border bg-surface lg:col-span-8 lg:col-start-5 [&>div]:rounded-t-card [&>div]:border-t-0">
+              {footer}
+            </div>
           </div>
         )}
       </>
     ),
     powiadomienia: (
-      <SettingsCard
+      <SettingsSection
         id="przypomnienia"
         icon={Bell}
         title="Przypomnienia e-mail"
@@ -549,7 +559,7 @@ export default function SettingsClient({ organization, initialSection, reminders
             </div>
           </>
         )}
-      </SettingsCard>
+      </SettingsSection>
     ),
     prywatnosc: personalResults ? (
       <PhishingResultsSettings
@@ -560,11 +570,11 @@ export default function SettingsClient({ organization, initialSection, reminders
         resetSignal={privacyReset}
       />
     ) : (
-      <SettingsCard id="wyniki-osobowe" icon={ShieldCheck} title="Wyniki osobowe symulacji">
+      <SettingsSection id="wyniki-osobowe" icon={ShieldCheck} title="Wyniki osobowe symulacji">
         <p className="text-sm text-muted">
           {isPending ? 'Ustawienie będzie dostępne po zweryfikowaniu domeny.' : 'Nie udało się wczytać ustawienia. Odśwież stronę za chwilę.'}
         </p>
-      </SettingsCard>
+      </SettingsSection>
     ),
     konto: <AccountSection userEmail={userEmail ?? null} roleName={userRole ? (ROLE_NAMES[userRole] ?? null) : null} organizationName={organization.name} />,
   };
@@ -578,6 +588,7 @@ export default function SettingsClient({ organization, initialSection, reminders
     <div data-settings-v3>
       {/* D-314: tytuł, pod nim poziome zakładki z ikonami (aktywna - fioletowe podkreślenie); linki z `?sekcja=` (nawigacja, nie filtr). */}
       <h1 className={PAGE_TITLE}>Ustawienia</h1>
+      <p className="mt-1 text-sm leading-relaxed text-muted">Dane organizacji, pracownicy, powiadomienia, prywatność wyników i Twoje konto.</p>
       {/* Wygląd jak wspólne `Tabs` (D-314), ale zwykłe <a> z własną obsługą kliknięcia: przejście między sekcjami pyta o niezapisane zmiany. */}
       <nav aria-label="Sekcje ustawień" data-settings-nav className="mb-6 mt-5 overflow-x-auto border-b border-border">
         <ul className="flex gap-6">
@@ -606,11 +617,12 @@ export default function SettingsClient({ organization, initialSection, reminders
         </ul>
       </nav>
 
-      <div className="max-w-[920px] space-y-5">
+      {/* D-318: sekcje w dwóch kolumnach (opis | karta), rozdzielone cienką linią - także „Historia zmian” pod sekcjami zakładki. */}
+      <div>
         {SECTIONS.map((item) => {
           const active = item.id === section;
           return (
-            <section key={item.id} aria-labelledby={`ustawienia-${item.id}-naglowek`} hidden={!active} className={active ? 'space-y-5' : 'hidden'}>
+            <section key={item.id} aria-labelledby={`ustawienia-${item.id}-naglowek`} hidden={!active} className={active ? undefined : 'hidden'}>
               {/* Nazwa sekcji jest w zakładkach - nagłówek tylko dla czytnika ekranu (i cel fokusu po zmianie sekcji). */}
               <h2
                 id={`ustawienia-${item.id}-naglowek`}
@@ -622,22 +634,29 @@ export default function SettingsClient({ organization, initialSection, reminders
               >
                 {item.label}
               </h2>
-              {panels[item.id]}
+              {/* Osobny kontener: linie `divide-y` i `first:pt-0` liczą się od pierwszej części, nie od ukrytego nagłówka. */}
+              {/* Linia tylko między częściami (nie `divide-y`: okno potwierdzenia bez portalu też jest dzieckiem i dostałoby ramkę). */}
+              <div className="[&>[data-settings-section]~[data-settings-section]]:border-t [&>[data-settings-section]~[data-settings-section]]:border-border">
+                {panels[item.id]}
+              </div>
             </section>
           );
         })}
 
-        {showHistory &&
-          (history ? (
-            // key = najnowszy wpis: po zapisie (router.refresh) nowa pierwsza strona zastępuje stan listy (także dociągnięte starsze).
-            <SettingsHistory key={history.items[0]?.id ?? 'pusto'} initial={history} timezone={timezoneForDates} />
-          ) : (
-            !isPending && (
+        {showHistory && (history || !isPending) && (
+          // Linia jak między częściami; `pt-8` zastępuje górny margines sekcji (ta jest tu pierwsza, więc `first:pt-0`).
+          // W Pracownikach na telefonie przyklejona stopka nie ma odstępu pod sobą (sticky) - odstęp nad linią daje ta sekcja.
+          <div className={`border-t border-border pt-8 ${section === 'pracownicy' ? 'max-md:mt-8' : ''}`}>
+            {history ? (
+              // key = najnowszy wpis: po zapisie (router.refresh) nowa pierwsza strona zastępuje stan listy (także dociągnięte starsze).
+              <SettingsHistory key={history.items[0]?.id ?? 'pusto'} initial={history} timezone={timezoneForDates} />
+            ) : (
               <HistoryCard>
                 <p className="px-5 py-5 text-sm text-muted sm:px-6">Nie udało się wczytać historii zmian. Odśwież stronę za chwilę.</p>
               </HistoryCard>
-            )
-          ))}
+            )}
+          </div>
+        )}
       </div>
 
       {pending && (
@@ -657,7 +676,22 @@ export default function SettingsClient({ organization, initialSection, reminders
   );
 }
 
-function ReadOnlyField({ id, name, label, value, numeric }: { id: string; name: string; label: string; value: string; numeric?: boolean }) {
+function ReadOnlyField({
+  id,
+  name,
+  label,
+  value,
+  numeric,
+  hint,
+}: {
+  id: string;
+  name: string;
+  label: string;
+  value: string;
+  numeric?: boolean;
+  /** Zdanie pod polem (opis pola dla czytnika: aria-describedby). */
+  hint?: string;
+}) {
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="mb-1.5 block text-[13px] font-medium text-ink-2">
@@ -671,8 +705,14 @@ function ReadOnlyField({ id, name, label, value, numeric }: { id: string; name: 
         readOnly
         value={value}
         title={value}
+        aria-describedby={hint ? `${id}-opis` : undefined}
         className={`${FIELD_CLASS} truncate ${numeric ? 'tabular-nums' : ''}`}
       />
+      {hint && (
+        <p id={`${id}-opis`} className="mt-1.5 text-[13px] leading-relaxed text-muted">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }
@@ -716,7 +756,7 @@ function AccountSection({ userEmail, roleName, organizationName }: { userEmail: 
 
   return (
     <>
-      <SettingsCard id="profil" icon={UserRound} title="Profil" description="Dane Twojego konta.">
+      <SettingsSection id="profil" icon={UserRound} title="Profil" description="Dane Twojego konta.">
         <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-3">
           {profile.map((item) => (
             <div key={item.label} className="min-w-0">
@@ -727,9 +767,9 @@ function AccountSection({ userEmail, roleName, organizationName }: { userEmail: 
             </div>
           ))}
         </dl>
-      </SettingsCard>
+      </SettingsSection>
 
-      <SettingsCard id="sesje" icon={MonitorSmartphone} title="Sesje" description="Wylogowanie ze wszystkich urządzeń.">
+      <SettingsSection id="sesje" icon={MonitorSmartphone} title="Sesje" description="Wylogowanie ze wszystkich urządzeń.">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-muted">Wylogowuje Cię ze wszystkich urządzeń, także tego.</p>
           <Button variant="dangerOutline" className="shrink-0" onClick={() => setConfirming(true)}>
@@ -738,7 +778,7 @@ function AccountSection({ userEmail, roleName, organizationName }: { userEmail: 
           </Button>
         </div>
         <LiveRegion message={message} className="mt-2 empty:mt-0 empty:min-h-0" />
-      </SettingsCard>
+      </SettingsSection>
       {confirming && (
         <ConfirmDialog
           id="wyloguj-wszedzie"

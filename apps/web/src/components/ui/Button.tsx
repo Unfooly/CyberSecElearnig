@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'soft' | 'danger' | 'dangerOutline';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'soft' | 'outline' | 'subtle' | 'danger' | 'dangerOutline';
 
 // Hierarchia koloru (D-314, styl „Linear/Vercel”): pełny fiolet (`primary`) najwyżej RAZ na ekran - tylko główna akcja. Każda inna akcja
 // (drugorzędna, w wierszu tabeli, „Anuluj”, „Eksport CSV”) jest neutralna: grafitowe tło z ramką 1 px.
@@ -15,6 +15,12 @@ const VARIANTS: Record<ButtonVariant, string> = {
   ghost: 'border-transparent bg-transparent text-muted hover:bg-hover hover:text-ink',
   // Akcja w wierszu listy („Edytuj”, „Osoby”, „Przypisz”): do D-314 fiolet na miękkim fiolecie, teraz neutralna jak `secondary`.
   soft: NEUTRAL,
+  // Wyraźna akcja neutralna na karcie, gdy główny fiolet jest gdzie indziej na ekranie (karty modułów pod kartą „Aktualnie realizujesz”,
+  // D-317): mocniejsza ramka niż `secondary` (ink 20% ~ zinc-300 w jasnym motywie), żeby przycisk nie zlewał się z kartą.
+  outline: 'border-ink/20 bg-surface text-ink hover:bg-hover',
+  // Akcja stonowana (np. „Zobacz podsumowanie” ukończonego modułu, D-317): szare tło, tekst pomocniczy. Pod kursorem pełny tekst i ramka
+  // jak `outline` - w ciemnym panelu `raised` i `hover` to ten sam kolor, więc samo tło nie dałoby widocznej zmiany.
+  subtle: 'border-border bg-raised text-muted hover:border-ink/20 hover:bg-hover hover:text-ink',
   // Akcja nieodwracalna (anulowanie kampanii, usunięcie): ciemniejszy odcień czerwieni marki, biały tekst >= 4.5:1 (#B83A2F ~5.6:1).
   danger: 'border-transparent bg-danger-fill text-white hover:bg-danger-fill-hover',
   // Akcja ryzykowna, ale nie główna (np. „Wyloguj wszędzie”, strefa niebezpieczna w ustawieniach): czerwony obrys i tekst (`danger-ink`,

@@ -38,7 +38,8 @@ export default function CourseCatalog({ courses, contentBase = LOCAL_CONTENT_BAS
   }
 
   return (
-    // Ten sam wzór karty co „Twoje moduły” (CourseCard, D-306): okładka na całą szerokość, tytuł, czas, jeden przycisk. Bez zdania pod
+    // Karta katalogu (D-306): okładka na całą szerokość, tytuł, czas, jeden przycisk - karty „Twoje moduły” są od D-317 kompaktowe, bez
+    // okładek; katalog zostaje z okładką, bo pokazuje kursy, których pracownik jeszcze nie zna. Bez zdania pod
     // nagłówkiem i bez opisu kursu (D-313) - „Nieobowiązkowy” przy czasie mówi to samo krócej.
     <div>
       <h2 className="mb-4 text-[22px] font-bold tracking-[-0.015em]">Katalog</h2>

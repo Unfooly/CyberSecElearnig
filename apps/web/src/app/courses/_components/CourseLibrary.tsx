@@ -20,7 +20,8 @@ function matchesTab(course: CourseAssignmentSummary, tab: Tab | null): boolean {
 // „Twoje moduły” wg makiety `start` (redesign saas, D-306): w nagłówku filtr Wszystkie / Obowiązkowe / Zaległe z licznikami (ten sam
 // SegmentFilter co listy admina) i kategoria. Filtrowanie po stronie klienta jednej, już pobranej listy przypisanych modułów - filtr
 // kategorii zawęża tę listę, nie odkrywa nowych kursów (te są w katalogu niżej).
-export default function CourseLibrary({ courses, contentBase }: { courses: CourseAssignmentSummary[]; contentBase?: string }) {
+// Karty w siatce są kompaktowe, bez okładek (D-317) - adres treści (okładki) potrzebuje tylko karta „Aktualnie realizujesz” i katalog.
+export default function CourseLibrary({ courses }: { courses: CourseAssignmentSummary[] }) {
   const [tab, setTab] = useState<Tab | null>(null);
   const [category, setCategory] = useState<string>('all');
   const categories = Array.from(new Set(courses.map((c) => c.category)));
@@ -68,7 +69,7 @@ export default function CourseLibrary({ courses, contentBase }: { courses: Cours
         <ul className="grid grid-cols-1 gap-[26px] sm:grid-cols-2 xl:grid-cols-3">
           {filtered.map((course) => (
             <li key={course.assignmentId} className="min-w-0">
-              <CourseCard course={course} contentBase={contentBase} />
+              <CourseCard course={course} />
             </li>
           ))}
         </ul>

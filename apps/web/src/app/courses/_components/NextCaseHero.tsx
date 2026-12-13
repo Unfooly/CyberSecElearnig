@@ -23,7 +23,7 @@ export function blocksProgress(course: Pick<CourseAssignmentSummary, 'currentBlo
   return { done, percent: course.totalBlocks > 0 ? Math.round((done / course.totalBlocks) * 100) : 0 };
 }
 
-/** Zaległy, ale nigdy nieotwarty moduł to wciąż „Zacznij”, nie „Kontynuuj” (i bez „0% ukończone”). */
+/** Zaległy, ale nigdy nieotwarty moduł to wciąż „Zacznij”, nie „Kontynuuj” (karta w siatce pokazuje wtedy pasek 0%, D-317). */
 export function isStarted(course: Pick<CourseAssignmentSummary, 'status' | 'currentBlockIndex'>): boolean {
   return course.status === 'IN_PROGRESS' || (course.status === 'OVERDUE' && course.currentBlockIndex > 0);
 }

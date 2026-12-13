@@ -11,6 +11,11 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   GENERAL_AWARENESS: ShieldCheck,
 };
 
+/** Ikona tematu modułu (ta sama mapa co w dużym kafelku) - mała ikona w kompaktowej karcie modułu (D-317). */
+export function categoryIcon(category: string): LucideIcon {
+  return CATEGORY_ICONS[category] ?? LifeBuoy;
+}
+
 export type CourseIconTone = 'acc' | 'ok' | 'warn';
 
 const TONES: Record<CourseIconTone, string> = {
@@ -20,7 +25,7 @@ const TONES: Record<CourseIconTone, string> = {
 };
 
 export default function CourseCategoryIcon({ category, tone = 'acc' }: { category: string; tone?: CourseIconTone }) {
-  const Icon = CATEGORY_ICONS[category] ?? LifeBuoy;
+  const Icon = categoryIcon(category);
   return (
     <div className={`flex h-24 items-center justify-center rounded-xl ${TONES[tone]}`} aria-hidden="true">
       <Icon size={28} strokeWidth={2} />

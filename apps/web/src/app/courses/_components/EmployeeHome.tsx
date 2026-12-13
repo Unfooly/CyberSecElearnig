@@ -54,7 +54,7 @@ export default function EmployeeHome({
       </div>
 
       <div className="mt-9 space-y-9">
-        {courses && courses.length > 0 && <CourseLibrary courses={courses} contentBase={contentBase} />}
+        {courses && courses.length > 0 && <CourseLibrary courses={courses} />}
 
         {paths && <MyLearningPaths paths={paths} />}
 

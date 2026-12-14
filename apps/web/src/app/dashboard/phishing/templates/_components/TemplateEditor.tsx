@@ -3,15 +3,22 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import Button from '@/components/ui/Button';
+import { Copy, Send } from '@/components/icons';
+import Button, { buttonClasses } from '@/components/ui/Button';
 import Card, { CardHeader } from '@/components/ui/Card';
+import PageHeader from '@/components/ui/PageHeader';
+import Pill from '@/components/ui/Pill';
 import { formatDateTime } from '@/lib/datetime';
 import { TEMPLATE_EDITABLE_FIELDS, type PhishingTemplate, type PhishingTemplateEdit, type TemplatePreview } from '@/lib/phishing-types';
+import { TEMPLATE_EDIT_BREADCRUMBS, TEMPLATE_VIEW_BREADCRUMBS } from './templates-url';
 
+// Pola tylko do odczytu (szablon globalny, D-337): szare tło `paper` (na białej karcie widoczne; `raised` było nieodróżnialne), tekst
+// w pełnym kolorze - czytelne, ale wyraźnie nieedytowalne.
 const INPUT =
-  'h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-normal focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:bg-paper disabled:text-muted';
+  'h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-normal focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:cursor-not-allowed disabled:border-border disabled:bg-paper disabled:text-ink';
 const TEXTAREA =
-  'w-full rounded-btn border border-border-strong bg-surface p-3 font-mono text-[13px] focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:bg-paper disabled:text-muted';
+  'w-full rounded-btn border border-border-strong bg-surface p-3 font-mono text-[13px] focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:cursor-not-allowed disabled:border-border disabled:bg-paper disabled:text-ink';
+const UNSAVED_LEAVE = 'Masz niezapisane zmiany. Wyjść bez zapisywania?';
 
 // Nazwy pól w historii zmian jak etykiety formularza (B-190: historia pokazywała klucze API, np. „bodyHtml, senderLocalPart”).
 const FIELD_LABELS: Record<string, string> = {
@@ -32,9 +39,13 @@ const ACTION_LABEL: Record<PhishingTemplateEdit['action'], string> = {
 
 // Podgląd sanityzowanego HTML w piaskownicy (iframe bez skryptów) - nawet błąd sanityzera nie uruchomi kodu.
 // {{trackingLink}} w podglądzie prowadzi donikąd (#).
-function PreviewFrame({ title, html }: { title: string; html: string }) {
-  const doc = `<!doctype html><meta charset="utf-8"><base target="_blank"><body style="font-family:sans-serif;font-size:14px;padding:12px">${html.replaceAll('{{trackingLink}}', '#')}</body>`;
-  return <iframe title={title} sandbox="" srcDoc={doc} className="h-56 w-full rounded-btn border border-border bg-white" />;
+// Tła ramek są stałe (jak kartka maila, D-295) - nie przełączają się z motywem panelu. Lekcja na ciepłym, bursztynowym tle (D-337).
+const MAIL_BG = '#ffffff';
+const LESSON_BG = '#fdf6e3';
+function PreviewFrame({ title, html, background = MAIL_BG, className = 'h-56' }: { title: string; html: string; background?: string; className?: string }) {
+  const doc = `<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light"><base target="_blank"><body style="margin:0;font-family:sans-serif;font-size:14px;line-height:1.5;color:#16111e;background:${background};padding:16px">${html.replaceAll('{{trackingLink}}', '#')}</body>`;
+  // Wysokość w całości z `className` (domyślnie h-56) - bez sprzecznych klas wysokości.
+  return <iframe title={title} sandbox="" srcDoc={doc} className={`block w-full ${className}`} style={{ background }} />;
 }
 
 /**
@@ -124,7 +135,7 @@ export default function TemplateEditor({
     try {
       const url =
         action === 'clone'
-          ? `/api/phishing/templates/${template.id}/clone`
+          ? `/api/phishing/templates/${encodeURIComponent(template.id)}/clone`
           : creating
             ? '/api/phishing/templates'
             : `/api/phishing/templates/${template.id}`;
@@ -169,14 +180,51 @@ export default function TemplateEditor({
     }
   }
 
+  // Wyjście linkiem z niezapisanymi zmianami pyta (beforeunload nie obejmuje przejść w aplikacji).
+  function guardLeave(event: { preventDefault: () => void }) {
+    if (dirty && !window.confirm(UNSAVED_LEAVE)) event.preventDefault();
+  }
+
+  const messageBox = message && (
+    <p role={message.kind === 'error' ? 'alert' : 'status'} className={`rounded-btn px-3 py-2 text-sm font-semibold ${message.kind === 'error' ? 'bg-danger-soft text-danger' : 'bg-success-soft text-success'}`}>
+      {message.text}
+    </p>
+  );
+
   return (
+    <div>
+      {/* Nagłówek strony szablonu (D-337) - w edytorze, bo akcje (klonowanie, ostrzeżenie o niezapisanych zmianach) zależą od jego stanu.
+          Szkic z generatora (tryb create) ma własny nagłówek strony generatora. Tytuł = zapisana nazwa (po zapisie odświeżana z serwera). */}
+      {!creating && (
+        <PageHeader
+          title={template.name}
+          breadcrumbs={readOnly ? TEMPLATE_VIEW_BREADCRUMBS : TEMPLATE_EDIT_BREADCRUMBS}
+          badge={readOnly ? <Pill tone="off">Globalny · Tylko do odczytu</Pill> : <Pill tone="acc">Własny</Pill>}
+          subtitle={
+            readOnly
+              ? 'Sklonuj szablon, aby dostosować treść, nadawcę lub lekcję do swojej organizacji'
+              : 'Edytuj nadawcę, treść i lekcję - kampanie już utworzone mają własną kopię treści'
+          }
+          actions={
+            <>
+              {readOnly && (
+                <Button variant="secondary" onClick={() => call('clone')} disabled={busy !== null}>
+                  <Copy size={16} aria-hidden="true" />
+                  {busy === 'clone' ? 'Klonowanie…' : 'Sklonuj szablon'}
+                </Button>
+              )}
+              <Link href={`/dashboard/phishing/campaigns/new?szablon=${encodeURIComponent(template.id)}`} onClick={guardLeave} className={buttonClasses('primary')}>
+                <Send size={16} aria-hidden="true" />
+                Użyj w kampanii
+              </Link>
+            </>
+          }
+        />
+      )}
+      {/* Błąd klonowania przy przycisku w nagłówku, nie pod długim formularzem. */}
+      {readOnly && messageBox && <div className="mb-6">{messageBox}</div>}
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="space-y-6">
-        {readOnly && (
-          <p role="note" className="rounded-btn bg-paper px-3 py-2 text-sm text-muted">
-            To szablon globalny - tylko do odczytu. Sklonuj go, aby dostosować treść.
-          </p>
-        )}
         <Card>
           <CardHeader title="Nadawca i temat" />
           <div className="space-y-4 p-5">
@@ -229,15 +277,10 @@ export default function TemplateEditor({
           </div>
         </Card>
 
-        {message && (
-          <p role={message.kind === 'error' ? 'alert' : 'status'} className={`rounded-btn px-3 py-2 text-sm font-semibold ${message.kind === 'error' ? 'bg-danger-soft text-danger' : 'bg-success-soft text-success'}`}>
-            {message.text}
-          </p>
-        )}
+        {!readOnly && messageBox}
         <div className="flex flex-wrap gap-3">
-          {readOnly ? (
-            <Button onClick={() => call('clone')} disabled={busy !== null}>{busy === 'clone' ? 'Klonowanie…' : 'Sklonuj, aby edytować'}</Button>
-          ) : (
+          {/* Szablon globalny: klonowanie i „Użyj w kampanii” w nagłówku (D-337); tu tylko powrót do listy. */}
+          {!readOnly && (
             <>
               <Button onClick={() => call('save')} disabled={busy !== null}>
                 {busy === 'save' ? 'Zapisywanie…' : creating ? 'Zapisz jako szablon' : 'Zapisz'}
@@ -250,9 +293,7 @@ export default function TemplateEditor({
           )}
           <Link
             href="/dashboard/phishing/templates"
-            onClick={(event) => {
-              if (dirty && !window.confirm('Masz niezapisane zmiany. Wyjść bez zapisywania?')) event.preventDefault();
-            }}
+            onClick={guardLeave}
             className="inline-flex h-10 items-center text-sm font-semibold text-accent-ink hover:underline"
           >
             Wróć do listy
@@ -269,19 +310,36 @@ export default function TemplateEditor({
         {/* Kotwica „Podgląd” z galerii szablonów (D-295). */}
         <Card id="podglad" className="scroll-mt-6">
           <CardHeader title="Podgląd maila (po sanityzacji)" />
-          <div className="space-y-2 p-5">
-            <p className="text-sm text-muted">
-              <strong className="text-ink">{values.senderName}</strong> &lt;{values.senderLocalPart}@{domain ?? '...'}&gt;
-              <br />
-              Temat: {values.subject}
-            </p>
-            {preview ? <PreviewFrame title="Podgląd treści maila" html={preview.bodyHtml ?? ''} /> : <p className="text-sm text-muted">{previewPlaceholder}</p>}
+          <div className="p-5">
+            {/* Kartka maila (D-337): nagłówek z nadawcą i tematem na stonowanym pasku, pod nim treść - jak w kliencie poczty. */}
+            <div className="overflow-hidden rounded-card border border-border">
+              <p className="break-words border-b border-border bg-raised px-4 py-3 text-sm text-muted">
+                <strong className="text-ink">
+                  <bdi>{values.senderName}</bdi>
+                </strong>{' '}
+                <span className="break-all">&lt;{values.senderLocalPart}@{domain ?? '...'}&gt;</span>
+                <br />
+                Temat:{' '}
+                <strong className="text-ink">
+                  <bdi>{values.subject}</bdi>
+                </strong>
+              </p>
+              {preview ? (
+                <PreviewFrame title="Podgląd treści maila" html={preview.bodyHtml ?? ''} className="h-64" />
+              ) : (
+                <p className="px-4 py-6 text-sm text-muted">{previewPlaceholder}</p>
+              )}
+            </div>
           </div>
         </Card>
         <Card>
-          <CardHeader title="Podgląd lekcji" />
+          <CardHeader title={'Podgląd lekcji ("To była symulacja")'} />
           <div className="p-5">
-            {preview ? <PreviewFrame title="Podgląd lekcji" html={preview.lessonHtml ?? ''} /> : <p className="text-sm text-muted">{previewPlaceholder}</p>}
+            {preview ? (
+              <PreviewFrame title="Podgląd lekcji" html={preview.lessonHtml ?? ''} background={LESSON_BG} className="h-56 rounded-card" />
+            ) : (
+              <p className="text-sm text-muted">{previewPlaceholder}</p>
+            )}
           </div>
         </Card>
         {!readOnly && !creating && (
@@ -307,6 +365,7 @@ export default function TemplateEditor({
           </Card>
         )}
       </div>
+    </div>
     </div>
   );
 }

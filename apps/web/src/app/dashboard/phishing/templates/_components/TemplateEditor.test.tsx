@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import TemplateEditor from './TemplateEditor';
 import type { PhishingTemplate, PhishingTemplateEdit } from '@/lib/phishing-types';
 
@@ -52,7 +52,78 @@ describe('TemplateEditor', () => {
     expect(screen.getByText(/Adres nadawcy zawsze należy do naszej domeny symulacji/)).toBeInTheDocument();
   });
 
-  it('szablon globalny: pola zablokowane, tylko "Sklonuj, aby edytować" (bez Zapisz/Usuń i historii)', async () => {
+  it('D-337: nagłówek szablonu globalnego - ścieżka, pigułka, podtytuł, „Sklonuj szablon” i jedyny fioletowy „Użyj w kampanii”', () => {
+    mockFetch(() => okPreview);
+    render(<TemplateEditor template={GLOBAL} edits={[]} />);
+
+    const crumbs = screen.getByRole('navigation', { name: 'Ścieżka nawigacji' });
+    expect(within(crumbs).getByText('Podgląd')).toHaveAttribute('aria-current', 'page');
+    expect(within(crumbs).queryAllByRole('link')).toHaveLength(0);
+    // Pigułka poza H1 - nazwa strony to sama nazwa szablonu.
+    expect(screen.getByRole('heading', { level: 1, name: 'Moja faktura' })).toBeInTheDocument();
+    expect(screen.getByText('Globalny · Tylko do odczytu')).toBeInTheDocument();
+    expect(screen.getByText(/Sklonuj szablon, aby dostosować treść/)).toBeInTheDocument();
+    const use = screen.getByRole('link', { name: 'Użyj w kampanii' });
+    expect(use).toHaveAttribute('href', '/dashboard/phishing/campaigns/new?szablon=phishtpl_faktura');
+    // „Użyj w kampanii” jako przycisk główny, „Sklonuj szablon” neutralny.
+    expect(use.className).toContain('bg-accent-solid');
+    expect(screen.getByRole('button', { name: 'Sklonuj szablon' }).className).not.toContain('bg-accent-solid');
+  });
+
+  it('D-337: klonowanie z nagłówka - „Klonowanie…” w trakcie, błąd nad formularzem; „Użyj w kampanii” globalnego nie pyta', async () => {
+    let fail: (value: unknown) => void = () => undefined;
+    mockFetch((url) =>
+      url.endsWith('/clone') ? new Promise((resolve) => (fail = resolve)) : okPreview,
+    );
+    const confirmSpy = vi.spyOn(window, 'confirm');
+    render(<TemplateEditor template={GLOBAL} edits={[]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sklonuj szablon' }));
+    const busy = await screen.findByRole('button', { name: 'Klonowanie…' });
+    expect(busy).toBeDisabled();
+    fail({ ok: false, status: 500, json: async () => ({ message: 'Nie udało się sklonować szablonu.' }) });
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Nie udało się sklonować szablonu.');
+    // Komunikat przed pierwszą kartą formularza (przy przycisku w nagłówku, nie pod długim formularzem).
+    const firstCard = screen.getByRole('heading', { name: 'Nadawca i temat' });
+    expect(alert.compareDocumentPosition(firstCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(pushMock).not.toHaveBeenCalled();
+
+    const use = screen.getByRole('link', { name: 'Użyj w kampanii' });
+    use.addEventListener('click', (event) => event.preventDefault()); // jsdom nie nawiguje
+    fireEvent.click(use);
+    expect(confirmSpy).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
+  });
+
+  it('D-337: własny szablon - pigułka „Własny”, ścieżka „Edycja”; „Użyj w kampanii” z niezapisanymi zmianami pyta', () => {
+    mockFetch(() => okPreview);
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    render(<TemplateEditor template={OWN} edits={EDITS} />);
+
+    expect(within(screen.getByRole('navigation', { name: 'Ścieżka nawigacji' })).getByText('Edycja')).toBeInTheDocument();
+    expect(screen.getByText('Własny')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sklonuj szablon' })).not.toBeInTheDocument();
+
+    const use = screen.getByRole('link', { name: 'Użyj w kampanii' });
+    use.addEventListener('click', (event) => event.preventDefault()); // jsdom nie nawiguje
+    fireEvent.click(use);
+    expect(confirmSpy).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Temat'), { target: { value: 'Nowy temat' } });
+    fireEvent.click(use);
+    expect(confirmSpy).toHaveBeenCalledWith('Masz niezapisane zmiany. Wyjść bez zapisywania?');
+    confirmSpy.mockRestore();
+  });
+
+  it('D-337: szkic z generatora (tryb create) bez nagłówka strony - generator ma własny', () => {
+    mockFetch(() => okPreview);
+    render(<TemplateEditor template={{ ...OWN, id: '' }} edits={[]} mode="create" />);
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Użyj w kampanii' })).not.toBeInTheDocument();
+  });
+
+  it('szablon globalny: pola zablokowane, tylko „Sklonuj szablon” w nagłówku (bez Zapisz/Usuń i historii)', async () => {
     const fetchMock = mockFetch((url) => (url.endsWith('/clone') ? { ok: true, status: 201, json: async () => ({ id: 'nowy' }) } : okPreview));
     render(<TemplateEditor template={GLOBAL} edits={[]} />);
 
@@ -62,7 +133,7 @@ describe('TemplateEditor', () => {
     expect(screen.queryByRole('button', { name: 'Usuń szablon' })).not.toBeInTheDocument();
     expect(screen.queryByText('Historia zmian')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Sklonuj, aby edytować' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sklonuj szablon' }));
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/phishing/templates/nowy'));
     expect(fetchMock).toHaveBeenCalledWith('/api/phishing/templates/phishtpl_faktura/clone', expect.objectContaining({ method: 'POST' }));

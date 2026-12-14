@@ -17,7 +17,7 @@ import {
   type ReportActionResult,
   type ReportStatus,
 } from '@/lib/threat-report-types';
-import { REPORT_DETAIL_BREADCRUMBS } from './inbox-url';
+import { REPORT_DETAIL_BREADCRUMBS, untrustedText } from './inbox-url';
 
 const NOTE_MAX = 1000;
 
@@ -147,7 +147,8 @@ export default function ReportDetail({ id }: { id: string }) {
     <div>
       {/* Nagłówek wg makiety (D-338): ścieżka, temat z pigułką statusu obok (poza H1), metadane w podtytule, neutralny powrót po prawej. */}
       <PageHeader
-        title={report.subject ?? '(treść usunięta po 90 dniach)'}
+        // Temat z cudzego maila - bez znaków sterujących i wymuszeń kierunku, jak na liście.
+        title={report.subject ? untrustedText(report.subject) : '(treść usunięta po 90 dniach)'}
         breadcrumbs={REPORT_DETAIL_BREADCRUMBS}
         badge={<Pill tone={STATUS_TONES[report.status]}>{STATUS_LABELS[report.status]}</Pill>}
         subtitle={
@@ -169,12 +170,10 @@ export default function ReportDetail({ id }: { id: string }) {
       />
 
       {/* 8/4 od lg. Prawa kolumna (status i informacje) jest w DOM przed treścią (na telefonie zaraz pod nagłówkiem, bez przewijania długiego
-          maila), od lg przyklejona w swojej kolumnie; wysokość ograniczona do okna z własnym przewijaniem, żeby nic nie wystawało poza ekran. */}
+          maila), od lg przyklejona w swojej kolumnie. Bez własnego przewijania (obcinało cienie kart, a kartki informacji nie dało się
+          przewinąć klawiaturą) - obie karty razem mają ~600 px, mieszczą się w oknie laptopa. */}
       <div className="grid items-start gap-6 lg:grid-cols-12">
-        <aside
-          aria-label="Klasyfikacja i status"
-          className="min-w-0 space-y-6 lg:sticky lg:top-6 lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:rounded-card"
-        >
+        <aside aria-label="Klasyfikacja i status" className="min-w-0 space-y-6 lg:sticky lg:top-6 lg:col-span-4 lg:col-start-9 lg:row-start-1">
           <Card>
             <CardHeader title="Klasyfikacja i status" />
             <form onSubmit={saveStatus} className="space-y-4 px-5 py-5">

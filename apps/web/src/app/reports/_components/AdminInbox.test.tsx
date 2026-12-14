@@ -301,12 +301,11 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     expect(await screen.findAllByTestId('report-row')).toHaveLength(2);
   });
 
-  it('ładowanie: szkielet wierszy, zakładki statusu bez liczb i karty z kreską (nie zero)', async () => {
+  it('ładowanie: szkielet wierszy, zakładki z „–” zamiast liczb (bez skoku układu) i karty z kreską (nie zero)', async () => {
     fetchMock.mockReturnValue(new Promise(() => undefined));
     renderInbox();
     expect(screen.getByText('Wczytywanie zgłoszeń…')).toBeInTheDocument();
-    const tabs = screen.getAllByRole('button', { name: /^(Wszystkie|Nowe|W analizie|Zagrożenie|Bezpieczne)$/ });
-    expect(tabs).toHaveLength(5);
+    expect(within(screen.getByRole('navigation', { name: 'Filtr statusu' })).getAllByText('(–)')).toHaveLength(5);
     const cards = within(screen.getByRole('region', { name: 'Podsumowanie zgłoszeń' }));
     expect(cards.getAllByText('brak danych')).toHaveLength(4);
   });
@@ -325,7 +324,7 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     const all = screen.getByRole('group', { name: 'Wszystkie zgłoszenia' });
     expect(all).toHaveTextContent('7');
     expect(all).toHaveTextContent('Ostatnie 90 dni');
-    const pending = screen.getByRole('group', { name: 'W analizie' });
+    const pending = screen.getByRole('group', { name: 'Do weryfikacji' });
     expect(pending).toHaveTextContent('3');
     expect(pending).toHaveTextContent('Wymaga uwagi');
     // Udział w okresie: 2 z 7 = 29%.
@@ -333,12 +332,23 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     expect(within(screen.getByRole('group', { name: 'Bezpieczne' })).getByText('29%')).toBeInTheDocument();
   });
 
+  it('D-338: klik w aktywne „Wszystkie” nic nie robi (adres, strona i historia bez zmian)', async () => {
+    renderInbox('/reports?strona=3');
+    await screen.findAllByTestId('report-row');
+    const calls = fetchMock.mock.calls.length;
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Filtr statusu' })).getByRole('button', { name: /Wszystkie/ }));
+    await flush();
+    expect(window.location.search).toBe('?strona=3');
+    expect(pushMock).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls.length).toBe(calls);
+  });
+
   it('D-338: karty bez pigułek przy zerach; inny okres zmienia podpis; błąd API = kreski', async () => {
     fetchMock.mockResolvedValue(ok(inbox([], { total: 0, counts: { NEW: 0, IN_REVIEW: 0, THREAT: 0, SAFE: 0 } })));
     renderInbox('/reports?okres=30');
     await screen.findByText('Nic nie pasuje do filtrów');
     expect(screen.getByRole('group', { name: 'Wszystkie zgłoszenia' })).toHaveTextContent('Ostatnie 30 dni');
-    expect(screen.getByRole('group', { name: 'W analizie' })).not.toHaveTextContent('Wymaga uwagi');
+    expect(screen.getByRole('group', { name: 'Do weryfikacji' })).not.toHaveTextContent('Wymaga uwagi');
     expect(screen.getByRole('group', { name: 'Zagrożenie' })).not.toHaveTextContent('%');
 
     cleanup();

@@ -537,10 +537,11 @@ export default function CampaignWizard({
                 )}
                 {templates.map((item, index) => (
                   // Cały wiersz to etykieta radia (klik w dowolne miejsce), strzałki przełączają w obrębie grupy `name="template"`.
-                  // Karta wyboru (D-336): radio, nazwa, temat i tag pod spodem; zaznaczona - fioletowa ramka na lekko fioletowym tle.
+                  // Karta wyboru (D-336): radio, nazwa, temat i tag pod spodem; zaznaczona - fioletowa ramka (bez tła `accent-soft`:
+                  // przezroczysty wariant łamie kontrast w ciemnym motywie - theme-contrast.test, a pełny zlałby się z tagiem „Własny”).
                   <label
                     key={item.id}
-                    className="flex min-w-0 cursor-pointer items-start gap-3 rounded-card border border-border px-4 py-3.5 text-sm hover:bg-hover has-[:checked]:border-accent has-[:checked]:bg-accent-soft/40 has-[:checked]:ring-1 has-[:checked]:ring-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"
+                    className="flex min-w-0 cursor-pointer items-start gap-3 rounded-card border border-border px-4 py-3.5 text-sm hover:bg-hover has-[:checked]:border-accent has-[:checked]:ring-1 has-[:checked]:ring-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"
                   >
                     <input
                       ref={index === 0 ? firstTemplateRef : undefined}

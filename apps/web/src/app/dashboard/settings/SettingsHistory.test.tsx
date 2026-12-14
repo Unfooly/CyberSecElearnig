@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { describeSettingsChange, type SettingsHistoryEntry } from '@/lib/settings-history';
 import SettingsHistory from './SettingsHistory';
 
@@ -49,29 +49,90 @@ describe('SettingsHistory (B-199, D-246)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('pusta historia: komunikat, bez przycisku starszych', () => {
+  const openHistory = () => {
+    const trigger = screen.getByRole('button', { name: 'Wyświetl historię zmian' });
+    // Jak w przeglądarce: kliknięcie ustawia fokus na przycisku (fireEvent.click tego nie robi).
+    trigger.focus();
+    fireEvent.click(trigger);
+    return screen.getByRole('dialog', { name: 'Historia zmian' });
+  };
+
+  it('pusta historia: komunikat, bez przycisku okna', () => {
     render(<SettingsHistory initial={{ items: [], nextCursor: null }} />);
     expect(screen.getByText('Nikt jeszcze nie zmieniał tych ustawień.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Pokaż starsze zmiany' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Wyświetl historię zmian' })).toBeNull();
   });
 
-  it('lista z autorem i czasem (strefa organizacji); „Pokaż starsze” dociąga kolejną stronę po kursorze', async () => {
+  it('na stronie tylko ostatnia zmiana; lista dopiero w oknie po „Wyświetl historię zmian” (D-328)', () => {
+    render(
+      <SettingsHistory
+        initial={{ items: [entry('a', 'SELF_JOIN', { newValue: { enabled: false } }), entry('b', 'LEADERBOARD', { newValue: { enabled: true } })], nextCursor: null }}
+        timezone="Europe/Warsaw"
+      />,
+    );
+    const card = screen.getByRole('region', { name: 'Historia zmian' });
+    expect(card).toHaveTextContent('Ostatnia zmiana: Samodzielne dołączanie pracowników: wyłączono');
+    expect(card).not.toHaveTextContent('Ranking pracowników');
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    const dialog = openHistory();
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(dialog).getByText('Ranking pracowników: włączono')).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Zamknij historię zmian' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // Fokus wraca na przycisk, który otworzył okno (Modal).
+    expect(screen.getByRole('button', { name: 'Wyświetl historię zmian' })).toHaveFocus();
+  });
+
+  it('przycisk zapowiada okno; po otwarciu fokus na „Zamknij”; Escape zamyka i oddaje fokus na przycisk', () => {
+    render(<SettingsHistory initial={{ items: [entry('a', 'LEADERBOARD', { newValue: { enabled: true } })], nextCursor: null }} />);
+    expect(screen.getByRole('button', { name: 'Wyświetl historię zmian' })).toHaveAttribute('aria-haspopup', 'dialog');
+    const dialog = openHistory();
+    expect(within(dialog).getByRole('button', { name: 'Zamknij historię zmian' })).toHaveFocus();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Wyświetl historię zmian' })).toHaveFocus();
+  });
+
+  it('klik w tło zamyka okno (bez danych do utracenia)', () => {
+    render(<SettingsHistory initial={{ items: [entry('a', 'LEADERBOARD', { newValue: { enabled: true } })], nextCursor: null }} />);
+    const dialog = openHistory();
+    fireEvent.mouseDown(dialog.parentElement as HTMLElement);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('dociągnięte starsze wpisy zostają po zamknięciu i ponownym otwarciu okna (D-328)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, json: async () => ({ items: [entry('b', 'LEADERBOARD', { newValue: { enabled: true } })], nextCursor: null }) }),
+    );
+    render(<SettingsHistory initial={{ items: [entry('a', 'SELF_JOIN', { newValue: { enabled: false } })], nextCursor: 'a' }} />);
+    let dialog = openHistory();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Pokaż starsze zmiany' }));
+    await within(dialog).findByText('Ranking pracowników: włączono');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Zamknij historię zmian' }));
+    dialog = openHistory();
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('lista z autorem i czasem (strefa organizacji); „Pokaż starsze” w oknie dociąga kolejną stronę po kursorze', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ items: [entry('b', 'LEADERBOARD', { newValue: { enabled: true } })], nextCursor: null }),
     });
     vi.stubGlobal('fetch', fetchMock);
     render(<SettingsHistory initial={{ items: [entry('a', 'SELF_JOIN', { newValue: { enabled: false } })], nextCursor: 'a' }} timezone="Europe/Warsaw" />);
+    const dialog = openHistory();
 
     // Wiersz wg makiety (D-304): „zdarzenie: zmiana” po lewej, „data, osoba” po prawej.
-    expect(screen.getByText('Samodzielne dołączanie pracowników: wyłączono')).toBeInTheDocument();
-    const row = screen.getByText('Samodzielne dołączanie pracowników: wyłączono').closest('li') as HTMLElement;
+    const row = within(dialog).getByText('Samodzielne dołączanie pracowników: wyłączono').closest('li') as HTMLElement;
     expect(row).toHaveTextContent(/11:00 · admin@firma\.pl/);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pokaż starsze zmiany' }));
-    expect(await screen.findByText('Ranking pracowników: włączono')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Pokaż starsze zmiany' }));
+    expect(await within(dialog).findByText('Ranking pracowników: włączono')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/organization/settings/history?cursor=a', { cache: 'no-store' });
-    expect(screen.queryByRole('button', { name: 'Pokaż starsze zmiany' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: 'Pokaż starsze zmiany' })).toBeNull();
   });
 
   it('osobna karta: region z nagłówkiem h2 „Historia zmian” (D-304)', () => {
@@ -83,9 +144,10 @@ describe('SettingsHistory (B-199, D-246)', () => {
   it('błąd dociągania: komunikat w regionie aria-live, lista bez zmian, przycisk zostaje', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({ message: 'x' }) }));
     render(<SettingsHistory initial={{ items: [entry('a', 'LEADERBOARD', { newValue: { enabled: true } })], nextCursor: 'a' }} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Pokaż starsze zmiany' }));
-    expect(await screen.findByText('Nie udało się wczytać starszych zmian. Spróbuj ponownie za chwilę.')).toHaveAttribute('aria-live', 'polite');
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'Pokaż starsze zmiany' })).toBeInTheDocument();
+    const dialog = openHistory();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Pokaż starsze zmiany' }));
+    expect(await within(dialog).findByText('Nie udało się wczytać starszych zmian. Spróbuj ponownie za chwilę.')).toHaveAttribute('aria-live', 'polite');
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(dialog).getByRole('button', { name: 'Pokaż starsze zmiany' })).toBeInTheDocument();
   });
 });

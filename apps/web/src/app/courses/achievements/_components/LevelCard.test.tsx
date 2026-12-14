@@ -31,7 +31,18 @@ describe('LevelCard - ciemny baner „Osiągnięć” (D-341)', () => {
     expect(dl.parentElement).toHaveClass('flex-col', '2xl:flex-row');
     expect(dl.parentElement).not.toHaveClass('lg:flex-row');
     expect(dl).toHaveClass('grid-cols-1', 'sm:grid-cols-3', '2xl:w-[26rem]');
-    expect(within(dl).getAllByRole('term')[1]).toHaveClass('truncate');
+    // Kategoria w osobnej linii pod „Najmocniejsza” - skraca się sama nazwa, nie prefiks (review D-341, runda 2).
+    const category = within(dl).getAllByRole('term')[1];
+    expect(within(category).getByText('Higiena IT')).toHaveClass('block', 'truncate');
+    expect(within(category).getByText('Najmocniejsza', { exact: false })).not.toHaveClass('truncate');
+  });
+
+  it('długi tytuł modułu w przycisku skraca się wielokropkiem (przycisk nie łamie linii), nazwa dostępna pełna', () => {
+    const title = 'Bezpieczne korzystanie z poczty elektronicznej';
+    render(<LevelCard overview={null} next={{ courseId: 'c-9', title }} stats={stats} />);
+    const link = screen.getByRole('link', { name: `Kontynuuj „${title}”` });
+    expect(link).toHaveClass('max-w-full');
+    expect(within(link).getByText(`„${title}”`)).toHaveClass('min-w-0', 'truncate');
   });
 
   it('bez kategorii i rankingu - tylko kafelek odznak, siatka bez pustych kolumn; bez danych poziomu - bez nagłówka „Poziom”', () => {

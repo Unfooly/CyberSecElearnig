@@ -46,10 +46,11 @@ export default function LevelCard({
   stats: HeroStats;
 }) {
   const tiles = [
-    { label: 'Zdobyte odznaki', value: `${stats.badges.unlocked} z ${stats.badges.total}` },
+    { label: 'Zdobyte odznaki', value: `${stats.badges.unlocked} z ${stats.badges.total}`, kicker: null as string | null },
     // „Najmocniejsza:” - bez tego „Higiena IT 67%” wyglądałoby jak postęp jedynej kategorii.
-    ...(stats.topCategory ? [{ label: `Najmocniejsza: ${stats.topCategory.label}`, value: `${stats.topCategory.percent}%` }] : []),
-    ...(stats.rank !== null ? [{ label: 'W firmie', value: `#${stats.rank}` }] : []),
+    // Dwie linie: od 2xl kafelek ma ~97 px, a w jednej linii prefiks zjadał całą nazwę kategorii (review D-341, runda 2).
+    ...(stats.topCategory ? [{ label: stats.topCategory.label, value: `${stats.topCategory.percent}%`, kicker: 'Najmocniejsza' }] : []),
+    ...(stats.rank !== null ? [{ label: 'W firmie', value: `#${stats.rank}`, kicker: null }] : []),
   ];
 
   return (
@@ -71,9 +72,10 @@ export default function LevelCard({
             {overview && <LevelProgress overview={overview} />}
             {next && (
               // Ten sam przycisk co „Kontynuuj naukę” w „Aktualnej misji” na Modułach (D-340).
-              <ButtonLink href={`/courses/${next.courseId}`} className="mt-4 w-full sm:w-fit">
+              // Przycisk nie łamie linii (whitespace-nowrap) - długi tytuł skraca się wielokropkiem, czytnik ma pełną nazwę.
+              <ButtonLink href={`/courses/${next.courseId}`} className="mt-4 w-full max-w-full sm:w-fit">
                 {/* Jak na Starcie (D-306): nieotwarty moduł - „Zacznij”, rozpoczęty - „Kontynuuj”. */}
-                {next.started === false ? 'Zacznij' : 'Kontynuuj'} „{next.title}”
+                {next.started === false ? 'Zacznij' : 'Kontynuuj'} <span className="min-w-0 truncate">„{next.title}”</span>
                 <ArrowRight size={16} aria-hidden="true" />
               </ButtonLink>
             )}
@@ -86,7 +88,15 @@ export default function LevelCard({
               key={tile.label}
               className="flex min-w-0 items-baseline justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 sm:flex-col sm:items-stretch sm:justify-start sm:gap-0 sm:py-3.5 sm:text-center"
             >
-              <dt className="min-w-0 truncate text-xs text-zinc-400 sm:order-2 sm:mt-0.5">{tile.label}</dt>
+              <dt className="min-w-0 text-xs text-zinc-400 sm:order-2 sm:mt-0.5">
+                {tile.kicker && (
+                  <span className="block">
+                    {tile.kicker}
+                    <span className="sr-only">:</span>{' '}
+                  </span>
+                )}
+                <span className="block truncate">{tile.label}</span>
+              </dt>
               <dd className="shrink-0 whitespace-nowrap text-xl font-bold text-white tabular-nums sm:order-1">{tile.value}</dd>
             </div>
           ))}

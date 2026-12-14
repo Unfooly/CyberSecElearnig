@@ -10,6 +10,7 @@ import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import PageHeader from '@/components/ui/PageHeader';
 import TemplateEditor from '../_components/TemplateEditor';
+import { TEMPLATE_VIEW_BREADCRUMBS } from '../_components/templates-url';
 
 export default async function PhishingTemplatePage({ params }: { params: { id: string } }) {
   const accessToken = cookies().get(ACCESS_TOKEN_COOKIE)?.value;
@@ -38,14 +39,17 @@ export default async function PhishingTemplatePage({ params }: { params: { id: s
 
   return (
     <AppShell userEmail={userEmail}>
-      <PageContainer size="wide">
-        <PageHeader title={templateResult.ok ? templateResult.data.name : 'Szablon'} />
+      <PageContainer size="full">
+        {/* Nagłówek z akcjami renderuje edytor (D-337); tu tylko stan błędu. */}
         {templateResult.ok ? (
           <TemplateEditor template={templateResult.data} edits={editsResult.ok ? editsResult.data : []} />
         ) : (
-          <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger">
-            Nie udało się załadować szablonu. Spróbuj odświeżyć stronę za chwilę.
-          </p>
+          <>
+            <PageHeader title="Szablon" breadcrumbs={TEMPLATE_VIEW_BREADCRUMBS} />
+            <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger">
+              Nie udało się załadować szablonu. Spróbuj odświeżyć stronę za chwilę.
+            </p>
+          </>
         )}
       </PageContainer>
     </AppShell>

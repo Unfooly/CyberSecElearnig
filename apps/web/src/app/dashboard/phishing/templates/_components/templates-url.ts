@@ -19,6 +19,13 @@ export const TEMPLATES_SUBTITLE = 'Biblioteka scenariuszy phishingowych i genera
 export const GENERATOR_BREADCRUMBS = [{ label: 'Symulacje' }, { label: 'Szablony' }, { label: 'Generator AI' }] as const;
 export const GENERATOR_SUBTITLE = 'Zamień zrzut prawdziwego phishingu w bezpieczny szablon szkoleniowy';
 
+/**
+ * Nagłówek strony szablonu (D-337): podgląd globalnego, edycja własnego. Wspólny dla edytora i stanu błędu strony serwerowej. Bez linków
+ * pośrednich - link w ścieżce ominąłby ostrzeżenie o niezapisanych zmianach (pytają „Wróć do listy” i „Użyj w kampanii”).
+ */
+export const TEMPLATE_VIEW_BREADCRUMBS = [{ label: 'Symulacje' }, { label: 'Szablony' }, { label: 'Podgląd' }] as const;
+export const TEMPLATE_EDIT_BREADCRUMBS = [{ label: 'Symulacje' }, { label: 'Szablony' }, { label: 'Edycja' }] as const;
+
 /** Szablonów na stronę listy (D-314: stronicowanie w stopce ramki). */
 export const TEMPLATES_PAGE_SIZE = 25;
 

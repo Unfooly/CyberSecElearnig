@@ -23,12 +23,15 @@ export default function PageHeader({
   actions,
   breadcrumbs,
   subtitle,
+  badge,
 }: {
   title: string;
   info?: ReactNode;
   actions?: ReactNode;
   breadcrumbs?: readonly Crumb[];
   subtitle?: ReactNode;
+  /** Pigułka obok tytułu (np. „Globalny · Tylko do odczytu”, D-337) - poza H1, żeby nie zmieniała nazwy strony. */
+  badge?: ReactNode;
 }) {
   return (
     <div className="mb-6 print:mb-4">
@@ -61,8 +64,9 @@ export default function PageHeader({
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex min-w-0 items-center gap-2">
-            <h1 className={PAGE_TITLE}>{title}</h1>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <h1 className={`${PAGE_TITLE} min-w-0 break-words`}>{title}</h1>
+            {badge}
             {info && (
               <span className="print:hidden">
                 <InfoTip label="O tej stronie">{info}</InfoTip>

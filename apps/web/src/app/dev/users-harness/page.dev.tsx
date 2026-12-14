@@ -11,7 +11,7 @@ export default function UsersHarnessPage() {
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   return (
     <AppShell userEmail={HARNESS_ADMIN.email} navPreview={HARNESS_ADMIN.nav} currentPath="/dashboard/users">
-      <PageContainer size="wide">
+      <PageContainer size="full">
         <UsersPageClient />
       </PageContainer>
     </AppShell>

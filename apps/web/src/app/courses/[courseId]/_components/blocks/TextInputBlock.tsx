@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ClientProgressBlock, ContentBlock, ContentReaction } from '@/lib/courses-types';
-import { TriangleAlert } from 'lucide-react';
+import { TriangleAlert } from '@/components/icons';
 import { useHints } from '../player/hints';
 import { urlDomainMarks } from '@cyberszkolo/content';
 import BrowserWindow, { DeceptiveSiteWarning, FakeLoginPage } from './BrowserWindow';

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import type { DepartmentOption, InviteUserResult, UserListItem, UsersListResponse } from '@/lib/users-types';
-import { Plus, Upload } from 'lucide-react';
+import { Plus, Upload } from '@/components/icons';
 import Button from '@/components/ui/Button';
 import { SearchInput, SelectField } from '@/components/ui/Fields';
 import { Pagination } from '@/components/ui/ListControls';

@@ -1,4 +1,4 @@
-import { ChevronDown, Search } from 'lucide-react';
+import { ChevronDown, Search } from '@/components/icons';
 import type { InputHTMLAttributes, SelectHTMLAttributes } from 'react';
 
 const CONTROL =

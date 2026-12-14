@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, MessageCircle, MessageSquare, Paperclip } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, MessageCircle, MessageSquare, Paperclip } from '@/components/icons';
 import type { ClientProgressBlock, ContentBlock, SimpleCheck, SwipeCard, SwipeVerdict } from '@/lib/courses-types';
 import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';
 import { useSimpleCheck } from './simple-check';

@@ -1,6 +1,6 @@
 'use client';
 
-import { Printer } from 'lucide-react';
+import { Printer } from '@/components/icons';
 import Button from '@/components/ui/Button';
 
 // Systemowy druk strony („Zapisz jako PDF”) - style @media print w globals.css chowają nawigację i przyciski i wymuszają jasny motyw (D-237).

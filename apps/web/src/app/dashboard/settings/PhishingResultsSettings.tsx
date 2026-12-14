@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Eye, History, Info, ShieldCheck } from 'lucide-react';
+import { Eye, History, Info, ShieldCheck } from '@/components/icons';
 import Button from '@/components/ui/Button';
 import Pill from '@/components/ui/Pill';
 import { formatDateTime } from '@/lib/datetime';

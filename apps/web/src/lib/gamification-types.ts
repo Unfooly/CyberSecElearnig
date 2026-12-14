@@ -1,4 +1,4 @@
-import { Bird, Bot, Cat, Dog, Feather, PawPrint, Shield, Swords, type LucideIcon } from 'lucide-react';
+import { Bird, Bot, Cat, Dog, Feather, PawPrint, Shield, Swords, type IconComponent } from '@/components/icons';
 
 // Ręcznie odwzorowane DTO z apps/api/src/gamification/ - ten sam,
 // udokumentowany dług techniczny co przy kursach/dashboardzie (patrz
@@ -164,8 +164,8 @@ export type LeaderboardScope = 'organization' | 'department';
 // apps/api/src/users/avatar-presets.ts (AVATAR_PRESETS). Backend dziś nie
 // wystawia endpointu z metadanymi presetów (patrz README, backlog modułu
 // grywalizacji), więc mapowanie slug -> ikona żyje tu, po stronie frontendu.
-// Ikony liniowe Lucide zamiast emoji (BRAND.md); do bazy trafia wyłącznie slug.
-export const AVATAR_PRESETS: Record<string, LucideIcon> = {
+// Ikony z `@/components/icons` zamiast emoji (BRAND.md); do bazy trafia wyłącznie slug.
+export const AVATAR_PRESETS: Record<string, IconComponent> = {
   fox: Cat,
   owl: Bird,
   wolf: Dog,

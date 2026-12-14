@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Search } from 'lucide-react';
+import { Search } from '@/components/icons';
 import type { EvidenceSummary } from '@/lib/courses-types';
 
 // Dowody śledztwa. Liczby (zebrane, suma, per blok) należą do SERWERA (progress.evidence i odpowiedź /progress); klient dodaje tylko

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import Link from 'next/link';
-import { FolderOpen, Lock, Trophy } from 'lucide-react';
+import { FolderOpen, Lock, Trophy } from '@/components/icons';
 import type { BriefingRect, CaseClosing, CourseCompletionReward, EvidenceSummary } from '@/lib/courses-types';
 import { contentAssetUrl, withStaticFragment } from '@/lib/content-assets';
 import { useSfx } from '@/lib/sfx';

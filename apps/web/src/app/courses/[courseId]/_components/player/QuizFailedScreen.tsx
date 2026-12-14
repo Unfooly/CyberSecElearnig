@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { CircleAlert } from 'lucide-react';
+import { CircleAlert } from '@/components/icons';
 import type { QuizResultView } from '@/lib/courses-types';
 
 /**

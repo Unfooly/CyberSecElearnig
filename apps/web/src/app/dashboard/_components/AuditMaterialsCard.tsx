@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { Download, ExternalLink, Printer } from 'lucide-react';
+import { Download, ExternalLink, Printer } from '@/components/icons';
 import type { SummaryPeriodDays } from '@/lib/dashboard-summary-types';
 import { periodLabel } from '@/lib/dashboard-format';
 import DashCard, { SOFT_BUTTON } from './DashCard';

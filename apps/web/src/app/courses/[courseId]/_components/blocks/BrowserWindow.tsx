@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, Lock, RotateCw, ShieldAlert, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Lock, RotateCw, ShieldAlert, X } from '@/components/icons';
 import type { FakePage } from '@/lib/courses-types';
 
 // Okno przeglądarki wokół zadania „wpisz adres” (TEXT_INPUT_GUIDED z `frame: 'browser'`, feat/browser-evidence). Czysto wizualne:

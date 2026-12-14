@@ -7,7 +7,7 @@ export interface TabItem<K extends string> {
   label: string;
   /** Liczba przy etykiecie, np. „Kursy (70)”; brak = bez licznika. */
   count?: number | null;
-  /** Ikona przed etykietą (np. `<LineChart size={16} />` z lucide), dekoracyjna - komponent dodaje `aria-hidden`. */
+  /** Ikona przed etykietą (np. `<LineChart size={16} />` z `@/components/icons`), dekoracyjna - komponent dodaje `aria-hidden`. */
   icon?: ReactNode;
   /** Zakładka jako link (osobny adres widoku); bez `href` - przycisk zmieniający stan strony (`onChange`). */
   href?: string;

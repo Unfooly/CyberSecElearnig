@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Users } from 'lucide-react';
+import { Users } from '@/components/icons';
 import { FOCUS_RING } from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import InitialsAvatar, { initialsFrom } from '@/components/ui/InitialsAvatar';

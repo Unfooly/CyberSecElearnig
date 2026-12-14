@@ -1,4 +1,4 @@
-import { User } from 'lucide-react';
+import { User } from '@/components/icons';
 import { AVATAR_PRESETS } from '@/lib/gamification-types';
 import { isUploadedAvatar, uploadedAvatarSrc } from '@/lib/avatar';
 
@@ -13,7 +13,7 @@ const ICON_SIZES = { sm: 16, md: 24, lg: 40 } as const;
 
 // Współdzielone między UserGamificationCard, ustawieniami konta, Topbar i
 // ranking (RankingBoard) - jeden punkt prawdy o tym, jak rysujemy avatar (preset
-// -> ikona Lucide, URL -> <img>, brak -> inicjały albo ikona domyślna),
+// -> ikona, URL -> <img>, brak -> inicjały albo ikona domyślna),
 // żeby te miejsca się nie rozjechały.
 export default function AvatarDisplay({
   avatarUrl,

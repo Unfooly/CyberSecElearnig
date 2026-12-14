@@ -100,7 +100,7 @@ describe('NarrationBar', () => {
     it('włączony lektor: nazwa z głośnością, ikona głośnika; klik otwiera okienko (aria-expanded/aria-controls), klik obok zamyka', () => {
       renderBar();
       expect(speaker()).toHaveAccessibleName('Głośność lektora: 100%');
-      expect(speaker().querySelector('.lucide-volume-2')).not.toBeNull();
+      expect(speaker().querySelector('.uicon-volume-2')).not.toBeNull();
       expect(speaker()).toHaveAttribute('aria-expanded', 'false');
       fireEvent.click(speaker());
       const panel = screen.getByTestId('volume-panel');
@@ -148,9 +148,9 @@ describe('NarrationBar', () => {
       expect(audioEl(container).volume).toBeCloseTo(0.3);
       expect(window.localStorage.getItem('unfooly.narration.volume')).toBe('0.3');
       expect(speaker()).toHaveAccessibleName('Głośność lektora: 30%');
-      expect(speaker().querySelector('.lucide-volume-1')).not.toBeNull();
+      expect(speaker().querySelector('.uicon-volume-1')).not.toBeNull();
       fireEvent.change(screen.getByRole('slider'), { target: { value: '0' } });
-      expect(speaker().querySelector('.lucide-volume-x')).not.toBeNull();
+      expect(speaker().querySelector('.uicon-volume-x')).not.toBeNull();
     });
 
     it('„Wycisz lektora” wywołuje przełącznik lektora z konta; wyciszony - nazwa „Lektor wyciszony”, przekreślony głośnik, bez audio', () => {
@@ -163,7 +163,7 @@ describe('NarrationBar', () => {
     it('wyciszony lektor: „Lektor wyciszony”, przekreślony głośnik, bez audio i odtwarzania; „Wycisz lektora” wciśnięty (stała etykieta), suwak nieaktywny', () => {
       const { container } = renderBar({ enabled: false });
       expect(speaker()).toHaveAccessibleName('Lektor wyciszony');
-      expect(speaker().querySelector('.lucide-volume-off')).not.toBeNull();
+      expect(speaker().querySelector('.uicon-volume-off')).not.toBeNull();
       expect(container.querySelector('audio')).toBeNull();
       expect(screen.queryByRole('button', { name: /Odtwórz nagranie/ })).toBeNull();
       fireEvent.click(speaker());

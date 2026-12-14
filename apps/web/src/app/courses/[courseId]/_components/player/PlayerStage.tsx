@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from '@/components/icons';
 import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';
 import { OverlayStackProvider, useBlockingOverlayOpen, useBlockModalOpen, useCloseTopOverlay } from './overlay-stack';
 import { FOCUS_RING } from '@/components/ui/Button';

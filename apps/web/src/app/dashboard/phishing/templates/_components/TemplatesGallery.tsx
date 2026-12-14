@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { FileText, ImagePlus } from 'lucide-react';
+import { FileText, ImagePlus } from '@/components/icons';
 import Button, { buttonClasses } from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import { SearchInput } from '@/components/ui/Fields';

@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { X } from 'lucide-react';
+import { X } from '@/components/icons';
 import type { PopupItem } from '@/lib/courses-types';
 import { usePhoneLayout } from '@/lib/use-phone-layout';
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { AudioLines, Pause, Play } from 'lucide-react';
+import { AudioLines, Pause, Play } from '@/components/icons';
 import { FOCUS_RING } from '@/components/ui/Button';
 import type { Narration } from '@cyberszkolo/content';
 import type { NarrationBarState } from './useNarrationBar';

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComplianceStatus, UsersStatusResponse, UsersStatusSortField } from '@/lib/dashboard-types';
 import { formatDateTime } from '@/lib/datetime';
-import { Users } from 'lucide-react';
+import { Users } from '@/components/icons';
 import { SearchInput, SelectField } from '@/components/ui/Fields';
 import Link from 'next/link';
 import Button, { FOCUS_RING } from '@/components/ui/Button';

@@ -177,7 +177,7 @@ Zasady:
 
 ## Ikony
 
-Ikony liniowe (stroke 2 px, zaokrąglone końce) — np. Lucide. Bez emoji w interfejsie (obecny „Czy wiedziałeś?" z sową i ikony avatarów zastępujemy inicjałami lub ikonami Lucide).
+Ikony: UIcons by Flaticon, styl Bold Rounded (wypełnione: Solid Rounded) — wyłącznie z `@/components/icons` (D-327; nową ikonę dodajesz w `uicons-map.json`). Bez emoji w interfejsie (obecny „Czy wiedziałeś?" z sową i ikony avatarów zastępujemy inicjałami lub ikonami z `@/components/icons`).
 
 ## Czego nie robić
 

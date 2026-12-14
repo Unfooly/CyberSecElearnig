@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react';
-import { ArrowLeft, Check, Pause, Play, X } from 'lucide-react';
+import { ArrowLeft, Check, Pause, Play, X } from '@/components/icons';
 import type { ContentBlock, HotspotMedia, InnerHotspotMedia, InnerSceneHotspot, NestedScene, SceneExploration, SceneHotspot } from '@/lib/courses-types';
 import { contentAssetUrl, withStaticFragment } from '@/lib/content-assets';
 import { requiredItemIds } from '@/lib/required-items';

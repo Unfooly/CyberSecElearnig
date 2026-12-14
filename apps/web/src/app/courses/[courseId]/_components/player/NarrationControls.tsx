@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { ClosedCaption, Volume1, Volume2, VolumeOff, VolumeX } from 'lucide-react';
+import { ClosedCaption, Volume1, Volume2, VolumeOff, VolumeX } from '@/components/icons';
 import type { NarrationBarState } from './useNarrationBar';
 import { useOverlayLayer } from './overlay-stack';
 import { FOCUS_RING } from '@/components/ui/Button';

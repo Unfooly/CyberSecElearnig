@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { Highlighter, Paperclip } from 'lucide-react';
+import { Highlighter, Paperclip } from '@/components/icons';
 import type { ContentBlock, DossierDocument, DossierRow } from '@/lib/courses-types';
 import { flyEvidence } from '@/lib/motion';
 import { useNotes } from '../player/notes';

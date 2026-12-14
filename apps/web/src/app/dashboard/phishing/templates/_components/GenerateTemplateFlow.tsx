@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import Link from 'next/link';
-import { Check, FileCheck2, ImagePlus, Loader2, ShieldAlert, Sparkles } from 'lucide-react';
+import { Check, FileCheck2, ImagePlus, Loader2, ShieldAlert, Sparkles } from '@/components/icons';
 import Button, { FOCUS_RING } from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import { formatDateTime } from '@/lib/datetime';

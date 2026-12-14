@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { CircleAlert, CircleCheck, CircleDot, Phone, PhoneOff, Volume2, VolumeX } from 'lucide-react';
+import { CircleAlert, CircleCheck, CircleDot, Phone, PhoneOff, Volume2, VolumeX } from '@/components/icons';
 import type { ContentBlock, LiveCallContent, ResultDetail, SlotRect } from '@/lib/courses-types';
 import { contentAssetUrl, withStaticFragment } from '@/lib/content-assets';
 import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';

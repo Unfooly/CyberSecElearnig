@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight } from '@/components/icons';
 import InfoTip from '@/components/ui/InfoTip';
 import { formatDayTimeShort } from '@/lib/datetime';
 import DashCard, { ACCENT_LINK } from './DashCard';

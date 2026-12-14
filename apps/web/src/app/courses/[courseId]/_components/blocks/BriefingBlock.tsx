@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CheckSquare, MapPin, Phone, Square } from 'lucide-react';
+import { CheckSquare, MapPin, Phone, Square } from '@/components/icons';
 import type { BriefingStep, ContentBlock } from '@/lib/courses-types';
 import { contentAssetUrl } from '@/lib/content-assets';
 import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';

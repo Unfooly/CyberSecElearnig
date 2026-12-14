@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Check, RotateCcw } from 'lucide-react';
+import { Check, RotateCcw } from '@/components/icons';
 import type { ContentBlock, SceneExploration, SceneHotspot } from '@/lib/courses-types';
 import { contentAssetUrl } from '@/lib/content-assets';
 import { requiredItemIds } from '@/lib/required-items';

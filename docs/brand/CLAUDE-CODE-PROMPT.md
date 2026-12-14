@@ -26,7 +26,7 @@ Zakres:
    - **Zespół**: nagłówek z podsumowaniem liczby osób, przyciski `secondary` (Importuj z CSV) i `primary` (Zaproś pracownika), filtry, tabela z avatarami-inicjałami, pillami statusu i działu, akcje „Edytuj · Usuń".
    - **Kursy**: karta powitalna na `--accent-soft` z CTA, karta profilu z pierścieniem poziomu (SVG), ścieżka nauki jako lista kroków, biblioteka z zakładkami i kartami kursów, ranking z wyróżnionym wierszem „Ty".
 
-5. **Komponenty wspólne**: Button (primary/secondary/ghost, rozmiar sm), Card, Pill, ProgressBar, EmptyState, Table — zgodnie z sekcją „Komponenty" w BRAND.md. Zastąp emoji ikonami Lucide.
+5. **Komponenty wspólne**: Button (primary/secondary/ghost, rozmiar sm), Card, Pill, ProgressBar, EmptyState, Table — zgodnie z sekcją „Komponenty" w BRAND.md. Zastąp emoji ikonami z `@/components/icons` (UIcons by Flaticon, D-327).
 
 6. **Puste stany**: każda pusta lista/tabela ma dostać EmptyState (ikona, nagłówek, zdanie, przycisk), zamiast „Brak danych".
 

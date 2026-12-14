@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Award, BookOpenCheck, MailWarning } from 'lucide-react';
+import { Award, BookOpenCheck, MailWarning } from '@/components/icons';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import { contentAssetUrl } from '@/lib/content-assets';

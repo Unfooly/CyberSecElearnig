@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Check, Gavel, Monitor, NotebookPen, Shield, X } from 'lucide-react';
+import { Check, Gavel, Monitor, NotebookPen, ShieldSolid, X } from '@/components/icons';
 import type { ChallengeResponse, ClientNote, ClientProgressBlock, ContentBlock, EvidenceSummary, InterrogationChallenge, ResultDetail } from '@/lib/courses-types';
 import { contentAssetUrl } from '@/lib/content-assets';
 import { requiredItemIds } from '@/lib/required-items';
@@ -653,7 +653,7 @@ export default function InterrogationBlock({
           {/* Okno konsoli jak grafika z paczki 2 (B-138b, decyzja właściciela 2026-10-21: HTML zamiast SVG - pasek tytułu SVG na telefonie
               byłby za niski na tytuł 16 px i przycisk 44 px): ciemny pasek z tarczą, tytułem i trzema kropkami, jasne wnętrze. */}
           <div data-testid="interrogation-console-titlebar" className="flex shrink-0 items-center gap-2 bg-console px-3 py-1 text-white">
-            <Shield aria-hidden="true" className="h-5 w-5 shrink-0 fill-white" />
+            <ShieldSolid aria-hidden="true" className="h-5 w-5 shrink-0 text-white" />
             <h3 className="min-w-0 flex-1 truncate text-base font-bold">Konsola administratora</h3>
             <span aria-hidden="true" className="hidden shrink-0 items-center gap-1.5 sm:flex">
               <span className="h-2.5 w-2.5 rounded-full bg-white/85" />

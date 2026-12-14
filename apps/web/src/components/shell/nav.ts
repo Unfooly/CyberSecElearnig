@@ -1,12 +1,12 @@
 import { Role } from '@cyberszkolo/shared';
-import { BookOpen, FileText, Flag, GraduationCap, LayoutGrid, Send, Settings, ShieldCheck, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { BookOpen, FileText, Flag, GraduationCap, LayoutGrid, Send, Settings, ShieldCheck, Trophy, Users, type IconComponent } from '@/components/icons';
 
 // Menu boczne (D-298, styl „dashboard-saas”): jedno menu 228 px dla administratora i pracownika; na telefonie to samo menu w panelu
 // pod przyciskiem. Kolejność = kolejność w menu. Widoczność po roli to wyłącznie UX - dostęp egzekwują middleware.ts i apps/api.
 export interface NavItem {
   label: string;
   href: string;
-  icon: LucideIcon;
+  icon: IconComponent;
   /** Licznik przy pozycji (dziś: nowe zgłoszenia u administratora). */
   badge?: 'newReports';
 }

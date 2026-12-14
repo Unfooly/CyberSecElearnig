@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Award } from 'lucide-react';
+import { Award } from '@/components/icons';
 import Card from '@/components/ui/Card';
 import { FOCUS_RING } from '@/components/ui/Button';
 import UiProgressBar from '@/components/ui/ProgressBar';

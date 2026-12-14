@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, ShieldCheck, X } from 'lucide-react';
+import { AlertTriangle, ShieldCheck, X } from '@/components/icons';
 import Button, { FOCUS_RING } from '@/components/ui/Button';
 import { contentAssetUrl } from '@/lib/content-assets';
 import { categoryLabel } from '@/lib/course-categories';

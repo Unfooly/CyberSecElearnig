@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, Check } from '@/components/icons';
 import { formatPercent } from '@/lib/dashboard-format';
 import { plural } from '@/lib/plural';
 import DashCard, { CARD_LINK } from './DashCard';

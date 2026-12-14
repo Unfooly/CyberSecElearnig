@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { Check, Flag, Pause, Play, RotateCcw, RotateCw, Undo2 } from 'lucide-react';
+import { Check, Flag, Pause, Play, RotateCcw, RotateCw, Undo2 } from '@/components/icons';
 import { MAX_RECORDING_TAPS, recordingTimeline, segmentAt } from '@cyberszkolo/content';
 import type { ContentBlock, ContentReaction, RecordingFlagCategory, RecordingTap, ResultDetail } from '@/lib/courses-types';
 import { contentAssetUrl } from '@/lib/content-assets';

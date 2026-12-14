@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, ChevronsUpDown, MoreHorizontal } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronsUpDown, MoreHorizontal } from '@/components/icons';
 import { FOCUS_RING } from '@/components/ui/Button';
 import { TABLE_FRAME, TABLE_HEAD_CELL } from '@/components/ui/Table';
 

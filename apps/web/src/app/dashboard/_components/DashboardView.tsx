@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Activity, LineChart, ShieldCheck } from 'lucide-react';
+import { Activity, LineChart, ShieldCheck } from '@/components/icons';
 import { plural } from '@/lib/plural';
 import { periodLabel } from '@/lib/dashboard-format';
 import type { RiskOverview } from '@/lib/dashboard-types';

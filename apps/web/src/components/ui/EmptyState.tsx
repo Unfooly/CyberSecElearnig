@@ -1,7 +1,7 @@
-import type { LucideIcon } from 'lucide-react';
+import type { IconComponent } from '@/components/icons';
 import type { ReactNode } from 'react';
 
-// Ikona liniowa 28 px w kółku accent-soft, jeden nagłówek, jedno zdanie,
+// Ikona 28 px (UIcons Bold Rounded, D-327) w kółku accent-soft, jeden nagłówek, jedno zdanie,
 // opcjonalny jeden przycisk primary (przekazywany jako `action`).
 export default function EmptyState({
   icon: Icon,
@@ -10,7 +10,7 @@ export default function EmptyState({
   action,
   headingLevel = 3,
 }: {
-  icon: LucideIcon;
+  icon: IconComponent;
   title: string;
   description: string;
   action?: ReactNode;

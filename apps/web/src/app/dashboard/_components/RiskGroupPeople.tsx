@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { FOCUS_RING } from '@/components/ui/Button';
 import InfoTip from '@/components/ui/InfoTip';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight } from '@/components/icons';
 import { CARD_LINK } from './DashCard';
 import { plural } from '@/lib/plural';
 import type { RiskGroupsPeople } from '@/lib/dashboard-insights-types';

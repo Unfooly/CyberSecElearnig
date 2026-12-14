@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Check, ChevronDown, ChevronRight, Eye } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Eye } from '@/components/icons';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import { SearchInput } from '@/components/ui/Fields';

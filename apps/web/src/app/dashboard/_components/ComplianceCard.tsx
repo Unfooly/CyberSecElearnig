@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle } from '@/components/icons';
 import { FOCUS_RING } from '@/components/ui/Button';
 import DashCard, { SOFT_BUTTON } from './DashCard';
 import { Ring } from './Gauge';

@@ -135,9 +135,10 @@ describe('AppShell - menu boczne „dashboard-saas” (D-298)', () => {
     const current = within(nav).getAllByRole('link').filter((link) => link.getAttribute('aria-current') === 'page');
     expect(current).toHaveLength(1);
     expect(current[0].textContent).toContain(label);
-    // D-314: jednolite tło zamiast gradientu, ikony obrysowe (bez wypełnienia).
+    // D-314: jednolite tło zamiast gradientu; D-327: aktywna pozycja ma tę samą ikonę Bold Rounded co reszta (bez wariantu Solid).
     expect(current[0]).toHaveClass('text-accent-ink', 'bg-accent-soft');
-    expect(current[0].querySelector('svg')).not.toHaveAttribute('fill', 'currentColor');
+    expect(current[0].querySelector('svg')).toHaveClass('uicon');
+    expect(current[0].querySelector('svg')?.getAttribute('class')).not.toMatch(/-solid/);
     expect(current[0].querySelector('span.bg-accent[aria-hidden="true"]')).not.toBeNull();
   });
 
@@ -309,12 +310,12 @@ describe('AppShell - menu boczne „dashboard-saas” (D-298)', () => {
     expect(within(dialog).getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('tabindex');
     expect(dialog.contains(document.activeElement)).toBe(true);
 
-    // Pułapka fokusu: Tab z ostatniego (zaznaczony motyw w otwartym menu użytkownika) wraca na pierwszy, Shift+Tab z pierwszego na ostatni.
+    // Pułapka fokusu: Tab z ostatniego (przypis „Uicons by Flaticon” na dole otwartego menu użytkownika, D-327) wraca na pierwszy,
+    // Shift+Tab z pierwszego na ostatni.
     fireEvent.click(within(dialog).getByRole('button', { name: /Menu użytkownika/ }));
-    const radios = within(dialog).getAllByRole('radio');
-    const checked = radios.find((radio) => (radio as HTMLInputElement).checked)!;
-    expect(checked).not.toBe(radios[radios.length - 1]);
-    checked.focus();
+    const credit = within(dialog).getByRole('link', { name: 'Uicons by Flaticon' });
+    expect(credit).toHaveAttribute('href', 'https://www.flaticon.com/uicons');
+    credit.focus();
     fireEvent.keyDown(document, { key: 'Tab' });
     const first = within(dialog).getByRole('button', { name: 'Zamknij menu' });
     expect(first).toHaveFocus();

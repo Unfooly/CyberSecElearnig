@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ClipboardCheck, ShieldCheck } from 'lucide-react';
+import { ClipboardCheck, ShieldCheck } from '@/components/icons';
 import { DARK } from './layout-constants';
 
 interface Framework {

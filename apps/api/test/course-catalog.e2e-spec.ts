@@ -133,7 +133,8 @@ describe('Katalog kursów: GET /courses/catalog, POST /courses/:id/self-assign (
 
     const myCourses = await request(app.getHttpServer()).get('/courses/my').set('Authorization', `Bearer ${employeeAToken}`).expect(200);
     expect(myCourses.body).toContainEqual(
-      expect.objectContaining({ courseId: mandatoryCourseId, mandatory: false, status: 'NOT_STARTED' }),
+      // D-340: ten sam podtytuł co w katalogu i XP za ukończenie (COURSE_COMPLETION_XP = 100).
+      expect.objectContaining({ courseId: mandatoryCourseId, mandatory: false, status: 'NOT_STARTED', subtitle: 'Podtytuł testowy', completionXp: 100 }),
     );
 
     await request(app.getHttpServer()).post(`/courses/${mandatoryCourseId}/start`).set('Authorization', `Bearer ${employeeAToken}`).expect(200);
@@ -162,6 +163,18 @@ describe('Katalog kursów: GET /courses/catalog, POST /courses/:id/self-assign (
     const crossOrgTotal = await tenantPrisma.runCrossOrgQuery((tx) => tx.courseAssignment.count({ where: { courseId: mandatoryCourseId } }));
     expect(crossOrgTotal).toBe(2);
     expect(assignB.body.assignmentId).not.toBe(undefined);
+
+    // `/courses/my` (z podtytułem i XP, D-340): B widzi wyłącznie WŁASNE przypisanie tego kursu, nigdy przypisanie A (ten sam kurs, inny tenant).
+    const assignA = await tenantPrisma.runInOrgContext(orgAId, (tx) =>
+      tx.courseAssignment.findFirstOrThrow({ where: { organizationId: orgAId, courseId: mandatoryCourseId }, select: { id: true } }),
+    );
+    const myCoursesB = (await request(app.getHttpServer()).get('/courses/my').set('Authorization', `Bearer ${employeeBToken}`).expect(200)).body as {
+      assignmentId: string;
+      courseId: string;
+    }[];
+    const ofCourse = myCoursesB.filter((item) => item.courseId === mandatoryCourseId);
+    expect(ofCourse.map((item) => item.assignmentId)).toEqual([assignB.body.assignmentId]);
+    expect(myCoursesB.map((item) => item.assignmentId)).not.toContain(assignA.id);
   });
 
   it('self-assign na nieistniejącym kursie: 404, bez tworzenia przypisania', async () => {

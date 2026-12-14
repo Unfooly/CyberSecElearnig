@@ -272,6 +272,10 @@ export interface CourseAssignmentSummary {
   completedAt: string | null;
   currentBlockIndex: number;
   totalBlocks: number;
+  /** Krótki opis modułu (`courses.subtitle`, D-340); brak/null = bez opisu. Opcjonalne - starsze API go nie zwraca. */
+  subtitle?: string | null;
+  /** XP za ukończenie modułu (D-340), bez premii za 100%; brak = bez „+X XP”. */
+  completionXp?: number;
 }
 
 // Pozycja katalogu (GET /courses/catalog, D-065): kurs globalny, na który wywołujący nie ma jeszcze przypisania -

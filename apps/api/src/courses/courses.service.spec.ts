@@ -7,6 +7,7 @@ import { CoursesService } from './courses.service';
 import { setModuleMetaCacheForTests } from './module-meta';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { GamificationService } from '../gamification/gamification.service';
+import { COURSE_COMPLETION_XP } from '../gamification/gamification.constants';
 
 const configProvider = { provide: ConfigService, useValue: { getOrThrow: () => 'test-secret' } };
 
@@ -61,6 +62,37 @@ describe('CoursesService.listMyCourses', () => {
     expect(result.totalBlocks).toBe(4);
     // Miniatura (D-084): kurs bez miniatury - jawne null, karta pokazuje ikonę kategorii.
     expect(result).toHaveProperty('thumbnail', null);
+    // D-340: brak podtytułu - jawne null (karta bez opisu).
+    expect(result).toHaveProperty('subtitle', null);
+  });
+
+  it('D-340: podtytuł kursu i XP za ukończenie (COURSE_COMPLETION_XP, bez premii za 100%); select pobiera subtitle', async () => {
+    findMany.mockResolvedValue([
+      {
+        id: 'assignment-1',
+        status: 'NOT_STARTED',
+        score: null,
+        dueDate: null,
+        completedAt: null,
+        currentBlockIndex: 0,
+        mandatory: true,
+        course: {
+          id: 'course-1',
+          title: 'Vishing',
+          subtitle: 'Odbierz podejrzany telefon.',
+          thumbnail: null,
+          category: 'SOCIAL_ENGINEERING',
+          durationMinutes: 15,
+          contentBlocks: [],
+        },
+      },
+    ]);
+
+    const [result] = await service.listMyCourses('org-1', 'user-1');
+
+    expect(result.subtitle).toBe('Odbierz podejrzany telefon.');
+    expect(result.completionXp).toBe(COURSE_COMPLETION_XP);
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ include: expect.objectContaining({ course: { select: expect.objectContaining({ subtitle: true }) } }) }));
   });
 
   it('mandatory pochodzi z PRZYPISANIA (D-065), nie z course.mandatory - samoobsługowy kurs zostaje nieobowiązkowy nawet gdy treść jest mandatory:true', async () => {

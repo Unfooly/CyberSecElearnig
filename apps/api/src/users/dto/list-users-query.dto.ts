@@ -1,5 +1,9 @@
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { ASSIGNABLE_ROLES, UserStatus } from '@cyberszkolo/shared';
+
+export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
+const USER_STATUSES = Object.values(UserStatus);
 
 export const DEFAULT_PAGE_SIZE = 20;
 /** Sortowanie listy Zespół (redesign saas, wspólny wzór listy): kolumna rosnąco albo z „-” malejąco. Bez parametru - kolejność dodania. */
@@ -31,6 +35,15 @@ export class ListUsersQueryDto {
   @IsOptional()
   @IsString()
   departmentId?: string;
+
+  /** Filtr roli listy Zespół - tylko role nadawane w organizacji (bez SUPER_ADMIN). */
+  @IsOptional()
+  @IsIn(ASSIGNABLE_ROLES)
+  role?: AssignableRole;
+
+  @IsOptional()
+  @IsIn(USER_STATUSES)
+  status?: UserStatus;
 
   @IsOptional()
   @IsIn(USER_SORTS)

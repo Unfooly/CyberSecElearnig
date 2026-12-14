@@ -167,6 +167,19 @@ describe('Zarządzanie i zapraszanie pracowników (e2e)', () => {
         .expect(403);
 
       expect(employeeUser!.role).toBe('EMPLOYEE');
+
+      // Lista Zespół (z liczbami całej organizacji w `summary`, D-329) tylko dla ORG_ADMIN - EMPLOYEE i DEPARTMENT_MANAGER dostają 403.
+      await request(app.getHttpServer()).get('/users').set('Authorization', `Bearer ${employeeTokenResponse.body.accessToken}`).expect(403);
+      await request(app.getHttpServer())
+        .patch(`/users/${employeeUser!.id}`)
+        .set('Authorization', `Bearer ${orgAToken}`)
+        .send({ role: 'DEPARTMENT_MANAGER' })
+        .expect(200);
+      const managerLogin = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send({ email: employeeEmail, password: 'NoweHasloEmp123' }) // gitleaks:allow - hasło testowe ustawione wyżej w tym teście
+        .expect(200);
+      await request(app.getHttpServer()).get('/users').set('Authorization', `Bearer ${managerLogin.body.accessToken}`).expect(403);
     });
   });
 
@@ -478,6 +491,85 @@ describe('Zarządzanie i zapraszanie pracowników (e2e)', () => {
       }
       expect(paged).toEqual(all.items.map((item: { id: string }) => item.id));
       expect(new Set(paged).size).toBe(all.total);
+    });
+
+    it('filtry roli i statusu (D-329): tylko pasujące osoby własnej organizacji; SUPER_ADMIN i nieznany status = 400', async () => {
+      const invited = await tenantPrisma.runInOrgContext(orgAId, (tx) =>
+        tx.user.create({
+          data: {
+            organizationId: orgAId,
+            email: `kierownik-${uniqueSuffix}@org-a.users-e2e-test.test`,
+            passwordHash: 'unused-in-tests',
+            firstName: 'Kira',
+            lastName: 'Kierownik',
+            role: 'DEPARTMENT_MANAGER',
+            status: 'INVITED',
+          },
+        }),
+      );
+      const list = async (query: Record<string, string | number>) =>
+        (await request(app.getHttpServer()).get('/users').query({ pageSize: 100, ...query }).set('Authorization', `Bearer ${orgAToken}`).expect(200))
+          .body as { items: { id: string; email: string; role: string; status: string }[]; total: number };
+
+      const managers = await list({ role: 'DEPARTMENT_MANAGER' });
+      expect(managers.items.map((item) => item.id)).toContain(invited.id);
+      expect(managers.items.every((item) => item.role === 'DEPARTMENT_MANAGER')).toBe(true);
+      expect(managers.total).toBe(managers.items.length);
+
+      const pending = await list({ status: 'INVITED' });
+      expect(pending.items.map((item) => item.id)).toContain(invited.id);
+      expect(pending.items.every((item) => item.status === 'INVITED')).toBe(true);
+
+      const both = await list({ role: 'DEPARTMENT_MANAGER', status: 'ACTIVE' });
+      expect(both.items.map((item) => item.id)).not.toContain(invited.id);
+      // Izolacja: filtr nie dokłada osób innej organizacji (admin B jest ACTIVE i ORG_ADMIN).
+      for (const query of [{ role: 'ORG_ADMIN' }, { status: 'ACTIVE' }] as Record<string, string>[]) {
+        const result = await list(query);
+        expect(result.items.length).toBeGreaterThan(0);
+        expect(result.items.every((item) => item.email.endsWith('@org-a.users-e2e-test.test'))).toBe(true);
+      }
+
+      for (const query of [{ role: 'SUPER_ADMIN' }, { role: 'ADMIN' }, { status: 'DELETED' }]) {
+        await request(app.getHttpServer()).get('/users').query(query).set('Authorization', `Bearer ${orgAToken}`).expect(400);
+      }
+    });
+
+    it('summary (D-329): liczby całej własnej organizacji, niezależne od wyszukiwania, filtrów i strony', async () => {
+      // Własna osoba INVITED - test nie zależy od kolejności innych testów.
+      await tenantPrisma.runInOrgContext(orgAId, (tx) =>
+        tx.user.create({
+          data: {
+            organizationId: orgAId,
+            email: `zaproszona-summary-${uniqueSuffix}@org-a.users-e2e-test.test`,
+            passwordHash: 'unused-in-tests',
+            firstName: 'Zofia',
+            lastName: 'Zaproszona',
+            role: 'EMPLOYEE',
+            status: 'INVITED',
+          },
+        }),
+      );
+      const countsOf = (organizationId: string) =>
+        tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+          const [active, invited] = await Promise.all([
+            tx.user.count({ where: { organizationId, status: 'ACTIVE' } }),
+            tx.user.count({ where: { organizationId, status: 'INVITED' } }),
+          ]);
+          return { total: active + invited, active, invited };
+        });
+      const expected = await countsOf(orgAId);
+      expect(expected.invited).toBeGreaterThan(0);
+
+      for (const query of [{}, { search: 'Alicja' }, { status: 'INVITED', pageSize: 1, page: 2 }, { role: 'EMPLOYEE' }]) {
+        const response = await request(app.getHttpServer()).get('/users').query(query).set('Authorization', `Bearer ${orgAToken}`).expect(200);
+        expect(response.body.summary).toEqual(expected);
+      }
+
+      // Organizacja B widzi wyłącznie własne liczby (sam admin), nie osoby organizacji A.
+      const orgBLogin = await request(app.getHttpServer()).post('/auth/login').send({ email: orgBEmail, password: 'SuperSecret123!' }).expect(200);
+      const orgB = await request(app.getHttpServer()).get('/users').set('Authorization', `Bearer ${orgBLogin.body.accessToken}`).expect(200);
+      expect(orgB.body.summary).toEqual(await countsOf(orgBId));
+      expect(orgB.body.summary).not.toEqual(expected);
     });
 
     it('paginacja (pageSize=1) zwraca poprawny total i po jednym elemencie na stronę', async () => {

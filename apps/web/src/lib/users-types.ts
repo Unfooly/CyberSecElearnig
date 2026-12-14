@@ -37,9 +37,19 @@ export interface InviteUserResult extends UserListItem {
   inviteEmailSent: boolean;
 }
 
+/** Liczby całej organizacji do kart nad listą Zespół (D-329) - niezależne od wyszukiwania, filtrów i strony. */
+export interface UsersSummary {
+  total: number;
+  active: number;
+  invited: number;
+}
+
 export interface UsersListResponse {
   items: UserListItem[];
+  /** Osoby pasujące do wyszukiwania i filtrów (stronicowanie). */
   total: number;
   page: number;
   pageSize: number;
+  /** Opcjonalne: starsze API (w trakcie wdrożenia) go nie zwraca - karty pokazują wtedy kreskę. */
+  summary?: UsersSummary;
 }

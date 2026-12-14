@@ -145,6 +145,8 @@ export class UsersService {
     const where: Prisma.UserWhereInput = {
       organizationId,
       ...(query.departmentId ? { departmentId: query.departmentId } : {}),
+      ...(query.role ? { role: query.role } : {}),
+      ...(query.status ? { status: query.status } : {}),
       ...(search
         ? {
             OR: [
@@ -156,7 +158,8 @@ export class UsersService {
         : {}),
     };
 
-    const [users, total] = await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
+    // Karty nad listą (D-329): liczby całej organizacji po statusie - bez wyszukiwania i filtrów, w tej samej transakcji co strona.
+    const [users, total, byStatus] = await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
       Promise.all([
         tx.user.findMany({
           where,
@@ -166,10 +169,18 @@ export class UsersService {
           take: pageSize,
         }),
         tx.user.count({ where }),
+        tx.user.groupBy({ by: ['status'], where: { organizationId }, _count: { _all: true } }),
       ]),
     );
+    const countOf = (status: UserStatus) => byStatus.find((group) => group.status === status)?._count._all ?? 0;
+    // `total` z wszystkich grup - nowy status w przyszłości nie zniknie po cichu z liczby wszystkich.
+    const summary = {
+      total: byStatus.reduce((sum, group) => sum + group._count._all, 0),
+      active: countOf(UserStatus.ACTIVE),
+      invited: countOf(UserStatus.INVITED),
+    };
 
-    return { items: users.map(toUserResponseDto), total, page, pageSize };
+    return { items: users.map(toUserResponseDto), total, page, pageSize, summary };
   }
 
   async listDepartments(organizationId: string): Promise<DepartmentOptionDto[]> {

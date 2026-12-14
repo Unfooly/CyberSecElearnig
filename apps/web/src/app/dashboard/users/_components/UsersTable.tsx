@@ -127,6 +127,28 @@ function DeleteConfirm({ user, disabled, onConfirm, onCancel }: { user: UserList
   );
 }
 
+/** Wczytywanie pod paskiem filtrów: komunikat dla czytnika i kilka pulsujących wierszy (bez własnej ramki - jest w ramce listy). */
+function LoadingRows() {
+  return (
+    <div>
+      <p role="status" className="sr-only">
+        Ładowanie…
+      </p>
+      <ul aria-hidden="true" className="divide-y divide-border">
+        <li className="h-11 bg-raised" />
+        {Array.from({ length: 6 }, (_, index) => (
+          <li key={index} className="flex h-[62px] items-center gap-6 px-[22px]">
+            <span className="h-[34px] w-[34px] shrink-0 animate-pulse rounded-full bg-raised motion-reduce:animate-none" />
+            <span className="h-4 w-40 animate-pulse rounded bg-raised motion-reduce:animate-none" />
+            <span className="hidden h-4 w-48 animate-pulse rounded bg-raised motion-reduce:animate-none md:block" />
+            <span className="ml-auto h-7 w-24 animate-pulse rounded-full bg-raised motion-reduce:animate-none" />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function UsersTable({
   users,
   isLoading,
@@ -139,6 +161,9 @@ export default function UsersTable({
   sort = null,
   onSort,
   footer,
+  toolbar,
+  clearFiltersAction,
+  error,
 }: {
   users: UserListItem[];
   isLoading: boolean;
@@ -154,27 +179,32 @@ export default function UsersTable({
   onSort?: (sort: string) => void;
   /** Stopka w ramce listy (D-314): licznik wyników i stronicowanie. */
   footer?: ReactNode;
+  /** Pasek szukania i filtrów w ramce listy (`TableToolbar`, D-329). */
+  toolbar?: ReactNode;
+  /** Akcja pustego wyniku przy aktywnych filtrach (np. „Wyczyść filtry”). */
+  clearFiltersAction?: ReactNode;
+  /** Błąd ładowania pod paskiem filtrów (zamiast wierszy; wołający podaje wtedy pustą listę). */
+  error?: ReactNode;
 }) {
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const menuWrappers = useRef(new Map<string, HTMLElement>());
   // Nowa zawartość listy (strona, sortowanie, filtr) zamyka otwarte potwierdzenie - nie wraca samo, gdy wiersz pojawi się ponownie.
   useEffect(() => setConfirmingId(null), [users]);
 
-  if (isLoading && users.length === 0) return <RowListSkeleton label="Ładowanie…" />;
+  // Bez paska (dawny układ): szkielet i pusty stan poza ramką listy.
+  if (!toolbar && isLoading && users.length === 0) return <RowListSkeleton label="Ładowanie…" />;
 
-  if (users.length === 0) {
-    return (
-      <div className="rounded-card bg-surface">
-        <EmptyState
-          headingLevel={2}
-          icon={Users}
-          title={isFiltered ? 'Brak pasujących pracowników' : 'Twój zespół jest jeszcze pusty'}
-          description={isFiltered ? 'Zmień wyszukiwaną frazę albo wybierz inny dział.' : 'Zaproś pierwszą osobę albo zaimportuj cały zespół z pliku CSV.'}
-          action={isFiltered ? undefined : emptyAction}
-        />
-      </div>
-    );
-  }
+  const emptyState = (
+    <EmptyState
+      headingLevel={2}
+      icon={Users}
+      title={isFiltered ? 'Brak pasujących pracowników' : 'Twój zespół jest jeszcze pusty'}
+      description={isFiltered ? 'Zmień wyszukiwaną frazę albo filtry.' : 'Zaproś pierwszą osobę albo zaimportuj cały zespół z pliku CSV.'}
+      action={isFiltered ? clearFiltersAction : emptyAction}
+    />
+  );
+
+  if (!toolbar && users.length === 0) return <div className="rounded-card bg-surface">{emptyState}</div>;
 
   const busy = busyUserId !== null;
   // Fokus wraca na „•••” tego wiersza (potwierdzenie znika razem z fokusem, B-190). Po udanym usunięciu wiersz znika - wtedy fokus
@@ -194,6 +224,10 @@ export default function UsersTable({
         sort={sort}
         onSort={onSort}
         footer={footer}
+        toolbar={toolbar}
+        // Z paskiem (D-329) wczytywanie i brak wyników idą pod tym samym paskiem w tej samej ramce (ta sama pozycja w drzewie) - pole
+        // szukania i filtry nie są montowane od nowa i nie tracą fokusu, gdy wynik jest pusty albo się wczytuje.
+        empty={toolbar ? (error ?? (isLoading ? <LoadingRows /> : emptyState)) : undefined}
         actions={(user) => {
           const items: RowMenuItem[] = [{ label: 'Edytuj', onSelect: () => onEdit(user) }];
           if (user.status === 'INVITED' && onResendInvite) {

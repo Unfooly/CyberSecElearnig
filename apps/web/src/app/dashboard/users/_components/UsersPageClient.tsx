@@ -2,14 +2,25 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import type { DepartmentOption, InviteUserResult, UserListItem, UsersListResponse } from '@/lib/users-types';
+import { UserStatus } from '@cyberszkolo/shared';
+import {
+  ASSIGNABLE_ROLES,
+  ROLE_LABELS,
+  type AssignableRole,
+  type DepartmentOption,
+  type InviteUserResult,
+  type UserListItem,
+  type UsersListResponse,
+  type UsersSummary,
+} from '@/lib/users-types';
 import { Plus, Upload } from '@/components/icons';
 import Button from '@/components/ui/Button';
 import { SearchInput, SelectField } from '@/components/ui/Fields';
 import { Pagination } from '@/components/ui/ListControls';
 import PageHeader from '@/components/ui/PageHeader';
-import { TableFooter } from '@/components/ui/Table';
+import { TableFooter, TableToolbar } from '@/components/ui/Table';
 import { plural } from '@/lib/plural';
+import TeamStats from './TeamStats';
 import UsersTable from './UsersTable';
 import InviteUserModal from './InviteUserModal';
 import EditUserModal from './EditUserModal';
@@ -25,10 +36,19 @@ export function rangeSummary(page: number, pageSize: number, shown: number, tota
   return `Wyświetlono ${from}–${from + shown - 1} z ${total} ${unit}`;
 }
 const SEARCH_DEBOUNCE_MS = 300;
+const SEARCH_ID = 'team-search';
 // Zgodne z USER_SORTS w API (apps/api/src/users/dto/list-users-query.dto.ts) - inna wartość z adresu jest pomijana (lista bez sortowania).
 const SORTS = ['name', '-name', 'email', '-email', 'department', '-department', 'role', '-role', 'status', '-status'] as const;
 
-/** Stan listy z adresu (`?q=&dzial=&sort=&strona=`) - odświeżenie strony i link zachowują filtry, sortowanie i stronę. */
+// Filtry roli i statusu (D-329) - wartości zgodne z API (`role`, `status` w ListUsersQueryDto); inna wartość z adresu = brak filtra.
+const STATUS_OPTIONS: readonly { value: UserStatus; label: string }[] = [
+  { value: UserStatus.ACTIVE, label: 'Status: Aktywny' },
+  { value: UserStatus.INVITED, label: 'Status: Zaproszony' },
+];
+const oneOf = <T extends string>(value: string | null | undefined, allowed: readonly T[]): T | '' =>
+  value && (allowed as readonly string[]).includes(value) ? (value as T) : '';
+
+/** Stan listy z adresu (`?q=&dzial=&rola=&status=&sort=&strona=`) - odświeżenie strony i link zachowują filtry, sortowanie i stronę. */
 // Wartości przycięte do limitów API (szukanie do 100 znaków, strona do 100 000) - ręcznie zmieniony adres nie kończy się błędem 400.
 function readState(params: URLSearchParams | null) {
   const sort = params?.get('sort') ?? null;
@@ -36,6 +56,8 @@ function readState(params: URLSearchParams | null) {
   return {
     q: (params?.get('q') ?? '').trim().slice(0, 100),
     departmentId: params?.get('dzial') ?? '',
+    role: oneOf(params?.get('rola'), ASSIGNABLE_ROLES),
+    status: oneOf(params?.get('status'), STATUS_OPTIONS.map((option) => option.value)),
     sort: sort && (SORTS as readonly string[]).includes(sort) ? sort : null,
     page: Number.isInteger(page) && page >= 1 ? Math.min(page, 100_000) : 1,
   };
@@ -55,8 +77,13 @@ export default function UsersPageClient() {
   const [searchInput, setSearchInput] = useState(initial.q);
   const [search, setSearch] = useState(initial.q);
   const [departmentId, setDepartmentId] = useState(initial.departmentId);
+  const [role, setRole] = useState<AssignableRole | ''>(initial.role);
+  const [status, setStatus] = useState<UserStatus | ''>(initial.status);
   const [sort, setSort] = useState<string | null>(initial.sort);
   const [departments, setDepartments] = useState<DepartmentOption[]>([]);
+  // Karty nad listą (D-329): null = jeszcze nie wczytano albo błąd - kreska zamiast liczby.
+  const [summary, setSummary] = useState<UsersSummary | null>(null);
+  const [departmentsLoaded, setDepartmentsLoaded] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -96,13 +123,15 @@ export default function UsersPageClient() {
     const next = new URLSearchParams();
     if (search.trim()) next.set('q', search.trim());
     if (departmentId) next.set('dzial', departmentId);
+    if (role) next.set('rola', role);
+    if (status) next.set('status', status);
     if (sort) next.set('sort', sort);
     if (page > 1) next.set('strona', String(page));
     const query = next.toString();
     const url = `${pathname}${query ? `?${query}` : ''}`;
     lastWrittenQuery.current = query;
     if (`${window.location.pathname}${window.location.search}` !== url) window.history.replaceState(window.history.state, '', url);
-  }, [pathname, search, departmentId, sort, page]);
+  }, [pathname, search, departmentId, role, status, sort, page]);
 
   // Adres zmieniony z zewnątrz (np. klik „Zespół” w menu na tej samej stronie, wstecz) - stan idzie za adresem. Zależność od tekstu
   // adresu, nie od obiektu: własny replaceState daje ten sam tekst co stan, więc nic się nie zmienia (bez pętli).
@@ -116,6 +145,8 @@ export default function UsersPageClient() {
       setSearchInput(next.q);
     }
     if (next.departmentId !== departmentId) setDepartmentId(next.departmentId);
+    if (next.role !== role) setRole(next.role);
+    if (next.status !== status) setStatus(next.status);
     if (next.sort !== sort) setSort(next.sort);
     if (next.page !== page) setPage(next.page);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- tylko zmiana adresu
@@ -131,12 +162,15 @@ export default function UsersPageClient() {
   const fetchUsers = useCallback(async () => {
     const requestId = latestRequestId.current + 1;
     latestRequestId.current = requestId;
+    let keepLoading = false;
     setIsLoading(true);
     setLoadError(null);
     try {
       const query = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
       if (search.trim()) query.set('search', search.trim());
       if (departmentId) query.set('departmentId', departmentId);
+      if (role) query.set('role', role);
+      if (status) query.set('status', status);
       if (sort) query.set('sort', sort);
       const response = await fetch(`/api/users?${query.toString()}`);
       if (requestId !== latestRequestId.current) {
@@ -162,33 +196,47 @@ export default function UsersPageClient() {
       // nieistniejącą stronę - wracamy na ostatnią, która ma dane.
       const lastPage = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
       if (page > lastPage) {
+        // Zostajemy w stanie wczytywania do odpowiedzi dla ostatniej strony (bez mignięcia pustego stanu pod paskiem).
+        keepLoading = true;
         setPage(lastPage);
         return;
       }
       setUsers(data.items);
       setTotal(data.total);
+      setSummary(data.summary ?? null);
       setLoadedPage(page);
     } catch {
       if (requestId === latestRequestId.current) {
         setLoadError('Nie udało się połączyć z serwerem.');
       }
     } finally {
-      if (requestId === latestRequestId.current) {
+      if (requestId === latestRequestId.current && !keepLoading) {
         setIsLoading(false);
       }
     }
-  }, [page, search, departmentId, sort]);
+  }, [page, search, departmentId, role, status, sort]);
 
   useEffect(() => {
     void fetchUsers();
   }, [fetchUsers, reloadKey]);
 
-  useEffect(() => {
+  // Błąd przy ponownym pobraniu zostawia ostatnią znaną listę (karta „Działy” bez skoku do kreski).
+  const loadDepartments = useCallback(() => {
     fetch('/api/users/departments')
-      .then((response) => (response.ok ? response.json() : []))
-      .then((data) => setDepartments(data as DepartmentOption[]))
-      .catch(() => setDepartments([]));
+      .then((response) => {
+        if (!response.ok) throw new Error('departments');
+        return response.json();
+      })
+      .then((data) => {
+        setDepartments(data as DepartmentOption[]);
+        setDepartmentsLoaded(true);
+      })
+      .catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    loadDepartments();
+  }, [loadDepartments]);
 
   async function handleDelete(user: UserListItem) {
     // Jedna akcja na wiersz naraz (B-190): podwójne kliknięcie nie wyśle drugiego DELETE (404) ani drugiego zaproszenia (limit dzienny).
@@ -259,7 +307,7 @@ export default function UsersPageClient() {
   }
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const isFiltered = search.trim() !== '' || departmentId !== '';
+  const isFiltered = search.trim() !== '' || departmentId !== '' || role !== '' || status !== '';
 
   const inviteButton = (
     <Button onClick={() => setShowInvite(true)} icon={<Plus size={16} strokeWidth={2.4} aria-hidden="true" />}>
@@ -267,41 +315,98 @@ export default function UsersPageClient() {
     </Button>
   );
 
+  function clearFilters() {
+    setSearchInput('');
+    setSearch('');
+    setDepartmentId('');
+    setRole('');
+    setStatus('');
+    setPage(1);
+    // Przycisk znika razem z pustym stanem - fokus na pole szukania, nie na `body` (WCAG 2.4.3).
+    document.getElementById(SEARCH_ID)?.focus();
+  }
+
+  // Pasek w ramce listy (D-329, makieta „new desig” Zespół): szukanie po lewej, filtry działu, roli i statusu po prawej.
+  const toolbar = (
+    <TableToolbar>
+      <form role="search" className="w-full sm:w-72" onSubmit={(event) => event.preventDefault()}>
+        <SearchInput
+          id={SEARCH_ID}
+          value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)}
+          placeholder="Szukaj pracownika lub e-mail…"
+          aria-label="Szukaj pracowników po imieniu, nazwisku lub e-mailu"
+          name="q"
+          maxLength={100}
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </form>
+      <div className="grid w-full grid-cols-1 gap-2.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+        <SelectField
+          aria-label="Filtruj po dziale"
+          name="dzial"
+          value={departmentId}
+          onChange={(event) => {
+            setDepartmentId(event.target.value);
+            setPage(1);
+          }}
+          className="sm:w-auto"
+        >
+          <option value="">Wszystkie działy</option>
+          {departments.map((department) => (
+            <option key={department.id} value={department.id}>
+              {department.name}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField
+          aria-label="Filtruj po roli"
+          name="rola"
+          value={role}
+          onChange={(event) => {
+            setRole(event.target.value as AssignableRole | '');
+            setPage(1);
+          }}
+          className="sm:w-auto"
+        >
+          <option value="">Wszystkie role</option>
+          {ASSIGNABLE_ROLES.map((value) => (
+            <option key={value} value={value}>
+              {ROLE_LABELS[value]}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField
+          aria-label="Filtruj po statusie"
+          name="status"
+          value={status}
+          onChange={(event) => {
+            setStatus(event.target.value as UserStatus | '');
+            setPage(1);
+          }}
+          className="sm:w-auto"
+        >
+          <option value="">Status: Wszystkie</option>
+          {STATUS_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+    </TableToolbar>
+  );
+
   return (
     <div>
-      {/* Nagłówek wg makiety „zespol”: tytuł, po prawej wyszukiwarka, filtr działu, import i jeden przycisk główny. */}
+      {/* Nagłówek wg makiety „new desig” Zespół (D-329): ścieżka, tytuł z podtytułem, po prawej import i jedyny przycisk główny. */}
       <PageHeader
         title="Zespół"
+        breadcrumbs={[{ label: 'Organizacja' }, { label: 'Zespół' }]}
+        subtitle="Zarządzanie pracownikami, działami, rolami i dostępem do platformy"
         actions={
           <>
-            <SearchInput
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Szukaj…"
-              aria-label="Szukaj pracowników po imieniu, nazwisku lub e-mailu"
-              name="q"
-              maxLength={100}
-              autoComplete="off"
-              // Telefon: szukanie w osobnym wierszu na całą szerokość (`!` - PageHeader daje dzieciom flex-1).
-              className="!basis-full sm:w-[250px] sm:!basis-auto"
-            />
-            <SelectField
-              aria-label="Filtruj po dziale"
-              name="dzial"
-              value={departmentId}
-              onChange={(event) => {
-                setDepartmentId(event.target.value);
-                setPage(1);
-              }}
-              className="sm:w-auto"
-            >
-              <option value="">Wszystkie działy</option>
-              {departments.map((department) => (
-                <option key={department.id} value={department.id}>
-                  {department.name}
-                </option>
-              ))}
-            </SelectField>
             <Button variant="secondary" onClick={() => setShowImportCsv(true)} icon={<Upload size={16} strokeWidth={2.2} aria-hidden="true" />}>
               Importuj CSV
             </Button>
@@ -309,6 +414,8 @@ export default function UsersPageClient() {
           </>
         }
       />
+
+      <TeamStats summary={summary} departments={departmentsLoaded ? departments : null} />
 
       {notice && (
         <p
@@ -329,44 +436,50 @@ export default function UsersPageClient() {
         </p>
       )}
 
-      {loadError ? (
-        // Błąd ładowania zamiast listy: wcześniej pod alertem stał pusty stan „Twój zespół jest jeszcze pusty” (B-190).
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-btn bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">
-          <span>{loadError}</span>
-          <Button variant="secondary" size="sm" onClick={reload}>
-            Spróbuj ponownie
+      {/* Błąd ładowania pod paskiem w ramce listy (D-329), a nie zamiast niej: pole szukania i filtry zostają (fokus, zmiana filtra), a pod
+          paskiem nie stoi pusty stan „Twój zespół jest jeszcze pusty” (B-190). */}
+      <UsersTable
+        users={loadError ? [] : users}
+        isLoading={isLoading}
+        error={
+          loadError && (
+            <div role="alert" className="m-4 flex flex-wrap items-center justify-between gap-3 rounded-btn bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink sm:m-5">
+              <span>{loadError}</span>
+              <Button variant="secondary" size="sm" onClick={reload}>
+                Spróbuj ponownie
+              </Button>
+            </div>
+          )
+        }
+        onEdit={setEditingUser}
+        onDelete={handleDelete}
+        onResendInvite={handleResendInvite}
+        busyUserId={busyUserId}
+        isFiltered={isFiltered}
+        emptyAction={inviteButton}
+        toolbar={toolbar}
+        clearFiltersAction={
+          <Button variant="secondary" onClick={clearFilters}>
+            Wyczyść filtry
           </Button>
-        </div>
-      ) : (
-        <>
-          <UsersTable
-            users={users}
-            isLoading={isLoading}
-            onEdit={setEditingUser}
-            onDelete={handleDelete}
-            onResendInvite={handleResendInvite}
-            busyUserId={busyUserId}
-            isFiltered={isFiltered}
-            emptyAction={inviteButton}
-            sort={sort}
-            onSort={(next) => {
-              setSort(next);
-              setPage(1);
-            }}
-            // Stopka w ramce listy (D-314, makieta „zespol”): licznik po lewej, stronicowanie po prawej (tylko gdy stron jest więcej).
-            footer={
-              <TableFooter
-                summary={rangeSummary(loadedPage, PAGE_SIZE, users.length, total)}
-                pagination={
-                  totalPages > 1 ? (
-                    <Pagination page={Math.min(page, totalPages)} pages={totalPages} onPage={setPage} label="Strony listy pracowników" />
-                  ) : undefined
-                }
-              />
+        }
+        sort={sort}
+        onSort={(next) => {
+          setSort(next);
+          setPage(1);
+        }}
+        // Stopka w ramce listy (D-314, makieta „zespol”): licznik po lewej, stronicowanie po prawej (tylko gdy stron jest więcej).
+        footer={
+          <TableFooter
+            summary={rangeSummary(loadedPage, PAGE_SIZE, users.length, total)}
+            pagination={
+              totalPages > 1 ? (
+                <Pagination page={Math.min(page, totalPages)} pages={totalPages} onPage={setPage} label="Strony listy pracowników" />
+              ) : undefined
             }
           />
-        </>
-      )}
+        }
+      />
 
       {showInvite && <InviteUserModal departments={departments} onClose={() => setShowInvite(false)} onCreated={handleInvited} />}
 
@@ -382,7 +495,16 @@ export default function UsersPageClient() {
         />
       )}
 
-      {showImportCsv && <ImportUsersModal onClose={() => setShowImportCsv(false)} onChanged={reload} />}
+      {showImportCsv && (
+        <ImportUsersModal
+          onClose={() => setShowImportCsv(false)}
+          // Import zakłada brakujące działy - odświeżamy też listę działów (karta „Działy” i filtr).
+          onChanged={() => {
+            reload();
+            loadDepartments();
+          }}
+        />
+      )}
     </div>
   );
 }

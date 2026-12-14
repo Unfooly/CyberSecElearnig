@@ -149,7 +149,7 @@ describe('CoursesPage', () => {
 
     vi.stubGlobal('fetch', withName('Anna'));
     const { unmount } = render(await CoursesPage());
-    expect(screen.getByRole('heading', { level: 1, name: 'Cześć, Anna!' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Cześć, Anna' })).toBeInTheDocument();
     unmount();
 
     vi.stubGlobal('fetch', withName('   '));

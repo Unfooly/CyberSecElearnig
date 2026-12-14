@@ -13,16 +13,19 @@ export default function CourseThumbnail({
   thumbnail,
   title,
   loading = 'lazy',
+  className = 'block aspect-video w-full rounded-card border border-border bg-paper object-cover',
 }: {
   contentBase: string;
   thumbnail: string | null | undefined;
   title: string;
   loading?: 'lazy' | 'eager';
+  /** Klasy obrazka; domyślnie kafelek 16:9 z ramką (katalog). Okładki na całą kartę (D-339) podają własne. */
+  className?: string;
 }) {
   const src = withStaticFragment(contentAssetUrl(contentBase, thumbnail, 'image'), usePrefersReducedMotion());
   if (!src) return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- zasób z CONTENT_BASE_URL (CSP img-src), SVG wyłącznie przez <img> (D-051)
-    <img src={src} alt="" data-title={title || undefined} referrerPolicy="no-referrer" loading={loading} className="block aspect-video w-full rounded-card border border-border bg-paper object-cover" />
+    <img src={src} alt="" data-title={title || undefined} referrerPolicy="no-referrer" loading={loading} className={className} />
   );
 }

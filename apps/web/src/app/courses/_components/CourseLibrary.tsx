@@ -20,8 +20,17 @@ function matchesTab(course: CourseAssignmentSummary, tab: Tab | null): boolean {
 // „Twoje moduły” wg makiety `start` (redesign saas, D-306): w nagłówku filtr Wszystkie / Obowiązkowe / Zaległe z licznikami (ten sam
 // SegmentFilter co listy admina) i kategoria. Filtrowanie po stronie klienta jednej, już pobranej listy przypisanych modułów - filtr
 // kategorii zawęża tę listę, nie odkrywa nowych kursów (te są w katalogu niżej).
-// Karty w siatce są kompaktowe, bez okładek (D-317) - adres treści (okładki) potrzebuje tylko karta „Aktualnie realizujesz” i katalog.
-export default function CourseLibrary({ courses }: { courses: CourseAssignmentSummary[] }) {
+// Karty w siatce to klikalne okładki (D-339, zastępuje kompaktowe karty z D-317), do 4 w rzędzie; aktywny moduł (ten z karty
+// „Aktywna misja”) wyróżniony obwódką.
+export default function CourseLibrary({
+  courses,
+  contentBase,
+  activeCourseId = null,
+}: {
+  courses: CourseAssignmentSummary[];
+  contentBase: string;
+  activeCourseId?: string | null;
+}) {
   const [tab, setTab] = useState<Tab | null>(null);
   const [category, setCategory] = useState<string>('all');
   const categories = Array.from(new Set(courses.map((c) => c.category)));
@@ -29,8 +38,8 @@ export default function CourseLibrary({ courses }: { courses: CourseAssignmentSu
 
   return (
     <section aria-labelledby="my-cases-heading">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="my-cases-heading" className="text-[22px] font-bold tracking-[-0.015em]">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="my-cases-heading" className="text-lg font-semibold tracking-[-0.01em]">
           Twoje moduły
         </h2>
         <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
@@ -46,7 +55,7 @@ export default function CourseLibrary({ courses }: { courses: CourseAssignmentSu
           />
           <label className="w-full sm:w-auto">
             <span className="sr-only">Kategoria</span>
-            <SelectField value={category} onChange={(event) => setCategory(event.target.value)} className="h-12 [&_select]:h-12">
+            <SelectField value={category} onChange={(event) => setCategory(event.target.value)}>
               <option value="all">Wszystkie kategorie</option>
               {categories.map((c) => (
                 <option key={c} value={c}>
@@ -66,10 +75,10 @@ export default function CourseLibrary({ courses }: { courses: CourseAssignmentSu
           <EmptyState icon={Library} title="Brak modułów w tym widoku" description="Zmień filtr albo kategorię, żeby zobaczyć pozostałe szkolenia." />
         )
       ) : (
-        <ul className="grid grid-cols-1 gap-[26px] sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filtered.map((course) => (
             <li key={course.assignmentId} className="min-w-0">
-              <CourseCard course={course} />
+              <CourseCard course={course} contentBase={contentBase} active={course.courseId === activeCourseId} />
             </li>
           ))}
         </ul>

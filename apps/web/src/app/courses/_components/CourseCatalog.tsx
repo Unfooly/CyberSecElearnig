@@ -68,8 +68,9 @@ export default function CourseCatalog({ courses, contentBase = LOCAL_CONTENT_BAS
                     Nie udało się rozpocząć modułu. Spróbuj ponownie.
                   </p>
                 )}
+                {/* Neutralny (D-339): jedyny pełny fiolet na stronie to „Kontynuuj/Zacznij moduł” na karcie „Aktywna misja”. */}
                 <Button
-                  variant="primary"
+                  variant="outline"
                   className="mt-auto w-full"
                   disabled={pendingId === course.courseId}
                   aria-label={pendingId === course.courseId ? undefined : `Zacznij moduł: ${course.title}`}

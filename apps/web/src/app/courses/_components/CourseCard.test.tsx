@@ -18,85 +18,82 @@ const base: CourseAssignmentSummary = {
   totalBlocks: 4,
 };
 
-describe('CourseCard - kompaktowa karta modułu (D-317)', () => {
-  it('nowy: tytuł, czas, status, pasek 0%; jeden neutralny przycisk „Zacznij moduł” z tytułem w nazwie', () => {
-    render(<CourseCard course={base} />);
+const renderCard = (course: CourseAssignmentSummary, active = false) => render(<CourseCard course={course} contentBase="/content" active={active} />);
 
-    expect(screen.getByRole('heading', { level: 3, name: 'Rozpoznawanie phishingu' })).toBeInTheDocument();
-    expect(screen.getByText('8 min')).toBeInTheDocument();
-    expect(screen.getByText('Nierozpoczęty')).toBeInTheDocument();
-    const bar = screen.getByRole('progressbar', { name: 'Postęp modułu Rozpoznawanie phishingu' });
-    expect(bar).toHaveAttribute('aria-valuenow', '0');
-    // Procent tylko dla oka - czytnik dostaje wartość z paska (bez podwójnego odczytu).
-    expect(screen.getByText('0%')).toHaveAttribute('aria-hidden', 'true');
-    // Nazwa linku z tytułem - kilka kart z tym samym napisem jest rozróżnialnych dla czytnika (B-190).
-    const link = screen.getByRole('link', { name: 'Zacznij moduł: Rozpoznawanie phishingu' });
-    expect(link).toHaveTextContent('Zacznij moduł');
-    expect(link).toHaveAttribute('href', '/courses/course-1');
-    expect(link).toHaveClass('w-full', 'border-ink/20', 'bg-surface');
+describe('CourseCard - klikalna okładka modułu (D-339)', () => {
+  it('cała karta jest jednym linkiem do modułu: status, tytuł, czas i procent w nazwie; bez osobnego przycisku', () => {
+    renderCard(base);
+
+    const link = screen.getByRole('link');
     expect(screen.getAllByRole('link')).toHaveLength(1);
-  });
-
-  it('bez okładki (ilustracja tylko na karcie „Aktualnie realizujesz”) - mała ikona tematu, neutralna dla nierozpoczętego', () => {
-    const { container } = render(<CourseCard course={{ ...base, thumbnail: 'assets/m/miniatura.1a2b3c4d.svg' }} />);
-    expect(container.querySelector('img')).toBeNull();
-    const icon = container.querySelector('[data-course-icon]');
-    expect(icon).toHaveAttribute('data-course-icon', 'neutral');
-    expect(icon).toHaveAttribute('aria-hidden', 'true');
-    expect(icon?.querySelector('svg')).not.toBeNull();
-  });
-
-  it('rozpoczęty i zaległy rozpoczęty: „Kontynuuj moduł”, ikona w akcencie, pasek w procentach bloków', () => {
-    const { container, unmount } = render(<CourseCard course={{ ...base, status: 'IN_PROGRESS', currentBlockIndex: 2 }} />);
-    expect(screen.getByRole('link', { name: 'Kontynuuj moduł: Rozpoznawanie phishingu' })).toBeInTheDocument();
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
-    expect(screen.getByText('50%')).toHaveAttribute('aria-hidden', 'true');
-    expect(container.querySelector('[data-course-icon]')).toHaveAttribute('data-course-icon', 'active');
-    unmount();
-
-    render(<CourseCard course={{ ...base, status: 'OVERDUE', currentBlockIndex: 1 }} />);
-    expect(screen.getByRole('link', { name: 'Kontynuuj moduł: Rozpoznawanie phishingu' })).toBeInTheDocument();
-    expect(screen.getByText('Zaległy')).toBeInTheDocument();
-    expect(screen.getByText('25%')).toBeInTheDocument();
-  });
-
-  it('zaległy, ale nigdy nieotwarty: „Zacznij moduł”, pasek 0%, ikona neutralna', () => {
-    const { container } = render(<CourseCard course={{ ...base, status: 'OVERDUE', currentBlockIndex: 0 }} />);
-    expect(screen.getByRole('link', { name: 'Zacznij moduł: Rozpoznawanie phishingu' })).toBeInTheDocument();
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
-    expect(container.querySelector('[data-course-icon]')).toHaveAttribute('data-course-icon', 'neutral');
-  });
-
-  it('ukończony: „Zobacz podsumowanie” (nie „Powtórz”) w stonowanym przycisku, pasek 100% w zieleni, wynik przy czasie', () => {
-    const { container } = render(<CourseCard course={{ ...base, status: 'COMPLETED', currentBlockIndex: 4, score: 75 }} />);
-
-    const link = screen.getByRole('link', { name: 'Zobacz podsumowanie: Rozpoznawanie phishingu' });
-    expect(link).toHaveClass('bg-raised', 'text-muted');
+    expect(link).toHaveAttribute('href', '/courses/course-1');
+    expect(link).toHaveAccessibleName(/^Nie rozpoczęto\s*Rozpoznawanie phishingu\s*8 min · 0% ukończone$/);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Zacznij moduł|Kontynuuj moduł|Zobacz podsumowanie/)).not.toBeInTheDocument();
+    // Żadna karta w siatce nie jest pełnym fioletowym przyciskiem - jedyne CTA jest na karcie „Aktywna misja”.
     expect(link).not.toHaveClass('bg-accent-solid');
-    expect(screen.queryByRole('link', { name: /Powtórz/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
-    expect(container.querySelector('[role="progressbar"] > div')).toHaveClass('bg-success');
-    expect(screen.getByText('wynik 75%')).toBeInTheDocument();
   });
 
-  it('żadna karta w siatce nie ma pełnego fioletowego przycisku (jedno główne CTA na ekran - na karcie „Aktualnie realizujesz”)', () => {
-    for (const course of [base, { ...base, status: 'IN_PROGRESS' as const, currentBlockIndex: 1 }, { ...base, status: 'COMPLETED' as const, score: 90 }]) {
-      const { unmount } = render(<CourseCard course={course} />);
-      expect(screen.getByRole('link')).not.toHaveClass('bg-accent-solid');
-      unmount();
-    }
-  });
-
-  it('ukończony bez wyniku - bez „wynik”; rozpoczęty bez bloków - pasek 0%', () => {
-    const { unmount } = render(<CourseCard course={{ ...base, status: 'COMPLETED', score: null }} />);
-    expect(screen.queryByText(/wynik/)).not.toBeInTheDocument();
+  it('okładka z miniatury modułu na całej karcie (ozdobna, bez alt); bez miniatury - ikona tematu w tle', () => {
+    const { container, unmount } = renderCard({ ...base, thumbnail: 'assets/m/miniatura.1a2b3c4d.svg' });
+    const img = container.querySelector('img');
+    expect(img).not.toBeNull();
+    expect(img).toHaveAttribute('alt', '');
+    expect(img).toHaveClass('object-cover', 'h-full', 'w-full');
     unmount();
-    render(<CourseCard course={{ ...base, status: 'IN_PROGRESS', totalBlocks: 0 }} />);
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+
+    const { container: fallback } = renderCard(base);
+    expect(fallback.querySelector('img')).toBeNull();
+    expect(fallback.querySelector('svg')).not.toBeNull();
+  });
+
+  it('rozpoczęty: „W toku · X%” z procentem bloków; zaległy rozpoczęty: „Zaległy · X%”', () => {
+    const { unmount } = renderCard({ ...base, status: 'IN_PROGRESS', currentBlockIndex: 2 });
+    expect(screen.getByText('W toku · 50%')).toBeInTheDocument();
+    expect(screen.getByText(/8 min · 50% ukończone/)).toBeInTheDocument();
+    unmount();
+
+    renderCard({ ...base, status: 'OVERDUE', currentBlockIndex: 1 });
+    expect(screen.getByText('Zaległy · 25%')).toBeInTheDocument();
+  });
+
+  it('zaległy, ale nigdy nieotwarty: „Zaległy” bez procentu, 0% ukończone', () => {
+    renderCard({ ...base, status: 'OVERDUE', currentBlockIndex: 0 });
+    expect(screen.getByText('Zaległy')).toBeInTheDocument();
+    expect(screen.getByText(/0% ukończone/)).toBeInTheDocument();
+  });
+
+  it('ukończony: „Ukończony”, 100% i wynik; pasek w zieleni; bez wyniku - bez „wynik”', () => {
+    const { container, unmount } = renderCard({ ...base, status: 'COMPLETED', currentBlockIndex: 4, score: 75 });
+    expect(screen.getByText('Ukończony')).toBeInTheDocument();
+    expect(screen.getByText('8 min · 100% ukończone · wynik 75%')).toBeInTheDocument();
+    expect(container.querySelector('.bg-emerald-400')).not.toBeNull();
+    unmount();
+
+    renderCard({ ...base, status: 'COMPLETED', score: null });
+    expect(screen.queryByText(/wynik/)).not.toBeInTheDocument();
+  });
+
+  it('nierozpoczęty i rozpoczęty bez bloków: pasek bez wypełnienia', () => {
+    const { container, unmount } = renderCard(base);
+    expect(container.querySelector('.bg-purple-500, .bg-emerald-400, .bg-zinc-400')).toBeNull();
+    unmount();
+    const { container: noBlocks } = renderCard({ ...base, status: 'IN_PROGRESS', totalBlocks: 0 });
+    expect(screen.getByText('W toku · 0%')).toBeInTheDocument();
+    expect(noBlocks.querySelector('.bg-purple-500')).toBeNull();
+  });
+
+  it('aktywny moduł (z karty „Aktywna misja”) ma fioletową obwódkę; pozostałe nie', () => {
+    const { unmount } = renderCard({ ...base, status: 'IN_PROGRESS', currentBlockIndex: 1 }, true);
+    expect(screen.getByRole('link')).toHaveClass('ring-2', 'ring-accent');
+    expect(screen.getByRole('link')).toHaveAttribute('data-active', 'true');
+    unmount();
+    renderCard(base);
+    expect(screen.getByRole('link')).not.toHaveClass('ring-2');
   });
 
   it('bez pigułki „Obowiązkowy” - obowiązkowe pokazuje filtr nad listą', () => {
-    render(<CourseCard course={{ ...base, mandatory: true }} />);
+    renderCard({ ...base, mandatory: true });
     expect(screen.queryByText('Obowiązkowy')).not.toBeInTheDocument();
   });
 });

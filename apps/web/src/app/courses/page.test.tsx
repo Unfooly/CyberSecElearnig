@@ -133,7 +133,7 @@ describe('CoursesPage', () => {
 
     // Kurs jest w karcie „Następny moduł” i na liście „Twoje moduły” (D-222).
     expect(screen.getByRole('heading', { level: 2, name: 'Rozpoznawanie phishingu' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Zacznij moduł' })).toHaveAttribute('href', '/courses/course-1');
+    expect(screen.getByRole('link', { name: 'Rozpocznij naukę' })).toHaveAttribute('href', '/courses/course-1');
   });
 
   it('powitanie imieniem z GET /users/me/display-name; puste imię albo błąd - „Twoje szkolenia” (D-222)', async () => {
@@ -149,7 +149,7 @@ describe('CoursesPage', () => {
 
     vi.stubGlobal('fetch', withName('Anna'));
     const { unmount } = render(await CoursesPage());
-    expect(screen.getByRole('heading', { level: 1, name: 'Cześć, Anna' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Cześć, Anna!' })).toBeInTheDocument();
     unmount();
 
     vi.stubGlobal('fetch', withName('   '));
@@ -157,7 +157,7 @@ describe('CoursesPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Twoje szkolenia' })).toBeInTheDocument();
   });
 
-  it('karta poziomu (numer, XP, pasek); bez rankingu na Starcie - ma własną stronę w menu (D-306)', async () => {
+  it('karta profilu (poziom, XP, pasek); bez pełnego rankingu na Starcie - tylko własne miejsce (D-340)', async () => {
     mockCookieValue(VALID_TOKEN);
     const fetchMock = vi
       .fn()
@@ -168,11 +168,47 @@ describe('CoursesPage', () => {
 
     render(await CoursesPage());
 
-    expect(screen.getByRole('heading', { level: 2, name: 'Poziom 2' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Twój profil' })).toBeInTheDocument();
+    expect(screen.getByText('Poziom 2')).toBeInTheDocument();
     expect(screen.getByText(`${gamificationResponse.xp} XP`)).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Postęp do poziomu 3' })).toBeInTheDocument();
     expect(screen.queryByText('Ranking organizacji')).not.toBeInTheDocument();
-    expect(fetchMock.mock.calls.map(([url]) => String(url)).some((url) => url.includes('/gamification/leaderboard'))).toBe(false);
+    // Ranking nie przyszedł - bez statystyki miejsca.
+    expect(screen.queryByText(/w firmie/)).not.toBeInTheDocument();
+  });
+
+  it('D-340: miejsce w firmie z GET /gamification/leaderboard - tylko gdy ranking włączony i dostępny; „Jakub P.” z display-name', async () => {
+    mockCookieValue(VALID_TOKEN);
+    const me = { rank: 4, userId: 'user-1', firstName: 'Jakub', lastInitial: 'P', avatarUrl: null, level: 2, xp: 150, pinned: [], department: null };
+    const withLeaderboard = (leaderboard: unknown) =>
+      vi
+        .fn()
+        .mockResolvedValueOnce({ ok: true, json: async () => [] })
+        .mockResolvedValueOnce({ ok: true, json: async () => [] })
+        .mockResolvedValueOnce({ ok: true, json: async () => gamificationResponse })
+        .mockResolvedValueOnce({ ok: true, json: async () => ({ firstName: 'Jakub', lastInitial: 'P' }) })
+        .mockResolvedValueOnce({ ok: true, json: async () => [] })
+        .mockResolvedValueOnce({ ok: true, json: async () => [] })
+        .mockResolvedValueOnce({ ok: true, json: async () => leaderboard });
+
+    const fetchMock = withLeaderboard({ enabled: true, available: true, top: [me], me });
+    vi.stubGlobal('fetch', fetchMock);
+    const { unmount } = render(await CoursesPage());
+    expect(String(fetchMock.mock.calls[6][0])).toMatch(/\/gamification\/leaderboard$/);
+    expect(screen.getByText('#4 w firmie')).toBeInTheDocument();
+    expect(screen.getByText('Jakub P.')).toBeInTheDocument();
+    unmount();
+
+    for (const leaderboard of [
+      { enabled: false, available: true, top: [], me },
+      { enabled: true, available: false, top: [], me },
+    ]) {
+      vi.stubGlobal('fetch', withLeaderboard(leaderboard));
+      const { unmount: unmountHidden } = render(await CoursesPage());
+      expect(screen.queryByText(/w firmie/)).not.toBeInTheDocument();
+      expect(screen.queryByText('#4')).not.toBeInTheDocument();
+      unmountHidden();
+    }
   });
 
   it('D-268: karta gracza pokazuje tylko odznaki przypięte w profilu (GET /gamification/badges), w kolejności przypięcia', async () => {

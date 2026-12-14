@@ -4,6 +4,7 @@ import Card from '@/components/ui/Card';
 import { FOCUS_RING } from '@/components/ui/Button';
 import UiProgressBar from '@/components/ui/ProgressBar';
 import { achievementImage, type GamificationOverview, type PinnedAchievement } from '@/lib/gamification-types';
+import AvatarDisplay from './AvatarDisplay';
 
 export const XP = new Intl.NumberFormat('pl-PL');
 
@@ -12,45 +13,101 @@ export function xpToNextLevel(overview: Pick<GamificationOverview, 'xp' | 'nextL
   return Math.max(0, overview.nextLevelXp - overview.xp);
 }
 
-// Karta „Twój postęp” (D-306, wygląd D-339 wg makiety „new desig” Moduły): numer poziomu w fioletowym pierścieniu, „Poziom N” i
-// „XP / próg”, pasek do następnego poziomu z podpisem „X XP do Poziomu N+1”; pod kreską przypięte odznaki (D-112, tylko przypięte -
-// D-268) wprost na białym tle i link „Wszystkie osiągnięcia”. Liczba ukończonych modułów jest w podtytule strony (D-339).
-export default function UserGamificationCard({ overview, pinned = [] }: { overview: GamificationOverview; pinned?: PinnedAchievement[] }) {
+/** „Jakub P.” → „JP” (awatar bez obrazka); brak imienia - ikona domyślna. */
+function initialsOf(name: string | null): string | undefined {
+  const letters = (name ?? '')
+    .split(/\s+/)
+    .map((word) => word.charAt(0))
+    .join('')
+    .toUpperCase();
+  return letters.length > 0 ? letters.slice(0, 2) : undefined;
+}
+
+/** Liczba zdobytych i wszystkich osiągnięć (z GET /gamification/badges); null - lista nie przyszła. */
+export interface BadgeCount {
+  unlocked: number;
+  total: number;
+}
+
+// Karta „Twój profil” (D-306; wygląd wg drugiej makiety „Moduły”, D-340): awatar użytkownika (zamiast lisa z makiety - brak assetu,
+// decyzja właściciela), imię z inicjałem nazwiska, pigułka „Poziom N” (nazwy poziomów - osobny PR), pasek statystyk tylko z danymi, które
+// są (miejsce w firmie - gdy ranking włączony i dostępny; XP; seria dni - osobny PR), pasek do następnego poziomu, „Osiągnięcia (X z Y)”
+// z przypiętymi odznakami (D-268) i linkiem.
+export default function UserGamificationCard({
+  overview,
+  pinned = [],
+  name = null,
+  rank = null,
+  badges = null,
+}: {
+  overview: GamificationOverview;
+  pinned?: PinnedAchievement[];
+  /** „Jakub P.” z GET /users/me/display-name; null - bez linii. */
+  name?: string | null;
+  /** Miejsce w rankingu organizacji; null - ranking wyłączony, niedostępny albo nie przyszedł (bez statystyki). */
+  rank?: number | null;
+  badges?: BadgeCount | null;
+}) {
   const percent = Math.round(Math.min(100, Math.max(0, overview.currentLevelProgressPercent)));
   const missing = xpToNextLevel(overview);
+  const stats = [
+    rank !== null ? { value: `#${rank}`, label: 'w firmie' } : null,
+    { value: XP.format(overview.xp), label: 'XP' },
+  ].filter((stat): stat is { value: string; label: string } => stat !== null);
 
   return (
-    <Card className="flex flex-col p-6">
-      <section aria-labelledby="level-heading" className="flex flex-1 flex-col">
-        <p className="text-[13px] font-medium text-accent-ink">Twój postęp</p>
-        <div className="mt-3 flex items-center gap-4">
-          <span
-            aria-hidden="true"
-            className="grid h-16 w-16 shrink-0 place-items-center rounded-full border-[3px] border-accent text-[24px] font-bold text-accent-ink [font-variant-numeric:tabular-nums]"
-          >
-            {overview.level}
-          </span>
-          <div className="min-w-0">
-            <h2 id="level-heading" className="text-xl font-semibold leading-tight">
-              Poziom {overview.level}
-            </h2>
-            <p className="text-[13px] text-muted [font-variant-numeric:tabular-nums]">
-              {XP.format(overview.xp)} / {XP.format(overview.nextLevelXp)} XP
-            </p>
-          </div>
-        </div>
+    <Card className="p-5">
+      <section aria-labelledby="profile-heading">
+        <h2 id="profile-heading" className="text-base font-semibold">
+          Twój profil
+        </h2>
 
-        <div className="mt-4">
-          <UiProgressBar value={percent} label={`Postęp do poziomu ${overview.level + 1}`} />
-          <p className="mt-2 text-xs font-medium text-accent-ink [font-variant-numeric:tabular-nums]">
-            {XP.format(missing)} XP do Poziomu {overview.level + 1}
+        <div className="mt-3 flex flex-col items-center text-center">
+          <span className="rounded-full shadow-card">
+            <AvatarDisplay avatarUrl={overview.avatarUrl} size="lg" label="Twój avatar" initials={initialsOf(name)} />
+          </span>
+          {name && <p className="mt-3 text-base font-bold">{name}</p>}
+          <p className="mt-1.5 rounded-full bg-accent-soft px-3 py-0.5 text-sm font-semibold text-accent-ink [font-variant-numeric:tabular-nums]">
+            Poziom {overview.level}
           </p>
         </div>
 
+        <dl className={`mt-4 grid gap-2 rounded-xl bg-raised p-3 text-center ${stats.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          {stats.map((stat) => (
+            <div key={stat.label} className="flex flex-col-reverse">
+              <dt className="text-xs text-muted">{stat.label}</dt>
+              <dd className="text-sm font-semibold [font-variant-numeric:tabular-nums]">{stat.value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <div className="mt-4">
+          <p className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 text-sm [font-variant-numeric:tabular-nums]">
+            <span className="font-semibold">
+              Do Poziomu {overview.level + 1}: {XP.format(missing)} XP
+            </span>
+            <span className="text-xs text-muted">
+              {XP.format(overview.xp)} / {XP.format(overview.nextLevelXp)} XP
+            </span>
+          </p>
+          <UiProgressBar value={percent} label={`Postęp do poziomu ${overview.level + 1}`} thick />
+        </div>
+
         <div className="mt-5 border-t border-border pt-4">
-          <h3 className="text-[13px] font-medium text-muted">Osiągnięcia</h3>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <h3 className="text-sm font-semibold [font-variant-numeric:tabular-nums]">
+              Osiągnięcia{badges ? ` (${badges.unlocked} z ${badges.total})` : ''}
+            </h3>
+            <Link
+              href="/courses/achievements"
+              className={`inline-flex min-h-11 items-center gap-1 rounded-lg text-sm font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}
+            >
+              Zobacz osiągnięcia
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          </div>
           {pinned.length > 0 ? (
-            <ul className="mt-2.5 flex flex-wrap gap-2.5" aria-label="Przypięte odznaki">
+            <ul className="mt-1 flex flex-wrap gap-2.5" aria-label="Przypięte odznaki">
               {pinned.map((badge) => {
                 const image = achievementImage(badge.icon);
                 return (
@@ -66,17 +123,9 @@ export default function UserGamificationCard({ overview, pinned = [] }: { overvi
               })}
             </ul>
           ) : (
-            <p className="mt-1.5 text-[13px] text-muted">Przypnij odznaki na stronie osiągnięć.</p>
+            <p className="mt-1 text-sm text-muted">Przypnij odznaki na stronie osiągnięć.</p>
           )}
         </div>
-
-        <Link
-          href="/courses/achievements"
-          className={`mt-auto inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg pt-3 text-sm font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}
-        >
-          Wszystkie osiągnięcia
-          <ArrowRight size={14} aria-hidden="true" />
-        </Link>
       </section>
     </Card>
   );

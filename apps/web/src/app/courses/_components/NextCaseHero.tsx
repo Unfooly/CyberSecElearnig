@@ -1,4 +1,4 @@
-import { ArrowRight, Trophy } from '@/components/icons';
+import { ArrowRight, Sparkles, Trophy } from '@/components/icons';
 import { ButtonLink } from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import { contentAssetUrl } from '@/lib/content-assets';
@@ -21,23 +21,24 @@ export function blocksProgress(course: Pick<CourseAssignmentSummary, 'currentBlo
   return { done, percent: course.totalBlocks > 0 ? Math.round((done / course.totalBlocks) * 100) : 0 };
 }
 
-/** Zaległy, ale nigdy nieotwarty moduł to wciąż „Zacznij”, nie „Kontynuuj” (karta w siatce pokazuje wtedy pasek 0%, D-317). */
+/** Zaległy, ale nigdy nieotwarty moduł to wciąż „Rozpocznij”, nie „Kontynuuj” (karta w siatce pokazuje wtedy pasek 0%, D-317). */
 export function isStarted(course: Pick<CourseAssignmentSummary, 'status' | 'currentBlockIndex'>): boolean {
   return course.status === 'IN_PROGRESS' || (course.status === 'OVERDUE' && course.currentBlockIndex > 0);
 }
 
-// Karta następnego modułu (D-306, wygląd D-339): tytuł, pasek z „X% · Y z Z bloków · N min” i jeden przycisk; okładka po prawej. Bez opisu
-// i „+X XP” z makiety - API przypisań nie podaje ani podtytułu modułu, ani nagrody (katalog pomija przypisane moduły, więc stamtąd też
-// nie). Wszystko ukończone - gratulacja bez przycisku.
+// Karta „Aktualna misja” (D-306; wygląd wg drugiej makiety „Moduły”, D-340): matowo-ciemna (stałe kolory - jasny tekst ma ten sam kontrast
+// w obu motywach), pigułka „Aktualna misja · +X XP” (XP z API, bez danych - bez XP), tytuł, opis modułu z API (brak - bez linii), pasek
+// z gradientem, „N min · Y z Z bloków” i procent po prawej, jedyny pełny fioletowy przycisk na stronie; okładka po prawej wtopiona
+// gradientem (na telefonie nad tekstem). Wszystko ukończone - gratulacja bez przycisku.
 export default function NextCaseHero({ courses, contentBase }: { courses: CourseAssignmentSummary[]; contentBase: string }) {
   if (courses.length === 0) {
     return (
       <Card className="flex h-full items-center p-6 sm:p-8">
         <section aria-labelledby="next-case-heading">
-          <h2 id="next-case-heading" className="text-[22px] font-extrabold tracking-[-0.01em]">
+          <h2 id="next-case-heading" className="text-2xl font-bold tracking-[-0.01em]">
             Nie masz jeszcze przypisanych modułów
           </h2>
-          <p className="mt-2 text-muted">Gdy administrator przypisze Ci szkolenie, pojawi się tutaj jako pierwszy moduł do ukończenia.</p>
+          <p className="mt-2 text-sm text-muted">Gdy administrator przypisze Ci szkolenie, pojawi się tutaj jako pierwszy moduł do ukończenia.</p>
         </section>
       </Card>
     );
@@ -52,10 +53,10 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
             <Trophy size={28} strokeWidth={2} />
           </span>
           <div>
-            <h2 id="next-case-heading" className="text-[22px] font-extrabold tracking-[-0.01em]">
+            <h2 id="next-case-heading" className="text-2xl font-bold tracking-[-0.01em]">
               Wszystkie moduły ukończone
             </h2>
-            <p className="mt-1 text-muted">Gratulacje! Nic więcej nie jest teraz wymagane.</p>
+            <p className="mt-1 text-sm text-muted">Gratulacje! Nic więcej nie jest teraz wymagane.</p>
           </div>
         </section>
       </Card>
@@ -66,58 +67,62 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
   const hasThumbnail = contentAssetUrl(contentBase, next.thumbnail, 'image') !== null;
   const { done, percent } = blocksProgress(next);
   const Icon = categoryIcon(next.category);
+  const description = next.subtitle?.trim() || null;
+  const xp = typeof next.completionXp === 'number' && next.completionXp > 0 ? next.completionXp : null;
 
-  // Karta „Aktywna misja” wg makiety „new desig” Moduły (D-339): matowo-czarna, zawsze ciemna (też w jasnym motywie - jasny tekst ma stały
-  // kontrast), tekst po lewej, okładka modułu po prawej wtopiona gradientem (telefon i lg: okładka nad tekstem). Jedyny pełny fioletowy przycisk na stronie.
   return (
     <section
       aria-labelledby="next-case-heading"
-      // Tekst i okładka obok siebie od md, ale przy lg (karta w kolumnie 8/12 obok menu, ~530 px) jedna pod drugą - kolumna tekstu miałaby
-      // ok. 200 px; znów obok siebie od xl.
-      className="grid h-full min-h-[260px] grid-cols-1 overflow-hidden rounded-2xl border border-zinc-800/80 bg-[#0B0C10] md:grid-cols-12 lg:grid-cols-1 xl:grid-cols-12"
+      className="grid min-h-[250px] grid-cols-1 overflow-hidden rounded-2xl border border-zinc-800 bg-[#0F1219] shadow-md md:grid-cols-12"
     >
-      <div className="flex min-w-0 flex-col justify-between p-6 sm:p-7 md:col-span-6 lg:col-auto xl:col-span-6">
+      <div className="flex min-w-0 flex-col justify-between p-6 sm:p-7 md:col-span-7">
         <div>
           <p className="flex flex-wrap items-center gap-2">
-            <span className="w-fit rounded-full border border-purple-500/30 bg-purple-500/15 px-2.5 py-1 text-[11px] font-medium uppercase tracking-wider text-purple-300">
-              Aktywna misja
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-purple-400/30 bg-purple-500/15 px-2.5 py-1 text-xs font-medium uppercase tracking-wider text-purple-200 [font-variant-numeric:tabular-nums]">
+              <Sparkles size={12} aria-hidden="true" />
+              Aktualna misja{xp !== null ? ` · +${xp} XP` : ''}
             </span>
             {next.status === 'OVERDUE' && (
-              <span className="w-fit rounded-full border border-amber-400/30 bg-amber-500/20 px-2.5 py-1 text-[11px] font-medium uppercase tracking-wider text-amber-200">
+              <span className="w-fit rounded-full border border-amber-400/30 bg-amber-500/20 px-2.5 py-1 text-xs font-medium uppercase tracking-wider text-amber-200">
                 Zaległy
               </span>
             )}
           </p>
-          <h2 id="next-case-heading" className="mt-3 text-2xl font-semibold leading-tight text-white [text-wrap:balance]">
+          <h2 id="next-case-heading" className="mt-3 text-2xl font-bold leading-tight text-white [text-wrap:balance]">
             {next.title}
           </h2>
+          {description && <p className="mt-2 max-w-md text-sm text-zinc-300">{description}</p>}
         </div>
         <div className="mt-6">
-          {next.totalBlocks > 0 && (
+          {next.totalBlocks > 0 ? (
             <>
-              <div
-                role="progressbar"
-                aria-label={`Postęp: ${next.title}`}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={percent}
-                className="h-1.5 overflow-hidden rounded-full bg-zinc-800"
-              >
-                <div className="h-full rounded-full bg-purple-500" style={{ width: `${percent}%` }} />
-              </div>
-              <p className="mt-2 text-xs text-zinc-400 [font-variant-numeric:tabular-nums]">
-                <span className="font-semibold text-purple-300">{percent}%</span> · {blocksText(done, next.totalBlocks)} · {next.durationMinutes} min
+              <p className="text-sm text-zinc-400 [font-variant-numeric:tabular-nums]">
+                {next.durationMinutes} min · {blocksText(done, next.totalBlocks)}
               </p>
+              <div className="mt-2 flex items-center gap-3">
+                <div
+                  role="progressbar"
+                  aria-label={`Postęp: ${next.title}`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={percent}
+                  className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-800"
+                >
+                  <div className="h-full rounded-full bg-gradient-to-r from-purple-500 to-indigo-400" style={{ width: `${percent}%` }} />
+                </div>
+                <span className="text-sm font-semibold text-white [font-variant-numeric:tabular-nums]">{percent}%</span>
+              </div>
             </>
+          ) : (
+            <p className="text-sm text-zinc-400 [font-variant-numeric:tabular-nums]">{next.durationMinutes} min</p>
           )}
-          {next.totalBlocks === 0 && <p className="text-xs text-zinc-400 [font-variant-numeric:tabular-nums]">{next.durationMinutes} min</p>}
           <ButtonLink href={`/courses/${next.courseId}`} className="mt-5 w-full sm:w-fit">
-            {started ? 'Kontynuuj moduł' : 'Zacznij moduł'}
+            {started ? 'Kontynuuj naukę' : 'Rozpocznij naukę'}
             <ArrowRight size={16} aria-hidden="true" />
           </ButtonLink>
         </div>
       </div>
-      <div className="relative order-first min-h-[180px] md:order-none md:col-span-6 lg:order-first lg:col-auto xl:order-none xl:col-span-6" aria-hidden="true">
+      <div className="relative order-first min-h-[180px] md:order-none md:col-span-5" aria-hidden="true">
         {hasThumbnail ? (
           <CourseThumbnail
             contentBase={contentBase}
@@ -127,12 +132,12 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
             className="absolute inset-0 h-full w-full object-cover"
           />
         ) : (
-          <span className="absolute inset-0 grid place-items-center bg-gradient-to-br from-[#1E1B3A] to-[#0B0C10]">
+          <span className="absolute inset-0 grid place-items-center bg-gradient-to-br from-[#1E1B3A] to-[#0F1219]">
             <Icon size={96} strokeWidth={1.2} className="text-white/15" />
           </span>
         )}
-        {/* Wtopienie okładki w tło karty: od lewej przy md i od xl, od dołu na telefonie i przy lg (okładka nad tekstem). */}
-        <span className="absolute inset-0 bg-gradient-to-t from-[#0B0C10] via-[#0B0C10]/30 to-transparent md:bg-gradient-to-r lg:bg-gradient-to-t xl:bg-gradient-to-r" />
+        {/* Wtopienie okładki w tło karty: od lewej od md, od dołu na telefonie (okładka nad tekstem). */}
+        <span className="absolute inset-0 bg-gradient-to-t from-[#0F1219] via-[#0F1219]/30 to-transparent md:bg-gradient-to-r" />
       </div>
     </section>
   );

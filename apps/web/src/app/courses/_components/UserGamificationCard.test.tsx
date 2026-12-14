@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import UserGamificationCard from './UserGamificationCard';
 import type { GamificationOverview, PinnedAchievement } from '@/lib/gamification-types';
 
 const badge = (code: string, unlockedAt: string) => ({ code, title: code, description: 'x', icon: 'osiagniecie-pierwsza-sprawa', xpReward: 50, unlockedAt });
 
 const overview: GamificationOverview = {
-  avatarUrl: 'fox',
+  avatarUrl: null,
   xp: 15700,
   level: 13,
   nextLevelXp: 18000,
@@ -16,22 +16,36 @@ const overview: GamificationOverview = {
 
 const pin = (code: string): PinnedAchievement => ({ code, title: `Odznaka ${code}`, icon: 'pl/osiagniecie-pierwsza-sprawa', rank: null });
 
-describe('UserGamificationCard (makieta „start”, D-306)', () => {
-  it('D-339: „Twój postęp”, poziom, „XP / próg” po polsku, „X XP do Poziomu N+1” i link „Wszystkie osiągnięcia”', () => {
-    render(<UserGamificationCard overview={overview} />);
+describe('UserGamificationCard - „Twój profil” (D-340)', () => {
+  it('nagłówek, awatar z inicjałami, imię, „Poziom N”, „Do Poziomu N+1: X XP”, „XP / próg” i „Zobacz osiągnięcia”', () => {
+    render(<UserGamificationCard overview={overview} name="Jakub P." />);
 
-    expect(screen.getByText('Twój postęp')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Poziom 13' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Twój profil' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Twój avatar' })).toHaveTextContent('JP');
+    expect(screen.getByText('Jakub P.')).toBeInTheDocument();
+    expect(screen.getByText('Poziom 13')).toBeInTheDocument();
+    // nextLevelXp to próg łączny: 18 000 - 15 700 = 2 300 (pl-PL nie grupuje liczb czterocyfrowych).
+    expect(screen.getByText(/^Do Poziomu 14: 2\s?300 XP$/)).toBeInTheDocument();
     expect(screen.getByText(/^15\s700 \/ 18\s000 XP$/)).toBeInTheDocument();
-    // nextLevelXp to próg łączny: 18 000 - 15 700 = 2 300.
-    // pl-PL nie grupuje liczb czterocyfrowych („2300”), pięciocyfrowe tak („15 700”).
-    expect(screen.getByText(/^2\s?300 XP do Poziomu 14$/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Wszystkie osiągnięcia' })).toHaveAttribute('href', '/courses/achievements');
+    expect(screen.getByRole('link', { name: 'Zobacz osiągnięcia' })).toHaveAttribute('href', '/courses/achievements');
   });
 
-  it('XP ponad próg (dane w trakcie przeliczenia) - „0 XP do Poziomu”, nigdy ujemne', () => {
+  it('XP ponad próg (dane w trakcie przeliczenia) - „Do Poziomu: 0 XP”, nigdy ujemne', () => {
     render(<UserGamificationCard overview={{ ...overview, xp: 18500 }} />);
-    expect(screen.getByText(/^0 XP do Poziomu 14$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Do Poziomu 14: 0 XP$/)).toBeInTheDocument();
+  });
+
+  it('statystyki tylko z danymi: miejsce w firmie, gdy jest ranking; zawsze XP; bez serii', () => {
+    const { container, unmount } = render(<UserGamificationCard overview={overview} rank={3} />);
+    const stats = within(container.querySelector('dl') as HTMLElement);
+    expect(stats.getByText('#3')).toBeInTheDocument();
+    expect(stats.getByText('w firmie')).toBeInTheDocument();
+    expect(stats.getByText(/^15\s700$/)).toBeInTheDocument();
+    expect(screen.queryByText(/seri/i)).not.toBeInTheDocument();
+    unmount();
+
+    render(<UserGamificationCard overview={overview} />);
+    expect(screen.queryByText('w firmie')).not.toBeInTheDocument();
   });
 
   it('jeden pasek postępu do następnego poziomu, z nazwą i zaokrągloną wartością', () => {
@@ -41,6 +55,15 @@ describe('UserGamificationCard (makieta „start”, D-306)', () => {
     expect(bars).toHaveLength(1);
     expect(bars[0]).toHaveAccessibleName('Postęp do poziomu 14');
     expect(bars[0]).toHaveAttribute('aria-valuenow', '52');
+  });
+
+  it('„Osiągnięcia (X z Y)”, gdy przyszła lista; bez listy - sam nagłówek', () => {
+    const { unmount } = render(<UserGamificationCard overview={overview} badges={{ unlocked: 3, total: 8 }} />);
+    expect(screen.getByRole('heading', { level: 3, name: 'Osiągnięcia (3 z 8)' })).toBeInTheDocument();
+    unmount();
+
+    render(<UserGamificationCard overview={overview} />);
+    expect(screen.getByRole('heading', { level: 3, name: 'Osiągnięcia' })).toBeInTheDocument();
   });
 
   it('wyłącznie przypięte odznaki, w kolejności przypięcia (D-268); bez przypiętych - bez listy, z podpowiedzią', () => {
@@ -53,12 +76,11 @@ describe('UserGamificationCard (makieta „start”, D-306)', () => {
     render(<UserGamificationCard overview={overview} />);
     expect(screen.queryByRole('list', { name: 'Przypięte odznaki' })).not.toBeInTheDocument();
     expect(screen.getByText('Przypnij odznaki na stronie osiągnięć.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Wszystkie osiągnięcia' })).toBeInTheDocument();
   });
 
-  it('bez avatara i bez zmiany avatara (avatar na stronie osiągnięć, zmiana w ustawieniach konta)', () => {
+  it('bez imienia: bez linii z imieniem, awatar z ikoną domyślną', () => {
     render(<UserGamificationCard overview={overview} />);
-    expect(screen.queryByRole('img', { name: 'Avatar' })).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Twój avatar' })).toHaveTextContent('');
     expect(screen.queryByText(/zmień avatar/i)).not.toBeInTheDocument();
   });
 });

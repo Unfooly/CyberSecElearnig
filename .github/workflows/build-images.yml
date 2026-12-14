@@ -196,9 +196,14 @@ jobs:
       - name: Migracje (prisma migrate deploy)
         run: npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
 
+      # Wszystkie pliki e2e idą szeregowo w JEDNYM procesie (--runInBand) i pamięć rośnie z każdym plikiem: przy domyślnym limicie
+      # sterty Node 20 (~2 GB) job zaczął losowo padać na „JavaScript heap out of memory” (grudzień 2026, ok. 68 plików). Limit 4 GB
+      # (runner ma 16 GB) daje zapas; --logHeapUsage wypisuje stertę po każdym pliku, żeby było widać, który test ją puchnie.
       - name: Testy e2e api
         working-directory: apps/api
-        run: npx jest --config ./test/jest-e2e.json --runInBand
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npx jest --config ./test/jest-e2e.json --runInBand --logHeapUsage
 
   # Cała ścieżka rejestracji w przeglądarce (docs/e2e-registration.md) na buildach produkcyjnych web i API. DNS zastępuje preload
   # scripts/e2e/dns-stub.cjs tylko w procesie API tego skryptu: bez hooka w kodzie aplikacji, poza obrazami, odmowa startu poza

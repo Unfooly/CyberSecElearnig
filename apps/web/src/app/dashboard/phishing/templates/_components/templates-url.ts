@@ -12,6 +12,13 @@ export const MAX_QUERY_LENGTH = 100;
 export const TEMPLATES_BREADCRUMBS = [{ label: 'Symulacje' }, { label: 'Szablony' }] as const;
 export const TEMPLATES_SUBTITLE = 'Biblioteka scenariuszy phishingowych i generator własnych szablonów AI';
 
+/**
+ * Nagłówek generatora ze zrzutu (D-335). „Szablony” bez linku - przejście w aplikacji nie pyta o utratę szkicu; pyta tylko przycisk
+ * „Powrót do szablonów” (menu boczne nadal przechodzi bez pytania - jak przed D-335).
+ */
+export const GENERATOR_BREADCRUMBS = [{ label: 'Symulacje' }, { label: 'Szablony' }, { label: 'Generator AI' }] as const;
+export const GENERATOR_SUBTITLE = 'Zamień zrzut prawdziwego phishingu w bezpieczny szablon szkoleniowy';
+
 /** Szablonów na stronę listy (D-314: stronicowanie w stopce ramki). */
 export const TEMPLATES_PAGE_SIZE = 25;
 

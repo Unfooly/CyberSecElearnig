@@ -23,6 +23,22 @@ function mockFetch(generate: () => unknown) {
   return fetchMock;
 }
 
+/**
+ * Klik w link bez prawdziwej nawigacji w jsdom („Not implemented: navigation”): nasłuch na dokumencie (po obsłudze Reacta) zapamiętuje,
+ * czy komponent zablokował przejście, i sam je blokuje.
+ */
+function clickAllowsNavigation(element: HTMLElement): boolean {
+  let prevented = false;
+  const listener = (event: Event) => {
+    prevented = event.defaultPrevented;
+    event.preventDefault();
+  };
+  document.addEventListener('click', listener);
+  fireEvent.click(element);
+  document.removeEventListener('click', listener);
+  return !prevented;
+}
+
 const screenshot = () => new File([new Uint8Array([137, 80, 78, 71])], 'zrzut.png', { type: 'image/png' });
 
 function choose(file: File) {
@@ -244,6 +260,60 @@ describe('GenerateTemplateFlow (D-284)', () => {
     render(<GenerateTemplateFlow status={{ ...STATUS, remaining: 0 }} senderDomain={null} />);
     expect(screen.getByRole('button', { name: 'Wybierz plik' })).toBeDisabled();
     expect(screen.getByRole('link', { name: 'sklonować gotowy szablon' })).toHaveAttribute('href', '/dashboard/phishing/templates?typ=globalne');
+  });
+
+  it('D-335: nagłówek ze ścieżką i podtytułem; „Powrót do szablonów” bez szkicu przechodzi od razu, ze szkicem pyta o jego utratę', async () => {
+    mockFetch(() => ({ ok: true, status: 200, json: async () => ({ draft: DRAFT, remaining: 6 }) }));
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    render(<GenerateTemplateFlow status={STATUS} senderDomain={null} />);
+
+    const crumbs = screen.getByRole('navigation', { name: 'Ścieżka nawigacji' });
+    expect(within(crumbs).getAllByRole('listitem').map((item) => item.textContent?.replace(/\s*\/\s*$/, '').trim())).toEqual([
+      'Symulacje',
+      'Szablony',
+      'Generator AI',
+    ]);
+    expect(screen.getByText('Zamień zrzut prawdziwego phishingu w bezpieczny szablon szkoleniowy')).toBeInTheDocument();
+    const back = screen.getByRole('link', { name: 'Powrót do szablonów' });
+    expect(back).toHaveAttribute('href', '/dashboard/phishing/templates');
+    // Bez szkicu: zwykłe przejście, bez pytania.
+    expect(clickAllowsNavigation(back)).toBe(true);
+    expect(confirmSpy).not.toHaveBeenCalled();
+
+    choose(screenshot());
+    fireEvent.click(screen.getByLabelText(/zamazałem\(-am\) dane osobowe/));
+    fireEvent.click(screen.getByRole('button', { name: 'Wygeneruj szkic' }));
+    await screen.findByText(/Szkic ze zrzutu - jeszcze niezapisany/);
+
+    // Ze szkicem: pyta; „Anuluj” blokuje przejście, „OK” je przepuszcza.
+    expect(clickAllowsNavigation(screen.getByRole('link', { name: 'Powrót do szablonów' }))).toBe(false);
+    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining('Szkic nie jest zapisany'));
+    confirmSpy.mockReturnValue(true);
+    expect(clickAllowsNavigation(screen.getByRole('link', { name: 'Powrót do szablonów' }))).toBe(true);
+    confirmSpy.mockRestore();
+  });
+
+  it('D-335: w trakcie generowania „Powrót do szablonów” ostrzega, że wynik przepadnie, a limit zostanie zużyty', async () => {
+    mockFetch(() => new Promise(() => undefined));
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    render(<GenerateTemplateFlow status={STATUS} senderDomain={null} />);
+    choose(screenshot());
+    fireEvent.click(screen.getByLabelText(/zamazałem\(-am\) dane osobowe/));
+    fireEvent.click(screen.getByRole('button', { name: 'Wygeneruj szkic' }));
+    await screen.findByRole('button', { name: /Generowanie/ });
+
+    expect(clickAllowsNavigation(screen.getByRole('link', { name: 'Powrót do szablonów' }))).toBe(false);
+    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining('Generowanie trwa'));
+    confirmSpy.mockRestore();
+  });
+
+  it('D-335: limit generowań w stopce karty (stały region statusu) obok „Wygeneruj szkic”', () => {
+    mockFetch(() => ({}));
+    render(<GenerateTemplateFlow status={STATUS} senderDomain={null} />);
+    const status = screen.getByTestId('generator-footer-status');
+    expect(status).toHaveAttribute('role', 'status');
+    expect(status).toHaveTextContent('Pozostało 7 z 20 generowań');
+    expect(status.parentElement).toContainElement(screen.getByRole('button', { name: 'Wygeneruj szkic' }));
   });
 
   it('draftAsTemplate: szkic jako szablon organizacji bez id, adres z domeną symulacji', () => {

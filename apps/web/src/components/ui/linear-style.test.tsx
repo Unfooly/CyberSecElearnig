@@ -109,6 +109,30 @@ describe('D-314: tabele w jednej ramce', () => {
     expect(cell).not.toHaveClass('first:rounded-l-[10px]');
     expect(frame).toContainElement(screen.getByText('2 pozycje'));
   });
+
+  it('RowList framed={false} (D-332): bez własnej ramki i bez zaokrąglonych nagłówków - lista w ramce strony', () => {
+    const { container } = render(
+      <RowList label="Lista" framed={false} rows={[{ id: 'a' }]} rowKey={(row) => row.id} columns={[{ key: 'id', header: 'Id', cell: (row) => row.id }]} />,
+    );
+    const wrapper = container.firstElementChild!;
+    expect(wrapper).not.toHaveClass('rounded-xl');
+    expect(wrapper).not.toHaveClass('border');
+    const header = screen.getByRole('columnheader', { name: 'Id' });
+    expect(header).toHaveClass('bg-raised');
+    expect(header.className).not.toMatch(/rounded/);
+  });
+});
+
+describe('D-332: Tabs inline', () => {
+  it('w pasku nad listą: bez własnej linii i odstępu; domyślnie z linią', () => {
+    const items = [{ key: 'a', label: 'A' }, { key: 'b', label: 'B' }] as const;
+    const { rerender } = render(<Tabs label="Zakładki" value="a" onChange={() => {}} items={items} inline />);
+    const nav = screen.getByRole('navigation', { name: 'Zakładki' });
+    expect(nav).not.toHaveClass('border-b');
+    expect(nav).not.toHaveClass('mb-6');
+    rerender(<Tabs label="Zakładki" value="a" onChange={() => {}} items={items} />);
+    expect(screen.getByRole('navigation', { name: 'Zakładki' })).toHaveClass('border-b', 'mb-6');
+  });
 });
 
 describe('D-314: stronicowanie i filtr bez fioletu', () => {

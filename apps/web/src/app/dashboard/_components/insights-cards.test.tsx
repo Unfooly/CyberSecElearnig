@@ -51,7 +51,7 @@ describe('Grupy ryzyka (D-239)', () => {
     expect(items[4].textContent?.replaceAll('NIS2', '')).not.toMatch(/\d/);
     expect(within(items[4]).queryByRole('link')).toBeNull();
     fireEvent.click(within(items[4]).getByRole('button', { name: 'Kierownictwo bez ścieżki NIS2: brak danych' }));
-    expect(within(items[4]).getByRole('link', { name: 'Wskaż ścieżkę NIS2 dla zarządu w Przypisaniach' })).toHaveAttribute('href', '/dashboard/assignments');
+    expect(within(items[4]).getByRole('link', { name: 'Wskaż ścieżkę NIS2 dla zarządu w Szkoleniach' })).toHaveAttribute('href', '/dashboard/assignments');
     // Reakcje automatyczne (D-244): przycisk otwiera okno; na karcie bez przełączników, bez znaczników „auto” (nic nie włączono).
     expect(within(card).queryByRole('switch')).toBeNull();
     expect(within(card).getByRole('button', { name: 'Reakcje automatyczne' })).toBeInTheDocument();

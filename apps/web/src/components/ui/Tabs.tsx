@@ -14,7 +14,7 @@ export interface TabItem<K extends string> {
 }
 
 /**
- * Zakładki widoku z podkreśleniem (D-314, makiety „new desig”: Przypisania Ścieżki/Kursy, Ustawienia): linia pod całą grupą, aktywna
+ * Zakładki widoku z podkreśleniem (D-314, makiety „new desig”: Szkolenia Ścieżki/Kursy, Ustawienia): linia pod całą grupą, aktywna
  * zakładka = tekst w kolorze `ink` i fioletowa kreska 2 px - jedno z nielicznych miejsc z fioletem (obok głównego CTA, fokusu pól i pasków
  * postępu). Zakładka-link ma `aria-current="page"`, zakładka-przycisk `aria-pressed` (jak `SegmentFilter`). Na telefonie przewijanie
  * w poziomie zamiast łamania. Wariant z przyciskami (`onChange`) tylko z komponentu klienckiego - ten moduł nie ma 'use client',
@@ -25,14 +25,17 @@ export default function Tabs<K extends string>({
   items,
   value,
   onChange,
+  inline = false,
 }: {
   label: string;
   items: readonly TabItem<K>[];
   value: K;
   onChange?: (next: K) => void;
+  /** W pasku nad listą (D-332): bez własnej linii i odstępu - linię daje pasek, kreska aktywnej zakładki leży na niej. */
+  inline?: boolean;
 }) {
   return (
-    <nav aria-label={label} className="mb-6 overflow-x-auto border-b border-border">
+    <nav aria-label={label} className={inline ? 'overflow-x-auto' : 'mb-6 overflow-x-auto border-b border-border'}>
       <ul className="flex gap-6">
         {items.map((item) => {
           const active = item.key === value;

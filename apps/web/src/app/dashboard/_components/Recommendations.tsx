@@ -52,7 +52,7 @@ export function recommendationCopy(item: DashboardRecommendation): Copy {
     case 'LOW_COMPLETION':
       return {
         title: `Szkolenia obowiązkowe ukończone w ${formatPercent(value)}`,
-        action: { label: 'Przypisania', href: '/dashboard/assignments' },
+        action: { label: 'Szkolenia', href: '/dashboard/assignments' },
       };
     case 'ALL_GOOD':
       return { title: 'Nic pilnego na dziś', action: null };

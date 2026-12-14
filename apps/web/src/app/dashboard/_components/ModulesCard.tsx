@@ -33,7 +33,7 @@ export default function ModulesCard({ modules, hardest }: { modules: DashboardSu
       {modules === null ? (
         <p className="text-sm text-muted">Nie udało się wczytać modułów. Odśwież stronę za chwilę.</p>
       ) : modules.length === 0 ? (
-        <p className="rounded-btn bg-raised p-5 text-sm text-muted">Statystyki modułów pojawią się po przypisaniu pierwszego kursu w zakładce Przypisania.</p>
+        <p className="rounded-btn bg-raised p-5 text-sm text-muted">Statystyki modułów pojawią się po przypisaniu pierwszego kursu w sekcji Szkolenia.</p>
       ) : (
         <ol className="flex flex-col">
           {modules.map((module) => (

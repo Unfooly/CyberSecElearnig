@@ -181,7 +181,7 @@ describe('Zgodność i audyt (D-240)', () => {
 
     render(<ComplianceCard compliance={{ ...compliance, management: { boardPath: null, people: 4, completed: 0 } }} />);
     expect(screen.getByText('Kierownictwo: brak ścieżki NIS2')).toBeInTheDocument();
-    const setPath = screen.getByRole('link', { name: 'Wskaż ścieżkę NIS2 dla zarządu w Przypisaniach' });
+    const setPath = screen.getByRole('link', { name: 'Wskaż ścieżkę NIS2 dla zarządu w Szkoleniach' });
     expect(setPath).toHaveAttribute('href', '/dashboard/assignments');
     expect(setPath).toHaveTextContent('Wskaż ścieżkę');
     expect(screen.queryByText(/Kierownictwo: \d/)).toBeNull();
@@ -313,7 +313,7 @@ describe('Pakiet dowodów (D-240)', () => {
     render(<EvidenceView evidence={evidence({ management: { boardPath: null, rows: [] } })} />);
     let section = screen.getByRole('region', { name: 'Ścieżka NIS2 dla zarządu' });
     expect(section).toHaveTextContent('Nie wskazano ścieżki NIS2 dla zarządu.');
-    expect(within(section).getByRole('link', { name: 'Wskaż ją w Przypisaniach' })).toHaveAttribute('href', '/dashboard/assignments');
+    expect(within(section).getByRole('link', { name: 'Wskaż ją w Szkoleniach' })).toHaveAttribute('href', '/dashboard/assignments');
     expect(within(section).getByRole('link', { name: 'Zespół' })).toHaveAttribute('href', '/dashboard/users');
     cleanup();
     render(<EvidenceView evidence={evidence({ management: { boardPath: { id: 'p', name: 'Zarząd' }, rows: [] } })} />);

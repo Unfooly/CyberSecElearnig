@@ -6,7 +6,7 @@ import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import AssignmentsPageClient from './_components/AssignmentsPageClient';
 
-// Przypisania (D-232, układ D-303). Dostęp (ORG_ADMIN) egzekwują middleware.ts i apps/api - to tylko zabezpieczenie na wypadek braku cookie.
+// Szkolenia (dawniej Przypisania; D-232, układ D-332). Dostęp (ORG_ADMIN) egzekwują middleware.ts i apps/api - to tylko zabezpieczenie na wypadek braku cookie.
 export default function AssignmentsPage() {
   const accessToken = cookies().get(ACCESS_TOKEN_COOKIE)?.value;
   if (!accessToken) {
@@ -16,7 +16,7 @@ export default function AssignmentsPage() {
 
   return (
     <AppShell userEmail={userEmail}>
-      <PageContainer size="wide">
+      <PageContainer size="full">
         <AssignmentsPageClient />
       </PageContainer>
     </AppShell>

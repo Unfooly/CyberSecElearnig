@@ -213,7 +213,7 @@ function ManagementSection({ management, timezone }: { management: DashboardEvid
         <Empty>
           Nie wskazano ścieżki NIS2 dla zarządu.{' '}
           <Link href="/dashboard/assignments" className={LINK}>
-            Wskaż ją w Przypisaniach
+            Wskaż ją w Szkoleniach
           </Link>
           , a osoby z kierownictwa oznacz w zakładce{' '}
           <Link href="/dashboard/users" className={LINK}>

@@ -15,6 +15,6 @@ export const GROUP_COPY: Record<RiskGroupKind, { label: string; short: string; d
  * potem oznaczenie kierownictwa (ta sama kolejność co w API).
  */
 export const MANAGEMENT_SETUP: Record<ManagementUnavailableReason, { text: string; href: string }> = {
-  NO_BOARD_PATH: { text: 'Wskaż ścieżkę NIS2 dla zarządu w Przypisaniach', href: '/dashboard/assignments' },
+  NO_BOARD_PATH: { text: 'Wskaż ścieżkę NIS2 dla zarządu w Szkoleniach', href: '/dashboard/assignments' },
   NO_MANAGEMENT: { text: 'Oznacz kierownictwo w zakładce Zespół', href: '/dashboard/users' },
 };

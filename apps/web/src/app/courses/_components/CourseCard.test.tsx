@@ -27,7 +27,7 @@ describe('CourseCard - karta z wysuwanym opisem (D-340)', () => {
     const link = screen.getByRole('link');
     expect(screen.getAllByRole('link')).toHaveLength(1);
     expect(link).toHaveAttribute('href', '/courses/course-1');
-    expect(link).toHaveAccessibleName('Rozpoznawanie phishingu. Nie rozpoczęto. Rozpocznij');
+    expect(link).toHaveAccessibleName('Rozpoznawanie phishingu. Nie rozpoczęto. 8 min · 0 z 4 bloków. Rozpocznij');
     expect(link).toHaveAccessibleDescription('Jak nie dać się złapać na maile.');
     expect(screen.getByRole('heading', { level: 3, name: 'Rozpoznawanie phishingu' })).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
@@ -56,10 +56,13 @@ describe('CourseCard - karta z wysuwanym opisem (D-340)', () => {
     expect(screen.getByText('W toku · 50%')).toBeInTheDocument();
     expect(screen.getByText('8 min · 2 z 4 bloków')).toBeInTheDocument();
     expect(screen.getByText('Kontynuuj →')).toBeInTheDocument();
-    expect(screen.getByRole('link')).toHaveAccessibleName('Rozpoznawanie phishingu. W toku · 50%. Kontynuuj');
+    expect(screen.getByRole('link')).toHaveAccessibleName('Rozpoznawanie phishingu. W toku · 50%. 8 min · 2 z 4 bloków. Kontynuuj');
     unmount();
 
-    const { container } = renderCard({ ...base, status: 'COMPLETED', currentBlockIndex: 4, score: 75 });
+    const { container } = renderCard({ ...base, status: 'COMPLETED', currentBlockIndex: 4, score: 75, completionXp: 100 });
+    // Nagroda już zdobyta - bez „+100 XP”; wynik jest w podsumowaniu modułu, nie na karcie (D-340).
+    expect(screen.queryByText(/XP/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/75/)).not.toBeInTheDocument();
     expect(screen.getByText('Ukończony')).toBeInTheDocument();
     expect(screen.getByText('8 min · 4 z 4 bloków')).toBeInTheDocument();
     expect(screen.getByText('100%')).toBeInTheDocument();
@@ -92,8 +95,30 @@ describe('CourseCard - karta z wysuwanym opisem (D-340)', () => {
   it('wysuwanie panelu tylko z kursorem (hover: hover) i przy fokusie z klawiatury; bez animacji przy reduced motion', () => {
     const { container } = renderCard({ ...base, subtitle: 'Opis modułu.' });
     const panel = container.querySelector('h3')?.parentElement as HTMLElement;
-    expect(panel).toHaveClass('top-[96px]', '[@media(hover:hover)]:group-hover:top-[14px]', 'group-focus-visible:top-[14px]', 'motion-reduce:transition-none');
-    expect(screen.getByText('Opis modułu.')).toHaveClass('line-clamp-1', '[@media(hover:hover)]:group-hover:line-clamp-4');
+    // Panel to <div> (h3 nie może leżeć w <span>); wysunięty kończy się pod pigułkami (40 px).
+    expect(panel.tagName).toBe('DIV');
+    expect(panel).toHaveClass('top-[96px]', '[@media(hover:hover)]:group-hover:top-[40px]', 'group-focus-visible:top-[40px]', 'motion-reduce:transition-none');
+    expect(screen.getByText('Opis modułu.')).toHaveClass('line-clamp-1', '[@media(hover:hover)]:group-hover:line-clamp-3');
+  });
+
+  it('na dotyku (hover: none) panel startuje wyżej, a tytuł zawsze ma 2 linie', () => {
+    const { container } = renderCard(base);
+    const title = container.querySelector('h3') as HTMLElement;
+    expect(title).toHaveClass('line-clamp-1', '[@media(hover:none)]:line-clamp-2');
+    expect(title.parentElement).toHaveClass('[@media(hover:none)]:top-[76px]');
+  });
+
+  it('pigułki na miniaturze: ciemne nieprzezroczyste tło i biały tekst (kontrast niezależny od obrazka)', () => {
+    renderCard({ ...base, status: 'OVERDUE', currentBlockIndex: 1, completionXp: 100 });
+    expect(screen.getByText('Zaległy · 25%').closest('span')).toHaveClass('bg-black/70', 'text-white');
+    expect(screen.getByText('+100 XP')).toHaveClass('bg-black/70', 'text-white');
+  });
+
+  it('moduł bez bloków: sam czas, 0% i pusty pasek', () => {
+    const { container } = renderCard({ ...base, status: 'IN_PROGRESS', totalBlocks: 0, currentBlockIndex: 0 });
+    expect(screen.getByText('8 min')).toBeInTheDocument();
+    expect(screen.getByText('0%')).toBeInTheDocument();
+    expect(container.querySelector('.bg-accent.h-full')).toBeNull();
   });
 
   it('aktywny moduł (ten z „Aktualnej misji”) z fioletową ramką; pozostałe bez', () => {

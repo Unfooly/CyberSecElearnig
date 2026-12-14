@@ -22,20 +22,28 @@ function statusText(course: CourseAssignmentSummary, percent: number): string {
   return isStarted(course) ? `W toku · ${percent}%` : 'Nie rozpoczęto';
 }
 
-/** Miękka pigułka statusu. Kolor nigdy sam nie niesie stanu - zawsze jest tekst. */
+/**
+ * Pigułki na górnej warstwie leżą na miniaturze modułu - ciemne, nieprzezroczyste tło i biały tekst (jak D-339), bo kontrast miękkich
+ * kolorów stanu w ciemnym motywie zależałby od obrazka. Stan niesie tekst; kolorowa kropka tylko go wzmacnia.
+ */
+const PILL = 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-black/70 px-2 py-0.5 text-xs font-medium text-white [font-variant-numeric:tabular-nums]';
+
 function StatusPill({ course, text }: { course: CourseAssignmentSummary; text: string }) {
-  const base = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium [font-variant-numeric:tabular-nums]';
   if (course.status === 'COMPLETED') {
     return (
-      <span className={`${base} bg-success-soft text-success-ink`}>
-        <Check size={12} aria-hidden="true" />
+      <span className={PILL}>
+        <Check size={12} className="text-success" aria-hidden="true" />
         {text}
       </span>
     );
   }
-  if (course.status === 'OVERDUE') return <span className={`${base} bg-warning-soft text-warning-ink`}>{text}</span>;
-  if (isStarted(course)) return <span className={`${base} bg-accent-soft text-accent-ink`}>{text}</span>;
-  return <span className={`${base} border border-border bg-surface text-muted`}>{text}</span>;
+  const dot = course.status === 'OVERDUE' ? 'bg-warning' : isStarted(course) ? 'bg-accent' : 'bg-white/60';
+  return (
+    <span className={PILL}>
+      <span className={`h-1.5 w-1.5 rounded-full ${dot}`} aria-hidden="true" />
+      {text}
+    </span>
+  );
 }
 
 /** Wiersz metadanych: czas i bloki (moduł bez bloków - sam czas). */
@@ -46,15 +54,17 @@ function metaText(course: CourseAssignmentSummary): string {
 }
 
 // Wysuwanie tylko z kursorem (hover: hover) i przy fokusie z klawiatury; na dotyku panel stoi w miejscu, a karta i tak otwiera moduł.
-const REVEAL = '[@media(hover:hover)]:group-hover:top-[14px] group-focus-visible:top-[14px]';
-const EXPAND_TITLE = '[@media(hover:hover)]:group-hover:line-clamp-2 group-focus-visible:line-clamp-2';
-const EXPAND_DESCRIPTION = '[@media(hover:hover)]:group-hover:line-clamp-4 group-focus-visible:line-clamp-4';
+// Wysunięty panel kończy się pod pigułkami (top 40 px) - status („Zaległy”) zostaje widoczny. Na dotyku (hover: none) panel startuje
+// wyżej, żeby tytuł zawsze mieścił 2 linie (decyzja właściciela po review).
+const REVEAL = '[@media(hover:hover)]:group-hover:top-[40px] group-focus-visible:top-[40px]';
+const EXPAND_TITLE = '[@media(hover:none)]:line-clamp-2 [@media(hover:hover)]:group-hover:line-clamp-2 group-focus-visible:line-clamp-2';
+const EXPAND_DESCRIPTION = '[@media(hover:hover)]:group-hover:line-clamp-3 group-focus-visible:line-clamp-3';
 
 /**
  * Karta modułu z wysuwanym opisem („slide-up reveal”, D-340 - prośba właściciela): cała karta to jeden link, stała wysokość. U góry szara
  * warstwa z miniaturą modułu albo ikoną tematu (na hover przygasa), w rogach pigułka statusu i „+X XP” (z API). Niżej biały panel: czas
  * i bloki, tytuł, opis w 1 linii, pasek i wiersz „X% · Kontynuuj →”; na hover (z kursorem) i przy fokusie panel wysuwa się prawie do góry
- * karty, tytuł do 2 linii, opis do 4. Bez pełnego fioletu - jedyne pełne CTA jest w „Aktualnej misji”. Aktywny moduł z fioletową ramką.
+ * karty (pod pigułki), tytuł do 2 linii, opis do 3. Bez pełnego fioletu - jedyne pełne CTA jest w „Aktualnej misji”. Aktywny moduł z fioletową ramką.
  */
 export default function CourseCard({ course, contentBase, active = false }: { course: CourseAssignmentSummary; contentBase: string; active?: boolean }) {
   const Icon = categoryIcon(course.category);
@@ -64,13 +74,15 @@ export default function CourseCard({ course, contentBase, active = false }: { co
   const status = statusText(course, percent);
   const action = completed ? 'Podsumowanie' : started ? 'Kontynuuj' : 'Rozpocznij';
   const description = course.subtitle?.trim() || null;
-  const xp = typeof course.completionXp === 'number' && course.completionXp > 0 ? course.completionXp : null;
+  // Ukończony moduł - bez „+X XP”: nagroda już zdobyta, pigułka sugerowałaby, że jest jeszcze do wzięcia.
+  const xp = !completed && typeof course.completionXp === 'number' && course.completionXp > 0 ? course.completionXp : null;
+  const meta = metaText(course);
   const hasCover = contentAssetUrl(contentBase, course.thumbnail, 'image') !== null;
 
   return (
     <Link
       href={`/courses/${course.courseId}`}
-      aria-label={`${course.title}. ${status}. ${action}`}
+      aria-label={`${course.title}. ${status}. ${meta}. ${action}`}
       aria-describedby={description ? `course-${course.assignmentId}-description` : undefined}
       data-active={active || undefined}
       className={`card-surface group relative block h-[248px] overflow-hidden rounded-2xl border bg-surface shadow-card transition-shadow hover:shadow-md ${FOCUS_RING} ${
@@ -91,17 +103,15 @@ export default function CourseCard({ course, contentBase, active = false }: { co
       <span aria-hidden="true" className="absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2">
         <StatusPill course={course} text={status} />
         {xp !== null && (
-          <span className="whitespace-nowrap rounded-full border border-border bg-surface px-2 py-0.5 text-xs font-semibold text-success-ink [font-variant-numeric:tabular-nums]">
-            +{XP.format(xp)} XP
-          </span>
+          <span className={`${PILL} font-semibold`}>+{XP.format(xp)} XP</span>
         )}
       </span>
 
       {/* Biały panel; „uchwyt” pośrodku górnej krawędzi zaznacza granicę także po wysunięciu. */}
-      <span
-        className={`absolute inset-x-0 bottom-0 top-[96px] z-20 flex flex-col rounded-t-2xl bg-surface px-5 pb-4 pt-4 transition-[top] duration-300 ease-out motion-reduce:transition-none before:absolute before:left-1/2 before:top-1.5 before:h-1 before:w-10 before:-translate-x-1/2 before:rounded-full before:bg-border ${REVEAL}`}
+      <div
+        className={`absolute inset-x-0 bottom-0 top-[96px] z-20 [@media(hover:none)]:top-[76px] flex flex-col rounded-t-2xl bg-surface px-5 pb-4 pt-4 transition-[top] duration-300 ease-out motion-reduce:transition-none before:absolute before:left-1/2 before:top-1.5 before:h-1 before:w-10 before:-translate-x-1/2 before:rounded-full before:bg-border ${REVEAL}`}
       >
-        <span className="block text-xs font-medium text-muted [font-variant-numeric:tabular-nums]">{metaText(course)}</span>
+        <span className="block text-xs font-medium text-muted [font-variant-numeric:tabular-nums]">{meta}</span>
         <h3 className={`mt-1 line-clamp-1 text-base font-semibold leading-snug ${EXPAND_TITLE}`}>{course.title}</h3>
         {description && <span id={`course-${course.assignmentId}-description`} className={`mt-1.5 line-clamp-1 text-sm text-muted ${EXPAND_DESCRIPTION}`}>{description}</span>}
 
@@ -114,7 +124,7 @@ export default function CourseCard({ course, contentBase, active = false }: { co
             <span className={`font-semibold ${completed ? 'text-ink' : 'text-accent-ink'}`}>{action} →</span>
           </span>
         </span>
-      </span>
+      </div>
     </Link>
   );
 }

@@ -14,7 +14,7 @@ export function xpToNextLevel(overview: Pick<GamificationOverview, 'xp' | 'nextL
 }
 
 /** „Jakub P.” → „JP” (awatar bez obrazka); brak imienia - ikona domyślna. */
-function initialsOf(name: string | null): string | undefined {
+export function initialsOf(name: string | null): string | undefined {
   const letters = (name ?? '')
     .split(/\s+/)
     .map((word) => word.charAt(0))

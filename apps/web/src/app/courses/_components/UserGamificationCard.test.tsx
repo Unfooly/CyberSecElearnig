@@ -80,7 +80,9 @@ describe('UserGamificationCard - „Twój profil” (D-340)', () => {
 
   it('bez imienia: bez linii z imieniem, awatar z ikoną domyślną', () => {
     render(<UserGamificationCard overview={overview} />);
-    expect(screen.getByRole('img', { name: 'Twój avatar' })).toHaveTextContent('');
+    const avatar = screen.getByRole('img', { name: 'Twój avatar' });
+    expect(avatar).not.toHaveTextContent(/\w/);
+    expect(avatar.querySelector('svg')).not.toBeNull();
     expect(screen.queryByText(/zmień avatar/i)).not.toBeInTheDocument();
   });
 });

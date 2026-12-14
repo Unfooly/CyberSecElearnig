@@ -9,7 +9,7 @@ import CourseLibrary from './CourseLibrary';
 import DidYouKnowCard from './DidYouKnowCard';
 import MyLearningPaths from './MyLearningPaths';
 import NextCaseHero, { nextCourse } from './NextCaseHero';
-import UserGamificationCard, { XP, xpToNextLevel, type BadgeCount } from './UserGamificationCard';
+import UserGamificationCard, { XP, initialsOf, xpToNextLevel, type BadgeCount } from './UserGamificationCard';
 
 const STAT_PILL =
   'inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-sm font-medium text-ink shadow-card [font-variant-numeric:tabular-nums]';
@@ -67,8 +67,9 @@ export default function EmployeeHome({
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
           {gamification && (
-            <span className="hidden rounded-full shadow-card sm:block">
-              <AvatarDisplay avatarUrl={gamification.avatarUrl} size="md" label="Twój avatar" initials={name ? name.charAt(0).toUpperCase() : undefined} />
+            // Ozdobny: ten sam awatar z nazwą jest w „Twoim profilu” - czytnik nie słyszy dwóch obrazów „Twój avatar”.
+            <span aria-hidden="true" className="hidden rounded-full shadow-card sm:block">
+              <AvatarDisplay avatarUrl={gamification.avatarUrl} size="md" initials={initialsOf(name)} />
             </span>
           )}
           <div className="min-w-0">

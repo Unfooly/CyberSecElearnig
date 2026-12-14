@@ -2,7 +2,6 @@ import { notFound } from 'next/navigation';
 import AppShell from '@/components/shell/AppShell';
 import { HARNESS_ADMIN } from '../harness-org';
 import PageContainer from '@/components/ui/PageContainer';
-import PageHeader from '@/components/ui/PageHeader';
 import type { TemplateGeneratorStatus } from '@/lib/phishing-types';
 import GenerateTemplateFlow from '../../dashboard/phishing/templates/_components/GenerateTemplateFlow';
 
@@ -17,8 +16,7 @@ export default function TemplateGeneratorHarnessPage({ searchParams }: { searchP
   const status = searchParams.zestaw === 'limit' ? { ...STATUS, remaining: 0, resetsAt: '2026-12-11T09:30:00.000Z' } : STATUS;
   return (
     <AppShell userEmail={HARNESS_ADMIN.email} navPreview={HARNESS_ADMIN.nav} currentPath="/dashboard/phishing/templates/generate">
-      <PageContainer size="wide">
-        <PageHeader title="Szablon ze zrzutu maila" />
+      <PageContainer size="full">
         <GenerateTemplateFlow status={status} senderDomain="symulacje-unfooly.example" />
       </PageContainer>
     </AppShell>

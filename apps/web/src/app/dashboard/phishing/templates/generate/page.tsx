@@ -9,7 +9,10 @@ import type { PhishingConfig, TemplateGeneratorStatus } from '@/lib/phishing-typ
 import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import PageHeader from '@/components/ui/PageHeader';
+import { buttonClasses } from '@/components/ui/Button';
+import { ArrowLeft } from '@/components/icons';
 import GenerateTemplateFlow from '../_components/GenerateTemplateFlow';
+import { GENERATOR_BREADCRUMBS, GENERATOR_SUBTITLE } from '../_components/templates-url';
 
 // Szablon ze zrzutu maila (D-284). ORG_ADMIN - middleware.ts /dashboard + apps/api RolesGuard; dostępność i limit z API.
 export default async function GenerateTemplatePage() {
@@ -33,10 +36,22 @@ export default async function GenerateTemplatePage() {
 
   return (
     <AppShell userEmail={userEmail}>
-      <PageContainer size="wide">
-        {/* Bez linku „Szablony” w nagłówku: przejście w aplikacji nie wywołuje beforeunload, a szkic (zużyte miejsce w limicie)
-            istnieje tylko w pamięci strony. Powrót: „Wróć do listy” w edytorze (pyta o niezapisane zmiany). */}
-        <PageHeader title="Szablon ze zrzutu maila" />
+      <PageContainer size="full">
+        {/* Nagłówek (D-335) renderuje sam przepływ - jego „Powrót do szablonów” pyta o utratę szkicu, a przejście w aplikacji nie
+            wywołuje beforeunload. Tu tylko stany bez przepływu (błąd, generator wyłączony), bez szkicu do stracenia. */}
+        {(!statusResult.ok || !statusResult.data.enabled) && (
+          <PageHeader
+            title="Szablon ze zrzutu maila"
+            breadcrumbs={GENERATOR_BREADCRUMBS}
+            subtitle={GENERATOR_SUBTITLE}
+            actions={
+              <Link href="/dashboard/phishing/templates" className={buttonClasses('secondary')}>
+                <ArrowLeft size={16} aria-hidden="true" />
+                Powrót do szablonów
+              </Link>
+            }
+          />
+        )}
         {!statusResult.ok ? (
           <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger">
             Nie udało się sprawdzić dostępności generatora. Spróbuj odświeżyć stronę za chwilę albo{' '}

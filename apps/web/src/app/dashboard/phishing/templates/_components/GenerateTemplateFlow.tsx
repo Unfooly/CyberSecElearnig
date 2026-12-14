@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
 import Link from 'next/link';
-import { Check, FileCheck2, ImagePlus, Loader2, ShieldAlert, Sparkles } from '@/components/icons';
-import Button, { FOCUS_RING } from '@/components/ui/Button';
+import { ArrowLeft, Check, CircleCheck, FileCheck2, ImagePlus, Loader2, ShieldAlert, Sparkles } from '@/components/icons';
+import Button, { FOCUS_RING, buttonClasses } from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
+import PageHeader from '@/components/ui/PageHeader';
+import { GENERATOR_BREADCRUMBS, GENERATOR_SUBTITLE } from './templates-url';
 import { formatDateTime } from '@/lib/datetime';
 import type { PhishingTemplate, TemplateDraft, TemplateGeneratorStatus } from '@/lib/phishing-types';
 import { untrustedText } from '@/lib/untrusted-text';
@@ -56,7 +58,7 @@ type FlowError = { text: string; next?: string; galleryLink?: boolean };
  */
 function FlowSteps({ current }: { current: number }) {
   return (
-    <ol aria-label="Kroki" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-card border border-border bg-surface px-4 py-3 text-sm sm:flex-nowrap sm:px-5">
+    <ol aria-label="Kroki" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-card border border-border bg-surface px-4 py-3 text-sm shadow-card sm:flex-nowrap sm:px-6 sm:py-4">
       {FLOW_STEPS.map((label, index) => (
         <li key={label} aria-current={index === current ? 'step' : undefined} className="flex min-w-0 items-center gap-2.5 sm:flex-1 sm:last:flex-none">
           <span
@@ -67,7 +69,7 @@ function FlowSteps({ current }: { current: number }) {
           >
             {index < current ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : index + 1}
           </span>
-          <span className={`whitespace-nowrap ${index === current ? 'font-semibold text-ink' : index < current ? 'text-ink' : 'text-muted'}`}>{label}</span>
+          <span className={`whitespace-nowrap ${index === current ? 'font-semibold text-accent-ink' : index < current ? 'text-ink' : 'text-muted'}`}>{label}</span>
           {index < FLOW_STEPS.length - 1 && <span aria-hidden="true" className="ml-2 hidden h-px min-w-6 flex-1 bg-border-strong sm:block" />}
         </li>
       ))}
@@ -75,40 +77,66 @@ function FlowSteps({ current }: { current: number }) {
   );
 }
 
+const WHAT_YOU_GET: readonly { title: string; detail: string }[] = [
+  { title: 'Temat i nadawca', detail: 'odczytane ze zrzutu - adres nadawcy zawsze w naszej domenie symulacji, zmieniasz tylko część przed znakiem @.' },
+  { title: 'Treść maila z jednym linkiem śledzącym', detail: 'prowadzi do strony z lekcją, nie do prawdziwej strony z oryginału.' },
+  { title: 'Lekcja „po czym poznać”', detail: 'krótka lista sygnałów, które pracownik zobaczy po kliknięciu.' },
+  { title: 'Bez danych ze zrzutu', detail: 'adresy stron, e-maile i numery zastępujemy znacznikami w nawiasach kwadratowych.' },
+  { title: 'Szkic do poprawienia', detail: 'nic nie zostaje zapisane, dopóki nie klikniesz „Zapisz jako szablon”.' },
+];
+
+/** „Co powstanie” (układ D-335 wg makiety): tytuł punktu w pełnym kolorze, opis pod nim wyciszony; zielony ptaszek w kółku. */
 function WhatYouGet() {
-  const items: ReactNode[] = [
-    <>
-      <strong>Temat i nadawca</strong> odczytane ze zrzutu - adres nadawcy zawsze w naszej domenie symulacji, zmieniasz tylko część przed znakiem @.
-    </>,
-    <>
-      <strong>Treść maila z jednym linkiem śledzącym</strong> - prowadzi do strony z lekcją, nie do prawdziwej strony z oryginału.
-    </>,
-    <>
-      <strong>Lekcja „po czym poznać”</strong> - krótka lista sygnałów, które pracownik zobaczy po kliknięciu.
-    </>,
-    <>
-      <strong>Bez danych ze zrzutu</strong> - adresy stron, e-maile i numery zastępujemy znacznikami w nawiasach kwadratowych.
-    </>,
-    <>
-      <strong>Szkic do poprawienia</strong> - nic nie zostaje zapisane, dopóki nie klikniesz „Zapisz jako szablon”.
-    </>,
-  ];
-  // D-314: stonowane znaczniki (zielony ptaszek bez tła), tekst w pełnym kolorze - na grafitowym tle wyciszony szary był za słaby.
   return (
     <Card className="p-5 sm:p-7">
-      <h2 className="flex items-center gap-2 text-lg font-semibold leading-tight tracking-[-0.01em]">
-        <Sparkles aria-hidden="true" className="h-[18px] w-[18px] text-muted" strokeWidth={1.75} />
+      <h2 className="flex items-center gap-2.5 text-lg font-semibold leading-tight tracking-[-0.01em]">
+        <Sparkles aria-hidden="true" className="h-5 w-5 text-accent" strokeWidth={1.75} />
         Co powstanie
       </h2>
-      <ul className="mt-4 space-y-3.5 text-sm leading-relaxed text-ink">
-        {items.map((item, index) => (
-          <li key={index} className="flex gap-3">
-            <Check aria-hidden="true" className="mt-1 h-3.5 w-3.5 shrink-0 text-success" strokeWidth={2.5} />
-            <span>{item}</span>
+      <ul className="mt-5 space-y-4 text-sm leading-relaxed">
+        {WHAT_YOU_GET.map((item) => (
+          <li key={item.title} className="flex gap-3">
+            <CircleCheck aria-hidden="true" className="mt-0.5 h-[18px] w-[18px] shrink-0 text-success" strokeWidth={2} />
+            <span>
+              <strong className="block font-semibold text-ink">{item.title}</strong>
+              <span className="block text-muted">{item.detail}</span>
+            </span>
           </li>
         ))}
       </ul>
     </Card>
+  );
+}
+
+/**
+ * Nagłówek strony generatora (D-335): ścieżka bez linków pośrednich i „Powrót do szablonów”, który przy trwającym generowaniu albo
+ * niezapisanym szkicu najpierw pyta - przejście w aplikacji nie wywołuje `beforeunload`, a szkic (zużyte miejsce w limicie) żyje tylko
+ * w pamięci tej strony.
+ */
+function GeneratorHeader({ busy, hasDraft }: { busy: boolean; hasDraft: boolean }) {
+  return (
+    <PageHeader
+      title="Szablon ze zrzutu maila"
+      breadcrumbs={GENERATOR_BREADCRUMBS}
+      subtitle={GENERATOR_SUBTITLE}
+      actions={
+        <Link
+          href="/dashboard/phishing/templates"
+          className={buttonClasses('secondary')}
+          onClick={(event) => {
+            const question = busy
+              ? 'Generowanie trwa. Po wyjściu wynik przepadnie, a miejsce w limicie zostanie zużyte. Wyjść?'
+              : hasDraft
+                ? 'Szkic nie jest zapisany i po wyjściu przepadnie. Wyjść?'
+                : null;
+            if (question && !window.confirm(question)) event.preventDefault();
+          }}
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          Powrót do szablonów
+        </Link>
+      }
+    />
   );
 }
 
@@ -214,6 +242,7 @@ export default function GenerateTemplateFlow({ status, senderDomain }: { status:
   if (draft) {
     return (
       <div className="space-y-5">
+        <GeneratorHeader busy={false} hasDraft />
         <FlowSteps current={1} />
         <div role="note" className="flex flex-wrap items-center justify-between gap-3 rounded-btn bg-accent-soft px-4 py-3 text-sm text-accent-ink">
           <span>
@@ -240,13 +269,15 @@ export default function GenerateTemplateFlow({ status, senderDomain }: { status:
   }
 
   const limitReached = remaining <= 0;
-  const used = status.limit > 0 ? Math.min(1, Math.max(0, (status.limit - remaining) / status.limit)) : 1;
   const locked = busy || limitReached;
   return (
     <div className="space-y-5">
+      <GeneratorHeader busy={busy} hasDraft={false} />
       <FlowSteps current={0} />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
-        <Card className="min-w-0 p-5 sm:p-8">
+      {/* Makieta D-335: karta zrzutu na 8 z 12 kolumn, „Co powstanie” na 4. */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <Card className="min-w-0 p-0 lg:col-span-8">
+          <div className="p-5 sm:p-8">
           <h2 className="text-[22px] font-bold leading-tight tracking-[-0.02em]">Zrzut ekranu maila</h2>
           <p className="mt-1 text-sm text-muted">Wgraj zrzut prawdziwego maila phishingowego - z nadawcą, tematem i treścią.</p>
 
@@ -267,15 +298,17 @@ export default function GenerateTemplateFlow({ status, senderDomain }: { status:
             data-testid="drop-zone"
             // Wyraźna przerywana ramka (D-314) na lekko jaśniejszym tle; przy przeciąganiu - akcent.
             className={`mt-5 flex flex-col items-center gap-3 rounded-card border-2 border-dashed px-4 py-10 text-center transition-colors ${
-              dragging ? 'border-accent bg-accent-soft' : 'border-border-strong bg-raised/40'
+              dragging ? 'border-accent bg-accent-soft' : 'border-border-strong/70 bg-raised/40'
             }`}
           >
             {/* Bez miniatury pliku: CSP aplikacji nie dopuszcza obrazów blob: (zmiana CSP poza zakresem wyglądu). */}
-            {file ? (
-              <FileCheck2 aria-hidden="true" className="h-9 w-9 text-success" strokeWidth={1.75} />
-            ) : (
-              <ImagePlus aria-hidden="true" className="h-9 w-9 text-muted" strokeWidth={1.75} />
-            )}
+            <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-full bg-raised">
+              {file ? (
+                <FileCheck2 className="h-7 w-7 text-success" strokeWidth={1.75} />
+              ) : (
+                <ImagePlus className="h-7 w-7 text-muted" strokeWidth={1.75} />
+              )}
+            </span>
             {/* Region live: po wyborze w oknie systemowym fokus zostaje na przycisku - czytnik ogłasza wybrany plik. */}
             <div aria-live="polite" id="screenshot-selected" className="max-w-full">
             {file ? (
@@ -287,7 +320,7 @@ export default function GenerateTemplateFlow({ status, senderDomain }: { status:
                 <span className="text-muted">{formatSize(file.size)}</span>
               </p>
             ) : (
-              <p className="text-sm text-muted">Przeciągnij zrzut tutaj albo wybierz plik z dysku.</p>
+              <p className="text-[15px] font-medium text-ink">Przeciągnij zrzut tutaj albo wybierz plik z dysku.</p>
             )}
             </div>
             {/* Natywny input poza kolejnością Tab - z klawiatury otwiera go przycisk „Wybierz plik” (Enter/Spacja). */}
@@ -333,21 +366,15 @@ export default function GenerateTemplateFlow({ status, senderDomain }: { status:
             <span>Usunąłem(-am) albo zamazałem(-am) dane osobowe na zrzucie.</span>
           </label>
 
-          <div className="mt-5">
-            <p className="text-sm text-muted">{limitText(remaining, status.limit, resetsAt)}</p>
-            <div aria-hidden="true" className="mt-2 h-1.5 overflow-hidden rounded-full bg-raised">
-              <div className={`h-full rounded-full ${limitReached ? 'bg-danger' : 'bg-accent'}`} style={{ width: `${Math.round(used * 100)}%` }} />
-            </div>
-            {limitReached && !error && (
-              <p className="mt-2 text-sm">
-                Do tego czasu możesz{' '}
-                <Link href={GALLERY_GLOBAL} className="font-semibold text-accent-ink underline">
-                  sklonować gotowy szablon
-                </Link>
-                .
-              </p>
-            )}
-          </div>
+          {limitReached && !error && (
+            <p className="mt-5 text-sm">
+              Do tego czasu możesz{' '}
+              <Link href={GALLERY_GLOBAL} className="font-semibold text-accent-ink underline">
+                sklonować gotowy szablon
+              </Link>
+              .
+            </p>
+          )}
 
           {error && (
             <div role="alert" className="mt-5 rounded-btn bg-danger-soft px-3 py-2 text-sm text-danger">
@@ -368,20 +395,26 @@ export default function GenerateTemplateFlow({ status, senderDomain }: { status:
             </div>
           )}
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+          </div>
+
+          {/* Stopka karty (makieta D-335): limit generowań po lewej, „Wygeneruj szkic” po prawej. */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-4 sm:px-8">
+            {/* Stały region statusu (istnieje przed zmianą treści) - czytniki ogłaszają i „Nie zamykaj tej strony”, i nowy limit. */}
+            <div role="status" data-testid="generator-footer-status" className="min-w-0 text-sm text-muted">
+              {busy ? (
+                <span>To może potrwać do minuty. Nie zamykaj tej strony.</span>
+              ) : (
+                <p className={limitReached ? 'font-semibold text-danger' : undefined}>{limitText(remaining, status.limit, resetsAt)}</p>
+              )}
+            </div>
             <Button onClick={generate} disabled={!file || !confirmed || locked}>
               {busy && <Loader2 aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />}
               {busy ? 'Generowanie…' : 'Wygeneruj szkic'}
             </Button>
-            {busy && (
-              <span role="status" className="text-sm text-muted">
-                To może potrwać do minuty. Nie zamykaj tej strony.
-              </span>
-            )}
           </div>
         </Card>
 
-        <aside className="min-w-0">
+        <aside className="min-w-0 lg:col-span-4">
           <WhatYouGet />
         </aside>
       </div>

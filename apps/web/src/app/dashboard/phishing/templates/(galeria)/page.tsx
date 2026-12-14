@@ -33,8 +33,8 @@ export default async function PhishingTemplatesPage() {
 
   return (
     <AppShell userEmail={userEmail}>
-      <PageContainer size="wide">
-        {/* Nagłówek (filtr, szukanie, generator, Kampanie) w komponencie listy - jak w Kampaniach (D-302, D-311). */}
+      <PageContainer size="full">
+        {/* Nagłówek, karty i lista w komponencie galerii - jak w Kampaniach (D-302, D-311, układ D-334). */}
         <TemplatesGallery templates={result.ok ? result.data : []} generator={generator} loadError={!result.ok} />
       </PageContainer>
     </AppShell>

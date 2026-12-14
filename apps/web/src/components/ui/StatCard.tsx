@@ -45,10 +45,17 @@ export default function StatCard({
   );
 }
 
-/** Siatka kart nad listą: na telefonie dwie w rzędzie (cztery jedna pod drugą zajmowały cały pierwszy ekran), od lg cztery. */
-export function StatGrid({ label, children }: { label: string; children: ReactNode }) {
+const GRID_COLUMNS = {
+  // Cztery: na telefonie dwie w rzędzie (cztery jedna pod drugą zajmowały cały pierwszy ekran), od lg cztery.
+  4: 'grid-cols-2 lg:grid-cols-4',
+  // Trzy (Szablony, D-334): na telefonie jedna pod drugą (dwie w rzędzie zostawiałyby trzecią samotną), od sm trzy.
+  3: 'grid-cols-1 sm:grid-cols-3',
+} as const;
+
+/** Siatka kart nad listą. */
+export function StatGrid({ label, columns = 4, children }: { label: string; columns?: keyof typeof GRID_COLUMNS; children: ReactNode }) {
   return (
-    <section aria-label={label} className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+    <section aria-label={label} className={`mb-6 grid gap-3 sm:gap-4 ${GRID_COLUMNS[columns]}`}>
       {children}
     </section>
   );

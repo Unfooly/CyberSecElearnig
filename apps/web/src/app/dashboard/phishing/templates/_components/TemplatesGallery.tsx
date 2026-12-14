@@ -8,24 +8,27 @@ import Button, { buttonClasses } from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import { SearchInput } from '@/components/ui/Fields';
 import { Pagination } from '@/components/ui/ListControls';
-import { TableFooter, TableToolbar, rangeLabel } from '@/components/ui/Table';
+import { TableFooter, rangeLabel } from '@/components/ui/Table';
 import { plural } from '@/lib/plural';
 import PageHeader from '@/components/ui/PageHeader';
 import Pill from '@/components/ui/Pill';
 import { RowList, RowMenu, type RowColumn } from '@/components/ui/RowList';
-import SegmentFilter from '@/components/ui/SegmentFilter';
+import Tabs from '@/components/ui/Tabs';
+import TemplateStats from './TemplateStats';
 import type { PhishingTemplate, TemplateGeneratorStatus } from '@/lib/phishing-types';
 import { untrustedText } from '@/lib/untrusted-text';
-import { filterTemplates, MAX_QUERY_LENGTH, TEMPLATES_PAGE_SIZE, parseTemplatesState, templatesSearch, type TemplatesState, type TemplateType } from './templates-url';
+import { filterTemplates, MAX_QUERY_LENGTH, TEMPLATES_BREADCRUMBS, TEMPLATES_PAGE_SIZE, TEMPLATES_SUBTITLE, parseTemplatesState, templatesSearch, type TemplatesState, type TemplateType } from './templates-url';
 
 const TYPE_LABELS: Record<TemplateType, string> = { GLOBAL: 'Globalne', ORGANIZATION: 'Własne' };
+/** Zakładka „Wszystkie” w `Tabs` (klucz musi być tekstem; w adresie brak `?typ=`). */
+const ALL = 'all' as const;
 
 /** Adres kreatora z wybranym szablonem („Użyj”, D-295). */
 export const wizardHrefFor = (id: string) => `/dashboard/phishing/campaigns/new?szablon=${encodeURIComponent(id)}`;
 
 /**
- * Szablony symulacji (D-295; wygląd wg wspólnego wzoru listy - redesign saas 4.5, D-311): w nagłówku filtr typu z licznikami, szukanie
- * po nazwie i temacie, „Szablon ze zrzutu maila” (gdy generator jest włączony) i Kampanie; lista `RowList` z kolumnami Nazwa, Typ,
+ * Szablony symulacji (D-295; wygląd D-311, układ D-334 wg makiety): nagłówek ze ścieżką i jedynym „Szablon ze zrzutu maila” (gdy generator
+ * jest włączony), trzy karty z liczbami, w ramce listy zakładki typu z licznikami i szukanie po nazwie i temacie; lista `RowList` z kolumnami Nazwa, Typ,
  * Nadawca (część przed @), Temat; akcje: „Użyj” i pod „•••” Podgląd oraz Klonuj (globalny) albo Edytuj (własny). Stan w adresie
  * (`?typ=&q=`). Nazwy, nadawcy i tematy to dane użytkownika - wyłącznie tekst (`untrustedText`), obcinane; HTML szablonu nigdy nie jest
  * tu renderowany (pełny podgląd zostaje w izolowanym sandboksie na stronie szablonu).
@@ -110,7 +113,7 @@ export default function TemplatesGallery({
       key: 'sender',
       header: 'Nadawca',
       className: 'hidden xl:table-cell xl:w-[17%]',
-      cellClassName: 'truncate text-muted',
+      cellClassName: 'truncate',
       cell: (template) => <SenderLocal template={template} />,
     },
     {
@@ -131,10 +134,22 @@ export default function TemplatesGallery({
 
   const generatorExhausted = generator !== null && generator.remaining <= 0;
 
-  // Pasek nad listą w jej ramce (D-314): szukanie po nazwie i temacie; typ zostaje w przełączniku w nagłówku.
+  // Pasek nad listą w jej ramce (D-314, układ D-334 wg makiety): zakładki typu z licznikami po lewej, szukanie po nazwie i temacie po
+  // prawej - jeden pasek dla wszystkich zakładek (przełączenie nie montuje go od nowa).
   const toolbar = (
-    <TableToolbar>
-      <form role="search" className="w-full sm:w-80" onSubmit={(event) => event.preventDefault()}>
+    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-border px-4 sm:px-5">
+      <Tabs
+        label="Rodzaj szablonu"
+        inline
+        value={state.type ?? ALL}
+        onChange={(key) => navigate({ ...state, type: key === ALL ? null : key, page: 1 })}
+        items={[
+          { key: ALL, label: 'Wszystkie', count: counts.all },
+          { key: 'GLOBAL', label: TYPE_LABELS.GLOBAL, count: counts.GLOBAL },
+          { key: 'ORGANIZATION', label: TYPE_LABELS.ORGANIZATION, count: counts.ORGANIZATION },
+        ]}
+      />
+      <form role="search" className="w-full pb-3 pt-1 sm:w-64 sm:pt-3" onSubmit={(event) => event.preventDefault()}>
         <label htmlFor="template-search" className="sr-only">
           Szukaj szablonu po nazwie albo temacie
         </label>
@@ -152,13 +167,15 @@ export default function TemplatesGallery({
           }}
         />
       </form>
-    </TableToolbar>
+    </div>
   );
 
   return (
     <div>
       <PageHeader
         title="Szablony symulacji"
+        breadcrumbs={TEMPLATES_BREADCRUMBS}
+        subtitle={TEMPLATES_SUBTITLE}
         info={
           <>
             Szablony globalne są tylko do odczytu - sklonuj szablon, żeby zmienić temat, treść i nadawcę. Nadawca na liście to część adresu
@@ -169,27 +186,18 @@ export default function TemplatesGallery({
           </>
         }
         actions={
-          <>
-            <SegmentFilter
-              label="Rodzaj szablonu"
-              value={state.type}
-              onChange={(type) => navigate({ ...state, type, page: 1 })}
-              // Przy błędzie API liczby są nieznane („–”), nie zerowe.
-              segments={[
-                { key: null, label: 'Wszystkie', count: loadError ? null : counts.all },
-                { key: 'GLOBAL', label: TYPE_LABELS.GLOBAL, count: loadError ? null : counts.GLOBAL },
-                { key: 'ORGANIZATION', label: TYPE_LABELS.ORGANIZATION, count: loadError ? null : counts.ORGANIZATION },
-              ]}
-            />
-            {generator && (
-              <Link href="/dashboard/phishing/templates/generate" className={buttonClasses('secondary')} data-testid="generator-link">
-                <ImagePlus size={18} aria-hidden="true" />
-                Szablon ze zrzutu maila
-              </Link>
-            )}
-          </>
+          // Jedyny pełny fiolet na ekranie (D-334); bez włączonego generatora - bez przycisku (nie wymyślamy akcji).
+          generator && (
+            <Link href="/dashboard/phishing/templates/generate" className={buttonClasses('primary')} data-testid="generator-link">
+              <ImagePlus size={18} aria-hidden="true" />
+              Szablon ze zrzutu maila
+            </Link>
+          )
         }
       />
+
+      {/* Przy błędzie API liczby są nieznane („–”), nie zerowe. */}
+      <TemplateStats counts={loadError ? null : counts} />
 
       <p aria-live="polite" className="sr-only">
         {filtered ? `Pasujących szablonów: ${shown.length}` : `Wszystkich szablonów: ${shown.length}`}

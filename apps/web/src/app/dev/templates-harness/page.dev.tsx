@@ -55,7 +55,7 @@ export default function TemplatesHarnessPage({ searchParams }: { searchParams: R
   const generator = set === 'bez-generatora' ? null : set === 'limit' ? { ...GENERATOR, remaining: 0 } : GENERATOR;
   return (
     <AppShell userEmail={HARNESS_ADMIN.email} navPreview={set === 'bez-danych-menu' ? undefined : HARNESS_ADMIN.nav} currentPath="/dashboard/phishing/templates">
-      <PageContainer size="wide">
+      <PageContainer size="full">
         <TemplatesGallery templates={set === 'pusty' || set === 'blad' ? [] : TEMPLATES} generator={generator} loadError={set === 'blad'} />
       </PageContainer>
     </AppShell>

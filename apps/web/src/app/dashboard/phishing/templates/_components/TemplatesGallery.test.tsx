@@ -63,7 +63,9 @@ afterEach(() => {
 });
 
 const rowNames = () => screen.getAllByTestId('template-name').map((name) => name.textContent);
-const filter = (label: string) => screen.getByRole('button', { name: new RegExp(`^${label} \\d+$`) });
+/** Zakładka typu w pasku ramki listy (D-334; dawniej przełącznik w nagłówku). */
+const filter = (label: string) =>
+  within(screen.getByRole('navigation', { name: 'Rodzaj szablonu' })).getByRole('button', { name: new RegExp(`^${label}\\s*\\(\\d+\\)$`) });
 const rowOf = (name: string) => screen.getAllByTestId('template-row').find((row) => within(row).queryByTestId('template-name')?.textContent === name) as HTMLElement;
 const menuItems = (row: HTMLElement) => {
   fireEvent.click(within(row).getByRole('button', { name: /^Akcje:/ }));
@@ -71,13 +73,16 @@ const menuItems = (row: HTMLElement) => {
 };
 
 describe('Szablony symulacji - lista wspólnym wzorem (D-295, D-311)', () => {
-  it('filtr typu z liczbami w nagłówku (aria-pressed, adres ?typ=)', async () => {
+  it('zakładki typu z liczbami w ramce listy (aria-pressed, adres ?typ=)', async () => {
     renderGallery();
     expect(screen.getByRole('heading', { level: 1, name: 'Szablony symulacji' })).toBeInTheDocument();
     expect(filter('Wszystkie')).toHaveAttribute('aria-pressed', 'true');
-    expect(filter('Wszystkie')).toHaveTextContent('3');
-    expect(filter('Globalne')).toHaveTextContent('2');
-    expect(filter('Własne')).toHaveTextContent('1');
+    expect(filter('Wszystkie')).toHaveTextContent('(3)');
+    expect(filter('Globalne')).toHaveTextContent('(2)');
+    expect(filter('Własne')).toHaveTextContent('(1)');
+    // Zakładki w ramce listy, nad tabelą.
+    const frame = screen.getByRole('table', { name: 'Szablony symulacji' }).parentElement as HTMLElement;
+    expect(frame).toContainElement(screen.getByRole('navigation', { name: 'Rodzaj szablonu' }));
     expect(rowNames()).toEqual([base.name, 'Faktura do zapłaty', 'Żółta kartka – własny']);
 
     fireEvent.click(filter('Globalne'));
@@ -173,7 +178,7 @@ describe('Szablony symulacji - lista wspólnym wzorem (D-295, D-311)', () => {
     const many = Array.from({ length: 30 }, (_, index) => ({ ...base, id: `t${index}`, name: `Szablon ${index + 1}` }));
     renderGallery('/dashboard/phishing/templates?strona=9', generator, many);
     expect(screen.getAllByTestId('template-row')).toHaveLength(5);
-    fireEvent.click(within(screen.getByRole('group', { name: 'Rodzaj szablonu' })).getByRole('button', { name: /^Globalne/ }));
+    fireEvent.click(filter('Globalne'));
     await flush();
     expect(new URLSearchParams(window.location.search).get('strona')).toBeNull();
   });
@@ -245,9 +250,34 @@ describe('Szablony symulacji - lista wspólnym wzorem (D-295, D-311)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Nie udało się załadować szablonów.');
     expect(screen.queryByTestId('templates-empty')).toBeNull();
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
-    // Przy błędzie liczby są nieznane, a szukanie nie ma czego filtrować.
-    expect(screen.getByRole('button', { name: /^Wszystkie/ })).toHaveTextContent('–');
+    // Przy błędzie liczby są nieznane („brak danych”, nie zero), a szukanie i zakładki nie mają czego filtrować.
+    expect(screen.getByRole('group', { name: 'Wszystkie szablony' })).toHaveTextContent('brak danych');
     expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Rodzaj szablonu' })).toBeNull();
+  });
+
+  it('D-334: ścieżka i podtytuł; karty z liczbami; „Szablon ze zrzutu maila” jedynym fioletowym przyciskiem, bez generatora - bez niego', async () => {
+    const { unmount } = renderGallery('/dashboard/phishing/templates', generator);
+    expect(screen.getByRole('navigation', { name: 'Ścieżka nawigacji' })).toHaveTextContent('Symulacje/Szablony');
+    expect(screen.getByText('Biblioteka scenariuszy phishingowych i generator własnych szablonów AI')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Wszystkie szablony' })).toHaveTextContent('3Gotowe do użycia w kampaniach');
+    expect(screen.getByRole('group', { name: 'Szablony globalne' })).toHaveTextContent('2Przygotowane przez unfooly.');
+    expect(screen.getByRole('group', { name: 'Własne szablony' })).toHaveTextContent('1AI / EdytowalneUtworzone przez organizację');
+    const solid = [...document.querySelectorAll('a, button')].filter((element) => /(^|\s)bg-accent-solid(\s|$)/.test(element.className));
+    expect(solid.map((element) => element.textContent)).toEqual(['Szablon ze zrzutu maila']);
+    unmount();
+
+    renderGallery('/dashboard/phishing/templates', null, [base]);
+    expect(screen.queryByTestId('generator-link')).toBeNull();
+    // Zakładka z pustym wynikiem: pasek zostaje w tym samym miejscu drzewa, fokus nie spada na <body>.
+    const own = filter('Własne');
+    own.focus();
+    fireEvent.click(own);
+    await flush();
+    expect(screen.getByTestId('templates-empty')).toBeInTheDocument();
+    expect(document.activeElement).toBe(own);
+    // Bez własnych szablonów - bez pigułki.
+    expect(screen.getByRole('group', { name: 'Własne szablony' })).not.toHaveTextContent('AI / Edytowalne');
   });
 
   it('nazwy z cudzych danych: znaki sterujące i wymuszające kierunek są usuwane', () => {

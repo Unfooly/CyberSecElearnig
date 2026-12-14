@@ -155,6 +155,8 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
   }, [pageOutOfRange, pages]);
 
   const periodTotal = data ? REPORT_STATUSES.reduce((sum, status) => sum + (data.counts?.[status] ?? 0), 0) : null;
+  /** Liczniki okresu dla kart i zakładek - przy błędzie API brak (kreski), nie liczby z poprzedniego wczytania. */
+  const counts = error ? null : (data?.counts ?? null);
   const filtersActive = hasActiveFilters(state);
   const clearFilters = () => {
     cancelPendingSearch();
@@ -253,8 +255,16 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
         inline
         value={state.status ?? ALL}
         // Drugi klik w wybraną zakładkę zdejmuje filtr - jak w dawnym przełączniku (D-292).
-        onChange={(key) => filter({ status: key === ALL || key === state.status ? null : key })}
-        items={[{ key: ALL, label: 'Wszystkie', count: periodTotal }, ...REPORT_STATUSES.map((status) => ({ key: status, label: STATUS_LABELS[status], count: data?.counts?.[status] }))]}
+        // Klik w aktywne „Wszystkie” nic nie robi (bez pustego wpisu w historii i powrotu na stronę 1 - jak SegmentFilter).
+        onChange={(key) => {
+          if (key === ALL && state.status === null) return;
+          filter({ status: key === ALL || key === state.status ? null : key });
+        }}
+        // Liczba nieznana (wczytywanie, błąd) = „–”, nie brak licznika - zakładki nie zmieniają szerokości po nadejściu danych.
+        items={[
+          { key: ALL, label: 'Wszystkie', count: counts ? periodTotal : '–' },
+          ...REPORT_STATUSES.map((status) => ({ key: status, label: STATUS_LABELS[status], count: counts ? counts[status] : ('–' as const) })),
+        ]}
       />
       <div className="grid w-full grid-cols-2 gap-2.5 pb-3 pt-1 sm:w-auto sm:pt-3 lg:flex">
         <div className="col-span-2 lg:w-[240px]">
@@ -335,8 +345,11 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
         }
       />
 
-      {/* Karty z liczników okresu (te same co w zakładkach); przy błędzie API kreski, nie liczby z poprzedniego wczytania. */}
-      <ReportStats counts={error ? null : (data?.counts ?? null)} periodLabel={PERIOD_LABELS[state.period]} />
+      {/* Karty z liczników okresu (te same co w zakładkach). W trakcie wczytywania wyszarzone jak lista - liczby mogą być jeszcze
+          z poprzedniego okresu, a podpis już z nowego. */}
+      <div aria-busy={loading} className={loading && data ? 'opacity-60 transition-opacity motion-reduce:transition-none' : undefined}>
+        <ReportStats counts={counts} periodLabel={PERIOD_LABELS[state.period]} />
+      </div>
 
       {actionError && (
         <p role="alert" className="mb-4 rounded-btn bg-danger-soft px-3 py-2 text-sm font-semibold text-danger-ink">

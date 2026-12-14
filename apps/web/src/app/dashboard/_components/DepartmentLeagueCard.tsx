@@ -49,10 +49,17 @@ export default function DepartmentLeagueCard({ league }: { league: DepartmentLea
             <ol className="flex flex-col" aria-label={`Ranking działów, ${league.quarter.label} ${league.quarter.year}`}>
               {league.departments.map((department, index) => (
                 // Makieta „new desig” 1:1 (D-314): „1. Księgowość ... 5 os. • 300 pkt/os” - miejsce i liczby szare, nazwa jasna.
-                <li key={department.departmentId} className="flex min-h-12 items-center gap-3 border-t border-border text-[14.5px] first:border-0">
-                  <span className="w-6 shrink-0 text-muted [font-variant-numeric:tabular-nums]">{index + 1}.</span>
+                // D-342: lider ligi na miękkim fiolecie (miejsce i nazwa półgrube) - wyróżnienie wspiera numer „1.”, nie zastępuje go.
+                <li
+                  key={department.departmentId}
+                  data-leader={index === 0 || undefined}
+                  className={`flex min-h-12 items-center gap-3 text-sm ${
+                    index === 0 ? '-mx-2 rounded-lg bg-accent-soft px-2 font-semibold text-accent-ink' : 'border-t border-border [li[data-leader]+&]:border-t-0'
+                  }`}
+                >
+                  <span className={`w-6 shrink-0 tabular-nums ${index === 0 ? '' : 'text-muted'}`}>{index + 1}.</span>
                   <span className="min-w-0 flex-1 break-words">{department.name}</span>
-                  <span className="shrink-0 text-[13px] text-muted [font-variant-numeric:tabular-nums]">
+                  <span className={`shrink-0 text-[13px] font-normal tabular-nums ${index === 0 ? '' : 'text-muted'}`}>
                     <span aria-hidden="true">
                       {department.people} os. • {department.pointsPerPerson} pkt/os
                     </span>

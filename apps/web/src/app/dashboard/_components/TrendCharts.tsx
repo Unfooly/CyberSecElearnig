@@ -6,7 +6,6 @@ import { CHART, CHART_TICK, CHART_TOOLTIP } from '@/lib/chart-theme';
 import { formatMonthLabel, formatMonthShort } from '@/lib/datetime';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
 import DashCard from './DashCard';
-import { scoreTone, TONE_VAR, type Tone } from './tone';
 import { formatPercent } from '@/lib/dashboard-format';
 import { COMPLETION_TARGET } from './trend-target';
 
@@ -28,20 +27,13 @@ const DOT = { r: 5, strokeWidth: 2.5, fill: 'rgb(var(--c-surface))' };
 // Obszar rysowania wykresu szkoleń w px (wysokość 260, margines górny 24, oś X 30) - gradient liczony w tych współrzędnych.
 const PLOT_TOP = 24;
 const PLOT_BOTTOM = 230;
-/** Kolory w osi wartości (D-299): od 90% zieleń, około 70% pomarańcz, do 50% czerwień - płynne przejście między nimi. */
-export const SCORE_GRADIENT: { value: number; tone: Tone }[] = [
-  { value: 90, tone: 'good' },
-  { value: 70, tone: 'warn' },
-  { value: 50, tone: 'bad' },
-];
-
-/** Kropka punktu w kolorze oceny wartości (ukończenie: do 60 / do 80 / powyżej). */
-function ToneDot(props: { cx?: number; cy?: number; index?: number; payload?: { completionRate?: number | null } }) {
+/** Kropka punktu w kolorze marki (D-342: paleta fioletowa; wcześniej kolor oceny wartości). */
+function AccentDot(props: { cx?: number; cy?: number; index?: number; payload?: { completionRate?: number | null } }) {
   // `value` w punkcie wykresu obszarowego to para [podstawa, wartość] - bierzemy liczbę z danych punktu.
   const { cx, cy, index } = props;
   const value = props.payload?.completionRate;
   if (cx === undefined || cy === undefined || typeof value !== 'number') return <g key={index} />;
-  return <circle key={index} cx={cx} cy={cy} {...DOT} stroke={TONE_VAR[scoreTone(value)]} data-tone={scoreTone(value)} />;
+  return <circle key={index} cx={cx} cy={cy} {...DOT} stroke={CHART.accent} />;
 }
 /** Do tylu punktów podpisujemy każdy (jak na makiecie); przy dłuższej serii tylko ostatni - inaczej podpisy nachodzą na siebie (telefon, 12 mies.). */
 export const LABEL_ALL_MAX_POINTS = 6;
@@ -134,17 +126,10 @@ export function TrainingProgressChart({ points, embedded = false }: { points: Da
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart accessibilityLayer={false} data={data} margin={{ top: 24, right: 64, bottom: 0, left: -14 }}>
                 <defs>
-                  {/* Gradient w osi wartości (D-299): współrzędne obszaru wykresu, więc kolor zależy od wartości, nie od zakresu danych. */}
-                  <linearGradient id="training-stroke" gradientUnits="userSpaceOnUse" x1="0" y1={PLOT_TOP} x2="0" y2={PLOT_BOTTOM}>
-                    {SCORE_GRADIENT.map((stop) => (
-                      <stop key={stop.value} offset={`${100 - stop.value}%`} stopColor={TONE_VAR[stop.tone]} />
-                    ))}
-                  </linearGradient>
+                  {/* Paleta fioletowa (D-342, zastępuje kolory ocen z D-299): linia w kolorze marki, wypełnienie wygasające ku osi X. */}
                   <linearGradient id="training-fill" gradientUnits="userSpaceOnUse" x1="0" y1={PLOT_TOP} x2="0" y2={PLOT_BOTTOM}>
-                    {SCORE_GRADIENT.map((stop) => (
-                      <stop key={stop.value} offset={`${100 - stop.value}%`} stopColor={TONE_VAR[stop.tone]} stopOpacity={0.16} />
-                    ))}
-                    <stop offset="100%" stopColor={TONE_VAR.bad} stopOpacity={0.02} />
+                    <stop offset="0%" stopColor={CHART.accent} stopOpacity={0.18} />
+                    <stop offset="100%" stopColor={CHART.accent} stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} stroke={CHART.grid} />
@@ -152,21 +137,22 @@ export function TrainingProgressChart({ points, embedded = false }: { points: Da
                 <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} unit="%" tick={CHART_TICK} axisLine={false} tickLine={false} />
                 <ReferenceLine
                   y={COMPLETION_TARGET}
-                  stroke={CHART.ink}
+                  stroke={CHART.accent}
+                  strokeOpacity={0.55}
                   strokeDasharray="5 5"
-                  label={{ value: `Cel: ${COMPLETION_TARGET}%`, position: 'right', fill: CHART.ink, fontSize: 12, fontWeight: 700 }}
+                  label={{ value: `Cel: ${COMPLETION_TARGET}%`, position: 'right', fill: CHART.ink, fontSize: 12, fontWeight: 600 }}
                 />
                 <Tooltip {...CHART_TOOLTIP} formatter={(value) => [percent(value), 'Ukończenie']} />
                 <Area
                   type="linear"
                   dataKey="completionRate"
-                  stroke="url(#training-stroke)"
+                  stroke={CHART.accent}
                   strokeWidth={2.5}
                   fill="url(#training-fill)"
                   connectNulls={false}
                   isAnimationActive={false}
-                  dot={ToneDot}
-                  activeDot={ToneDot}
+                  dot={AccentDot}
+                  activeDot={AccentDot}
                   label={label}
                 />
               </AreaChart>

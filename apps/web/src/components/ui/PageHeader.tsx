@@ -24,7 +24,10 @@ export default function PageHeader({
   breadcrumbs,
   subtitle,
   badge,
+  large = false,
 }: {
+  /** Większy tytuł (`text-3xl`) - widoki z nową skalą typografii (Dashboard D-342, jak Moduły i Osiągnięcia). */
+  large?: boolean;
   title: string;
   info?: ReactNode;
   actions?: ReactNode;
@@ -65,7 +68,7 @@ export default function PageHeader({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <h1 className={`${PAGE_TITLE} min-w-0 break-words`}>{title}</h1>
+            <h1 className={`${large ? 'text-3xl font-bold leading-tight tracking-[-0.02em]' : PAGE_TITLE} min-w-0 break-words`}>{title}</h1>
             {badge}
             {info && (
               <span className="print:hidden">

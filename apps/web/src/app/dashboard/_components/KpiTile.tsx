@@ -29,9 +29,10 @@ export default function KpiTile({
     <div
       role="group"
       aria-label={label}
-      className="card-surface flex min-h-[104px] min-w-0 flex-col rounded-card border border-border bg-surface px-4 py-4 shadow-card print:break-inside-avoid sm:px-5"
+      className="card-surface flex min-h-[132px] min-w-0 flex-col justify-between gap-2 rounded-2xl border border-border bg-surface p-5 shadow-card print:break-inside-avoid"
     >
-      <p className="flex min-w-0 items-start gap-1.5 text-[13px] leading-snug text-muted">
+      {/* Skala D-342: etykieta 14 px półgruba, liczba 30 px, opis 12 px z luźnym interlinią. */}
+      <p className="flex min-w-0 items-start gap-1.5 text-sm font-medium leading-snug text-muted">
         <span className="min-w-0">{label}</span>
         {empty && <InfoTip label={`${label}: kiedy pojawi się liczba`}>{emptyText}</InfoTip>}
         {!empty && info && <InfoTip label={`${label}: co oznacza liczba`}>{info}</InfoTip>}
@@ -42,7 +43,7 @@ export default function KpiTile({
           </span>
         )}
       </p>
-      <p className="pt-3 text-[26px] font-bold leading-none tracking-[-0.02em] [font-variant-numeric:tabular-nums]">
+      <p className="text-3xl font-bold leading-none tracking-tight tabular-nums">
         {value ?? (
           <>
             <span aria-hidden="true">–</span>
@@ -50,7 +51,7 @@ export default function KpiTile({
           </>
         )}
       </p>
-      {!empty && detail && <p className="mt-2 text-[13px] leading-snug text-muted [font-variant-numeric:tabular-nums]">{detail}</p>}
+      {!empty && detail ? <p className="text-xs leading-relaxed text-muted tabular-nums">{detail}</p> : <span aria-hidden="true" />}
     </div>
   );
 }

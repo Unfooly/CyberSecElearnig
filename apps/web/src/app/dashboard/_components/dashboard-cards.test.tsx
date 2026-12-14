@@ -403,9 +403,9 @@ describe('KpiGrid', () => {
 
   it('w rzędzie sześć kolumn tylko na stronie, w podglądzie strony głównej najwyżej trzy', () => {
     const { rerender } = render(<KpiGrid kpis={kpis(0, null)} reports={reports} />);
-    expect(screen.getByRole('region', { name: 'Najważniejsze liczby' })).toHaveClass('min-[1600px]:grid-cols-6');
+    expect(screen.getByRole('region', { name: 'Najważniejsze liczby' })).toHaveClass('grid-cols-1', 'sm:grid-cols-2', 'lg:grid-cols-3', '2xl:grid-cols-6');
     rerender(<KpiGrid kpis={kpis(0, null)} reports={reports} layout="preview" />);
-    expect(screen.getByRole('region', { name: 'Najważniejsze liczby' })).not.toHaveClass('min-[1600px]:grid-cols-6');
+    expect(screen.getByRole('region', { name: 'Najważniejsze liczby' })).not.toHaveClass('2xl:grid-cols-6');
   });
 
   it('zaległe: osoby (jak w rekomendacji) z jednostką, przypisania obowiązkowe w opisie (D-305: 45 obok 24 osób)', () => {
@@ -522,7 +522,7 @@ describe('Recommendations', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
-  it('etykieta wagi zamiast numeru (D-314: Krytyczny/Wysoki/Zagrożenie/Sugestia), bez fioletu; „Zobacz zaległe” do zakładki zgodności', () => {
+  it('etykieta wagi zamiast numeru (D-314: Krytyczny/Wysoki/Zagrożenie/Sugestia), tagi bez fioletu, linki fioletowe (D-342); „Zobacz zaległe” do zakładki zgodności', () => {
     render(
       <Recommendations
         items={[
@@ -537,7 +537,12 @@ describe('Recommendations', () => {
     const items = screen.getAllByRole('listitem');
     expect(items.map((item) => item.querySelector('[data-severity]')?.textContent)).toEqual(['Krytyczny', 'Wysoki', 'Zagrożenie', 'Sugestia']);
     expect(screen.queryByText(/Priorytet/)).toBeNull();
-    for (const item of items) expect(item.innerHTML).not.toMatch(/(?:bg|text)-accent/);
+    for (const item of items) {
+      expect(item.querySelector('[data-severity]')?.className).not.toMatch(/(?:bg|text)-accent/);
+      // Link akcji fioletowy tekstem (D-342), nigdy pełnym tłem - pełny fiolet ma tylko jedno CTA ekranu.
+      expect(within(item).getByRole('link')).toHaveClass('text-accent-ink');
+      expect(within(item).getByRole('link').className).not.toMatch(/bg-accent/);
+    }
     expect(within(items[1]).getByRole('link', { name: 'Zobacz zaległe' })).toHaveAttribute(
       'href',
       '/dashboard?tab=zgodnosc&days=90#status-pracownikow',

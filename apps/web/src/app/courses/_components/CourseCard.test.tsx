@@ -21,7 +21,7 @@ const base: CourseAssignmentSummary = {
 const renderCard = (course: CourseAssignmentSummary, active = false) => render(<CourseCard course={course} contentBase="/content" active={active} />);
 
 describe('CourseCard - karta z wysuwanym opisem (D-340)', () => {
-  it('cała karta to jeden link: nazwa „tytuł. status. akcja”, opis jako aria-describedby; tytuł h3; bez osobnych przycisków', () => {
+  it('cała karta to jeden link: nazwa „tytuł. status. czas i bloki. akcja”, opis jako aria-describedby; tytuł h3; bez osobnych przycisków', () => {
     renderCard({ ...base, subtitle: 'Jak nie dać się złapać na maile.' });
 
     const link = screen.getByRole('link');

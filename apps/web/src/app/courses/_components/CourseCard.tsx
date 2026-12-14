@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { Check } from '@/components/icons';
 import { FOCUS_RING } from '@/components/ui/Button';
 import { contentAssetUrl } from '@/lib/content-assets';
 import type { CourseAssignmentSummary } from '@/lib/courses-types';
@@ -32,7 +31,7 @@ function StatusPill({ course, text }: { course: CourseAssignmentSummary; text: s
   if (course.status === 'COMPLETED') {
     return (
       <span className={PILL}>
-        <Check size={12} className="text-success" aria-hidden="true" />
+        <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
         {text}
       </span>
     );
@@ -115,7 +114,8 @@ export default function CourseCard({ course, contentBase, active = false }: { co
         <h3 className={`mt-1 line-clamp-1 text-base font-semibold leading-snug ${EXPAND_TITLE}`}>{course.title}</h3>
         {description && <span id={`course-${course.assignmentId}-description`} className={`mt-1.5 line-clamp-1 text-sm text-muted ${EXPAND_DESCRIPTION}`}>{description}</span>}
 
-        <span className="mt-auto block pt-3" aria-hidden="true">
+        {/* pt-2: wysunięty panel (tytuł 2 linie, opis 3) mieści się w 248 px bez ucinania (review D-340, druga runda). */}
+        <span className="mt-auto block pt-2" aria-hidden="true">
           <span className="block h-1.5 overflow-hidden rounded-full bg-raised">
             {percent > 0 && <span className={`block h-full rounded-full ${completed ? 'bg-success' : 'bg-accent'}`} style={{ width: `${percent}%` }} />}
           </span>

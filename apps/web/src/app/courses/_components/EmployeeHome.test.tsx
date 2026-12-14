@@ -55,6 +55,8 @@ describe('EmployeeHome - układ D-340 (druga makieta „Moduły”)', () => {
     const pills = within(screen.getByRole('list', { name: 'Twoje statystyki' }));
     expect(pills.getByText('#1 w firmie')).toBeInTheDocument();
     expect(pills.getByText(/^15\s850 XP$/)).toBeInTheDocument();
+    // Awatar w powitaniu ozdobny - czytnik słyszy jeden „Twój avatar” (w „Twoim profilu”); inicjały w obu jak w profilu („JP”).
+    expect(screen.getAllByRole('img', { name: 'Twój avatar' })).toHaveLength(1);
 
     // Hero z opisem z API (D-340), karta profilu z imieniem i osiągnięciami, ciekawostki.
     const hero = screen.getByRole('heading', { level: 2, name: 'Moduł 2' }).closest('section') as HTMLElement;

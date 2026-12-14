@@ -68,7 +68,7 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
   const Icon = categoryIcon(next.category);
 
   // Karta „Aktywna misja” wg makiety „new desig” Moduły (D-339): matowo-czarna, zawsze ciemna (też w jasnym motywie - jasny tekst ma stały
-  // kontrast), tekst po lewej, okładka modułu po prawej wtopiona gradientem. Jedyny pełny fioletowy przycisk na stronie.
+  // kontrast), tekst po lewej, okładka modułu po prawej wtopiona gradientem (telefon i lg: okładka nad tekstem). Jedyny pełny fioletowy przycisk na stronie.
   return (
     <section
       aria-labelledby="next-case-heading"
@@ -131,7 +131,7 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
             <Icon size={96} strokeWidth={1.2} className="text-white/15" />
           </span>
         )}
-        {/* Wtopienie okładki w tło karty: od lewej na desktopie, od dołu na telefonie (okładka nad tekstem). */}
+        {/* Wtopienie okładki w tło karty: od lewej przy md i od xl, od dołu na telefonie i przy lg (okładka nad tekstem). */}
         <span className="absolute inset-0 bg-gradient-to-t from-[#0B0C10] via-[#0B0C10]/30 to-transparent md:bg-gradient-to-r lg:bg-gradient-to-t xl:bg-gradient-to-r" />
       </div>
     </section>

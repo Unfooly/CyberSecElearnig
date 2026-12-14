@@ -85,7 +85,7 @@ export default function CourseCard({ course, contentBase, active = false }: { co
       <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#0B0C10]/95 via-[#0B0C10]/45 to-transparent" />
 
       {/* Tytuł pierwszy w DOM (czytnik słyszy najpierw, który to moduł; nagłówki h3 do nawigacji), status wizualnie w lewym górnym rogu. */}
-      <span className="relative z-10 block">
+      <div className="relative z-10">
         <h3 className="line-clamp-2 text-base font-semibold leading-snug text-white">{course.title}</h3>
         <span className="mt-0.5 block text-xs text-zinc-300 [font-variant-numeric:tabular-nums]">
           {course.durationMinutes} min · {percent}% ukończone
@@ -95,7 +95,7 @@ export default function CourseCard({ course, contentBase, active = false }: { co
         <span aria-hidden="true" className="mt-3 block h-1 overflow-hidden rounded-full bg-white/15">
           {percent > 0 && <span className={`block h-full rounded-full ${completed ? 'bg-emerald-400' : started ? 'bg-purple-500' : 'bg-zinc-400'}`} style={{ width: `${percent}%` }} />}
         </span>
-      </span>
+      </div>
 
       <span className="absolute left-4 top-4 z-10">
         <StatusPill course={course} percent={percent} />

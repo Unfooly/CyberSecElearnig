@@ -104,8 +104,19 @@ describe('skrzynka zgłoszeń (web)', () => {
 
       expect(await screen.findByText(/<script>alert\(1\)<\/script> Kliknij/)).toBeInTheDocument();
       expect(container.querySelector('script')).toBeNull();
-      expect(screen.getByText('Anna Nowak')).toBeInTheDocument();
-      expect(screen.getByText(/dział: Sprzedaż/)).toBeInTheDocument();
+      // Zgłaszający i dział w podtytule nagłówka i w karcie „Informacje o zgłoszeniu” (D-338).
+      expect(screen.getByText(/Dział: Sprzedaż/)).toHaveTextContent('przez Anna Nowak (anna@firma.pl) · Dział: Sprzedaż');
+      const info = within(screen.getByRole('heading', { name: 'Informacje o zgłoszeniu' }).closest('.card-surface') as HTMLElement);
+      expect(info.getByText('Anna Nowak')).toBeInTheDocument();
+      expect(info.getByText('Sprzedaż')).toBeInTheDocument();
+      expect(info.getByText('Formularz w panelu')).toBeInTheDocument();
+      // Ścieżka z linkiem do listy, H1 = temat, pigułka statusu poza H1, neutralny powrót.
+      const crumbs = screen.getByRole('navigation', { name: 'Ścieżka nawigacji' });
+      expect(within(crumbs).getByRole('link', { name: 'Zgłoszenia' })).toHaveAttribute('href', '/reports');
+      expect(crumbs).toHaveTextContent('Szczegóły');
+      const back = screen.getByRole('link', { name: 'Wróć do listy' });
+      expect(back).toHaveAttribute('href', '/reports');
+      expect(back.className).not.toContain('bg-accent-solid');
       expect(fetchMock.mock.calls[0][0]).toBe('/api/threat-reports/inbox/r1');
     });
 

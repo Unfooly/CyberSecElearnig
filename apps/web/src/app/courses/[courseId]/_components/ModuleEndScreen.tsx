@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, type RefObject } from 'react';
 import Link from 'next/link';
-import { Award, ChevronRight, Trophy, X } from 'lucide-react';
+import { Award, ChevronRight, Trophy, X } from '@/components/icons';
 import { contentAssetUrl } from '@/lib/content-assets';
 import type { CourseCompletionReward, ModuleInfo, QuizResultView } from '@/lib/courses-types';
 import { RANK_LABELS, achievementImage } from '@/lib/gamification-types';

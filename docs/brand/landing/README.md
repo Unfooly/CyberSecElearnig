@@ -12,4 +12,4 @@ Struktura sekcji, copy i kolejność jak w mockupie: nav → hero ze zrzutem das
 - Cennik: wartości `[CENA]` i `[KWOTA]` jako stałe w jednym pliku konfiguracyjnym, do uzupełnienia.
 - Responsywność: 1440 → 1024 → 390 px; poniżej 1024 hero w jednej kolumnie, siatki 3→2→1.
 - SEO: `<title>`, `description`, OG image z `logo/png/unfooly-wordmark-1600.png`, favicon z `logo/`.
-- Nie używaj gradientów ani emoji; ikony Lucide.
+- Nie używaj gradientów ani emoji; ikony z `@/components/icons` (UIcons by Flaticon, D-327).

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { Inbox } from 'lucide-react';
+import { Inbox } from '@/components/icons';
 import Button, { ButtonLink } from './Button';
 import Pill from './Pill';
 import ProgressBar from './ProgressBar';

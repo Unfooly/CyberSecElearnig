@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Trash2 } from '@/components/icons';
 import Button, { buttonClasses, FOCUS_RING } from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import { plural } from '@/lib/plural';

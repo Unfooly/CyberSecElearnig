@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { Check } from '@/components/icons';
 import Card from '@/components/ui/Card';
 import CertificateDownload from '@/components/CertificateDownload';
 import type { MyLearningPath } from '@/lib/assignment-types';

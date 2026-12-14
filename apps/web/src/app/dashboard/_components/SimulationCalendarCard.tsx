@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { AlertTriangle, CalendarDays, Check } from 'lucide-react';
+import { AlertTriangle, CalendarDays, Check } from '@/components/icons';
 import InfoTip from '@/components/ui/InfoTip';
 import DashCard, { SOFT_BUTTON } from './DashCard';
 import { formatDayMonth, formatDayTimeShort, formatMonthName, weekdayFromMonday } from '@/lib/datetime';

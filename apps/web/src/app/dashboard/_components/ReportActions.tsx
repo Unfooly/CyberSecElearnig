@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Download, FileCheck2, Printer } from 'lucide-react';
+import { Download, FileCheck2, Printer } from '@/components/icons';
 import Button, { ButtonLink, FOCUS_RING } from '@/components/ui/Button';
 import type { SummaryPeriodDays } from '@/lib/dashboard-summary-types';
 

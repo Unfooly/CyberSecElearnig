@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ChangeEvent } from 'react';
-import { Upload } from 'lucide-react';
+import { Upload } from '@/components/icons';
 import Card, { CardHeader } from '@/components/ui/Card';
 import Button, { buttonClasses } from '@/components/ui/Button';
 import AvatarDisplay from '@/app/courses/_components/AvatarDisplay';

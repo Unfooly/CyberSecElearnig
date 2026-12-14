@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { BadgeCheck, CircleAlert } from 'lucide-react';
+import { BadgeCheck, CircleAlert } from '@/components/icons';
 import Logo from '@/components/Logo';
 import { API_URL } from '@/lib/config';
 import { apiFetch } from '@/lib/api-fetch';

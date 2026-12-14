@@ -10,6 +10,11 @@
           {
             "group": ["@cyberszkolo/content/dist/*", "@cyberszkolo/content/src/*"],
             "message": "Importuj tylko z '@cyberszkolo/content' (część izomorficzna); dist/node i fixtury są tylko dla Node."
+          },
+          {
+            // D-327: jeden zestaw ikon (UIcons by Flaticon) wycięty do komponentów SVG; pełne fonty/CSS Flaticon ważą setki KB.
+            "group": ["lucide-react", "lucide-react/*", "@flaticon/*"],
+            "message": "Ikony tylko z '@/components/icons' (UIcons, D-327); nową ikonę dodaj w uicons-map.json i uruchom node scripts/build-uicons.mjs."
           }
         ]
       }

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, Check, Copy } from 'lucide-react';
+import { ArrowLeft, Check, Copy } from '@/components/icons';
 import Button, { FOCUS_RING } from '@/components/ui/Button';
 import Card, { CardHeader } from '@/components/ui/Card';
 import Pill from '@/components/ui/Pill';

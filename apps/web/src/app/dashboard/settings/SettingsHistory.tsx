@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { History } from 'lucide-react';
+import { History } from '@/components/icons';
 import Button from '@/components/ui/Button';
 import { formatDateTime } from '@/lib/datetime';
 import { describeSettingsChange, isSettingsHistoryPage, type SettingsHistoryEntry, type SettingsHistoryPage } from '@/lib/settings-history';

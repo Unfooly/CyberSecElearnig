@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check, X } from '@/components/icons';
 import type { CheckedOption, SimpleCheck } from '@/lib/courses-types';
 
 // Wygląd odpowiedzi quizu w monitorze (szablon modułu, D-164) - wspólny dla pojedynczego i wielokrotnego wyboru: ≥ 44 px, litera w kółku;

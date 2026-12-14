@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Check } from 'lucide-react';
+import { Check } from '@/components/icons';
 import type { ContentBlock, ContentReaction, ResultDetail } from '@/lib/courses-types';
 import {
   BOARD_LANDSCAPE_WIDTH,

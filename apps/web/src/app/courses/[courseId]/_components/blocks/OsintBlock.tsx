@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { Award, Check, CircleAlert, Pause, Play, X } from 'lucide-react';
+import { Award, Check, CircleAlert, Pause, Play, X } from '@/components/icons';
 import type { ContentBlock, OsintSpot, ResultDetail } from '@/lib/courses-types';
 import { contentAssetUrl } from '@/lib/content-assets';
 import { usePhoneLayout } from '@/lib/use-phone-layout';

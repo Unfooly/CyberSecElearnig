@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { CircleAlert, CircleCheck, Lightbulb } from 'lucide-react';
+import { CircleAlert, CircleCheck, Lightbulb } from '@/components/icons';
 
 // Tryb prosty (D-132): ocena kliknięcia od razu - „Dobrze”/„Nie tym razem” i jedno zdanie z treści (z odpowiedzi /check). Region `status`:
 // czytnik ekranu ogłasza werdykt bez przenoszenia fokusu. Podpowiedź po 2 błędach (SWIPE_SORT; pytanie quizu od D-204 bez podpowiedzi)

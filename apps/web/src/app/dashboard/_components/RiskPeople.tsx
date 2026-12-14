@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Users } from 'lucide-react';
+import { ArrowRight, UsersSolid } from '@/components/icons';
 import InfoTip from '@/components/ui/InfoTip';
 import Pill from '@/components/ui/Pill';
 import { CARD_LINK, SOFT_BUTTON } from './DashCard';
@@ -121,7 +121,7 @@ export default function RiskPeople() {
   return (
     <section aria-labelledby="risk-people-heading" className="mt-4 border-t border-border pt-4">
       <div className="flex min-h-[34px] items-center gap-3">
-        <Users size={20} fill="currentColor" aria-hidden="true" className="shrink-0" />
+        <UsersSolid size={20} aria-hidden="true" className="shrink-0" />
         <h3 id="risk-people-heading" className="text-sm font-medium">
           Osoby najbardziej narażone
         </h3>

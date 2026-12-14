@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Library } from 'lucide-react';
+import { Library } from '@/components/icons';
 import type { CourseAssignmentSummary } from '@/lib/courses-types';
 import { CATEGORY_LABELS } from '@/lib/course-categories';
 import EmptyState from '@/components/ui/EmptyState';

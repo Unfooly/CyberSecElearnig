@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Award, Globe, Mail, MapPin, Package, Phone, ScrollText, Square, StickyNote, User, type LucideIcon } from 'lucide-react';
+import { Award, Globe, Mail, MapPin, Package, Phone, ScrollText, Square, StickyNote, User, type IconComponent } from '@/components/icons';
 import type { ClientDistinction, ClientNote, ClientProgressBlock, ContentBlock, NoteKind } from '@/lib/courses-types';
 
 // Notatnik modułu: wspólny stan widoczny w wielu blokach (panel w powłoce). Wpisy dodają bloki (hotspoty, dialog, checklista maila);
@@ -75,7 +75,7 @@ export function NotesProvider({
 
 export const useNotes = () => useContext(NotesContext);
 
-const KIND_ICONS: Record<NoteKind, { Icon: LucideIcon; label: string }> = {
+const KIND_ICONS: Record<NoteKind, { Icon: IconComponent; label: string }> = {
   mail: { Icon: Mail, label: 'Mail' },
   person: { Icon: User, label: 'Osoba' },
   item: { Icon: Package, label: 'Przedmiot' },

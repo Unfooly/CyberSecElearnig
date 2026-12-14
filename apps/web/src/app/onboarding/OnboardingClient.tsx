@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy } from '@/components/icons';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import { formatDateTime } from '@/lib/datetime';

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { Mail, Plus } from 'lucide-react';
+import { Mail, Plus } from '@/components/icons';
 import { ButtonLink, FOCUS_RING, buttonClasses } from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import { SearchInput } from '@/components/ui/Fields';

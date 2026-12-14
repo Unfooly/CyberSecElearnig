@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Download, Mail, Sparkles } from 'lucide-react';
+import { Download, Mail, Sparkles } from '@/components/icons';
 import Button, { buttonClasses } from '@/components/ui/Button';
 import { ConfirmDialog, LiveRegion, SettingsSection, SwitchList, SwitchRow, type LiveMessage } from './settings-ui';
 

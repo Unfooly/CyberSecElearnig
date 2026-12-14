@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { Paperclip } from 'lucide-react';
+import { Paperclip } from '@/components/icons';
 import type { ContentBlock } from '@/lib/courses-types';
 import { contentAssetUrl } from '@/lib/content-assets';
 import { useCompleteHint } from '../player/hints';

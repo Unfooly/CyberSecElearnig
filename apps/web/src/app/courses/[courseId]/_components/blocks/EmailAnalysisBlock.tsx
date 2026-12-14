@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Check, Info, Paperclip, X } from 'lucide-react';
+import { Check, Info, Paperclip, X } from '@/components/icons';
 import type { ContentBlock, ContentReaction, EmailCriterion, ResultDetail } from '@/lib/courses-types';
 import { useHints } from '../player/hints';
 import MonitorStage from '../player/MonitorStage';

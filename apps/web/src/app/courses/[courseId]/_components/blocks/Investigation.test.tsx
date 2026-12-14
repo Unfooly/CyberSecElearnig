@@ -2043,7 +2043,7 @@ describe('DIALOGUE: dymki w-fit/max-w-[75%], avatar gracza, pasek podpowiedzi (f
     const bubble = screen.getByText('Kto go wysłał?').closest('div') as HTMLElement;
     const avatarWrapper = bubble.querySelector('[aria-hidden="true"]');
     expect(avatarWrapper).toBeInTheDocument();
-    // AVATAR_PRESETS renderuje ikonę Lucide w <span role="img"> - potomek wrappera aria-hidden, więc niewidoczny dla AT.
+    // AVATAR_PRESETS renderuje ikonę w <span role="img"> - potomek wrappera aria-hidden, więc niewidoczny dla AT.
     expect(avatarWrapper?.querySelector('[role="img"]')).toBeInTheDocument();
   });
 

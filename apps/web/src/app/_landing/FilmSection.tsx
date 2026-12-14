@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Pause, Play } from 'lucide-react';
+import { ArrowRight, Pause, Play } from '@/components/icons';
 import { ButtonLink } from '@/components/ui/Button';
 import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';
 import { prefersReducedMotion } from '@/lib/motion';

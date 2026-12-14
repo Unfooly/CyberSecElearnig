@@ -9,7 +9,7 @@ import { DEFAULT_TIMEZONE } from '@/lib/datetime';
 import type { OrganizationOverview } from '@/lib/organization';
 import type { PersonalResultsSettings, VisibilityAuditEntry } from '@/lib/phishing-types';
 import type { SettingsHistoryPage } from '@/lib/settings-history';
-import { Bell, Building2, CalendarClock, KeyRound, LogOut, Mail, MonitorSmartphone, ShieldCheck, UserRound, Users } from 'lucide-react';
+import { Bell, Building2, CalendarClock, KeyRound, LogOut, Mail, MonitorSmartphone, ShieldCheck, UserRound, Users } from '@/components/icons';
 import Pill from '@/components/ui/Pill';
 import { Role } from '@cyberszkolo/shared';
 import { ROLE_LABELS } from '@/lib/users-types';

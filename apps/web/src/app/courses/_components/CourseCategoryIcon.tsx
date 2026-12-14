@@ -1,8 +1,8 @@
-import { Bug, KeyRound, LifeBuoy, Mail, ShieldCheck, Siren, type LucideIcon } from 'lucide-react';
+import { Bug, KeyRound, LifeBuoy, Mail, ShieldCheck, Siren, type IconComponent } from '@/components/icons';
 
 // Zamiast miniaturek-obrazków (brak assetów, brak gradientów wg BRAND.md):
 // ikona kategorii na jednolitym tle soft. Ton zależy od statusu kursu.
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
+const CATEGORY_ICONS: Record<string, IconComponent> = {
   PHISHING_SOCIAL_ENGINEERING: Mail,
   EMAIL_SECURITY: Mail,
   IT_HYGIENE: KeyRound,
@@ -12,7 +12,7 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
 };
 
 /** Ikona tematu modułu (ta sama mapa co w dużym kafelku) - mała ikona w kompaktowej karcie modułu (D-317). */
-export function categoryIcon(category: string): LucideIcon {
+export function categoryIcon(category: string): IconComponent {
   return CATEGORY_ICONS[category] ?? LifeBuoy;
 }
 

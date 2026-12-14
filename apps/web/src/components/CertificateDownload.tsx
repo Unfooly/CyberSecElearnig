@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Award } from 'lucide-react';
+import { Award } from '@/components/icons';
 
 /**
  * Pobranie PDF certyfikatu ukończenia ścieżki szkoleń (D-234, D-236) przez trasę BFF. Fetch zamiast zwykłego linku: błąd (np. brak

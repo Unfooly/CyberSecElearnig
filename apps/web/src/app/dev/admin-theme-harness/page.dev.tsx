@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { Inbox } from 'lucide-react';
+import { Inbox } from '@/components/icons';
 import { Role } from '@cyberszkolo/shared';
 import AppShell from '@/components/shell/AppShell';
 import Button from '@/components/ui/Button';

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { formatYear } from '@/lib/datetime';
-import { ArrowRight, Check, GraduationCap, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, GraduationCap, Mail, ShieldCheck } from '@/components/icons';
+import IconCredit from '@/components/IconCredit';
 import Logo from '@/components/Logo';
 import { ButtonLink } from '@/components/ui/Button';
 import ComplianceExplorer from './ComplianceExplorer';
@@ -297,6 +298,7 @@ export function LandingFooter() {
           <span>
             <span translate="no">Unfooly</span> (an-FU-li): nie do nabrania. © {formatYear()} Unfooly
           </span>
+          <IconCredit className="text-xs" />
         </div>
         <nav aria-label="Stopka" className="flex flex-wrap gap-x-6 gap-y-2">
           {[

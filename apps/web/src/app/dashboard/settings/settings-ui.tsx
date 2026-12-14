@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import type { LucideIcon } from 'lucide-react';
+import type { IconComponent } from '@/components/icons';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Modal from '@/components/ui/Modal';
@@ -19,7 +19,7 @@ import Switch from '@/components/ui/Switch';
 export const FIELD_CLASS =
   'h-11 w-full min-w-0 rounded-btn border border-ink/20 bg-field px-3.5 text-sm text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 aria-[invalid=true]:border-danger';
 
-export type IconType = LucideIcon;
+export type IconType = IconComponent;
 
 /**
  * Sekcja ustawień (D-318): od `lg` dwie kolumny (4/12 - ikona, tytuł i opis; 8/12 - karta z treścią), niżej jedna pod drugą. Sekcje

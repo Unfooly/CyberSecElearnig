@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Award, X } from 'lucide-react';
+import { Award, X } from '@/components/icons';
 import { RANK_LABELS, achievementImage, type AchievementRank } from '@/lib/gamification-types';
 import { useHasOverlayStack, useOverlayLayer } from './player/overlay-stack';
 

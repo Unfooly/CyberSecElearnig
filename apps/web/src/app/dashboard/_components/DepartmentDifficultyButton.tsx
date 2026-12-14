@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight } from '@/components/icons';
 import { CARD_LINK } from './DashCard';
 import type { DepartmentWithDifficulty } from '@/lib/simulation-difficulty';
 import DepartmentDifficultyDialog from './DepartmentDifficultyDialog';

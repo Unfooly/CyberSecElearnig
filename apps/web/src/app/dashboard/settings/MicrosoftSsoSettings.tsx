@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { KeyRound } from 'lucide-react';
+import { KeyRound } from '@/components/icons';
 import Button from '@/components/ui/Button';
 import { formatDateLong } from '@/lib/datetime';
 import { ssoConnectMessage } from '@/lib/sso-outcome';

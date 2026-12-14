@@ -4,7 +4,8 @@ import Link from 'next/link';
 import type { Role } from '@cyberszkolo/shared';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
-import { LogOut, Menu, Settings, ShieldAlert, X } from 'lucide-react';
+import { LogOut, Menu, Settings, ShieldAlert, X } from '@/components/icons';
+import IconCredit from '@/components/IconCredit';
 import { initialsFromEmail } from '@/lib/avatar';
 import { homePathForRole } from '@/lib/home-path';
 import { parseThemePreference, THEME_CHANGE_EVENT, THEME_OPTIONS, themeCookie, type ThemePreference } from '@/lib/theme';
@@ -259,6 +260,8 @@ function UserRow({
               ))}
             </div>
           </fieldset>
+          {/* D-327: przypis wymagany przez darmową licencję Flaticon. */}
+          <IconCredit className="mt-1 block border-t border-border px-2 pb-1 pt-2 text-[12px] text-muted" />
         </div>
       )}
     </div>

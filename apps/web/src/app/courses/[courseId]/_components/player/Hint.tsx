@@ -1,7 +1,7 @@
 'use client';
 
 import { useId } from 'react';
-import { Lightbulb, X } from 'lucide-react';
+import { Lightbulb, X } from '@/components/icons';
 import { useHintCollapse } from './useHintCollapse';
 
 // Dymek podpowiedzi (refactor/remove-mascot-player, D-093) - zastępuje maskotkę Fooli: sam tekst w neutralnej karcie, bez postaci.

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { CheckSquare, Square } from 'lucide-react';
+import { CheckSquare, Square } from '@/components/icons';
 import type { BriefingRect, BriefingStep } from '@/lib/courses-types';
 import { contentAssetUrl, withStaticFragment } from '@/lib/content-assets';
 import { badgeNumber, type PlayerIdentity } from '@/lib/use-my-display-name';

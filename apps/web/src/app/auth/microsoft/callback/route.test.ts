@@ -44,7 +44,7 @@ describe('GET /auth/microsoft/callback (D-322)', () => {
     const response = await GET(request(`?code=kod-1&state=${STATE}`, { [ENTRA_FLOW_COOKIE]: `login.${TICKET}` }));
 
     expect(response.status).toBe(303);
-    expect(response.headers.get('location')).toBe('http://localhost:3000/courses');
+    expect(response.headers.get('location')).toBe('/courses');
     expect(response.headers.get('referrer-policy')).toBe('no-referrer');
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toMatch(/\/auth\/entra\/callback$/);
@@ -54,16 +54,29 @@ describe('GET /auth/microsoft/callback (D-322)', () => {
     expect(flowCleared(response)).toBe(true);
   });
 
+  it('za reverse proxy (request.url = wewnętrzny 0.0.0.0:3000) przekierowanie jest względne, bez adresu serwera', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(apiResponse(200, {})));
+    const internal = new NextRequest(`https://0.0.0.0:3000/auth/microsoft/callback?code=k&state=${STATE}`, {
+      headers: { cookie: `${ENTRA_FLOW_COOKIE}=connect.${TICKET}; access_token=tok`, host: 'unfooly.com', 'x-forwarded-host': 'unfooly.com' },
+    });
+    const response = await GET(internal);
+    expect(response.status).toBe(303);
+    expect(response.headers.get('location')).toBe('/dashboard/settings?sekcja=pracownicy&sso=podlaczono');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('referrer-policy')).toBe('no-referrer');
+    expect(flowCleared(response)).toBe(true);
+  });
+
   it('ORG_ADMIN po zalogowaniu trafia na /dashboard', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(apiResponse(200, { accessToken: jwt({ role: 'ORG_ADMIN' }), refreshToken: 'r1' })));
     const response = await GET(request(`?code=k&state=${STATE}`, { [ENTRA_FLOW_COOKIE]: `login.${TICKET}` }));
-    expect(response.headers.get('location')).toBe('http://localhost:3000/dashboard');
+    expect(response.headers.get('location')).toBe('/dashboard');
   });
 
   it('porażka logowania: /login?sso=blad, bez ciasteczek sesji (treść komunikatu z API nie trafia do adresu)', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(apiResponse(401, { code: 'SSO_FAILED', message: 'cokolwiek' })));
     const response = await GET(request(`?code=k&state=${STATE}`, { [ENTRA_FLOW_COOKIE]: `login.${TICKET}` }));
-    expect(response.headers.get('location')).toBe('http://localhost:3000/login?sso=blad');
+    expect(response.headers.get('location')).toBe('/login?sso=blad');
     expect(setCookies(response).some((cookie) => cookie.startsWith('access_token='))).toBe(false);
     expect(flowCleared(response)).toBe(true);
   });
@@ -91,7 +104,7 @@ describe('GET /auth/microsoft/callback (D-322)', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     const response = await GET(request(query, cookies));
-    expect(response.headers.get('location')).toBe('http://localhost:3000/login?sso=blad');
+    expect(response.headers.get('location')).toBe('/login?sso=blad');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -99,7 +112,7 @@ describe('GET /auth/microsoft/callback (D-322)', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     const response = await GET(request('?error=access_denied&error_description=x', { [ENTRA_FLOW_COOKIE]: `login.${TICKET}` }));
-    expect(response.headers.get('location')).toBe('http://localhost:3000/login?sso=anulowano');
+    expect(response.headers.get('location')).toBe('/login?sso=anulowano');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -107,7 +120,7 @@ describe('GET /auth/microsoft/callback (D-322)', () => {
     const fetchMock = vi.fn().mockResolvedValue(apiResponse(200, { connected: true }));
     vi.stubGlobal('fetch', fetchMock);
     const response = await GET(request(`?code=k&state=${STATE}`, { [ENTRA_FLOW_COOKIE]: `connect.${TICKET}`, access_token: 'tok-admina' }));
-    expect(response.headers.get('location')).toBe('http://localhost:3000/dashboard/settings?sekcja=pracownicy&sso=podlaczono');
+    expect(response.headers.get('location')).toBe('/dashboard/settings?sekcja=pracownicy&sso=podlaczono');
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toMatch(/\/organization\/sso\/connect\/callback$/);
     expect(init.headers.Authorization).toBe('Bearer tok-admina');
@@ -117,18 +130,18 @@ describe('GET /auth/microsoft/callback (D-322)', () => {
 
     fetchMock.mockClear();
     const noSession = await GET(request(`?code=k&state=${STATE}`, { [ENTRA_FLOW_COOKIE]: `connect.${TICKET}` }));
-    expect(noSession.headers.get('location')).toBe('http://localhost:3000/login?sso=blad');
+    expect(noSession.headers.get('location')).toBe('/login?sso=blad');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('podłączenie nieudane albo anulowane: wynik w ustawieniach', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(apiResponse(400, { code: 'SSO_CONNECT_FAILED' })));
     const failed = await GET(request(`?code=k&state=${STATE}`, { [ENTRA_FLOW_COOKIE]: `connect.${TICKET}`, access_token: 't' }));
-    expect(failed.headers.get('location')).toBe('http://localhost:3000/dashboard/settings?sekcja=pracownicy&sso=blad');
+    expect(failed.headers.get('location')).toBe('/dashboard/settings?sekcja=pracownicy&sso=blad');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(apiResponse(401, { message: 'Unauthorized' })));
     const expired = await GET(request(`?code=k&state=${STATE}`, { [ENTRA_FLOW_COOKIE]: `connect.${TICKET}`, access_token: 'stary' }));
-    expect(expired.headers.get('location')).toBe('http://localhost:3000/dashboard/settings?sekcja=pracownicy&sso=sesja');
+    expect(expired.headers.get('location')).toBe('/dashboard/settings?sekcja=pracownicy&sso=sesja');
     const cancelled = await GET(request('?error=access_denied', { [ENTRA_FLOW_COOKIE]: `connect.${TICKET}`, access_token: 't' }));
-    expect(cancelled.headers.get('location')).toBe('http://localhost:3000/dashboard/settings?sekcja=pracownicy&sso=anulowano');
+    expect(cancelled.headers.get('location')).toBe('/dashboard/settings?sekcja=pracownicy&sso=anulowano');
   });
 });

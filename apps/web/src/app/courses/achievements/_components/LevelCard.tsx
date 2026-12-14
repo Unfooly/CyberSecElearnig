@@ -1,13 +1,19 @@
-import Link from 'next/link';
 import { ArrowRight } from '@/components/icons';
-import { FOCUS_RING } from '@/components/ui/Button';
+import { ButtonLink } from '@/components/ui/Button';
 import type { GamificationOverview } from '@/lib/gamification-types';
 import AvatarDisplay from '../../_components/AvatarDisplay';
 
 const XP = new Intl.NumberFormat('pl-PL');
 
-/** Kafelków jest 1-3 (kategoria i miejsce tylko z danymi) - siatka bez pustej kolumny. */
-const TILE_COLUMNS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3' };
+/**
+ * Kafelków jest 1-3 (kategoria i miejsce tylko z danymi) - siatka bez pustej kolumny; od 2xl stała szerokość (~8,5rem na kafelek),
+ * żeby długa nazwa kategorii się skracała, a nie rozpychała baner.
+ */
+const TILE_COLUMNS: Record<number, string> = {
+  1: 'grid-cols-1 2xl:w-[9rem]',
+  2: 'grid-cols-1 sm:grid-cols-2 2xl:w-[17.5rem]',
+  3: 'grid-cols-1 sm:grid-cols-3 2xl:w-[26rem]',
+};
 
 export type LevelOverview = Pick<GamificationOverview, 'xp' | 'level' | 'nextLevelXp' | 'currentLevelProgressPercent'> & {
   /** Avatar z GET /users/me/gamification; null - ikona domyślna. */
@@ -24,10 +30,11 @@ export interface HeroStats {
 }
 
 /**
- * Ciemny baner „Osiągnięć” wg makiety (D-341): awatar w pierścieniu, „Poziom N”, łączne XP, pasek do następnego poziomu i jedyny pełny
- * fioletowy przycisk strony - do następnego modułu (ten sam wybór co na Starcie); po prawej kafelki: odznaki, najmocniejsza kategoria,
- * miejsce w firmie. Baner jest zawsze ciemny (obie wersje motywu), dlatego kolory wprost, nie z tokenów. Bez nazwy rangi - nazwy
- * poziomów to osobny PR (D-340, krok 4); bez danych poziomu - baner bez części o poziomie.
+ * Ciemny baner „Osiągnięć” wg makiety (D-341): awatar w pierścieniu, „Poziom N”, łączne XP, pasek do następnego poziomu
+ * i jedyny pełny fioletowy przycisk strony - do następnego modułu (ten sam wybór co na Starcie); kafelki: odznaki,
+ * najmocniejsza kategoria, miejsce w firmie (pod spodem, od 2xl po prawej). Baner jest zawsze ciemny (obie wersje motywu),
+ * dlatego kolory wprost, nie z tokenów - to samo tło co „Aktualna misja” na Modułach. Bez nazwy rangi - nazwy poziomów
+ * to osobny PR (D-340, krok 4); bez danych poziomu - baner bez części o poziomie.
  */
 export default function LevelCard({
   overview,
@@ -40,7 +47,8 @@ export default function LevelCard({
 }) {
   const tiles = [
     { label: 'Zdobyte odznaki', value: `${stats.badges.unlocked} z ${stats.badges.total}` },
-    ...(stats.topCategory ? [{ label: stats.topCategory.label, value: `${stats.topCategory.percent}%` }] : []),
+    // „Najmocniejsza:” - bez tego „Higiena IT 67%” wyglądałoby jak postęp jedynej kategorii.
+    ...(stats.topCategory ? [{ label: `Najmocniejsza: ${stats.topCategory.label}`, value: `${stats.topCategory.percent}%` }] : []),
     ...(stats.rank !== null ? [{ label: 'W firmie', value: `#${stats.rank}` }] : []),
   ];
 
@@ -53,32 +61,33 @@ export default function LevelCard({
     >
       {/* Głęboka, subtelna poświata - bez neonu. */}
       <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_85%_0%,rgba(124,58,237,0.22),transparent_55%)]" />
-      <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-        <div className="flex flex-1 flex-col items-start gap-5 sm:flex-row sm:items-center">
+      {/* Obok siebie dopiero od 2xl: przy lg/xl (z menu bocznym) kafelki z długą kategorią zgniatały poziom i przycisk (review D-341). */}
+      <div className="relative flex flex-col justify-between gap-6 2xl:flex-row 2xl:items-center">
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-5 sm:flex-row sm:items-center">
           <span className="shrink-0 rounded-full ring-2 ring-purple-500/70 ring-offset-4 ring-offset-[#0F1219]">
             <AvatarDisplay avatarUrl={overview?.avatarUrl ?? null} size="lg" label="Twój avatar" />
           </span>
           <div className="w-full max-w-md flex-1">
             {overview && <LevelProgress overview={overview} />}
             {next && (
-              <Link
-                href={`/courses/${next.courseId}`}
-                className={`mt-4 inline-flex items-center gap-2 rounded-xl bg-purple-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-purple-700 ${FOCUS_RING}`}
-              >
+              // Ten sam przycisk co „Kontynuuj naukę” w „Aktualnej misji” na Modułach (D-340).
+              <ButtonLink href={`/courses/${next.courseId}`} className="mt-4 w-full sm:w-fit">
                 {/* Jak na Starcie (D-306): nieotwarty moduł - „Zacznij”, rozpoczęty - „Kontynuuj”. */}
                 {next.started === false ? 'Zacznij' : 'Kontynuuj'} „{next.title}”
                 <ArrowRight size={16} aria-hidden="true" />
-              </Link>
+              </ButtonLink>
             )}
           </div>
         </div>
-        <dl className={`grid shrink-0 gap-3 ${TILE_COLUMNS[tiles.length]}`}>
+        {/* Telefon: kafelek w wierszu (podpis po lewej, wartość po prawej), od sm kafelki obok siebie, od 2xl stała szerokość. */}
+        <dl className={`grid gap-3 ${TILE_COLUMNS[tiles.length]}`}>
           {tiles.map((tile) => (
-            <div key={tile.label} className="flex min-w-0 flex-col sm:min-w-[116px] rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3.5 text-center">
-              <dt className="order-2 mt-0.5 truncate text-xs text-zinc-400" title={tile.label}>
-                {tile.label}
-              </dt>
-              <dd className="order-1 text-xl font-bold text-white tabular-nums">{tile.value}</dd>
+            <div
+              key={tile.label}
+              className="flex min-w-0 items-baseline justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 sm:flex-col sm:items-stretch sm:justify-start sm:gap-0 sm:py-3.5 sm:text-center"
+            >
+              <dt className="min-w-0 truncate text-xs text-zinc-400 sm:order-2 sm:mt-0.5">{tile.label}</dt>
+              <dd className="shrink-0 whitespace-nowrap text-xl font-bold text-white tabular-nums sm:order-1">{tile.value}</dd>
             </div>
           ))}
         </dl>

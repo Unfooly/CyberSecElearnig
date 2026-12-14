@@ -14,7 +14,8 @@ import LevelCard, { type LevelOverview } from './LevelCard';
 const REVERTED = 'Przywróciliśmy poprzednie przypięte odznaki.';
 
 // Strona osiągnięć (D-308, układ D-341 wg nowej makiety): ścieżka i tytuł, ciemny baner z poziomem, przyciskiem do następnego modułu
-// i kafelkami (odznaki, najmocniejsza kategoria, miejsce w firmie), pod nim „Działania” 7/12 | „Doświadczenie” i „Odznaki” 5/12 od xl. Przypinanie (D-112) z panelu odznaki: cała lista naraz przez BFF (/api/gamification/pinned), serwer sprawdza, czy
+// i kafelkami (odznaki, najmocniejsza kategoria, miejsce w firmie), pod nim „Działania” 7/12 | „Doświadczenie” i „Odznaki” 5/12 od xl.
+// Przypinanie (D-112) z panelu odznaki: cała lista naraz przez BFF (/api/gamification/pinned), serwer sprawdza, czy
 // odznaki są zdobyte; zmiana od razu w UI, przy błędzie wraca poprzedni stan i komunikat. Stary rząd „Przypięte” ze strzałkami i karty
 // z obrotem usunięte (specyfikacja 5.2).
 export default function AchievementsProfile({
@@ -27,9 +28,9 @@ export default function AchievementsProfile({
   rank = null,
 }: {
   badges: Badge[];
-  /** Poziom i XP (GET /users/me/gamification); bez danych - bez karty poziomu. */
+  /** Poziom, XP i avatar (GET /users/me/gamification); bez danych - baner bez części o poziomie. */
   overview?: LevelOverview | null;
-  /** Przypisane moduły (GET /courses) - „Doświadczenie” i przycisk do następnego modułu; null - bez nich. */
+  /** Przypisane moduły (GET /courses/my) - „Doświadczenie”, przycisk do następnego modułu, kafelek kategorii; null - bez nich. */
   courses?: CourseAssignmentSummary[] | null;
   /** Pierwsza strona osi czasu (GET /gamification/activity); null - błąd API (komunikat w karcie). */
   activity?: ActivityPage | null;

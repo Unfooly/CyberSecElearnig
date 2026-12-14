@@ -141,6 +141,32 @@ describe('AchievementsPage', () => {
     expect(screen.getByTestId('achievements-counter')).toBeInTheDocument();
   });
 
+  it('avatar z GET /users/me/gamification w banerze (D-341): tekst trafia do awatara, inny typ - ikona domyślna', async () => {
+    mockCookieValue('some-token');
+    const level = { xp: 320, level: 3, nextLevelXp: 500, currentLevelProgressPercent: 64, badges: [] };
+    const stub = (avatarUrl: unknown) =>
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation(async (url: string) =>
+          url.endsWith('/users/me/gamification')
+            ? { ok: true, status: 200, json: async () => ({ ...level, avatarUrl }) }
+            : { ok: true, status: 200, json: async () => [] },
+        ),
+      );
+
+    stub('upload:abc123');
+    const first = render(await AchievementsPage());
+    const avatar = screen.getByRole('img', { name: 'Twój avatar' });
+    expect(avatar.tagName === 'IMG' ? avatar : avatar.querySelector('img')).toHaveAttribute('src', '/api/users/me/avatar/image?v=abc123');
+    first.unmount();
+
+    stub({ url: 'https://evil.example/x.png' });
+    render(await AchievementsPage());
+    expect(screen.getByRole('heading', { name: 'Poziom 3' })).toBeInTheDocument();
+    expect(document.querySelector('img[src*="evil"]')).toBeNull();
+    expect(screen.getByRole('img', { name: 'Twój avatar' }).querySelector('svg')).not.toBeNull();
+  });
+
   it('miejsce w firmie z GET /gamification/leaderboard (D-341): tylko przy włączonym i dostępnym rankingu; błąd - bez kafelka', async () => {
     mockCookieValue('some-token');
     const stub = (leaderboard: () => unknown) =>

@@ -14,12 +14,13 @@ import AppShell from '@/components/shell/AppShell';
 import AchievementsProfile from './_components/AchievementsProfile';
 import { redirectIfPending } from '@/lib/organization';
 
-/** Poziom i XP do karty poziomu - tylko gdy liczby są liczbami (inaczej brak karty zamiast „Poziom undefined”). */
+/** Poziom i XP do banera - tylko gdy liczby są liczbami (inaczej baner bez części o poziomie zamiast „Poziom undefined”). */
 function levelOf(data: unknown): LevelOverview | null {
   const { xp, level, nextLevelXp, currentLevelProgressPercent } = (data ?? {}) as Partial<LevelOverview>;
   const numbers = [xp, level, nextLevelXp, currentLevelProgressPercent];
   if (!numbers.every((value) => typeof value === 'number' && Number.isFinite(value))) return null;
-  // Tylko sprawdzone pola - typ nie obiecuje danych (odznaki), których nikt nie zweryfikował. Avatar tylko jako tekst (inaczej ikona domyślna).
+  // Tylko sprawdzone pola - typ nie obiecuje danych (odznaki), których nikt nie zweryfikował.
+  // Avatar tylko jako tekst (inaczej ikona domyślna).
   const avatarUrl = (data as { avatarUrl?: unknown }).avatarUrl;
   return {
     xp: xp!,
@@ -55,12 +56,12 @@ export default async function AchievementsPage() {
       headers: { Authorization: `Bearer ${accessToken}`, ...requestAcceptLanguage() },
       cache: 'no-store',
     }),
-    // Karta poziomu; jej błąd ukrywa tylko tę kartę.
+    // Poziom i avatar w banerze; błąd ukrywa tylko część o poziomie (kafelki zostają).
     fetchJson<unknown>(`${API_URL}/users/me/gamification`, {
       headers: { Authorization: `Bearer ${accessToken}` },
       cache: 'no-store',
     }),
-    // „Doświadczenie” i przycisk do następnego modułu (D-308); błąd ukrywa tylko je.
+    // „Doświadczenie”, przycisk do następnego modułu (D-308) i kafelek najmocniejszej kategorii (D-341); błąd ukrywa tylko je.
     fetchJson<CourseAssignmentSummary[]>(`${API_URL}/courses/my`, {
       headers: { Authorization: `Bearer ${accessToken}` },
       cache: 'no-store',

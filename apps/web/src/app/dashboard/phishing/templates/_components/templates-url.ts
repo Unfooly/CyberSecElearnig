@@ -8,6 +8,10 @@ export const TYPE_PARAM: Record<TemplateType, string> = { GLOBAL: 'globalne', OR
 /** Najdłuższa fraza szukania brana z adresu (dłuższa nie ma sensu dla nazwy i tematu). */
 export const MAX_QUERY_LENGTH = 100;
 
+/** Nagłówek galerii (D-334) - wspólny dla listy i szkieletu ładowania (stałe tutaj, nie w komponencie 'use client'). */
+export const TEMPLATES_BREADCRUMBS = [{ label: 'Symulacje' }, { label: 'Szablony' }] as const;
+export const TEMPLATES_SUBTITLE = 'Biblioteka scenariuszy phishingowych i generator własnych szablonów AI';
+
 /** Szablonów na stronę listy (D-314: stronicowanie w stopce ramki). */
 export const TEMPLATES_PAGE_SIZE = 25;
 

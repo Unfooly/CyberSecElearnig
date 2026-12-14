@@ -148,7 +148,7 @@ function ScoreLabel({ score, level, size = 'lg' }: { score: number; level: RiskO
         <span className="text-base font-semibold tracking-normal text-muted">/100</span>
       </span>
       {level && (
-        <span className={`mt-2 inline-block rounded-md px-2.5 py-1 text-[12.5px] font-bold ${TONE_CHIP[riskTone(score)]}`}>{LEVEL_LABEL[level]}</span>
+        <span className={`mt-2 inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${TONE_CHIP[riskTone(score)]}`}>{LEVEL_LABEL[level]}</span>
       )}
     </>
   );
@@ -188,15 +188,16 @@ export function RiskProgressCard({
   return (
     <DashCard title="Ryzyko ludzkie & Postęp szkoleń" titleId="risk-heading" action={risk ? <RiskHowWeCount risk={risk} /> : undefined}>
       <RiskPeopleScope>
-        <div className="grid flex-1 gap-6 min-[1400px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[1400px]:gap-0">
-          <div className="min-w-0 min-[1400px]:pr-6">
+        {/* D-342: od md zegar ze składowymi (5/12) obok wykresu postępu (7/12), rozdzielone pionową linią; niżej jedno pod drugim. */}
+        <div className="grid flex-1 gap-6 md:grid-cols-12 md:gap-0">
+          <div className="min-w-0 md:col-span-5 md:pr-6">
             {risk === null ? (
               <p role="alert" className="text-sm text-muted">
                 Nie udało się wczytać wskaźnika ryzyka. Odśwież stronę za chwilę.
               </p>
             ) : (
-              <div className="grid items-center gap-x-5 gap-y-4 sm:grid-cols-[minmax(0,180px)_minmax(0,1fr)]">
-                <div>
+              <div className="flex flex-col gap-4">
+                <div className="flex justify-center">
                   {risk.organization.score === null ? (
                     <NoScore />
                   ) : (
@@ -216,14 +217,13 @@ export function RiskProgressCard({
                   )}
                   <TrendSentence months={lastMonths} />
                 </div>
-                {/* Pod zegarem i składowymi na całą szerokość - w kolumnie składowych (~140 px przy 1440 px okna) łamał się na 3 linie. */}
-                <div className="print:hidden sm:col-span-2">
+                <div className="print:hidden">
                   <RiskPeopleLink />
                 </div>
               </div>
             )}
           </div>
-          <div className="min-w-0 border-t border-border pt-6 min-[1400px]:border-l min-[1400px]:border-t-0 min-[1400px]:pl-6 min-[1400px]:pt-0">
+          <div className="min-w-0 border-t border-border pt-6 md:col-span-7 md:border-l md:border-t-0 md:pl-6 md:pt-0">
             {trainingChart}
           </div>
         </div>

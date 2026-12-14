@@ -24,7 +24,6 @@ import Recommendations from './Recommendations';
 import ReportActions from './ReportActions';
 import { RiskProgressCard } from './RiskCard';
 import DepartmentsRiskTable from './DepartmentsRiskTable';
-import { RISK_ROW_GRID } from './dashboard-grid';
 import { PhishingTrendChart, TrainingProgressChart } from './TrendCharts';
 import UsersComplianceTable from './UsersComplianceTable';
 
@@ -66,7 +65,17 @@ export function dashboardHref(tab: DashboardTab, days: SummaryPeriodDays): strin
   return tab === 'przeglad' ? `/dashboard?days=${days}` : `/dashboard?tab=${tab}&days=${days}`;
 }
 
-const STACK = 'flex flex-col gap-4 sm:gap-6 print:gap-3';
+const STACK = 'flex flex-col gap-6 print:gap-3';
+
+// Siatka rzędów kart (D-342): 12 kolumn, karty w rzędzie równej wysokości; komórka to siatka, więc karta rozciąga się na jej wysokość.
+// Rząd 7/5 od xl. Dolny rząd 6/3/3 dopiero od 2xl: przy xl i menu bocznym 228 px kolumna 3/12 ma ~230 px (za wąsko na grupy ryzyka
+// z przyciskami); między md a 2xl działy na całą szerokość, grupy i liga obok siebie.
+const ROW = 'grid items-stretch gap-6 xl:grid-cols-12';
+const SPAN_7 = 'grid min-w-0 xl:col-span-7';
+const SPAN_5 = 'grid min-w-0 xl:col-span-5';
+const BOTTOM_ROW = 'grid items-stretch gap-6 md:grid-cols-2 2xl:grid-cols-12';
+const SPAN_6_WIDE = 'grid min-w-0 md:col-span-2 2xl:col-span-6';
+const SPAN_3 = 'grid min-w-0 2xl:col-span-3';
 
 /**
  * Nieaktywny panel: niewidoczny i bez wysokości, ale ułożony na pełną szerokość. NIE `display:none` - wykresy recharts
@@ -148,6 +157,7 @@ export default function DashboardView({
     <>
       <PageHeader
         title="Dashboard"
+        large
         breadcrumbs={breadcrumbs}
         info={stateLine}
         subtitle={
@@ -164,7 +174,7 @@ export default function DashboardView({
         }
       />
       <div className="print:hidden">
-        <Tabs label="Widok dashboardu" value={tab} items={TABS.map((item) => ({ ...item, href: dashboardHref(item.key, days) }))} />
+        <Tabs label="Widok dashboardu" accentActive value={tab} items={TABS.map((item) => ({ ...item, href: dashboardHref(item.key, days) }))} />
       </div>
 
       {/* print-color-adjust (dziedziczone): przeglądarka domyślnie nie drukuje teł - bez tego paski, skala ryzyka, dzisiejszy dzień i
@@ -178,27 +188,32 @@ export default function DashboardView({
               Nie udało się wczytać liczb dashboardu. Spróbuj odświeżyć stronę za chwilę.
             </p>
           )}
-          <div className={RISK_ROW_GRID}>
-            <RiskProgressCard
-              risk={risk}
-              today={today}
-              trainingChart={
-                summary ? (
-                  <TrainingProgressChart points={summary.trainingTrend} embedded />
-                ) : (
-                  <p className="text-sm text-muted">Nie udało się wczytać postępu szkoleń.</p>
-                )
-              }
-            />
-            <Recommendations
-              items={summary ? summary.recommendations : null}
-              overdueHref={`${dashboardHref('zgodnosc', days)}#status-pracownikow`}
-            />
+          <div className={ROW}>
+            <div className={SPAN_7}>
+              <RiskProgressCard
+                risk={risk}
+                today={today}
+                trainingChart={
+                  summary ? (
+                    <TrainingProgressChart points={summary.trainingTrend} embedded />
+                  ) : (
+                    <p className="text-sm text-muted">Nie udało się wczytać postępu szkoleń.</p>
+                  )
+                }
+              />
+            </div>
+            <div className={SPAN_5}>
+              <Recommendations
+                items={summary ? summary.recommendations : null}
+                overdueHref={`${dashboardHref('zgodnosc', days)}#status-pracownikow`}
+              />
+            </div>
           </div>
-          <div className={RISK_ROW_GRID}>
-            <DepartmentsRiskTable risk={risk} difficultyPreview={difficultyPreview} />
-            {/* Makieta 1:1 (D-314): Grupy ryzyka i Liga obok siebie w prawej kolumnie od 1600 px okna (niżej jedna pod drugą). */}
-            <div className="grid min-w-0 gap-4 sm:gap-6 min-[1600px]:grid-cols-2 min-[1600px]:gap-[26px]">
+          <div className={BOTTOM_ROW}>
+            <div className={SPAN_6_WIDE}>
+              <DepartmentsRiskTable risk={risk} difficultyPreview={difficultyPreview} />
+            </div>
+            <div className={SPAN_3}>
               <RiskGroupsCard
                 riskGroups={insights ? insights.riskGroups : null}
                 delayMinutes={delayMinutes}
@@ -206,31 +221,43 @@ export default function DashboardView({
                 timezone={timezone}
                 reactionsPreview={reactionsPreview}
               />
+            </div>
+            <div className={SPAN_3}>
               <DepartmentLeagueCard league={standing ? standing.league : null} />
             </div>
           </div>
         </Panel>
 
         <Panel id="aktywnosc" label="Aktywność i symulacje" active={tab === 'aktywnosc'}>
-          <div className={RISK_ROW_GRID}>
-            {summary ? <PhishingTrendChart points={summary.phishingTrend} /> : <LoadError>Nie udało się wczytać wykresu phishingu.</LoadError>}
-            <SimulationCalendarCard calendar={insights ? insights.calendar : null} timezone={timezone} delayMinutes={delayMinutes} />
+          <div className={ROW}>
+            <div className={SPAN_7}>
+              {summary ? <PhishingTrendChart points={summary.phishingTrend} /> : <LoadError>Nie udało się wczytać wykresu phishingu.</LoadError>}
+            </div>
+            <div className={SPAN_5}>
+              <SimulationCalendarCard calendar={insights ? insights.calendar : null} timezone={timezone} delayMinutes={delayMinutes} />
+            </div>
           </div>
-          <div className={RISK_ROW_GRID}>
-            <TeamReportsCard reports={insights ? insights.reports : null} days={days} timezone={timezone} delayMinutes={delayMinutes} />
-            <ModulesCard modules={summary ? summary.modules : null} hardest={summary?.hardestQuestion ?? null} />
+          <div className={ROW}>
+            <div className={SPAN_7}>
+              <TeamReportsCard reports={insights ? insights.reports : null} days={days} timezone={timezone} delayMinutes={delayMinutes} />
+            </div>
+            <div className={SPAN_5}>
+              <ModulesCard modules={summary ? summary.modules : null} hardest={summary?.hardestQuestion ?? null} />
+            </div>
           </div>
         </Panel>
 
         <Panel id="zgodnosc" label="Zgodność i audyt" active={tab === 'zgodnosc'}>
           <ComplianceCard compliance={standing ? standing.compliance : null} />
-          <div className={RISK_ROW_GRID}>
+          <div className={ROW}>
             {/* tabIndex=-1: „Zobacz zaległe” to zwykły link z kotwicą (pełne wczytanie strony, nie next/link), więc przeglądarka przewija
                 tutaj i stąd zaczyna kolejny Tab. */}
-            <div id="status-pracownikow" tabIndex={-1} className="min-w-0 scroll-mt-24 focus:outline-none">
+            <div id="status-pracownikow" tabIndex={-1} className={`${SPAN_7} scroll-mt-24 focus:outline-none`}>
               <UsersComplianceTable departments={departmentOptions} />
             </div>
-            <AuditMaterialsCard days={days} />
+            <div className={SPAN_5}>
+              <AuditMaterialsCard days={days} />
+            </div>
           </div>
         </Panel>
       </div>

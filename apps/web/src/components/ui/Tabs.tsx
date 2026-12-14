@@ -26,7 +26,10 @@ export default function Tabs<K extends string>({
   value,
   onChange,
   inline = false,
+  accentActive = false,
 }: {
+  /** Aktywna zakładka z tekstem w fiolecie (`accent-ink`) zamiast `ink` - Dashboard (D-342). */
+  accentActive?: boolean;
   label: string;
   items: readonly TabItem<K>[];
   value: K;
@@ -43,7 +46,7 @@ export default function Tabs<K extends string>({
           // wystający poza jej obszar i potrafił dodać pionowy pasek przewijania.
           const classes = `relative inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold transition-colors focus-visible:outline-offset-[-2px] ${FOCUS_RING} ${
             active
-              ? 'text-ink after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-accent'
+              ? `${accentActive ? 'text-accent-ink' : 'text-ink'} after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-accent`
               : 'text-muted hover:text-ink'
           }`;
           const content = (

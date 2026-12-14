@@ -7,8 +7,8 @@ import KpiTile from './KpiTile';
 import { COMPLETION_VS_COMPLIANCE } from './compliance-copy';
 import { COMPLETION_TARGET } from './trend-target';
 
-// Sześć liczb dashboardu (D-299; układ D-314 1:1 z makietą „new desig” Przegląd): w jednym rzędzie od 1600 px (węziej etykiety i opisy łamią
-// się na 2-3 linie), niżej 3/2/1 kolumny. Phishing
+// Sześć liczb dashboardu (D-299; układ D-314, siatka D-342): w jednym rzędzie od 2xl (1536 px; przy xl i menu bocznym
+// 228 px kafelek miałby ~110 px wnętrza - „24 osoby” w 30 px by się nie zmieściło), niżej 3/2/1 kolumny. Phishing
 // tylko po progu (API zwraca null poniżej 3 dostarczonych wiadomości) - wtedy kreska, a próg w dymku „i”. „Aktywni użytkownicy” nie mają
 // osobnego kafelka (D-314) - liczba jest w opisie ukończenia; szósty kafelek to zgłoszenia zespołu z wybranego okresu. Kliknięcia
 // i zgłaszalność pokazują zmianę względem poprzedniego okresu tej samej długości (`previous`), w punktach procentowych; `previous: null`
@@ -97,7 +97,7 @@ export default function KpiGrid({
   return (
     <section
       aria-labelledby="kpi-heading"
-      className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-3 ${layout === 'page' ? 'min-[1600px]:grid-cols-6' : ''}`}
+      className={`grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 ${layout === 'page' ? '2xl:grid-cols-6' : ''}`}
     >
       <h2 id="kpi-heading" className="sr-only">
         Najważniejsze liczby

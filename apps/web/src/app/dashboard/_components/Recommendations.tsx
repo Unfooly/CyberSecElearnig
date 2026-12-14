@@ -102,7 +102,7 @@ export default function Recommendations({
       {items === null ? (
         <p className="text-sm text-muted">Nie udało się wczytać rekomendacji. Odśwież stronę za chwilę.</p>
       ) : (
-        <ol className="flex flex-col">
+        <ol className="flex flex-col divide-y divide-border">
           {items.map((item, index) => {
             const copy = recommendationCopy(item);
             const action = copy.action && item.kind === 'OVERDUE' && overdueHref ? { ...copy.action, href: overdueHref } : copy.action;
@@ -116,10 +116,10 @@ export default function Recommendations({
             return (
               <li
                 key={`${item.kind}-${index}`}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border py-3.5 text-sm first:border-0 first:pt-0"
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3.5 text-sm text-ink first:pt-0 last:pb-0"
               >
                 {severity ? (
-                  <span data-severity className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.04em] ${severity.className}`}>
+                  <span data-severity className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${severity.className}`}>
                     {severity.label}
                   </span>
                 ) : (

@@ -4,10 +4,11 @@ const SIZES = {
   760: 'max-w-[760px]',
   900: 'max-w-[900px]',
   1080: 'max-w-[1080px]',
-  // Widoki formularzowe (Ustawienia, D-316; D-321 - dwie kolumny „opis | karta” z oddechem na szerokim monitorze: 6xl, ~1152 px).
-  form: 'max-w-6xl',
-  // Widoki z tabelami i dashboard (D-316, zastępuje dawne 1280 px i pełną szerokość dashboardu z 2026-12-02).
+  // Widoki z tabelami (D-316, zastępuje dawne 1280 px).
   wide: 'max-w-[1440px]',
+  // Strona główna dashboardu i Ustawienia organizacji (D-326, prośba właściciela; zastępuje 1440 px dashboardu i 6xl Ustawień z D-316/D-321):
+  // pełna szerokość ekranu obok paska bocznego.
+  full: 'max-w-none',
 } as const;
 
 // Wspólny kontener stron zalogowanych (feat/mobile-app-shell): gutter 16 px na telefonie (px-4), 24 px od sm, 32 px od lg; górny odstęp 24 px.

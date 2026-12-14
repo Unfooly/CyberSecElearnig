@@ -146,6 +146,19 @@ describe('DashboardPage (D-238)', () => {
     expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/dashboard/summary?days=90'))).toBe(true);
   });
 
+  it('pełna szerokość (D-326): kontener bez górnej granicy szerokości, także przy awarii API', async () => {
+    mockCookieValue('token');
+    api();
+    const { container, unmount } = render(await DashboardPage({}));
+    expect(container.querySelector('main')).toHaveClass('w-full', 'max-w-none');
+    expect(container.querySelector('main')?.className).not.toMatch(/max-w-\[/);
+    unmount();
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')));
+    const failed = render(await DashboardPage({}));
+    expect(failed.getByRole('alert')).toHaveTextContent(/nie udało się załadować danych dashboardu/i);
+    expect(failed.container.querySelector('main')).toHaveClass('max-w-none');
+  });
+
   it('wydruk (raport dla zarządu): tła kart drukują się (print-color-adjust na całej siatce - dziedziczone)', async () => {
     mockCookieValue('token');
     api();

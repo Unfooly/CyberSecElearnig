@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import CampaignsList from './CampaignsList';
+import CampaignsList, { inFilter } from './CampaignsList';
 import { campaignsSearch, MAX_CAMPAIGN_QUERY_LENGTH, parseCampaignsState } from './campaigns-url';
 import type { Campaign, CampaignListResult } from '@/lib/phishing-types';
 
@@ -82,16 +82,24 @@ const rowNames = () => rows().map((row) => within(row).getAllByRole('link')[0].t
 const byName = (name: string) => rows().find((row) => within(row).getAllByRole('link')[0].textContent === name) as HTMLElement;
 /** Komórki wiersza: Kampania, Odbiorcy, Okno, Kliknęło, Podało dane, Zgłosiło, Status, akcje. */
 const cells = (row: HTMLElement) => within(row).getAllByRole('cell');
-const segment = (label: RegExp) => within(screen.getByRole('group', { name: 'Filtr statusu' })).getByRole('button', { name: label });
+/** Zakładka statusu w pasku nad listą (D-333; dawniej przełącznik w nagłówku). */
+const segment = (label: RegExp) => within(screen.getByRole('navigation', { name: 'Status kampanii' })).getByRole('button', { name: label });
 
-describe('Lista kampanii (D-293, wygląd D-302)', () => {
-  it('nagłówek: tytuł, przełącznik statusu z licznikami, Szablony i Nowa kampania; kolumny jak w makiecie', () => {
+describe('Lista kampanii (D-293, wygląd D-302, układ D-333)', () => {
+  it('nagłówek: ścieżka, tytuł, podtytuł i jedyne „Nowa kampania”; zakładki statusu z licznikami w ramce listy; kolumny jak w makiecie', () => {
     renderList();
     expect(screen.getByRole('heading', { level: 1, name: 'Kampanie' })).toBeInTheDocument();
-    expect(segment(/^Wszystkie 4$/)).toHaveAttribute('aria-pressed', 'true');
-    expect(segment(/^Trwające 1$/)).toHaveAttribute('aria-pressed', 'false');
-    expect(segment(/^Zaplanowane 1$/)).toBeInTheDocument();
-    expect(segment(/^Zakończone 2$/)).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Ścieżka nawigacji' })).toHaveTextContent('Symulacje/Kampanie');
+    expect(screen.getByText('Planowanie symulacji phishingu, analiza kliknięć i zgłaszalności zagrożeń')).toBeInTheDocument();
+    expect(segment(/^Wszystkie\s*\(4\)$/)).toHaveAttribute('aria-pressed', 'true');
+    expect(segment(/^Trwające\s*\(1\)$/)).toHaveAttribute('aria-pressed', 'false');
+    expect(segment(/^Zaplanowane\s*\(1\)$/)).toBeInTheDocument();
+    // „testowa” (zakończona, nic nie wysłano) liczy się tylko w „Nie wysłano”, nie w „Zakończonych” (D-333).
+    expect(segment(/^Zakończone\s*\(1\)$/)).toBeInTheDocument();
+    expect(segment(/^Nie wysłano\s*\(1\)$/)).toBeInTheDocument();
+    // Zakładki w ramce listy, nad tabelą.
+    const frame = table().parentElement as HTMLElement;
+    expect(frame).toContainElement(screen.getByRole('navigation', { name: 'Status kampanii' }));
     // „Szablony” są w menu bocznym - bez drugiego odnośnika w nagłówku (D-313).
     expect(screen.queryByRole('link', { name: 'Szablony' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Nowa kampania' })).toHaveAttribute('href', '/dashboard/phishing/campaigns/new');
@@ -109,14 +117,18 @@ describe('Lista kampanii (D-293, wygląd D-302)', () => {
     expect(screen.queryByTestId('last-campaign')).toBeNull();
   });
 
-  it('przełącznik statusu filtruje (aria-pressed, adres), drugi klik zdejmuje filtr; stan z adresu', async () => {
+  it('zakładka statusu filtruje (aria-pressed, adres), „Wszystkie” zdejmuje filtr; stan z adresu', async () => {
     const { unmount } = renderList();
     fireEvent.click(segment(/Zakończone/));
     await flush();
     expect(window.location.search).toBe('?status=zakonczone');
     expect(segment(/Zakończone/)).toHaveAttribute('aria-pressed', 'true');
-    expect(rowNames()).toEqual(['Reset hasła do poczty – test jesienny', 'testowa']);
-    fireEvent.click(segment(/Zakończone/));
+    expect(rowNames()).toEqual(['Reset hasła do poczty – test jesienny']);
+    fireEvent.click(segment(/Nie wysłano/));
+    await flush();
+    expect(window.location.search).toBe('?status=nie-wyslano');
+    expect(rowNames()).toEqual(['testowa']);
+    fireEvent.click(segment(/Wszystkie/));
     await flush();
     expect(window.location.search).toBe('');
     expect(rowNames()).toHaveLength(4);
@@ -126,10 +138,51 @@ describe('Lista kampanii (D-293, wygląd D-302)', () => {
     expect(rowNames()).toEqual(['Faktura - zimowa']);
   });
 
-  it('wynik zakończonej: sumy w kolumnach, odbiorcy, okno; wiersz prowadzi do szczegółów; status Zakończona', () => {
+  it('?status=nie-wyslano z adresu: tylko zakończone bez wysyłki; zapis i odczyt stanu', () => {
+    renderList(list, '/dashboard/phishing/campaigns?status=nie-wyslano');
+    expect(rowNames()).toEqual(['testowa']);
+    expect(segment(/Nie wysłano/)).toHaveAttribute('aria-pressed', 'true');
+    const state = parseCampaignsState(new URLSearchParams('status=nie-wyslano'));
+    expect(state.status).toBe('NOT_SENT');
+    expect(campaignsSearch(state)).toBe('?status=nie-wyslano');
+  });
+
+  it('inFilter: niepewne wysyłki to nie „Nie wysłano”; anulowana bez wysyłki ma własną pigułkę, nie „Nie wysłano”', () => {
+    const uncertain = campaign({ counts: { total: 10, pending: 0, sent: 0, failed: 0, uncertain: 2 } });
+    expect(inFilter(uncertain, 'NOT_SENT')).toBe(false);
+    expect(inFilter(uncertain, 'COMPLETED')).toBe(true);
+    const cancelled = campaign({ status: 'CANCELLED', counts: { total: 10, pending: 0, sent: 0, failed: 0, uncertain: 0 } });
+    expect(inFilter(cancelled, 'NOT_SENT')).toBe(false);
+    expect(inFilter(cancelled, 'COMPLETED')).toBe(false);
+  });
+
+  it('karty nad listą (D-333): liczba kampanii, wskaźniki z sum pokazanych wyników, pigułki tylko przy wartości > 0', () => {
+    renderList();
+    // Pokazane wyniki: Reset (40 dostarczonych: 7/3/13) i Faktura (12: 2/0/1) - ukryte progiem nie liczą się.
+    expect(screen.getByRole('group', { name: 'Kampanie' })).toHaveTextContent('41 trwająca · 1 zakończona');
+    expect(screen.getByRole('group', { name: 'Wskaźnik kliknięć' })).toHaveTextContent('17%9 z 52 dostarczonych');
+    expect(screen.getByRole('group', { name: 'Podanie danych' })).toHaveTextContent('6%3 podaniaRyzyko przejęcia kont');
+    expect(screen.getByRole('group', { name: 'Wskaźnik zgłoszeń' })).toHaveTextContent('27%14 zgłoszeńZgłoszone symulacje');
+  });
+
+  it('karty bez pokazanych wyników: kreska „brak danych” zamiast procentu, bez pigułek', () => {
+    renderList([list[2], list[3]]);
+    for (const name of ['Wskaźnik kliknięć', 'Podanie danych', 'Wskaźnik zgłoszeń']) {
+      expect(screen.getByRole('group', { name })).toHaveTextContent('brak danychBrak wyników do policzenia');
+    }
+    expect(screen.queryByText(/^\d+ (poda|zgłosze)/)).toBeNull();
+  });
+
+  it('wynik zakończonej: sumy z procentem dostarczonych, odbiorcy, okno; wiersz prowadzi do szczegółów; status Zakończona', () => {
     renderList();
     const row = byName('Reset hasła do poczty – test jesienny');
-    expect(cells(row).slice(1, 7).map((cell) => cell.textContent)).toEqual(['40', '16–19 lis 2026', '7', '3', '13', 'Zakończona']);
+    expect(cells(row).slice(1, 7).map((cell) => cell.textContent)).toEqual(['40', '16–19 lis 2026', '7 (18%)', '3 (8%)', '13 (33%)', 'Zakończona']);
+    // Podało dane > 0 w czerwieni, zgłosiło > 0 w zieleni; kliknęło neutralnie.
+    expect(cells(row)[4].firstElementChild).toHaveClass('text-danger');
+    expect(cells(row)[5].firstElementChild).toHaveClass('text-success');
+    expect(cells(row)[3].firstElementChild).toHaveClass('text-ink');
+    // Zero podanych danych - bez czerwieni.
+    expect(cells(byName('Faktura - zimowa'))[4].firstElementChild).toHaveClass('text-ink');
     expect(within(row).getByRole('link', { name: 'Reset hasła do poczty – test jesienny' })).toHaveAttribute('href', '/dashboard/phishing/campaigns/c1');
     expect(row).toHaveTextContent('Reset hasła do poczty firmowej');
   });
@@ -211,7 +264,7 @@ describe('Lista kampanii (D-293, wygląd D-302)', () => {
     renderList();
     fireEvent.click(segment(/Zakończone/));
     await flush();
-    expect(screen.getByRole('status')).toHaveTextContent('2 z 4 kampanii');
+    expect(screen.getByRole('status')).toHaveTextContent('1 z 4 kampanii');
     const many = Array.from({ length: 30 }, (_, index) => campaign({ id: `k${index}`, name: `Kampania ${index + 1}` }));
     renderList(many, '/dashboard/phishing/campaigns?ile=50');
     expect(within(screen.getAllByRole('table', { name: 'Kampanie phishingowe' }).at(-1) as HTMLElement).getAllByTestId('campaign-row')).toHaveLength(30);
@@ -327,7 +380,9 @@ describe('Lista kampanii (D-293, wygląd D-302)', () => {
 
     renderList([]);
     expect(screen.getByRole('heading', { level: 2, name: /Nie masz jeszcze żadnej kampanii/ })).toBeInTheDocument();
-    expect(segment(/^Wszystkie 0$/)).toBeInTheDocument();
+    // Karty zostają (zera), wskaźniki z zachętą zamiast procentu.
+    expect(screen.getByRole('group', { name: 'Kampanie' })).toHaveTextContent('00 trwających · 0 zakończonych');
+    expect(screen.getByRole('group', { name: 'Wskaźnik kliknięć' })).toHaveTextContent('Wyniki pojawią się po pierwszej kampanii');
   });
 
   it('nazwy kampanii i szablonów jako tekst: bez znaków sterujących i wymuszeń kierunku, HTML nie jest interpretowany', () => {

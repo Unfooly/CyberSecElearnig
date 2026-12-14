@@ -3,11 +3,14 @@ import type { CampaignStatus } from '@/lib/phishing-types';
 // Stan listy kampanii w adresie (D-293): `?status=&q=&strona=&ile=`. Wartości po polsku; domyślne (wszystkie, strona 1, 25) pomijane.
 // Lista ma najwyżej kilkaset pozycji (API: 500 najnowszych), więc filtr i stronicowanie liczą się po stronie klienta.
 
-/** Statusy z kafelkiem-filtrem (anulowane widać tylko na liście „wszystkie”). */
-export const FILTER_STATUSES = ['RUNNING', 'SCHEDULED', 'COMPLETED'] as const satisfies readonly CampaignStatus[];
+/**
+ * Zakładki statusu (anulowane widać tylko na liście „wszystkie”). `NOT_SENT` (D-333) to zakończona kampania bez ani jednej wysłanej
+ * wiadomości - na liście ma pigułkę „Nie wysłano” (D-302) i NIE liczy się do „Zakończonych”.
+ */
+export const FILTER_STATUSES = ['RUNNING', 'SCHEDULED', 'COMPLETED', 'NOT_SENT'] as const satisfies readonly (CampaignStatus | 'NOT_SENT')[];
 export type FilterStatus = (typeof FILTER_STATUSES)[number];
 
-export const STATUS_PARAM: Record<FilterStatus, string> = { RUNNING: 'trwajace', SCHEDULED: 'zaplanowane', COMPLETED: 'zakonczone' };
+export const STATUS_PARAM: Record<FilterStatus, string> = { RUNNING: 'trwajace', SCHEDULED: 'zaplanowane', COMPLETED: 'zakonczone', NOT_SENT: 'nie-wyslano' };
 export const PAGE_SIZES = [25, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
 export const DEFAULT_PAGE_SIZE: PageSize = 25;
@@ -15,6 +18,10 @@ export const DEFAULT_PAGE_SIZE: PageSize = 25;
 /** Sortowanie listy (po stronie klienta, D-302); `-` = malejąco. Domyślnie kolejność z API (najnowsze). */
 export const CAMPAIGN_SORTS = ['name', '-name', 'recipients', '-recipients', 'window', '-window', 'clicked', '-clicked', 'submitted', '-submitted', 'reported', '-reported', 'status', '-status'] as const;
 export type CampaignSort = (typeof CAMPAIGN_SORTS)[number];
+
+/** Nagłówek strony (D-333) - wspólny dla listy i stanu błędu strony serwerowej (stałe tutaj, nie w komponencie 'use client'). */
+export const CAMPAIGNS_BREADCRUMBS = [{ label: 'Symulacje' }, { label: 'Kampanie' }] as const;
+export const CAMPAIGNS_SUBTITLE = 'Planowanie symulacji phishingu, analiza kliknięć i zgłaszalności zagrożeń';
 
 /** Najdłuższa fraza szukania brana z adresu. */
 export const MAX_CAMPAIGN_QUERY_LENGTH = 100;

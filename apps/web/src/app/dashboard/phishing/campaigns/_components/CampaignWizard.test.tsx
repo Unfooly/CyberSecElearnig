@@ -3,6 +3,7 @@ import { render as rtlRender, screen, fireEvent, waitFor, act, within } from '@t
 import { cloneElement, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
 import CampaignWizard from './CampaignWizard';
 import { parseWizardDraft, parseWizardStep, WIZARD_DRAFT_KEY, wizardStepSearch } from './wizard-state';
+import { NEW_CAMPAIGN_FIRST_STEP } from './campaigns-url';
 import type { PhishingConfig, PhishingTemplate } from '@/lib/phishing-types';
 
 // Krok w adresie (D-296): useSearchParams czyta window.location, a pushState/replaceState ponownie renderują kreator - jak Next 14.2,
@@ -91,7 +92,7 @@ describe('CampaignWizard', () => {
     render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
 
     fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
-    expect(screen.getByRole('heading', { name: 'Krok 1 z 4: Szablon' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Krok 1 z 4: Ustawienia kampanii' })).toBeInTheDocument();
     expect(screen.getByText('Podaj nazwę kampanii (co najmniej 2 znaki).')).toBeInTheDocument();
     expect(screen.getByLabelText('Nazwa kampanii')).toHaveFocus();
     expect(screen.getByLabelText('Nazwa kampanii')).toHaveAttribute('aria-invalid', 'true');
@@ -168,15 +169,15 @@ describe('CampaignWizard', () => {
     expect(screen.getByRole('radio', { name: /Przesyłka kurierska/ })).not.toBeChecked();
   });
 
-  it('D-314: kroki w osobnej karcie z linią łączącą; szablony w siatce 2 kolumn z tagiem; „Dalej” przed podglądem', () => {
+  it('D-314/D-336: kroki poziomo w karcie z linią łączącą; szablony w siatce 2 kolumn z tagiem; „Dalej” przed podglądem', () => {
     const own: PhishingTemplate = { ...template, id: 't2', name: 'Własny szablon', scope: 'ORGANIZATION' };
     render(<CampaignWizard templates={[template, own]} departments={departments} config={config} />);
 
     const steps = screen.getByRole('navigation', { name: 'Kroki kreatora' });
     expect(steps.className.split(' ')).toEqual(expect.arrayContaining(['rounded-card', 'border', 'border-border']));
-    // Linia pod każdym krokiem poza ostatnim.
+    // Linia za każdym krokiem poza ostatnim.
     const items = within(steps).getAllByRole('listitem');
-    expect(items.map((item) => item.querySelector('span.w-px') !== null)).toEqual([true, true, true, false]);
+    expect(items.map((item) => item.querySelector('span.h-px') !== null)).toEqual([true, true, true, false]);
 
     const grid = screen.getByRole('group', { name: 'Szablon wiadomości' });
     expect(grid.className.split(' ')).toEqual(expect.arrayContaining(['grid', 'sm:grid-cols-2']));
@@ -188,6 +189,21 @@ describe('CampaignWizard', () => {
     const next = screen.getByRole('button', { name: 'Dalej: odbiorcy' });
     expect(preview).not.toContainElement(next);
     expect(next.compareDocumentPosition(preview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('D-336: nagłówek ze ścieżką, „Wszystkie kampanie” i podtytułem „Krok N z 4 · …” zmieniającym się z krokiem', async () => {
+    render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
+    const crumbs = screen.getByRole('navigation', { name: 'Ścieżka nawigacji' });
+    expect(within(crumbs).getByText('Nowa kampania')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('heading', { level: 1, name: 'Nowa kampania' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Wszystkie kampanie' })).toHaveAttribute('href', '/dashboard/phishing/campaigns');
+    // Ten sam tekst co w szkielecie ładowania (stała w campaigns-url.ts).
+    expect(screen.getByText(NEW_CAMPAIGN_FIRST_STEP)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: 'Jesień' } });
+    fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
+    expect(await screen.findByText('Krok 2 z 4 · Wybierz, kto dostanie wiadomość')).toBeInTheDocument();
   });
 
   it('bez szablonów: informacja z linkiem do szablonów zamiast pustej listy', () => {
@@ -311,12 +327,12 @@ describe('CampaignWizard', () => {
     expect(window.history.length).toBe(entries);
     act(() => window.history.back());
     await waitFor(() => expect(window.location.search).toBe(''));
-    expect(screen.getByRole('heading', { name: 'Krok 1 z 4: Szablon' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Krok 1 z 4: Ustawienia kampanii' })).toBeInTheDocument();
     act(() => window.history.forward());
     await waitFor(() => expect(window.location.search).toBe('?krok=2'));
 
     browserNavigate('');
-    expect(screen.getByRole('heading', { name: 'Krok 1 z 4: Szablon' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Krok 1 z 4: Ustawienia kampanii' })).toBeInTheDocument();
     expect(screen.getByLabelText('Nazwa kampanii')).toHaveValue('Jesień');
     expect(screen.getByRole('radio', { name: /Przesyłka kurierska/ })).toBeChecked();
     // „Dalej” w przeglądarce do osiągniętego kroku działa...
@@ -327,7 +343,7 @@ describe('CampaignWizard', () => {
   it('D-296: adres nie omija walidacji - ?krok=4 bez danych zostaje na kroku 1 i wyrównuje adres', () => {
     originalReplace(null, '', '/dashboard/phishing/campaigns/new?krok=4&szablon=t1');
     render(<CampaignWizard templates={[template]} departments={departments} config={config} initialTemplateId="t1" />);
-    expect(screen.getByRole('heading', { name: 'Krok 1 z 4: Szablon' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Krok 1 z 4: Ustawienia kampanii' })).toBeInTheDocument();
     expect(window.location.search).toBe('?szablon=t1');
   });
 
@@ -351,12 +367,12 @@ describe('CampaignWizard', () => {
     expect(within(steps).queryByRole('button', { name: /Podgląd i uruchomienie/ })).toBeNull();
 
     fireEvent.click(back);
-    expect(screen.getByRole('heading', { name: 'Krok 1 z 4: Szablon' })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Krok 1 z 4: Ustawienia kampanii' })).toHaveFocus();
     // Zmiana danych wstecz zamyka dalsze kroki, dopóki krok nie jest znów poprawny.
     fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: '' } });
     expect(within(steps).queryByRole('button', { name: /Okno wysyłki/ })).toBeNull();
     browserNavigate('?krok=3');
-    expect(screen.getByRole('heading', { name: 'Krok 1 z 4: Szablon' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Krok 1 z 4: Ustawienia kampanii' })).toBeInTheDocument();
   });
 
   it('D-296: podgląd „Tak zobaczy to pracownik” - bez szablonu podpowiedź, z szablonem mail i lekcja w iframe sandbox', () => {
@@ -403,12 +419,8 @@ describe('CampaignWizard', () => {
 
   it('D-296: wyjście linkiem z wpisanymi danymi pyta o potwierdzenie; bez zmian i po uruchomieniu nie pyta', async () => {
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    render(
-      <>
-        <a href="/dashboard/phishing/campaigns">Wszystkie kampanie</a>
-        <CampaignWizard templates={[template]} departments={departments} config={config} />
-      </>,
-    );
+    // „Wszystkie kampanie” w nagłówku kreatora (D-336) - ten sam strażnik co każdy link w aplikacji.
+    render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
     const link = screen.getByRole('link', { name: 'Wszystkie kampanie' });
     expect(fireEvent.click(link)).toBe(true);
     expect(confirmSpy).not.toHaveBeenCalled();
@@ -440,12 +452,7 @@ describe('CampaignWizard', () => {
 
   it('D-296: potwierdzone wyjście usuwa szkic; zmiana grona po powrocie z kroku 4 zdejmuje potwierdzenie uruchomienia', async () => {
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
-    render(
-      <>
-        <a href="/dashboard/phishing/campaigns">Wszystkie kampanie</a>
-        <CampaignWizard templates={[template]} departments={departments} config={config} />
-      </>,
-    );
+    render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
     await goToLaunchStep();
     fireEvent.click(screen.getByRole('checkbox', { name: /Rozumiem i uruchamiam/ }));
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Kroki kreatora' })).getByRole('button', { name: /Wróć do kroku: .*Odbiorcy/ }));

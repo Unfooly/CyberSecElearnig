@@ -22,6 +22,10 @@ export type CampaignSort = (typeof CAMPAIGN_SORTS)[number];
 /** Nagłówek strony (D-333) - wspólny dla listy i stanu błędu strony serwerowej (stałe tutaj, nie w komponencie 'use client'). */
 export const CAMPAIGNS_BREADCRUMBS = [{ label: 'Symulacje' }, { label: 'Kampanie' }] as const;
 export const CAMPAIGNS_SUBTITLE = 'Planowanie symulacji phishingu, analiza kliknięć i zgłaszalności zagrożeń';
+/** Nagłówek kreatora (D-336). Bez linków pośrednich - w kreatorze każdy link w aplikacji przechodzi przez ostrzeżenie o niezapisanych danych. */
+export const NEW_CAMPAIGN_BREADCRUMBS = [{ label: 'Symulacje' }, { label: 'Kampanie' }, { label: 'Nowa kampania' }] as const;
+/** Podtytuł kroku 1 - wspólny dla kreatora i szkieletu ładowania (bez przeskoku tekstu po wczytaniu). */
+export const NEW_CAMPAIGN_FIRST_STEP = 'Krok 1 z 4 · Wybierz szablon wiadomości i nazwij kampanię';
 
 /** Najdłuższa fraza szukania brana z adresu. */
 export const MAX_CAMPAIGN_QUERY_LENGTH = 100;

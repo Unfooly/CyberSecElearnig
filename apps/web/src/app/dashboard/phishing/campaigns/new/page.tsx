@@ -10,6 +10,8 @@ import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import PageHeader from '@/components/ui/PageHeader';
 import { ButtonLink } from '@/components/ui/Button';
+import { ArrowLeft } from '@/components/icons';
+import { NEW_CAMPAIGN_BREADCRUMBS } from '../_components/campaigns-url';
 import CampaignWizard from '../_components/CampaignWizard';
 
 // Kreator kampanii (D-296): szablon -> odbiorcy -> okno -> podgląd i uruchomienie; krok w adresie `?krok=`. `?szablon=<id>` („Użyj” w galerii szablonów, D-295)
@@ -40,21 +42,26 @@ export default async function NewPhishingCampaignPage({ searchParams }: { search
 
   return (
     <AppShell userEmail={userEmail}>
-      <PageContainer size="wide">
-        <PageHeader
-          title="Nowa kampania"
-          actions={
-            <ButtonLink href="/dashboard/phishing/campaigns" variant="secondary">
-              Wszystkie kampanie
-            </ButtonLink>
-          }
-        />
+      <PageContainer size="full">
+        {/* Nagłówek z podtytułem kroku renderuje kreator (D-336); tu tylko stan błędu. */}
         {templates.ok && departments.ok && config.ok ? (
           <CampaignWizard templates={templates.data} departments={departments.data} config={config.data} initialTemplateId={initialTemplateId} />
         ) : (
-          <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger">
-            Nie udało się załadować danych kreatora. Spróbuj odświeżyć stronę za chwilę.
-          </p>
+          <>
+            <PageHeader
+              title="Nowa kampania"
+              breadcrumbs={NEW_CAMPAIGN_BREADCRUMBS}
+              actions={
+                <ButtonLink href="/dashboard/phishing/campaigns" variant="secondary">
+                  <ArrowLeft size={16} aria-hidden="true" />
+                  Wszystkie kampanie
+                </ButtonLink>
+              }
+            />
+            <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger">
+              Nie udało się załadować danych kreatora. Spróbuj odświeżyć stronę za chwilę.
+            </p>
+          </>
         )}
       </PageContainer>
     </AppShell>

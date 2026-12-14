@@ -8,16 +8,18 @@ import { ButtonLink, FOCUS_RING, buttonClasses } from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import { SearchInput } from '@/components/ui/Fields';
 import { Pagination } from '@/components/ui/ListControls';
-import { TableFooter, TableToolbar, rangeLabel } from '@/components/ui/Table';
+import { TableFooter, rangeLabel } from '@/components/ui/Table';
 import { normalizeForSearch } from '../../templates/_components/templates-url';
 import PageHeader from '@/components/ui/PageHeader';
 import Pill, { type PillTone } from '@/components/ui/Pill';
 import { RowList, RowMenu, type RowColumn } from '@/components/ui/RowList';
-import SegmentFilter from '@/components/ui/SegmentFilter';
+import Tabs from '@/components/ui/Tabs';
+import CampaignStats from './CampaignStats';
+import { nothingSent, percentOf, shownResult } from './campaign-results';
 import { formatDateRange, formatDateTime } from '@/lib/datetime';
-import { CAMPAIGN_STATUS_LABELS, type Campaign, type CampaignListResult, type CampaignStatus } from '@/lib/phishing-types';
+import { CAMPAIGN_STATUS_LABELS, type Campaign, type CampaignStatus } from '@/lib/phishing-types';
 import { untrustedText } from '@/lib/untrusted-text';
-import { FILTER_STATUSES, MAX_CAMPAIGN_QUERY_LENGTH, campaignsSearch, parseCampaignsState, type CampaignSort, type CampaignsState, type FilterStatus } from './campaigns-url';
+import { CAMPAIGNS_BREADCRUMBS, CAMPAIGNS_SUBTITLE, FILTER_STATUSES, MAX_CAMPAIGN_QUERY_LENGTH, campaignsSearch, parseCampaignsState, type CampaignSort, type CampaignsState, type FilterStatus } from './campaigns-url';
 
 // Kolory stanu (D-299): trwająca fiolet z kropką „na żywo”, zaplanowana pomarańcz, zakończona zieleń, anulowana szarość.
 export const STATUS_TONES: Record<CampaignStatus, PillTone> = {
@@ -44,12 +46,20 @@ function ListStatusPill({ campaign }: { campaign: Campaign }) {
   return <CampaignStatusPill status={campaign.status} />;
 }
 
-/** Nic nie wyszło - ani potwierdzone, ani niepewne (timeout dostawcy mógł jednak dostarczyć część wiadomości). */
-function nothingSent({ counts }: Campaign): boolean {
-  return counts.sent === 0 && counts.uncertain === 0;
+/**
+ * Czy kampania należy do zakładki (D-333): „Nie wysłano” = zakończona bez żadnej wysłanej wiadomości (ta sama reguła co pigułka na
+ * liście), a „Zakończone” tylko te, z których coś wyszło - kampania nie liczy się w obu zakładkach naraz.
+ */
+export function inFilter(campaign: Campaign, filter: FilterStatus): boolean {
+  const notSent = campaign.status === 'COMPLETED' && nothingSent(campaign);
+  if (filter === 'NOT_SENT') return notSent;
+  if (filter === 'COMPLETED') return campaign.status === 'COMPLETED' && !notSent;
+  return campaign.status === filter;
 }
 
-const FILTER_LABELS: Record<FilterStatus, string> = { RUNNING: 'Trwające', SCHEDULED: 'Zaplanowane', COMPLETED: 'Zakończone' };
+const FILTER_LABELS: Record<FilterStatus, string> = { RUNNING: 'Trwające', SCHEDULED: 'Zaplanowane', COMPLETED: 'Zakończone', NOT_SENT: 'Nie wysłano' };
+/** Zakładka „Wszystkie” w komponencie `Tabs` (klucz musi być tekstem; w adresie brak `?status=`). */
+const ALL = 'all' as const;
 /** Próg minimalnej liczebności wyników (API podaje go w `results.minGroupSize`; ta wartość tylko na wypadek braku pola). */
 const FALLBACK_MIN_GROUP = 3;
 /** Limit listy w API (`MAX_LISTED_CAMPAIGNS` w phishing-campaigns.service.ts). */
@@ -61,7 +71,8 @@ const METRICS: Metric[] = ['clicked', 'submitted', 'reported'];
 const METRIC_LABELS: Record<Metric, string> = { clicked: 'Kliknęło', submitted: 'Podało dane', reported: 'Zgłosiło' };
 
 /**
- * Lista kampanii (D-293; wygląd wg makiety „kampanie”, D-302): w nagłówku przełącznik statusu z licznikami i Nowa kampania (Szablony są w menu - D-313);
+ * Lista kampanii (D-293; wygląd D-302, układ D-333): nagłówek z jedynym „Nowa kampania” (Szablony są w menu - D-313), karty z sumami,
+ * w ramce listy zakładki statusu z licznikami i szukanie;
  * lista wspólnym wzorem (`RowList`) z kolumnami Kampania, Odbiorcy, Okno wysyłki, Kliknęło, Podało dane, Zgłosiło, Status. Wyniki to
  * WYŁĄCZNIE sumy całej kampanii z progiem minimalnej liczebności (bez osób); poniżej progu „–” z wyjaśnieniem. Stan w adresie
  * (?status=&sort=&strona=&ile=). Nazwy kampanii i szablonów to dane użytkownika: tylko tekst, obcinane.
@@ -83,10 +94,23 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
     else window.history.pushState(null, '', url);
   }
 
-  // Pasek nad listą w jej ramce (D-314): szukanie w nazwie kampanii i szablonu; status zostaje w przełączniku w nagłówku.
+  const counts = Object.fromEntries(FILTER_STATUSES.map((status) => [status, campaigns.filter((campaign) => inFilter(campaign, status)).length])) as Record<FilterStatus, number>;
+
+  // Pasek nad listą w jej ramce (D-314, układ D-333 wg makiety „new desig”): zakładki statusu z licznikami po lewej, szukanie w nazwie
+  // kampanii i szablonu po prawej - jeden pasek dla wszystkich zakładek (przełączenie nie montuje go od nowa).
   const toolbar = (
-    <TableToolbar>
-      <form role="search" className="w-full sm:w-80" onSubmit={(event) => event.preventDefault()}>
+    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-border px-4 sm:px-5">
+      <Tabs
+        label="Status kampanii"
+        inline
+        value={state.status ?? ALL}
+        onChange={(key) => navigate({ ...state, status: key === ALL ? null : key, page: 1 })}
+        items={[
+          { key: ALL, label: 'Wszystkie', count: campaigns.length },
+          ...FILTER_STATUSES.map((status) => ({ key: status, label: FILTER_LABELS[status], count: counts[status] })),
+        ]}
+      />
+      <form role="search" className="w-full pb-3 pt-1 sm:w-64 sm:pt-3" onSubmit={(event) => event.preventDefault()}>
         <label htmlFor="campaign-search" className="sr-only">
           Szukaj kampanii po nazwie albo szablonie
         </label>
@@ -104,14 +128,13 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
           }}
         />
       </form>
-    </TableToolbar>
+    </div>
   );
 
-  const counts = Object.fromEntries(FILTER_STATUSES.map((status) => [status, campaigns.filter((campaign) => campaign.status === status).length])) as Record<FilterStatus, number>;
   const needle = normalizeForSearch(state.query.trim());
   const filtered = campaigns.filter(
     (campaign) =>
-      (!state.status || campaign.status === state.status) &&
+      (!state.status || inFilter(campaign, state.status)) &&
       (!needle || normalizeForSearch(campaign.name).includes(needle) || normalizeForSearch(campaign.templateName).includes(needle)),
   );
   const isFiltered = state.status !== null || needle !== '';
@@ -132,7 +155,8 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
       sortKey: 'recipients',
       hideOnPhone: true,
       className: 'whitespace-nowrap md:w-[104px]',
-      cellClassName: 'text-right font-bold tabular-nums',
+      // Makieta D-333: liczby wyrównane do lewej pod nagłówkiem, zwykła grubość (jak kolumny wyników).
+      cellClassName: 'tabular-nums',
       cell: (campaign) => campaign.counts.total,
     },
     {
@@ -150,8 +174,8 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
         header: METRIC_LABELS[metric],
         sortKey: metric,
         hideOnPhone: true,
-        className: `whitespace-nowrap ${metric === 'submitted' ? 'md:w-[128px]' : 'md:w-[102px]'}`,
-        cellClassName: 'text-right font-bold tabular-nums',
+        className: `whitespace-nowrap ${metric === 'submitted' ? 'md:w-[136px]' : 'md:w-[118px]'}`,
+        cellClassName: 'tabular-nums',
         cell: (campaign) => <MetricCell campaign={campaign} metric={metric} />,
       }),
     ),
@@ -162,6 +186,8 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
     <div>
       <PageHeader
         title="Kampanie"
+        breadcrumbs={CAMPAIGNS_BREADCRUMBS}
+        subtitle={CAMPAIGNS_SUBTITLE}
         info={
           <>
             Wyniki to same sumy całej kampanii, bez nazwisk; gdy wiadomość dostało mniej niż {minGroup} osoby, są ukryte („–”, powód w dymku po
@@ -171,20 +197,14 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
           </>
         }
         actions={
-          <>
-            <SegmentFilter
-              label="Filtr statusu"
-              value={state.status}
-              onChange={(status) => navigate({ ...state, status, page: 1 })}
-              segments={[{ key: null, label: 'Wszystkie', count: campaigns.length }, ...FILTER_STATUSES.map((status) => ({ key: status, label: FILTER_LABELS[status], count: counts[status] }))]}
-            />
-            <Link href="/dashboard/phishing/campaigns/new" className={buttonClasses('primary')}>
-              <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
-              Nowa kampania
-            </Link>
-          </>
+          <Link href="/dashboard/phishing/campaigns/new" className={buttonClasses('primary')}>
+            <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
+            Nowa kampania
+          </Link>
         }
       />
+
+      <CampaignStats campaigns={campaigns} />
 
       {campaigns.length === 0 ? (
         <div className="rounded-card bg-surface">
@@ -194,7 +214,8 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
             title="Nie masz jeszcze żadnej kampanii"
             description="Wyślij pierwszą symulację phishingu - kreator przeprowadzi Cię przez szablon, odbiorców i termin."
             action={
-              <ButtonLink href="/dashboard/phishing/campaigns/new" icon={<Plus size={16} strokeWidth={2.4} aria-hidden="true" />}>
+              // Neutralny: jedyny pełny fiolet na ekranie to „Nowa kampania” w nagłówku (D-333).
+              <ButtonLink variant="secondary" href="/dashboard/phishing/campaigns/new" icon={<Plus size={16} strokeWidth={2.4} aria-hidden="true" />}>
                 Nowa kampania
               </ButtonLink>
             }
@@ -239,18 +260,12 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
           )}
         />
       )}
-      {/* Liczba wyników dla czytnika ekranu po zmianie filtra (na ekranie liczby są w przełączniku statusu). */}
+      {/* Liczba wyników dla czytnika ekranu po zmianie filtra (na ekranie liczby są w zakładkach statusu). */}
       <p role="status" aria-live="polite" className="sr-only">
         {campaigns.length > 0 ? (isFiltered ? `${filtered.length} z ${campaigns.length} kampanii` : `${campaigns.length} kampanii`) : ''}
       </p>
     </div>
   );
-}
-
-/** Wynik do pokazania - albo null, gdy kampania się nie zaczęła, API go ukryło (próg) lub migawka jeszcze nie zna kampanii. */
-function shownResult({ status, results }: Campaign): CampaignListResult | null {
-  if (status === 'SCHEDULED') return null;
-  return results && !results.insufficientData && results.delivered !== null ? results : null;
 }
 
 /** Wartość do sortowania: ukryty wynik jako −1 (na końcu przy malejącym, na początku przy rosnącym). */
@@ -318,10 +333,23 @@ function CampaignName({ campaign, timezone }: { campaign: Campaign; timezone?: s
   );
 }
 
-/** Liczba z wyniku albo „–” z powodem (dymek `title` i tekst dla czytnika ekranu - sam znak „–” nic nie mówi). */
+/**
+ * Liczba z wyniku z procentem dostarczonych w nawiasie (makieta D-333: „7 (18%)”) albo „–” z powodem (dymek `title` i tekst dla czytnika -
+ * sam znak „–” nic nie mówi). Podało dane > 0 w czerwieni, zgłosiło > 0 w zieleni (kolory tekstu stanu, D-290).
+ */
 function MetricCell({ campaign, metric }: { campaign: Campaign; metric: Metric }) {
   const shown = shownResult(campaign);
-  if (shown) return <>{shown[metric] ?? 0}</>;
+  if (shown) {
+    const value = shown[metric] ?? 0;
+    const percent = percentOf(value, shown.delivered);
+    const tone = value > 0 && metric === 'submitted' ? 'font-semibold text-danger' : value > 0 && metric === 'reported' ? 'font-semibold text-success' : 'text-ink';
+    return (
+      <span className={tone}>
+        {value}
+        {percent !== null && <span> ({percent}%)</span>}
+      </span>
+    );
+  }
   const reason = hiddenReason(campaign);
   return (
     // relative z-10: ponad nakładką linku wiersza (after:inset-0) - inaczej dymek `title` nie pokazuje się pod kursorem.

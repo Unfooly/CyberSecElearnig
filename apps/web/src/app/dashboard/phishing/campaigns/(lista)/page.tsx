@@ -11,6 +11,7 @@ import PageContainer from '@/components/ui/PageContainer';
 import { buttonClasses } from '@/components/ui/Button';
 import PageHeader from '@/components/ui/PageHeader';
 import CampaignsList from '../_components/CampaignsList';
+import { CAMPAIGNS_BREADCRUMBS, CAMPAIGNS_SUBTITLE } from '../_components/campaigns-url';
 
 // Kampanie symulacji phishingowych (ORG_ADMIN - middleware.ts /dashboard + apps/api RolesGuard).
 export default async function PhishingCampaignsPage() {
@@ -38,23 +39,20 @@ export default async function PhishingCampaignsPage() {
 
   return (
     <AppShell userEmail={userEmail}>
-      <PageContainer size="wide">
-        {/* Lista ma własny nagłówek z filtrem statusu (makieta „kampanie”, D-302); przy błędzie - sam nagłówek z akcjami. */}
+      <PageContainer size="full">
+        {/* Lista ma własny nagłówek (D-302, układ D-333); przy błędzie - sam nagłówek z jedynym przyciskiem „Nowa kampania”. */}
         {result.ok ? (
           <CampaignsList campaigns={result.data} timezone={timezone} />
         ) : (
           <>
             <PageHeader
               title="Kampanie"
+              breadcrumbs={CAMPAIGNS_BREADCRUMBS}
+              subtitle={CAMPAIGNS_SUBTITLE}
               actions={
-                <>
-                  <Link href="/dashboard/phishing/templates" className={buttonClasses('secondary')}>
-                    Szablony
-                  </Link>
-                  <Link href="/dashboard/phishing/campaigns/new" className={buttonClasses('primary')}>
-                    Nowa kampania
-                  </Link>
-                </>
+                <Link href="/dashboard/phishing/campaigns/new" className={buttonClasses('primary')}>
+                  Nowa kampania
+                </Link>
               }
             />
             <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">

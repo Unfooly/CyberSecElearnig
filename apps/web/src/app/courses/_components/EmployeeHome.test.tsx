@@ -36,11 +36,11 @@ const catalogItem = (courseId: string, subtitle: string): CourseCatalogItem => (
 });
 
 describe('EmployeeHome - układ D-339 (makieta „new desig” Moduły)', () => {
-  it('powitanie, podtytuł „X z Y modułów ukończonych · N XP do Poziomu L”, pigułka z łącznym XP; opis aktywnego modułu z katalogu', () => {
+  it('powitanie, podtytuł „X z Y modułów ukończonych · N XP do Poziomu L”, pigułka z łącznym XP; karta „Aktywna misja” bez opisu (katalog pomija przypisane)', () => {
     render(
       <EmployeeHome
         courses={[course('1', 'COMPLETED'), course('2', 'IN_PROGRESS'), course('3', 'NOT_STARTED')]}
-        catalog={[catalogItem('2', 'Odbierz podejrzany telefon.')]}
+        catalog={[catalogItem('k1', 'Odbierz podejrzany telefon.')]}
         gamification={gamification}
         firstName="Jakub"
         contentBase="/content"
@@ -48,9 +48,12 @@ describe('EmployeeHome - układ D-339 (makieta „new desig” Moduły)', () => 
     );
 
     expect(screen.getByRole('heading', { level: 1, name: 'Cześć, Jakub' })).toBeInTheDocument();
-    expect(screen.getByText(/^1 z 3 modułów ukończonych · 1\s?150 XP do Poziomu 14$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Ukończone moduły: 1 z 3 · 1\s?150 XP do Poziomu 14$/)).toBeInTheDocument();
     expect(screen.getByText(/^15\s850 XP$/)).toBeInTheDocument();
-    expect(screen.getByText('Odbierz podejrzany telefon.')).toBeInTheDocument();
+    // Podtytuł nieprzypisanego modułu jest tylko w sekcji „Katalog”, nigdy na karcie „Aktywna misja”.
+    const hero = screen.getByRole('heading', { level: 2, name: 'Moduł 2' }).closest('section');
+    expect(hero).not.toBeNull();
+    expect(within(hero as HTMLElement).queryByText('Odbierz podejrzany telefon.')).not.toBeInTheDocument();
 
     // Jedyny pełny fioletowy przycisk to „Kontynuuj moduł” na karcie aktywnego modułu.
     const cta = screen.getByRole('link', { name: 'Kontynuuj moduł' });
@@ -65,7 +68,7 @@ describe('EmployeeHome - układ D-339 (makieta „new desig” Moduły)', () => 
 
   it('bez grywalizacji: podtytuł tylko z modułami, bez pigułki XP; bez przypisań i grywalizacji - bez podtytułu', () => {
     const { unmount } = render(<EmployeeHome courses={[course('1', 'COMPLETED')]} catalog={null} gamification={null} firstName={null} contentBase="/content" />);
-    expect(screen.getByText('1 z 1 modułu ukończonych')).toBeInTheDocument();
+    expect(screen.getByText('Ukończone moduły: 1 z 1')).toBeInTheDocument();
     expect(screen.queryByText(/XP/)).not.toBeInTheDocument();
     unmount();
 

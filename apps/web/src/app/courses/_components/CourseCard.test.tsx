@@ -21,13 +21,15 @@ const base: CourseAssignmentSummary = {
 const renderCard = (course: CourseAssignmentSummary, active = false) => render(<CourseCard course={course} contentBase="/content" active={active} />);
 
 describe('CourseCard - klikalna okładka modułu (D-339)', () => {
-  it('cała karta jest jednym linkiem do modułu: status, tytuł, czas i procent w nazwie; bez osobnego przycisku', () => {
+  it('cała karta jest jednym linkiem do modułu: tytuł (h3) PIERWSZY w nazwie, potem czas, procent i status; bez osobnego przycisku', () => {
     renderCard(base);
 
     const link = screen.getByRole('link');
     expect(screen.getAllByRole('link')).toHaveLength(1);
     expect(link).toHaveAttribute('href', '/courses/course-1');
-    expect(link).toHaveAccessibleName(/^Nie rozpoczęto\s*Rozpoznawanie phishingu\s*8 min · 0% ukończone$/);
+    // Czytnik słyszy najpierw, który to moduł (B-190), a po siatce da się chodzić nagłówkami.
+    expect(link).toHaveAccessibleName(/^Rozpoznawanie phishingu\s*8 min · 0% ukończone\s*Nie rozpoczęto$/);
+    expect(screen.getByRole('heading', { level: 3, name: 'Rozpoznawanie phishingu' })).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByText(/Zacznij moduł|Kontynuuj moduł|Zobacz podsumowanie/)).not.toBeInTheDocument();
     // Żadna karta w siatce nie jest pełnym fioletowym przyciskiem - jedyne CTA jest na karcie „Aktywna misja”.
@@ -86,6 +88,8 @@ describe('CourseCard - klikalna okładka modułu (D-339)', () => {
   it('aktywny moduł (z karty „Aktywna misja”) ma fioletową obwódkę; pozostałe nie', () => {
     const { unmount } = renderCard({ ...base, status: 'IN_PROGRESS', currentBlockIndex: 1 }, true);
     expect(screen.getByRole('link')).toHaveClass('ring-2', 'ring-accent');
+    // Obrys fokusu dalej niż obwódka - inaczej fokus na aktywnej karcie byłby niewidoczny (WCAG 2.4.7).
+    expect(screen.getByRole('link')).toHaveClass('focus-visible:outline-offset-[6px]');
     expect(screen.getByRole('link')).toHaveAttribute('data-active', 'true');
     unmount();
     renderCard(base);

@@ -26,21 +26,13 @@ export function isStarted(course: Pick<CourseAssignmentSummary, 'status' | 'curr
   return course.status === 'IN_PROGRESS' || (course.status === 'OVERDUE' && course.currentBlockIndex > 0);
 }
 
-// Karta następnego modułu (D-306, wygląd D-339): tytuł, opis z katalogu, pasek z „X% · Y z Z bloków · N min” i jeden przycisk; okładka po
-// prawej. Bez „+X XP” z makiety - API nie podaje nagrody za moduł. Wszystko ukończone - gratulacja bez przycisku.
-export default function NextCaseHero({
-  courses,
-  contentBase,
-  descriptions = {},
-}: {
-  courses: CourseAssignmentSummary[];
-  contentBase: string;
-  /** Krótki opis modułu po `courseId` - podtytuł z katalogu (to samo API co sekcja „Katalog”); brak = bez linii opisu. */
-  descriptions?: Record<string, string | null | undefined>;
-}) {
+// Karta następnego modułu (D-306, wygląd D-339): tytuł, pasek z „X% · Y z Z bloków · N min” i jeden przycisk; okładka po prawej. Bez opisu
+// i „+X XP” z makiety - API przypisań nie podaje ani podtytułu modułu, ani nagrody (katalog pomija przypisane moduły, więc stamtąd też
+// nie). Wszystko ukończone - gratulacja bez przycisku.
+export default function NextCaseHero({ courses, contentBase }: { courses: CourseAssignmentSummary[]; contentBase: string }) {
   if (courses.length === 0) {
     return (
-      <Card className="flex items-center p-6 sm:p-8">
+      <Card className="flex h-full items-center p-6 sm:p-8">
         <section aria-labelledby="next-case-heading">
           <h2 id="next-case-heading" className="text-[22px] font-extrabold tracking-[-0.01em]">
             Nie masz jeszcze przypisanych modułów
@@ -54,7 +46,7 @@ export default function NextCaseHero({
   const next = nextCourse(courses);
   if (!next) {
     return (
-      <Card className="flex items-center p-6 sm:p-8">
+      <Card className="flex h-full items-center p-6 sm:p-8">
         <section aria-labelledby="next-case-heading" className="flex items-center gap-4">
           <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-success-soft text-success-ink" aria-hidden="true">
             <Trophy size={28} strokeWidth={2} />
@@ -74,16 +66,17 @@ export default function NextCaseHero({
   const hasThumbnail = contentAssetUrl(contentBase, next.thumbnail, 'image') !== null;
   const { done, percent } = blocksProgress(next);
   const Icon = categoryIcon(next.category);
-  const description = descriptions[next.courseId]?.trim() || null;
 
   // Karta „Aktywna misja” wg makiety „new desig” Moduły (D-339): matowo-czarna, zawsze ciemna (też w jasnym motywie - jasny tekst ma stały
   // kontrast), tekst po lewej, okładka modułu po prawej wtopiona gradientem. Jedyny pełny fioletowy przycisk na stronie.
   return (
     <section
       aria-labelledby="next-case-heading"
-      className="grid min-h-[260px] grid-cols-1 overflow-hidden rounded-2xl border border-zinc-800/80 bg-[#0B0C10] md:grid-cols-12"
+      // Tekst i okładka obok siebie od md, ale przy lg (karta w kolumnie 8/12 obok menu, ~530 px) jedna pod drugą - kolumna tekstu miałaby
+      // ok. 200 px; znów obok siebie od xl.
+      className="grid h-full min-h-[260px] grid-cols-1 overflow-hidden rounded-2xl border border-zinc-800/80 bg-[#0B0C10] md:grid-cols-12 lg:grid-cols-1 xl:grid-cols-12"
     >
-      <div className="flex min-w-0 flex-col justify-between p-6 sm:p-7 md:col-span-6">
+      <div className="flex min-w-0 flex-col justify-between p-6 sm:p-7 md:col-span-6 lg:col-auto xl:col-span-6">
         <div>
           <p className="flex flex-wrap items-center gap-2">
             <span className="w-fit rounded-full border border-purple-500/30 bg-purple-500/15 px-2.5 py-1 text-[11px] font-medium uppercase tracking-wider text-purple-300">
@@ -98,7 +91,6 @@ export default function NextCaseHero({
           <h2 id="next-case-heading" className="mt-3 text-2xl font-semibold leading-tight text-white [text-wrap:balance]">
             {next.title}
           </h2>
-          {description && <p className="mt-1.5 line-clamp-2 text-sm text-zinc-400">{description}</p>}
         </div>
         <div className="mt-6">
           {next.totalBlocks > 0 && (
@@ -125,7 +117,7 @@ export default function NextCaseHero({
           </ButtonLink>
         </div>
       </div>
-      <div className="relative order-first min-h-[180px] md:order-none md:col-span-6" aria-hidden="true">
+      <div className="relative order-first min-h-[180px] md:order-none md:col-span-6 lg:order-first lg:col-auto xl:order-none xl:col-span-6" aria-hidden="true">
         {hasThumbnail ? (
           <CourseThumbnail
             contentBase={contentBase}
@@ -140,7 +132,7 @@ export default function NextCaseHero({
           </span>
         )}
         {/* Wtopienie okładki w tło karty: od lewej na desktopie, od dołu na telefonie (okładka nad tekstem). */}
-        <span className="absolute inset-0 bg-gradient-to-t from-[#0B0C10] via-[#0B0C10]/30 to-transparent md:bg-gradient-to-r" />
+        <span className="absolute inset-0 bg-gradient-to-t from-[#0B0C10] via-[#0B0C10]/30 to-transparent md:bg-gradient-to-r lg:bg-gradient-to-t xl:bg-gradient-to-r" />
       </div>
     </section>
   );

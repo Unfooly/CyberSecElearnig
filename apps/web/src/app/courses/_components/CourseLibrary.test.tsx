@@ -21,7 +21,7 @@ function course(overrides: Partial<CourseAssignmentSummary>): CourseAssignmentSu
   };
 }
 
-// Tytuły celowo różne od etykiet StatusBadge ("Zaległy" itp.), żeby nie
+// Tytuły celowo różne od etykiet statusu na karcie ("Zaległy" itp.), żeby nie
 // kolidowały w zapytaniach getByText.
 const courses = [
   course({ assignmentId: 'a1', title: 'Kurs A (obowiązkowy)', mandatory: true }),

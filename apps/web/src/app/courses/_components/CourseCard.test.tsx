@@ -20,84 +20,90 @@ const base: CourseAssignmentSummary = {
 
 const renderCard = (course: CourseAssignmentSummary, active = false) => render(<CourseCard course={course} contentBase="/content" active={active} />);
 
-describe('CourseCard - klikalna okładka modułu (D-339)', () => {
-  it('cała karta jest jednym linkiem do modułu: tytuł (h3) PIERWSZY w nazwie, potem czas, procent i status; bez osobnego przycisku', () => {
-    renderCard(base);
+describe('CourseCard - karta z wysuwanym opisem (D-340)', () => {
+  it('cała karta to jeden link: nazwa „tytuł. status. akcja”, opis jako aria-describedby; tytuł h3; bez osobnych przycisków', () => {
+    renderCard({ ...base, subtitle: 'Jak nie dać się złapać na maile.' });
 
     const link = screen.getByRole('link');
     expect(screen.getAllByRole('link')).toHaveLength(1);
     expect(link).toHaveAttribute('href', '/courses/course-1');
-    // Czytnik słyszy najpierw, który to moduł (B-190), a po siatce da się chodzić nagłówkami.
-    expect(link).toHaveAccessibleName(/^Rozpoznawanie phishingu\s*8 min · 0% ukończone\s*Nie rozpoczęto$/);
+    expect(link).toHaveAccessibleName('Rozpoznawanie phishingu. Nie rozpoczęto. Rozpocznij');
+    expect(link).toHaveAccessibleDescription('Jak nie dać się złapać na maile.');
     expect(screen.getByRole('heading', { level: 3, name: 'Rozpoznawanie phishingu' })).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    expect(screen.queryByText(/Zacznij moduł|Kontynuuj moduł|Zobacz podsumowanie/)).not.toBeInTheDocument();
-    // Żadna karta w siatce nie jest pełnym fioletowym przyciskiem - jedyne CTA jest na karcie „Aktywna misja”.
-    expect(link).not.toHaveClass('bg-accent-solid');
+    // Żadna karta nie ma pełnego fioletu - jedyne pełne CTA jest w „Aktualnej misji”.
+    expect(link.querySelector('.bg-accent-solid')).toBeNull();
   });
 
-  it('okładka z miniatury modułu na całej karcie (ozdobna, bez alt); bez miniatury - ikona tematu w tle', () => {
-    const { container, unmount } = renderCard({ ...base, thumbnail: 'assets/m/miniatura.1a2b3c4d.svg' });
+  it('metadane „N min · Y z Z bloków”, procent i „Rozpocznij →”; bez miniatury - ikona tematu', () => {
+    const { container } = renderCard(base);
+    expect(screen.getByText('8 min · 0 z 4 bloków')).toBeInTheDocument();
+    expect(screen.getByText('0%')).toBeInTheDocument();
+    expect(screen.getByText('Rozpocznij →')).toBeInTheDocument();
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('svg')).not.toBeNull();
+  });
+
+  it('z miniaturą - obrazek ozdobny (bez alt) w górnej warstwie', () => {
+    const { container } = renderCard({ ...base, thumbnail: 'assets/m/miniatura.1a2b3c4d.svg' });
     const img = container.querySelector('img');
     expect(img).not.toBeNull();
     expect(img).toHaveAttribute('alt', '');
-    expect(img).toHaveClass('object-cover', 'h-full', 'w-full');
-    unmount();
-
-    const { container: fallback } = renderCard(base);
-    expect(fallback.querySelector('img')).toBeNull();
-    expect(fallback.querySelector('svg')).not.toBeNull();
   });
 
-  it('rozpoczęty: „W toku · X%” z procentem bloków; zaległy rozpoczęty: „Zaległy · X%”', () => {
+  it('rozpoczęty: „W toku · X%”, bloki, „Kontynuuj →”; ukończony: „Ukończony”, wszystkie bloki, 100%, „Podsumowanie →”, zielony pasek', () => {
     const { unmount } = renderCard({ ...base, status: 'IN_PROGRESS', currentBlockIndex: 2 });
     expect(screen.getByText('W toku · 50%')).toBeInTheDocument();
-    expect(screen.getByText(/8 min · 50% ukończone/)).toBeInTheDocument();
+    expect(screen.getByText('8 min · 2 z 4 bloków')).toBeInTheDocument();
+    expect(screen.getByText('Kontynuuj →')).toBeInTheDocument();
+    expect(screen.getByRole('link')).toHaveAccessibleName('Rozpoznawanie phishingu. W toku · 50%. Kontynuuj');
     unmount();
 
-    renderCard({ ...base, status: 'OVERDUE', currentBlockIndex: 1 });
-    expect(screen.getByText('Zaległy · 25%')).toBeInTheDocument();
+    const { container } = renderCard({ ...base, status: 'COMPLETED', currentBlockIndex: 4, score: 75 });
+    expect(screen.getByText('Ukończony')).toBeInTheDocument();
+    expect(screen.getByText('8 min · 4 z 4 bloków')).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
+    expect(screen.getByText('Podsumowanie →')).toBeInTheDocument();
+    expect(container.querySelector('.bg-success')).not.toBeNull();
   });
 
-  it('zaległy, ale nigdy nieotwarty: „Zaległy” bez procentu, 0% ukończone', () => {
+  it('zaległy rozpoczęty: „Zaległy · X%” i „Kontynuuj”; zaległy nieotwarty: „Zaległy” i „Rozpocznij”', () => {
+    const { unmount } = renderCard({ ...base, status: 'OVERDUE', currentBlockIndex: 1 });
+    expect(screen.getByText('Zaległy · 25%')).toBeInTheDocument();
+    expect(screen.getByText('Kontynuuj →')).toBeInTheDocument();
+    unmount();
+
     renderCard({ ...base, status: 'OVERDUE', currentBlockIndex: 0 });
     expect(screen.getByText('Zaległy')).toBeInTheDocument();
-    expect(screen.getByText(/0% ukończone/)).toBeInTheDocument();
+    expect(screen.getByText('Rozpocznij →')).toBeInTheDocument();
   });
 
-  it('ukończony: „Ukończony”, 100% i wynik; pasek w zieleni; bez wyniku - bez „wynik”', () => {
-    const { container, unmount } = renderCard({ ...base, status: 'COMPLETED', currentBlockIndex: 4, score: 75 });
-    expect(screen.getByText('Ukończony')).toBeInTheDocument();
-    expect(screen.getByText('8 min · 100% ukończone · wynik 75%')).toBeInTheDocument();
-    expect(container.querySelector('.bg-emerald-400')).not.toBeNull();
+  it('„+X XP” i opis z API; bez danych - bez pigułki XP i bez opisu', () => {
+    const { unmount } = renderCard({ ...base, subtitle: 'Opis modułu.', completionXp: 100 });
+    expect(screen.getByText('+100 XP')).toBeInTheDocument();
+    expect(screen.getByText('Opis modułu.')).toBeInTheDocument();
     unmount();
 
-    renderCard({ ...base, status: 'COMPLETED', score: null });
-    expect(screen.queryByText(/wynik/)).not.toBeInTheDocument();
+    renderCard({ ...base, subtitle: '  ' });
+    expect(screen.queryByText(/XP/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link')).not.toHaveAttribute('aria-describedby');
   });
 
-  it('nierozpoczęty i rozpoczęty bez bloków: pasek bez wypełnienia', () => {
-    const { container, unmount } = renderCard(base);
-    expect(container.querySelector('.bg-purple-500, .bg-emerald-400, .bg-zinc-400')).toBeNull();
-    unmount();
-    const { container: noBlocks } = renderCard({ ...base, status: 'IN_PROGRESS', totalBlocks: 0 });
-    expect(screen.getByText('W toku · 0%')).toBeInTheDocument();
-    expect(noBlocks.querySelector('.bg-purple-500')).toBeNull();
+  it('wysuwanie panelu tylko z kursorem (hover: hover) i przy fokusie z klawiatury; bez animacji przy reduced motion', () => {
+    const { container } = renderCard({ ...base, subtitle: 'Opis modułu.' });
+    const panel = container.querySelector('h3')?.parentElement as HTMLElement;
+    expect(panel).toHaveClass('top-[96px]', '[@media(hover:hover)]:group-hover:top-[14px]', 'group-focus-visible:top-[14px]', 'motion-reduce:transition-none');
+    expect(screen.getByText('Opis modułu.')).toHaveClass('line-clamp-1', '[@media(hover:hover)]:group-hover:line-clamp-4');
   });
 
-  it('aktywny moduł (z karty „Aktywna misja”) ma fioletową obwódkę; pozostałe nie', () => {
-    const { unmount } = renderCard({ ...base, status: 'IN_PROGRESS', currentBlockIndex: 1 }, true);
-    expect(screen.getByRole('link')).toHaveClass('ring-2', 'ring-accent');
-    // Obrys fokusu dalej niż obwódka - inaczej fokus na aktywnej karcie byłby niewidoczny (WCAG 2.4.7).
-    expect(screen.getByRole('link')).toHaveClass('focus-visible:outline-offset-[6px]');
+  it('aktywny moduł (ten z „Aktualnej misji”) z fioletową ramką; pozostałe bez', () => {
+    const { unmount } = renderCard(base, true);
     expect(screen.getByRole('link')).toHaveAttribute('data-active', 'true');
+    expect(screen.getByRole('link')).toHaveClass('border-accent', 'ring-1');
     unmount();
-    renderCard(base);
-    expect(screen.getByRole('link')).not.toHaveClass('ring-2');
-  });
 
-  it('bez pigułki „Obowiązkowy” - obowiązkowe pokazuje filtr nad listą', () => {
-    renderCard({ ...base, mandatory: true });
-    expect(screen.queryByText('Obowiązkowy')).not.toBeInTheDocument();
+    renderCard(base);
+    expect(screen.getByRole('link')).not.toHaveAttribute('data-active');
+    expect(screen.getByRole('link')).toHaveClass('border-border');
   });
 });

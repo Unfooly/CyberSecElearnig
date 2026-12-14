@@ -6,7 +6,7 @@ import { requestAcceptLanguage } from '@/lib/bff';
 import { contentAssetBase } from '@/lib/content-assets';
 import { decodeJwtPayload } from '@/lib/jwt';
 import type { CourseAssignmentSummary, CourseCatalogItem } from '@/lib/courses-types';
-import { pinnedFromBadges, type Badge, type GamificationOverview } from '@/lib/gamification-types';
+import { pinnedFromBadges, type Badge, type GamificationOverview, type Leaderboard } from '@/lib/gamification-types';
 import type { MyLearningPath } from '@/lib/assignment-types';
 import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
@@ -27,8 +27,9 @@ export default async function CoursesPage() {
   // Baza adresów zasobów treści (miniatury kursów, D-084) - ta sama co w odtwarzaczu (courses/[courseId]/page.tsx).
   const contentBase = contentAssetBase(process.env.CONTENT_BASE_URL, process.env.NODE_ENV === 'development');
 
-  // Bez rankingu (D-306): Start wg makiety go nie ma - ranking ma własną stronę w menu (/courses/ranking).
-  const [coursesResult, catalogResult, gamificationResult, displayNameResult, pathsResult, badgesResult] = await Promise.all([
+  // Ranking (D-340): druga makieta „Moduły” pokazuje miejsce w firmie - tylko własna pozycja z istniejącego GET /gamification/leaderboard
+  // (wyłączony albo niedostępny ranking = bez statystyki). Pełny ranking dalej ma własną stronę (/courses/ranking).
+  const [coursesResult, catalogResult, gamificationResult, displayNameResult, pathsResult, badgesResult, leaderboardResult] = await Promise.all([
     fetchJson<CourseAssignmentSummary[]>(`${API_URL}/courses/my`, {
       headers: { Authorization: `Bearer ${accessToken}` },
       cache: 'no-store',
@@ -56,7 +57,13 @@ export default async function CoursesPage() {
       headers: { Authorization: `Bearer ${accessToken}`, ...requestAcceptLanguage() },
       cache: 'no-store',
     }),
+    fetchJson<Leaderboard>(`${API_URL}/gamification/leaderboard`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: 'no-store',
+    }),
   ]);
+  const displayName = displayNameResult.ok ? displayNameResult.data : null;
+  const badges = badgesResult.ok && Array.isArray(badgesResult.data) ? badgesResult.data : null;
 
   if (!coursesResult.ok && coursesResult.status === 401) {
     redirect('/login');
@@ -73,8 +80,11 @@ export default async function CoursesPage() {
           courses={coursesResult.ok ? coursesResult.data : null}
           catalog={catalogResult.ok ? catalogResult.data : null}
           gamification={gamificationResult.ok ? gamificationResult.data : null}
-          pinned={badgesResult.ok && Array.isArray(badgesResult.data) ? pinnedFromBadges(badgesResult.data) : null}
-          firstName={firstNameOf(displayNameResult.ok ? displayNameResult.data : null)}
+          pinned={badges ? pinnedFromBadges(badges) : null}
+          badges={badges ? { unlocked: badges.filter((badge) => badge.isUnlocked).length, total: badges.length } : null}
+          firstName={firstNameOf(displayName)}
+          lastInitial={lastInitialOf(displayName)}
+          rank={rankOf(leaderboardResult.ok ? leaderboardResult.data : null)}
           contentBase={contentBase}
           paths={pathsResult.ok && Array.isArray(pathsResult.data) ? pathsResult.data : null}
         />
@@ -87,4 +97,17 @@ export default async function CoursesPage() {
 function firstNameOf(data: unknown): string | null {
   const record = (data ?? {}) as { firstName?: unknown };
   return typeof record.firstName === 'string' && record.firstName.trim().length > 0 ? record.firstName.trim() : null;
+}
+
+/** Inicjał nazwiska z tego samego endpointu (jedna litera, bez kropki); brak - null. */
+function lastInitialOf(data: unknown): string | null {
+  const record = (data ?? {}) as { lastInitial?: unknown };
+  const initial = typeof record.lastInitial === 'string' ? record.lastInitial.trim().charAt(0) : '';
+  return initial.length > 0 ? initial.toUpperCase() : null;
+}
+
+/** Własne miejsce w rankingu organizacji - tylko gdy ranking włączony i dostępny (D-309); inaczej null (bez statystyki). */
+function rankOf(data: Leaderboard | null): number | null {
+  if (!data || !data.enabled || !data.available || !data.me) return null;
+  return Number.isInteger(data.me.rank) && data.me.rank > 0 ? data.me.rank : null;
 }

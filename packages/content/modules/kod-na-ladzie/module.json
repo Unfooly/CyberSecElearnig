@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 6,
+  "slug": "kod-na-ladzie",
+  "title": "Kody QR",
+  "subtitle": "Ola zeskanowała kod z promocją na kawę, a Karol kod z maila „od IT”. Obejrzysz film o tym, jak przestępcy chowają fałszywe strony w kodach QR, a potem sprawdzisz w quizie, kiedy kod lepiej zostawić w spokoju.",
+  "category": "PHISHING_SOCIAL_ENGINEERING",
+  "level": "basic",
+  "durationMinutes": 6,
+  "mandatory": true,
+  "simpleMode": true,
+  "locales": [
+    "pl"
+  ],
+  "objectives": [
+    "Rozpoznać, że kod QR to ukryty link, którego adresu nie widać przed otwarciem.",
+    "Sprawdzać adres w podglądzie przed otwarciem strony z kodu.",
+    "Nie skanować kodów z maili ani naklejek, których się nie oczekuje, i zgłaszać je do IT.",
+    "Odmawiać aplikacjom zbędnych uprawnień i od razu zgłaszać do IT wpisanie hasła na podejrzanej stronie."
+  ],
+  "thumbnail": "assets/kod-na-ladzie/images/miniatura.0a5a2421.webp",
+  "caseNumber": 8,
+  "cover": {
+    "start": "assets/kod-na-ladzie/images/start.1ac828c2.webp",
+    "end": "assets/kod-na-ladzie/images/koniec.05ea02f8.webp",
+    "startPortrait": "assets/kod-na-ladzie/images/start-pion.4c214b54.webp",
+    "endPortrait": "assets/kod-na-ladzie/images/koniec-pion.10fde544.webp"
+  },
+  "blocks": [
+    {
+      "id": "film",
+      "type": "VIDEO",
+      "title": "Kod na ladzie",
+      "src": "assets/kod-na-ladzie/video/film.20c4e0a1.mp4",
+      "durationSeconds": 166
+    },
+    {
+      "id": "adres",
+      "type": "QUIZ",
+      "title": "Który adres jest nasz",
+      "narration": {
+        "text": "Karol skanuje kod z maila i telefon pokazuje adres strony logowania. Który z tych adresów naprawdę należy do naszej firmy?",
+        "voice": "pawel-it",
+        "audioUrl": "audio/kod-na-ladzie/v1/adres/cdcb15cd2100598b.mp3",
+        "durationMs": 9799,
+        "cues": [
+          {
+            "text": "Karol skanuje kod z maila i telefon pokazuje adres strony logowania.",
+            "startMs": 0
+          },
+          {
+            "text": "Który z tych adresów naprawdę należy do naszej firmy?",
+            "startMs": 5317
+          }
+        ]
+      },
+      "prompt": "Który adres naprawdę należy do firmy YourCompany?",
+      "options": [
+        {
+          "text": "yourcompany-weryfikacja.example/login",
+          "correct": false,
+          "feedback": "Dopisane słowo w nazwie to zupełnie inna domena. Właśnie taką stronę postawił Gładki."
+        },
+        {
+          "text": "login.yourcompany.example.weryfikacja-konta.example",
+          "correct": false,
+          "feedback": "Liczy się sama końcówka nazwy, tuż przed pierwszym ukośnikiem. Tu to weryfikacja-konta.example, a nie nasza firma."
+        },
+        {
+          "text": "login.yourcompany.example",
+          "correct": true,
+          "feedback": "Tak. Nazwa kończy się naszą domeną yourcompany.example i nic nie jest do niej dopisane."
+        }
+      ],
+      "hint": "Czytaj nazwę od końca: która domena stoi tuż przed pierwszym ukośnikiem?",
+      "illustration": {
+        "image": "assets/kod-na-ladzie/images/quiz-adres.b0885acb.webp",
+        "alt": "Karol przy biurku skanuje telefonem kod QR z maila na ekranie laptopa."
+      }
+    },
+    {
+      "id": "mail",
+      "type": "QUIZ",
+      "title": "Mail z kodem",
+      "narration": {
+        "text": "Wróćmy do maila, który dostał Karol. Co powinno go zaniepokoić? Zaznacz wszystkie poprawne odpowiedzi.",
+        "voice": "pawel-it",
+        "audioUrl": "audio/kod-na-ladzie/v1/mail/85862f90b4f60b54.mp3",
+        "durationMs": 9706,
+        "cues": [
+          {
+            "text": "Wróćmy do maila, który dostał Karol.",
+            "startMs": 0
+          },
+          {
+            "text": "Co powinno go zaniepokoić?",
+            "startMs": 3216
+          },
+          {
+            "text": "Zaznacz wszystkie poprawne odpowiedzi.",
+            "startMs": 5991
+          }
+        ]
+      },
+      "multiple": true,
+      "prompt": "Co w mailu powinno zaniepokoić Karola?",
+      "options": [
+        {
+          "text": "Pośpiech: konto wygaśnie jeszcze dziś",
+          "correct": true,
+          "feedback": "Tak. Presja czasu ma sprawić, że działasz, zanim pomyślisz."
+        },
+        {
+          "text": "Kod QR zamiast zwykłego linku",
+          "correct": true,
+          "feedback": "Tak. Kod chowa adres przed tobą i przed filtrem poczty."
+        },
+        {
+          "text": "Prośba, żeby zalogować się telefonem",
+          "correct": true,
+          "feedback": "Tak. Na prywatnym telefonie nie ma firmowych zabezpieczeń, a adres strony trudno przeczytać."
+        },
+        {
+          "text": "Czerwony pasek „PILNE” na górze",
+          "correct": true,
+          "feedback": "Tak. Krzykliwe ostrzeżenia to kolejny sposób na wywołanie pośpiechu."
+        },
+        {
+          "text": "Godzina, o której przyszedł mail",
+          "correct": false,
+          "feedback": "Pora nie ma tu znaczenia. Oszuści piszą o każdej porze, liczy się treść maila."
+        }
+      ],
+      "hint": "Pomyśl, co w tym mailu miało Karola pospieszyć albo przenieść na telefon.",
+      "illustration": {
+        "image": "assets/kod-na-ladzie/images/quiz-mail.61e5c03e.webp",
+        "alt": "Karol siedzi przy laptopie i z niepokojem czyta wiadomość na ekranie."
+      }
+    },
+    {
+      "id": "aplikacja",
+      "type": "QUIZ",
+      "title": "Kawa za uprawnienia",
+      "narration": {
+        "text": "Aplikacja z kawą za pół ceny chce dostępu do twoich SMS-ów, kontaktów i mikrofonu. Co robisz?",
+        "voice": "pawel-it",
+        "audioUrl": "audio/kod-na-ladzie/v1/aplikacja/0980f19c1b52885a.mp3",
+        "durationMs": 8916,
+        "cues": [
+          {
+            "text": "Aplikacja z kawą za pół ceny chce dostępu do twoich SMS-ów, kontaktów i mikrofonu.",
+            "startMs": 0
+          },
+          {
+            "text": "Co robisz?",
+            "startMs": 7709
+          }
+        ]
+      },
+      "prompt": "Co robisz, gdy aplikacja do zniżek na kawę chce dostępu do SMS-ów i mikrofonu?",
+      "options": [
+        {
+          "text": "Zgadzam się, przecież to tylko kawa",
+          "correct": false,
+          "feedback": "Aplikacja do kawy nie potrzebuje twoich SMS-ów. W SMS-ach przychodzą kody logowania, a to jest dla przestępcy cenniejsze niż kawa."
+        },
+        {
+          "text": "Odmawiam i usuwam aplikację, a aplikacje instaluję tylko ze sklepu",
+          "correct": true,
+          "feedback": "Tak. Jeśli aplikacja prosi o więcej, niż potrzebuje do działania, to nie jest jej potrzebne do zniżki."
+        },
+        {
+          "text": "Zgadzam się teraz, a uprawnienia wyłączę później",
+          "correct": false,
+          "feedback": "Wtedy może być za późno. Kontakty i SMS-y aplikacja może skopiować w chwili, gdy je dostanie."
+        }
+      ],
+      "hint": "Do czego aplikacji z promocją na kawę są potrzebne twoje SMS-y?",
+      "illustration": {
+        "image": "assets/kod-na-ladzie/images/quiz-aplikacja.a45ead5f.webp",
+        "alt": "Ola stoi przy ladzie na stacji benzynowej i patrzy w telefon."
+      }
+    },
+    {
+      "id": "naklejka",
+      "type": "QUIZ",
+      "title": "Naklejka na naklejce",
+      "narration": {
+        "text": "Na stojaku z promocją widzisz kod QR naklejony na inny kod. Co robisz?",
+        "voice": "pawel-it",
+        "audioUrl": "audio/kod-na-ladzie/v1/naklejka/e60c1cab31671d16.mp3",
+        "durationMs": 5759,
+        "cues": [
+          {
+            "text": "Na stojaku z promocją widzisz kod QR naklejony na inny kod.",
+            "startMs": 0
+          },
+          {
+            "text": "Co robisz?",
+            "startMs": 4574
+          }
+        ]
+      },
+      "prompt": "Co robisz, gdy na stojaku jeden kod QR jest naklejony na drugi?",
+      "options": [
+        {
+          "text": "Skanuję górny kod, bo pewnie jest nowszy",
+          "correct": false,
+          "feedback": "Właśnie na to liczy Gładki. Naklejkę z własnym kodem przykleja się w pięć sekund."
+        },
+        {
+          "text": "Odklejam naklejkę i skanuję kod spod spodu",
+          "correct": false,
+          "feedback": "Lepiej nie skanować żadnego. Skoro ktoś majstrował przy stojaku, nie wiesz, który kod jest prawdziwy."
+        },
+        {
+          "text": "Nie skanuję i mówię o naklejce obsłudze",
+          "correct": true,
+          "feedback": "Tak. Tak zrobiła Ola. Jeśli to naklejka w firmie, zgłoś ją do IT."
+        }
+      ],
+      "hint": "Przypomnij sobie, co zrobiła Ola, gdy poranek zaczął się drugi raz.",
+      "illustration": {
+        "image": "assets/kod-na-ladzie/images/quiz-naklejka.45e203d7.webp",
+        "alt": "Ola stoi przy ladzie na stacji benzynowej obok stojaka z promocją na kawę i patrzy zaskoczona."
+      }
+    },
+    {
+      "id": "zeskanowany",
+      "type": "QUIZ",
+      "title": "Już po skanie",
+      "narration": {
+        "text": "Załóżmy, że kod jest już zeskanowany, a hasło i kod z aplikacji wpisane. Co teraz?",
+        "voice": "pawel-it",
+        "audioUrl": "audio/kod-na-ladzie/v1/zeskanowany/7fff608b5919d82a.mp3",
+        "durationMs": 6780,
+        "cues": [
+          {
+            "text": "Załóżmy, że kod jest już zeskanowany, a hasło i kod z aplikacji wpisane.",
+            "startMs": 0
+          },
+          {
+            "text": "Co teraz?",
+            "startMs": 5642
+          }
+        ]
+      },
+      "prompt": "Co robisz, gdy hasło jest już wpisane na stronie z kodu QR?",
+      "options": [
+        {
+          "text": "Od razu dzwonię do IT i mówię, co się stało",
+          "correct": true,
+          "feedback": "Tak. IT zablokuje dostęp i sprawdzi skrzynkę. Za zgłoszenie nikt cię nie ukarze, a liczy się każda minuta."
+        },
+        {
+          "text": "Po cichu zmieniam hasło i nikomu nic nie mówię",
+          "correct": false,
+          "feedback": "Zmiana hasła to za mało. Przestępca mógł już wejść do skrzynki i wysłać z niej maile, tak jak Gładki. IT musi o tym wiedzieć."
+        },
+        {
+          "text": "Czekam, czy coś się wydarzy",
+          "correct": false,
+          "feedback": "Gładkiemu wystarczyło kilka minut, żeby wysłać klientowi fałszywą fakturę. Czekanie działa na jego korzyść."
+        }
+      ],
+      "hint": "Przypomnij sobie, co Gładki zrobił ze skrzynką Karola zaraz po zalogowaniu.",
+      "illustration": {
+        "image": "assets/kod-na-ladzie/images/quiz-zeskanowany.7c1d8104.webp",
+        "alt": "Gładki w ciemnym pokoju uśmiecha się i pisze na laptopie oświetlonym czerwonym światłem."
+      }
+    },
+    {
+      "id": "podsumowanie",
+      "type": "SUMMARY",
+      "title": "5 zasad przy kodach QR",
+      "narration": {
+        "text": "To już wszystko. Pięć zasad masz na ekranie. Jeśli zapamiętasz tylko jedną, niech to będzie ta: kod QR to drzwi bez szyldu. Zanim wejdziesz, sprawdź, dokąd prowadzą.",
+        "voice": "pawel-it",
+        "audioUrl": "audio/kod-na-ladzie/v1/podsumowanie/f0a88245844df350.mp3",
+        "durationMs": 15232,
+        "cues": [
+          {
+            "text": "To już wszystko.",
+            "startMs": 0
+          },
+          {
+            "text": "Pięć zasad masz na ekranie.",
+            "startMs": 1776
+          },
+          {
+            "text": "Jeśli zapamiętasz tylko jedną, niech to będzie ta: kod QR to drzwi bez szyldu.",
+            "startMs": 3773
+          },
+          {
+            "text": "Zanim wejdziesz, sprawdź, dokąd prowadzą.",
+            "startMs": 11041
+          }
+        ]
+      },
+      "text": "1. Nie skanuj kodów QR z maili, wiadomości i ulotek, których się nie spodziewasz.\n2. Zanim otworzysz stronę z kodu, sprawdź adres w podglądzie.\n3. Aplikacje instaluj tylko ze sklepu i czytaj, o jakie uprawnienia proszą.\n4. Podejrzany kod albo naklejkę na naklejce zgłoś do IT.\n5. Jeśli już wpiszesz hasło na stronie z kodu, od razu zadzwoń do IT."
+    }
+  ]
+}

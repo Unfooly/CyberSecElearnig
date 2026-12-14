@@ -233,6 +233,10 @@ Jedno miejsce dla wszystkich modułów: nazwa, rodzaj, moduł, status sprawdzeni
 | szukajka24, `szukajka24.pl` | wyszukiwarka w filmie (fikcyjna) | 7 `haslo-do-wszystkiego` | fikcyjna; 2026-12-13: brak DNS (NXDOMAIN); rejestracja w dns.pl do sprawdzenia przez właściciela |
 | `psiaki-foto.pl`, „@karol_i_burek” | serwis ze zdjęciami i profil Karola w wynikach wyszukiwania (fikcyjne) | 7 `haslo-do-wszystkiego` | fikcyjna; 2026-12-13: brak DNS (NXDOMAIN); rejestracja w dns.pl do sprawdzenia przez właściciela |
 | Hurtownia Kowalczyk, Trans-Max, Anna Kowalczyk, Marek Zając, KS Orły, Burek | kontrahenci, komentujący, drużyna i pies w filmie | 7 `haslo-do-wszystkiego` | fikcyjne, rodzajowe - bez odniesień do prawdziwych osób i firm |
+| KawaPlus, `kawaplus-promocja.pl` | fałszywa aplikacja i strona z kodu QR na stacji (wpalone w film) | 8 `kod-na-ladzie` | fikcyjna; 2026-12-14: brak DNS (NXDOMAIN) i brak w rejestrze .pl (RDAP dns.pl 404) - wolna |
+| `yourcompany-weryfikacja.pl` | fałszywa strona logowania z kodu QR w mailu (wpalona w film) | 8 `kod-na-ladzie` | fikcyjna; 2026-12-14: brak DNS (NXDOMAIN) i brak w rejestrze .pl (RDAP dns.pl 404) - wolna |
+| `yourcompany-weryfikacja.example`, `weryfikacja-konta.example` | fałszywe adresy w pytaniu quizu | 8 `kod-na-ladzie` | zarezerwowana domena `.example` (D-108) - bezpieczne |
+| Hurtownia Kowalczyk, `faktura_12_2026.pdf` | kontrahent i załącznik fałszywej faktury w filmie | 8 `kod-na-ladzie` | fikcyjne, rodzajowe (kontrahent jak w module 7) |
 
 ## 9. Zakazy (D-108)
 

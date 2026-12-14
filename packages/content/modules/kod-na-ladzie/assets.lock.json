@@ -1,0 +1,61 @@
+{
+  "lockVersion": 1,
+  "slug": "kod-na-ladzie",
+  "entries": {
+    "module#thumbnail": {
+      "original": "images/miniatura.webp",
+      "hash": "0a5a2421",
+      "key": "assets/kod-na-ladzie/images/miniatura.0a5a2421.webp"
+    },
+    "module#cover.start": {
+      "original": "images/start.webp",
+      "hash": "1ac828c2",
+      "key": "assets/kod-na-ladzie/images/start.1ac828c2.webp"
+    },
+    "module#cover.end": {
+      "original": "images/koniec.webp",
+      "hash": "05ea02f8",
+      "key": "assets/kod-na-ladzie/images/koniec.05ea02f8.webp"
+    },
+    "module#cover.startPortrait": {
+      "original": "images/start-pion.webp",
+      "hash": "4c214b54",
+      "key": "assets/kod-na-ladzie/images/start-pion.4c214b54.webp"
+    },
+    "module#cover.endPortrait": {
+      "original": "images/koniec-pion.webp",
+      "hash": "10fde544",
+      "key": "assets/kod-na-ladzie/images/koniec-pion.10fde544.webp"
+    },
+    "film#src": {
+      "original": "video/film.mp4",
+      "hash": "20c4e0a1",
+      "key": "assets/kod-na-ladzie/video/film.20c4e0a1.mp4"
+    },
+    "adres#illustration.image": {
+      "original": "images/quiz-adres.webp",
+      "hash": "b0885acb",
+      "key": "assets/kod-na-ladzie/images/quiz-adres.b0885acb.webp"
+    },
+    "mail#illustration.image": {
+      "original": "images/quiz-mail.webp",
+      "hash": "61e5c03e",
+      "key": "assets/kod-na-ladzie/images/quiz-mail.61e5c03e.webp"
+    },
+    "aplikacja#illustration.image": {
+      "original": "images/quiz-aplikacja.webp",
+      "hash": "a45ead5f",
+      "key": "assets/kod-na-ladzie/images/quiz-aplikacja.a45ead5f.webp"
+    },
+    "naklejka#illustration.image": {
+      "original": "images/quiz-naklejka.webp",
+      "hash": "45e203d7",
+      "key": "assets/kod-na-ladzie/images/quiz-naklejka.45e203d7.webp"
+    },
+    "zeskanowany#illustration.image": {
+      "original": "images/quiz-zeskanowany.webp",
+      "hash": "7c1d8104",
+      "key": "assets/kod-na-ladzie/images/quiz-zeskanowany.7c1d8104.webp"
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "lockVersion": 2,
+  "slug": "kod-na-ladzie",
+  "audioVersion": "v1",
+  "model": "eleven_multilingual_v2",
+  "language": "pl",
+  "entries": {
+    "adres#narration": {
+      "hash": "cdcb15cd2100598b",
+      "key": "audio/kod-na-ladzie/v1/adres/cdcb15cd2100598b.mp3",
+      "textSha": "3bdf58f67b58eb4a",
+      "durationMs": 9799,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    },
+    "mail#narration": {
+      "hash": "85862f90b4f60b54",
+      "key": "audio/kod-na-ladzie/v1/mail/85862f90b4f60b54.mp3",
+      "textSha": "71a184dd230ad96c",
+      "durationMs": 9706,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    },
+    "aplikacja#narration": {
+      "hash": "0980f19c1b52885a",
+      "key": "audio/kod-na-ladzie/v1/aplikacja/0980f19c1b52885a.mp3",
+      "textSha": "df362e9c434839ed",
+      "durationMs": 8916,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    },
+    "naklejka#narration": {
+      "hash": "e60c1cab31671d16",
+      "key": "audio/kod-na-ladzie/v1/naklejka/e60c1cab31671d16.mp3",
+      "textSha": "2572eb1532069bcc",
+      "durationMs": 5759,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    },
+    "zeskanowany#narration": {
+      "hash": "7fff608b5919d82a",
+      "key": "audio/kod-na-ladzie/v1/zeskanowany/7fff608b5919d82a.mp3",
+      "textSha": "d090e28e7a04a9b5",
+      "durationMs": 6780,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    },
+    "podsumowanie#narration": {
+      "hash": "f0a88245844df350",
+      "key": "audio/kod-na-ladzie/v1/podsumowanie/f0a88245844df350.mp3",
+      "textSha": "97fc501f6e449812",
+      "durationMs": 15232,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    }
+  }
+}

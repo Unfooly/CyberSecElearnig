@@ -73,6 +73,7 @@ export function RowList<T>({
   footer,
   toolbar,
   empty,
+  framed = true,
 }: {
   /** Podpis tabeli dla czytnika ekranu. */
   label: string;
@@ -97,6 +98,11 @@ export function RowList<T>({
   toolbar?: ReactNode;
   /** Treść zamiast tabeli i stopki, gdy `rows` jest puste (np. „brak wyników” pod paskiem szukania). */
   empty?: ReactNode;
+  /**
+   * `false` - lista bez własnej ramki, wewnątrz ramki strony pod jej paskiem (np. zakładki wspólne dla dwóch widoków, D-332): pasek
+   * nie jest częścią listy, więc przełączenie zakładki nie montuje go od nowa. Nagłówki kolumn bez zaokrąglonych rogów.
+   */
+  framed?: boolean;
 }) {
   const wide = useWideScreen();
   // colSpan liczy także kolumny schowane przez `display:none` - na telefonie za duży colSpan tworzy w `table-fixed` puste kolumny
@@ -104,9 +110,9 @@ export function RowList<T>({
   const span = (wide ? columns.length : columns.filter((column) => !column.hideOnPhone).length) + (actions ? 1 : 0);
   const hideClass = (column: RowColumn<T>) => (column.hideOnPhone ? 'hidden md:table-cell' : '');
   // Z paskiem narzędzi nagłówek kolumn nie jest już górną krawędzią ramki - bez zaokrąglenia rogów.
-  const headCell = toolbar ? 'bg-raised' : TABLE_HEAD_CELL;
+  const headCell = toolbar || !framed ? 'bg-raised' : TABLE_HEAD_CELL;
   return (
-    <div className={TABLE_FRAME}>
+    <div className={framed ? TABLE_FRAME : undefined}>
     {toolbar}
     {/* Pusty wynik pod tym samym paskiem (ta sama pozycja w drzewie) - pole szukania nie jest montowane od nowa i nie traci fokusu. */}
     {rows.length === 0 && empty !== undefined ? empty : (

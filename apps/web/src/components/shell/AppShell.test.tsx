@@ -76,7 +76,7 @@ describe('AppShell - menu boczne „dashboard-saas” (D-298)', () => {
     expect(ADMIN_NAV.map((item) => item.label)).toEqual([
       'Dashboard',
       'Zespół',
-      'Przypisania',
+      'Szkolenia',
       'Kampanie',
       'Szablony',
       'Zgłoszenia',

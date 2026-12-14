@@ -155,7 +155,7 @@ describe('Reakcje automatyczne (D-244) - okno', () => {
   it('bez ścieżek w organizacji - odnośnik do Przypisań zamiast listy; włączona bez ścieżki - błąd i fokus na odnośniku', async () => {
     stubFetch();
     render(<RiskGroupReactionsDialog onClose={vi.fn()} onSaved={vi.fn()} initialData={data({ paths: [] })} initialHistory={[]} />);
-    const link = screen.getByRole('link', { name: 'Utwórz ścieżkę w Przypisaniach' });
+    const link = screen.getByRole('link', { name: 'Utwórz ścieżkę w Szkoleniach' });
     expect(link).toHaveAttribute('href', '/dashboard/assignments');
     expect(screen.queryByLabelText('Ścieżka')).toBeNull();
     fireEvent.click(screen.getByRole('switch', { name: 'Nowi pracownicy' }));

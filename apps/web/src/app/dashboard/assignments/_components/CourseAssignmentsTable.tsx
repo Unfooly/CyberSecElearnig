@@ -11,7 +11,7 @@ import type { CourseAssignmentOverview } from '@/lib/assignment-types';
 import { completionPercent } from './course-assignment-stats';
 
 // Lista „Kursy” wg makiety „przypisania” (D-303): wspólny wzór listy (`RowList`) - Kurs (+ czas), Przypisania, Ukończenie (pasek + %),
-// Po terminie (pigułka z liczbą), Osoby / Przypisz. Bez kafli z sumami (sekcja 4.6). Dane - liczniki, które API już podaje przy kursie.
+// Po terminie (pigułka z liczbą), Osoby / Przypisz. Sumy w kartach nad ramką (`TrainingStats`, D-332). Dane - liczniki, które API już podaje przy kursie.
 
 export default function CourseAssignmentsTable({
   courses,
@@ -19,6 +19,9 @@ export default function CourseAssignmentsTable({
   onToggle,
   onAssign,
   renderPanel,
+  footer,
+  empty,
+  framed = true,
 }: {
   courses: readonly CourseAssignmentOverview[];
   expanded: string | null;
@@ -26,6 +29,12 @@ export default function CourseAssignmentsTable({
   onAssign: (course: CourseAssignmentOverview) => void;
   /** Osoby przy kursie - karta pod wierszem kursu na całą szerokość listy. */
   renderPanel: (course: CourseAssignmentOverview) => ReactNode;
+  /** Stopka w ramce (licznik i stronicowanie strony); brak = sam licznik kursów. */
+  footer?: ReactNode;
+  /** Pusty wynik wyszukiwania/filtra zamiast tabeli. */
+  empty?: ReactNode;
+  /** `false` - lista w ramce strony, pod jej paskiem zakładek (D-332). */
+  framed?: boolean;
 }) {
   const focusOnOpen = useRef<string | null>(null);
   useEffect(() => {
@@ -113,7 +122,9 @@ export default function CourseAssignmentsTable({
       rows={courses}
       rowKey={(course) => course.courseId}
       rowTestId="course-row"
-      footer={<TableFooter summary={`${courses.length} ${plural(courses.length, 'kurs', 'kursy', 'kursów')}`} />}
+      footer={footer ?? <TableFooter summary={`${courses.length} ${plural(courses.length, 'kurs', 'kursy', 'kursów')}`} />}
+      empty={empty}
+      framed={framed}
       actionsClassName="w-[52px] md:w-[196px]"
       actions={(course) => {
         const open = expanded === course.courseId;
@@ -121,8 +132,9 @@ export default function CourseAssignmentsTable({
         return (
           <>
             <div className="hidden justify-end gap-2 md:flex">
+              {/* Makieta Szkolenia (D-332): obie akcje wiersza w tym samym neutralnym obrysie. */}
               <Button
-                variant="soft"
+                variant="secondary"
                 size="sm"
                 aria-expanded={open}
                 aria-controls={open ? panelId : undefined}

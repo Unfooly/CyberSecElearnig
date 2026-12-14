@@ -23,7 +23,8 @@ export const RANKING_NAV: NavItem = { label: 'Ranking', href: '/courses/ranking'
 export const ADMIN_NAV: NavItem[] = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutGrid },
   { label: 'Zespół', href: '/dashboard/users', icon: Users },
-  { label: 'Przypisania', href: '/dashboard/assignments', icon: GraduationCap },
+  // „Szkolenia” (dawniej „Przypisania”, D-332) - adres bez zmian.
+  { label: 'Szkolenia', href: '/dashboard/assignments', icon: GraduationCap },
   { label: 'Kampanie', href: '/dashboard/phishing/campaigns', icon: Send },
   { label: 'Szablony', href: '/dashboard/phishing/templates', icon: FileText },
   { label: 'Zgłoszenia', href: '/reports', icon: Flag, badge: 'newReports' },

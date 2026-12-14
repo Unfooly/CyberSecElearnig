@@ -75,7 +75,7 @@ export function ManagementBox({ id, checked, onChange }: { id: string; checked: 
           Kierownictwo (organ zarządzający - szkolenia NIS2)
         </label>
         <p id={`${id}-help`} className="mt-1 text-xs text-muted">
-          Zaznacz członków zarządu i osoby kierujące firmą. Dashboard pokaże, czy ukończyli ścieżkę NIS2 dla zarządu (wskazujesz ją w Przypisaniach).
+          Zaznacz członków zarządu i osoby kierujące firmą. Dashboard pokaże, czy ukończyli ścieżkę NIS2 dla zarządu (wskazujesz ją w Szkoleniach).
         </p>
       </div>
       <Switch id={id} checked={checked} onChange={(event) => onChange(event.target.checked)} aria-describedby={`${id}-help`} className="mt-0.5" />

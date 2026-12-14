@@ -19,6 +19,7 @@ export default function LearningPathsSection({
   onAssigned,
   newPathRequest = 0,
   onCount,
+  query = '',
 }: {
   courses: CourseAssignmentOverview[];
   departments: DepartmentOption[];
@@ -27,6 +28,8 @@ export default function LearningPathsSection({
   newPathRequest?: number;
   /** Liczba ścieżek po każdym wczytaniu - do etykiety zakładki „Ścieżki (N)” (D-314). Przekazuj stabilną funkcję (np. setter stanu). */
   onCount?: (count: number) => void;
+  /** Fraza z paska nad listą (D-332): filtr po nazwie ścieżki i tytułach jej kursów, bez rozróżniania wielkości liter. */
+  query?: string;
 }) {
   const [paths, setPaths] = useState<LearningPath[] | null>(null);
   useEffect(() => {
@@ -74,6 +77,14 @@ export default function LearningPathsSection({
     void load();
   }
 
+  const needle = query.trim().toLocaleLowerCase('pl');
+  const visible = (paths ?? []).filter(
+    (path) =>
+      !needle ||
+      path.name.toLocaleLowerCase('pl').includes(needle) ||
+      path.courses.some((course) => course.title.toLocaleLowerCase('pl').includes(needle)),
+  );
+
   function handleAssigned(result: AssignLearningPathResult) {
     setAssigning(null);
     onAssigned(pathAssignSummary(result));
@@ -92,14 +103,19 @@ export default function LearningPathsSection({
         </p>
       )}
       {paths?.length === 0 && (
-        <div className="rounded-card bg-surface px-6 py-5">
+        // W ramce strony (D-332, tło `surface`) kafelek na `raised`, żeby nie zlewał się z tłem.
+        <div className="rounded-card bg-raised px-6 py-5">
           <p className="font-bold text-ink">Nie masz jeszcze żadnej ścieżki</p>
           <p className="mt-1 text-sm text-muted">Ścieżka to zestaw kursów z terminami, np. dla nowych pracowników - przypisujesz go jednym kliknięciem.</p>
         </div>
       )}
 
+      {needle && paths && paths.length > 0 && visible.length === 0 && (
+        <p className="px-1 py-6 text-center text-sm text-muted">Brak ścieżek pasujących do „{query.trim()}”.</p>
+      )}
+
       <div className="grid gap-5 md:grid-cols-2">
-        {paths?.map((path) => (
+        {visible.map((path) => (
           <Card key={path.id} className="flex flex-col gap-4 p-6">
             {/* Opis ścieżki tylko w edytorze (makieta bez opisu na karcie; opis seeda demo to znacznik techniczny, nie treść dla admina). */}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

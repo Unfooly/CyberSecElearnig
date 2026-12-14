@@ -298,7 +298,7 @@ export default function RiskGroupReactionsDialog({
                           href="/dashboard/assignments"
                           className={`rounded font-semibold text-accent-ink hover:underline ${FOCUS_RING}`}
                         >
-                          Utwórz ścieżkę w Przypisaniach
+                          Utwórz ścieżkę w Szkoleniach
                         </Link>
                       </p>
                     ) : (

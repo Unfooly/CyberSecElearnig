@@ -1,9 +1,7 @@
 import { notFound } from 'next/navigation';
 import AppShell from '@/components/shell/AppShell';
 import { HARNESS_ADMIN } from '../harness-org';
-import { ButtonLink } from '@/components/ui/Button';
 import PageContainer from '@/components/ui/PageContainer';
-import PageHeader from '@/components/ui/PageHeader';
 import type { PhishingConfig, PhishingTemplate } from '@/lib/phishing-types';
 import CampaignWizard from '../../dashboard/phishing/campaigns/_components/CampaignWizard';
 
@@ -66,15 +64,7 @@ export default function CampaignWizardHarnessPage({ searchParams }: { searchPara
   const requested = typeof searchParams.szablon === 'string' ? searchParams.szablon : null;
   return (
     <AppShell userEmail={HARNESS_ADMIN.email} navPreview={HARNESS_ADMIN.nav} currentPath="/dashboard/phishing/campaigns/new">
-      <PageContainer size="wide">
-        <PageHeader
-          title="Nowa kampania"
-          actions={
-            <ButtonLink href="/dashboard/phishing/campaigns" variant="secondary">
-              Wszystkie kampanie
-            </ButtonLink>
-          }
-        />
+      <PageContainer size="full">
         <CampaignWizard
           templates={templates}
           departments={DEPARTMENTS}

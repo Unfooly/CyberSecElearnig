@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Check, ChevronDown, ChevronRight, Eye } from '@/components/icons';
-import Button from '@/components/ui/Button';
+import { ArrowLeft, Check, ChevronDown, ChevronRight, Eye } from '@/components/icons';
+import Button, { ButtonLink } from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import { SearchInput } from '@/components/ui/Fields';
+import PageHeader from '@/components/ui/PageHeader';
 import Pill from '@/components/ui/Pill';
+import { NEW_CAMPAIGN_BREADCRUMBS } from './campaigns-url';
 import { DEFAULT_TIMEZONE, formatDateRange, formatDateTime, isoToZonedInput, zonedInputToIso } from '@/lib/datetime';
 import type { Audience, AudienceType, PhishingConfig, PhishingTemplate } from '@/lib/phishing-types';
 import type { DepartmentOption, UserListItem, UsersListResponse } from '@/lib/users-types';
@@ -16,11 +18,12 @@ import { difficultyHint, type SimulationDifficulty } from '@/lib/simulation-diff
 import { untrustedText } from '@/lib/untrusted-text';
 import { parseWizardDraft, parseWizardStep, WIZARD_DRAFT_KEY, WIZARD_STEP_PARAM, wizardStepSearch } from './wizard-state';
 
+// `title` - nagłówek karty kroku, `hint` - podtytuł strony „Krok N z 4 · …” (D-336, makieta „nowa kampania”).
 const STEPS = [
-  { label: 'Szablon', next: 'szablon' },
-  { label: 'Odbiorcy', next: 'odbiorcy' },
-  { label: 'Okno wysyłki', next: 'okno wysyłki' },
-  { label: 'Podgląd i uruchomienie', next: 'podgląd i uruchomienie' },
+  { label: 'Szablon', next: 'szablon', title: 'Ustawienia kampanii', hint: 'Wybierz szablon wiadomości i nazwij kampanię' },
+  { label: 'Odbiorcy', next: 'odbiorcy', title: 'Odbiorcy', hint: 'Wybierz, kto dostanie wiadomość' },
+  { label: 'Okno wysyłki', next: 'okno wysyłki', title: 'Okno wysyłki', hint: 'Ustal, kiedy wiadomości mogą zostać wysłane' },
+  { label: 'Podgląd i uruchomienie', next: 'podgląd i uruchomienie', title: 'Podgląd i uruchomienie', hint: 'Sprawdź ustawienia i uruchom kampanię' },
 ] as const;
 // Formularz wg wzoru `szablon-saas/Add-Customer` i `Create-Invoice` (redesign saas 4.5, D-311): etykieta nad polem, pole 48 px z ramką
 // (kontrast granicy pola 3:1 - samo wypełnienie bez ramki nie wystarcza), nagłówki kart 22 px, para przycisków na dole.
@@ -377,6 +380,19 @@ export default function CampaignWizard({
 
   return (
     <div className="space-y-5" onChangeCapture={() => setDirty(true)}>
+      {/* Nagłówek w kreatorze (D-336): podtytuł zależy od kroku. „Wszystkie kampanie” to zwykły link - przy niezapisanych danych łapie
+          go ostrzeżenie o wyjściu (nasłuch kliknięć w <a> poniżej). */}
+      <PageHeader
+        title="Nowa kampania"
+        breadcrumbs={NEW_CAMPAIGN_BREADCRUMBS}
+        subtitle={`Krok ${step + 1} z ${STEPS.length} · ${STEPS[step].hint}`}
+        actions={
+          <ButtonLink href="/dashboard/phishing/campaigns" variant="secondary">
+            <ArrowLeft size={16} aria-hidden="true" />
+            Wszystkie kampanie
+          </ButtonLink>
+        }
+      />
       {!config.configured && (
         <p role="alert" className="rounded-btn bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">
           Wysyłka symulacji nie jest skonfigurowana po stronie platformy ({config.reason ?? 'brak konfiguracji'}). Kampanii nie da się uruchomić.
@@ -393,23 +409,19 @@ export default function CampaignWizard({
         </p>
       )}
 
-      {/* D-314 (makieta „nowa kampania”, wariant A): lista kroków w osobnej karcie po lewej, obok formularz kroku i pod nim podgląd
-          z przyciskami kroku w prawym dolnym rogu. */}
-      <div className="grid items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-        {/* Telefon i tablet: pasek postępu zamiast listy kroków. */}
-        <div className="lg:hidden" data-testid="wizard-progress">
-          <p className="text-sm text-muted">
-            Krok {step + 1} z {STEPS.length}: <span className="font-bold text-ink">{STEPS[step].label}</span>
-          </p>
-          <div className="mt-2 grid grid-cols-4 gap-1.5" aria-hidden="true">
-            {STEPS.map((item, index) => (
-              <span key={item.label} className={`h-1.5 rounded-full ${index <= step ? 'bg-accent-solid' : 'bg-raised'}`} />
-            ))}
-          </div>
+      {/* Telefon i tablet: sam pasek postępu zamiast listy kroków - numer kroku podaje już podtytuł nagłówka (D-336). */}
+      <div className="lg:hidden" data-testid="wizard-progress">
+        <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
+          {STEPS.map((item, index) => (
+            <span key={item.label} className={`h-1.5 rounded-full ${index <= step ? 'bg-accent-solid' : 'bg-raised'}`} />
+          ))}
         </div>
+      </div>
 
-        <nav aria-label="Kroki kreatora" className="hidden rounded-card border border-border bg-surface p-3 lg:sticky lg:top-6 lg:row-span-2 lg:block">
-          <ol>
+      {/* D-336 (makieta „nowa kampania”): kroki poziomo w karcie nad formularzem, połączone linią; pod nimi formularz kroku (7/12)
+          i podgląd (5/12, przyklejony przy przewijaniu). */}
+      <nav aria-label="Kroki kreatora" className="hidden rounded-card border border-border bg-surface px-4 py-3 shadow-card lg:block">
+        <ol className="flex items-start gap-2">
             {STEPS.map((item, index) => {
               const current = index === step;
               const done = index !== step && index < STEPS.length - 1 && canReach(index + 1);
@@ -428,11 +440,14 @@ export default function CampaignWizard({
                   >
                     {done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : index + 1}
                   </span>
-                  <span className="min-w-0 pb-1">
-                    <span className={`block text-sm font-semibold ${current || done ? 'text-ink' : 'text-muted'}`}>{item.label}</span>
-                    {/* Pod krokiem tylko podsumowanie wyboru; bez podpowiedzi typu „Wybierz wiadomość” (D-313). */}
+                  <span className="min-w-0 pb-0.5 pt-1">
+                    <span className={`block truncate text-sm font-semibold ${current ? 'text-accent-ink' : done ? 'text-ink' : 'text-muted'}`}>
+                      {item.label}
+                    </span>
+                    {/* Pod krokiem tylko podsumowanie wyboru; bez podpowiedzi typu „Wybierz wiadomość” (D-313). Widoczne od xl - przy
+                        wąskim lg zostałoby z niego kilka znaków (czytnik i tak dostaje pełny tekst w nazwie przycisku). */}
                     {summary && (
-                      <span className="block break-words text-xs text-muted">
+                      <span className="hidden max-w-[16rem] truncate text-xs text-muted xl:block" title={summary}>
                         <bdi>{summary}</bdi>
                       </span>
                     )}
@@ -440,34 +455,43 @@ export default function CampaignWizard({
                 </>
               );
               return (
-                <li key={item.label} aria-current={current ? 'step' : undefined} className="relative pb-4 last:pb-0">
-                  {/* Linia łącząca kroki: od środka kółka w dół do następnego kroku (bez linii pod ostatnim). */}
-                  {index < STEPS.length - 1 && <span aria-hidden="true" className="absolute bottom-0 left-[21.5px] top-9 w-px bg-border-strong" />}
+                <li
+                  key={item.label}
+                  aria-current={current ? 'step' : undefined}
+                  className="flex min-w-0 flex-1 items-start gap-2 last:flex-none"
+                >
                   {clickable ? (
                     <button
                       type="button"
                       onClick={() => goTo(index)}
-                      className="flex w-full items-start gap-3 rounded-btn p-2 text-left hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      className="flex min-w-0 items-start gap-3 rounded-btn p-2 text-left hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
                       <span className="sr-only">{index < step ? 'Wróć do kroku: ' : 'Przejdź do kroku: '}</span>
                       {content}
                     </button>
                   ) : (
-                    <div className="flex items-start gap-3 p-2">{content}</div>
+                    <div className="flex min-w-0 items-start gap-3 p-2">{content}</div>
                   )}
+                  {/* Linia łącząca kroki: na wysokości kółka do następnego kroku (bez linii za ostatnim). */}
+                  {index < STEPS.length - 1 && <span aria-hidden="true" className="mt-[23px] h-px min-w-6 flex-1 bg-border-strong" />}
                 </li>
               );
             })}
           </ol>
         </nav>
 
-        <Card className="min-w-0 p-5 sm:p-8">
-          <h2 ref={stepHeadingRef} tabIndex={-1} className={`mb-6 ${CARD_TITLE} focus:outline-none`}>
-            <span className="sr-only">
-              Krok {step + 1} z {STEPS.length}:{' '}
-            </span>
-            {STEPS[step].label}
-          </h2>
+      {/* 7/5 od xl - przy 1024 px kafelki szablonów w dwóch kolumnach ucinały nazwy; niżej podgląd pod formularzem. */}
+      <div className="grid items-start gap-6 xl:grid-cols-12">
+        <Card className="min-w-0 p-0 xl:col-span-7">
+          <div className="border-b border-border px-5 py-5 sm:px-8">
+            <h2 ref={stepHeadingRef} tabIndex={-1} className={`${CARD_TITLE} focus:outline-none`}>
+              <span className="sr-only">
+                Krok {step + 1} z {STEPS.length}:{' '}
+              </span>
+              {STEPS[step].title}
+            </h2>
+          </div>
+          <div className="p-5 sm:p-8">
 
           {step === 0 && (
             <div className="space-y-5">
@@ -482,6 +506,7 @@ export default function CampaignWizard({
                   onChange={(event) => setName(event.target.value)}
                   maxLength={120}
                   autoComplete="off"
+                  placeholder="np. Test phishingu Q4 – Zarząd"
                   aria-invalid={attempted && !nameValid}
                   aria-describedby={attempted && !nameValid ? 'campaign-name-error' : undefined}
                   className={FIELD}
@@ -512,9 +537,10 @@ export default function CampaignWizard({
                 )}
                 {templates.map((item, index) => (
                   // Cały wiersz to etykieta radia (klik w dowolne miejsce), strzałki przełączają w obrębie grupy `name="template"`.
+                  // Karta wyboru (D-336): radio, nazwa, temat i tag pod spodem; zaznaczona - fioletowa ramka na lekko fioletowym tle.
                   <label
                     key={item.id}
-                    className="flex min-w-0 cursor-pointer items-center gap-3 rounded-btn border border-border px-3 py-2.5 text-sm hover:bg-hover has-[:checked]:border-accent has-[:checked]:ring-1 has-[:checked]:ring-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"
+                    className="flex min-w-0 cursor-pointer items-start gap-3 rounded-card border border-border px-4 py-3.5 text-sm hover:bg-hover has-[:checked]:border-accent has-[:checked]:bg-accent-soft/40 has-[:checked]:ring-1 has-[:checked]:ring-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"
                   >
                     <input
                       ref={index === 0 ? firstTemplateRef : undefined}
@@ -522,20 +548,20 @@ export default function CampaignWizard({
                       name="template"
                       checked={templateId === item.id}
                       onChange={() => setTemplateId(item.id)}
-                      className="h-4 w-4 shrink-0 accent-accent-solid focus:outline-none"
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-accent-solid focus:outline-none"
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold" title={untrustedText(item.name)}>
                         <bdi>{untrustedText(item.name)}</bdi>
                       </span>
-                      <span className="block truncate text-[13px] text-muted">
+                      <span className="mt-0.5 block truncate text-[13px] text-muted">
                         <span className="sr-only">Temat: </span>
                         <bdi>{untrustedText(item.subject)}</bdi>
                       </span>
-                    </span>
-                    {/* Tag jak na liście szablonów (TypePill): globalny neutralny, własny w tonie akcentu. */}
-                    <span className="shrink-0">
-                      {item.scope === 'GLOBAL' ? <Pill tone="off">Globalny</Pill> : <Pill tone="acc">Własny</Pill>}
+                      {/* Tag jak na liście szablonów (TypePill): globalny neutralny, własny w tonie akcentu. */}
+                      <span className="mt-2 block">
+                        {item.scope === 'GLOBAL' ? <Pill tone="off">Globalny</Pill> : <Pill tone="acc">Własny</Pill>}
+                      </span>
                     </span>
                   </label>
                 ))}
@@ -708,10 +734,11 @@ export default function CampaignWizard({
             </div>
           )}
 
-          {/* Przyciski kroku w prawym dolnym rogu karty formularza, nad podglądem (D-314, decyzja właściciela 2026-12-12): widoczne bez
-              przewijania pod podgląd, przed jego ramkami w kolejności Tab, poza regionem uzupełniającym. Wstecz neutralny, krok dalej /
-              uruchomienie - jedyny pełny fiolet. Na telefonie po równo na całą szerokość. */}
-          <div className="mt-8 flex flex-wrap justify-end gap-3 border-t border-border pt-5 [&>*]:flex-1 sm:[&>*]:flex-none" data-testid="wizard-actions">
+          </div>
+          {/* Przyciski kroku w stopce karty formularza (D-314, decyzja właściciela 2026-12-12; stopka D-336): przed ramkami podglądu
+              w kolejności Tab, poza regionem uzupełniającym. Wstecz neutralny, krok dalej / uruchomienie - jedyny pełny fiolet. Na
+              telefonie po równo na całą szerokość. */}
+          <div className="flex flex-wrap justify-end gap-3 border-t border-border px-5 py-4 sm:px-8 [&>*]:flex-1 sm:[&>*]:flex-none" data-testid="wizard-actions">
             {step > 0 && (
               <Button variant="secondary" size="lg" onClick={goBack} disabled={submitting}>
                 Wstecz
@@ -730,13 +757,19 @@ export default function CampaignWizard({
           </div>
         </Card>
 
-        <aside aria-labelledby="wizard-preview-heading" className="min-w-0 lg:col-start-2">
-          <Card className="p-5 sm:p-7">
-            <div className="flex items-center justify-between gap-3">
-              <h2 id="wizard-preview-heading" className="flex items-center gap-2 text-lg font-semibold leading-tight tracking-[-0.01em]">
-                <Eye aria-hidden="true" className="h-[18px] w-[18px] text-muted" strokeWidth={1.75} />
-                Tak zobaczy to pracownik
-              </h2>
+        <aside aria-labelledby="wizard-preview-heading" className="min-w-0 xl:sticky xl:top-6 xl:col-span-5 xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto xl:rounded-card">
+          <Card className="p-0">
+            {/* Kreska pod nagłówkiem tylko nad treścią (zwinięty podgląd na telefonie - bez podwójnej linii). */}
+            <div className={`flex items-center justify-between gap-3 px-5 py-5 sm:px-7 lg:border-b lg:border-border ${previewOpen ? 'border-b border-border' : ''}`}>
+              <div className="flex min-w-0 items-center gap-3">
+                <Eye aria-hidden="true" className="hidden h-6 w-6 shrink-0 text-muted sm:block" strokeWidth={1.75} />
+                <div className="min-w-0">
+                  <h2 id="wizard-preview-heading" className="text-lg font-semibold leading-tight tracking-[-0.01em]">
+                    Tak zobaczy to pracownik
+                  </h2>
+                  <p className="text-sm text-muted">Podgląd wiadomości e-mail</p>
+                </div>
+              </div>
               {/* Telefon i tablet: podgląd zwinięty (długi mail odsuwałby przyciski kroku). */}
               <button
                 type="button"
@@ -749,7 +782,7 @@ export default function CampaignWizard({
                 <ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${previewOpen ? 'rotate-180' : ''}`} />
               </button>
             </div>
-            <div id="wizard-preview" className={`mt-4 ${previewOpen ? '' : 'hidden'} lg:block`}>
+            <div id="wizard-preview" className={`p-5 sm:p-7 ${previewOpen ? '' : 'hidden'} lg:block`}>
               {template ? <TemplatePreview template={template} /> : <PreviewPlaceholder>Wybierz szablon, żeby zobaczyć podgląd.</PreviewPlaceholder>}
             </div>
           </Card>
@@ -783,9 +816,9 @@ function TemplatePreview({ template }: { template: PhishingTemplate }) {
             </span>
           </span>
         </div>
-        <p className="mt-3 break-words text-base font-bold leading-snug">
-          <span className="sr-only">Temat: </span>
-          <bdi>{untrustedText(template.subject)}</bdi>
+        <p className="mt-3 break-words border-b border-mail-ink/10 pb-3 text-sm leading-snug">
+          <span className="font-normal text-mail-muted">Temat: </span>
+          <bdi className="font-bold">{untrustedText(template.subject)}</bdi>
         </p>
         <iframe title="Podgląd wiadomości" sandbox="" srcDoc={frameDocument(template.bodyHtml)} className="mt-3 h-72 w-full bg-transparent" />
       </div>

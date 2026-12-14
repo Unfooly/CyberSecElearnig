@@ -129,15 +129,46 @@ describe('AchievementsPage', () => {
     expect(screen.getByTestId('level-card')).toHaveTextContent('Poziom 3');
     unmount();
 
+    // Baner zostaje (kafelek odznak), ale bez części o poziomie (D-341).
     stub(() => ({ ok: true, status: 200, json: async () => ({ ...level, xp: '320' }) }));
     const second = render(await AchievementsPage());
-    expect(screen.queryByTestId('level-card')).toBeNull();
+    expect(screen.queryByRole('heading', { name: /^Poziom/ })).toBeNull();
     second.unmount();
 
     stub(() => ({ ok: false, status: 500, json: async () => ({}) }));
     render(await AchievementsPage());
-    expect(screen.queryByTestId('level-card')).toBeNull();
+    expect(screen.queryByRole('heading', { name: /^Poziom/ })).toBeNull();
     expect(screen.getByTestId('achievements-counter')).toBeInTheDocument();
+  });
+
+  it('miejsce w firmie z GET /gamification/leaderboard (D-341): tylko przy włączonym i dostępnym rankingu; błąd - bez kafelka', async () => {
+    mockCookieValue('some-token');
+    const stub = (leaderboard: () => unknown) =>
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation(async (url: string) =>
+          url.endsWith('/gamification/leaderboard') ? leaderboard() : { ok: true, status: 200, json: async () => [] },
+        ),
+      );
+    const me = { rank: 4, firstName: 'Jakub', lastInitial: 'P', xp: 100, level: 2, avatarUrl: null, pinnedBadges: [] };
+
+    stub(() => ({ ok: true, status: 200, json: async () => ({ enabled: true, available: true, top: [], me }) }));
+    const first = render(await AchievementsPage());
+    expect(screen.getByText('#4')).toBeInTheDocument();
+    expect(screen.getByText('W firmie')).toBeInTheDocument();
+    first.unmount();
+
+    for (const response of [
+      { ok: true, status: 200, json: async () => ({ enabled: false, available: true, top: [], me }) },
+      { ok: true, status: 200, json: async () => ({ enabled: true, available: false, top: [], me }) },
+      { ok: true, status: 200, json: async () => ({ enabled: true, available: true, top: [], me: null }) },
+      { ok: false, status: 500, json: async () => ({}) },
+    ]) {
+      stub(() => response);
+      const view = render(await AchievementsPage());
+      expect(screen.queryByText('W firmie')).toBeNull();
+      view.unmount();
+    }
   });
 
   it('powrót do kursów przez górne menu (bez małego linku „Wróć do kursów” poniżej 44 px, B-190); treść we wspólnym kontenerze', async () => {

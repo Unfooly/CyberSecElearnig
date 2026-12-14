@@ -4,17 +4,17 @@ import { useState } from 'react';
 import { MAX_PINNED, PIN_LIMIT_MESSAGE, pinnedFromBadges, type ActivityPage, type Badge } from '@/lib/gamification-types';
 import type { PinMessage } from './BadgeCollection';
 import type { CourseAssignmentSummary } from '@/lib/courses-types';
-import { PAGE_TITLE } from '@/components/ui/PageHeader';
+import Link from 'next/link';
 import { isStarted, nextCourse } from '../../_components/NextCaseHero';
 import ActivityTimeline from './ActivityTimeline';
 import BadgeCollection from './BadgeCollection';
-import ExperienceCard from './ExperienceCard';
+import ExperienceCard, { topCategory } from './ExperienceCard';
 import LevelCard, { type LevelOverview } from './LevelCard';
 
 const REVERTED = 'Przywróciliśmy poprzednie przypięte odznaki.';
 
-// Strona osiągnięć wg makiety „osiągnięcia” (redesign saas, D-308): trzy kolumny - poziom i doświadczenie, oś czasu „Działania”,
-// odznaki w grupach. Przypinanie (D-112) z panelu odznaki: cała lista naraz przez BFF (/api/gamification/pinned), serwer sprawdza, czy
+// Strona osiągnięć (D-308, układ D-341 wg nowej makiety): ścieżka i tytuł, ciemny baner z poziomem, przyciskiem do następnego modułu
+// i kafelkami (odznaki, najmocniejsza kategoria, miejsce w firmie), pod nim „Działania” 7/12 | „Doświadczenie” i „Odznaki” 5/12 od xl. Przypinanie (D-112) z panelu odznaki: cała lista naraz przez BFF (/api/gamification/pinned), serwer sprawdza, czy
 // odznaki są zdobyte; zmiana od razu w UI, przy błędzie wraca poprzedni stan i komunikat. Stary rząd „Przypięte” ze strzałkami i karty
 // z obrotem usunięte (specyfikacja 5.2).
 export default function AchievementsProfile({
@@ -24,6 +24,7 @@ export default function AchievementsProfile({
   activity = null,
   contentBase,
   now,
+  rank = null,
 }: {
   badges: Badge[];
   /** Poziom i XP (GET /users/me/gamification); bez danych - bez karty poziomu. */
@@ -35,6 +36,8 @@ export default function AchievementsProfile({
   contentBase: string;
   /** Chwila renderu serwera (ISO) - „Dziś” na osi czasu liczone tak samo po obu stronach hydracji. */
   now: string;
+  /** Własne miejsce w rankingu firmy (GET /gamification/leaderboard); null - ranking wyłączony albo niedostępny, bez kafelka. */
+  rank?: number | null;
 }) {
   const [pinned, setPinned] = useState<string[]>(() => pinnedFromBadges(badges).map((badge) => badge.code));
   // Komunikat z odznaką, której dotyczy (`code`; null = limit, tylko w otwartym panelu). Błąd zapisu kończy się często już po zamknięciu
@@ -108,16 +111,39 @@ export default function AchievementsProfile({
     setMessage((current) => (current && (current.code === null || current.code === openCode) ? null : current));
   }
 
+  const top = courses ? topCategory(courses) : null;
+
   return (
     <>
-      <h1 className={`mb-6 ${PAGE_TITLE}`}>Osiągnięcia</h1>
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,330px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,330px)_minmax(0,1fr)_minmax(0,372px)]">
-        <div className="flex flex-col gap-6">
-          {overview && <LevelCard overview={overview} next={next ? { courseId: next.courseId, title: next.title, started: isStarted(next) } : null} />}
-          {courses && <ExperienceCard courses={courses} />}
+      <header className="mb-6">
+        <nav aria-label="Ścieżka nawigacji">
+          <ol className="flex flex-wrap items-center gap-1 text-xs text-muted">
+            <li>
+              <Link href="/courses" className="rounded hover:text-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                Szkolenia
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page">Osiągnięcia</li>
+          </ol>
+        </nav>
+        <h1 className="mt-1 text-3xl font-bold tracking-[-0.02em]">Osiągnięcia</h1>
+      </header>
+      <LevelCard
+        overview={overview}
+        next={next ? { courseId: next.courseId, title: next.title, started: isStarted(next) } : null}
+        stats={{
+          badges: { unlocked: badges.filter((badge) => badge.isUnlocked).length, total: badges.length },
+          topCategory: top,
+          rank,
+        }}
+      />
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+        <div className="min-w-0 xl:col-span-7">
+          <ActivityTimeline initial={activity} contentBase={contentBase} now={now} />
         </div>
-        <ActivityTimeline initial={activity} contentBase={contentBase} now={now} />
-        <div className="lg:col-span-2 xl:col-span-1">
+        <div className="min-w-0 space-y-6 xl:col-span-5">
+          {courses && <ExperienceCard courses={courses} />}
           <BadgeCollection
             badges={badges}
             pinned={pinned}

@@ -2337,3 +2337,14 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
      jednego oba są wyłączone, test.
   5. `POST /api/organization/sso/connect/start` nie przekazuje `Accept-Language` do API (logowanie przekazuje). Dziś bez skutku (API nie
      używa języka w tym przepływie). Akceptacja: ten sam zestaw nagłówków co trasa logowania.
+
+### B-235 Okna dialogowe panelu: stos okien i drobne poprawki po oknie „Historia zmian” (D-328)
+- Etykiety: `P3`, `chore`, `ui` · Źródło: D-328 (przegląd code-reviewer, uwagi odłożone)
+- Opis i akceptacja (każdy punkt osobno):
+  1. `Modal` nie zna stosu okien: dwa otwarte naraz (np. okno historii zmian + „Masz niezapisane zmiany” po „Wstecz” z niezapisanym
+     szkicem) oba reagują na Escape, a pułapka Tab niższego okna przejmuje fokus spod tła górnego. Akceptacja: klawisze obsługuje tylko
+     okno na wierzchu (stos w `Modal`), test dwóch okien.
+  2. Po dociągnięciu ostatniej strony historii przycisk „Pokaż starsze zmiany” znika razem z fokusem (fokus na `body`). Akceptacja: fokus
+     na pierwszy nowo dociągnięty wiersz albo na panel okna, test.
+  3. Okno historii zeruje padding panelu przez `panelClassName="... !p-0"`. Akceptacja: prop `Modal` (np. `padded={false}`) zamiast `!important`,
+     gdy pojawi się drugie takie okno.

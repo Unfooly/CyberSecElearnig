@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Pin } from '@/components/icons';
+import { ArrowLeft, ArrowRight, Award, Lock, Pin } from '@/components/icons';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
@@ -30,8 +30,14 @@ export function badgeName(badge: Badge): string {
   return badge.hidden && !badge.isUnlocked ? 'Tajne osiągnięcie' : (badge.title ?? '');
 }
 
-// Kolumna „Odznaki” wg makiety „osiągnięcia” (D-308): „Odznaki X z Y” i grupy wg rangi z licznikami; przypięte z pinezką, niezdobyte
-// wyszarzone, tajne niezdobyte jako „Tajne osiągnięcie”. Klik w odznakę otwiera panel: grafika, nazwa, opis, data albo warunek, „Przypnij”
+/** Podpowiedź kafelka (atrybut title): opis zdobytej, warunek niezdobytej; tajna niezdobyta - tylko tekst o tajnym osiągnięciu. */
+function badgeHint(badge: Badge): string {
+  if (badge.hidden && !badge.isUnlocked) return SECRET_TEXT;
+  return (badge.isUnlocked ? badge.description : badge.conditionText) ?? badgeName(badge);
+}
+
+// Karta „Odznaki” (D-308, układ D-341): „X z Y zdobytych” i grupy wg rangi z licznikami, kompaktowe kafelki w 2 kolumnach; zdobyte z grafiką,
+// niezdobyte z przerywaną ramką i kłódką, przypięte z pinezką, tajne niezdobyte jako „Tajne osiągnięcie”. Klik w odznakę otwiera panel: grafika, nazwa, opis, data albo warunek, „Przypnij”
 // / „Odepnij” i kolejność przypiętych przyciskami (limit 3 - komunikat przy próbie czwartej). Zapis i limit - w AchievementsProfile.
 export default function BadgeCollection({
   badges,
@@ -71,10 +77,10 @@ export default function BadgeCollection({
   return (
     <Card className="p-6">
       <section aria-labelledby="badges-heading">
-        <h2 ref={headingRef} tabIndex={-1} id="badges-heading" className="focus:outline-none flex items-baseline justify-between gap-3 text-lg font-bold tracking-[-0.01em]">
+        <h2 ref={headingRef} tabIndex={-1} id="badges-heading" className="mb-4 flex items-baseline justify-between gap-3 text-lg font-semibold focus:outline-none">
           Odznaki
-          <span className="text-sm font-semibold text-muted [font-variant-numeric:tabular-nums]" data-testid="achievements-counter">
-            {unlocked} z {badges.length}
+          <span className="text-sm font-normal text-muted tabular-nums" data-testid="achievements-counter">
+            {unlocked} z {badges.length} zdobytych
           </span>
         </h2>
         {inCard && (
@@ -100,53 +106,47 @@ export default function BadgeCollection({
           if (inGroup.length === 0) return null;
           const headingId = `badges-${group.rank ?? 'other'}`;
           return (
-            <section key={headingId} aria-labelledby={headingId} className="mt-5 border-t border-border pt-5 first-of-type:border-t-0 first-of-type:pt-0">
-              <h3 id={headingId} className="mb-3 flex items-baseline justify-between gap-3 font-bold">
-                {group.label}
-                <span className="text-sm font-semibold text-muted [font-variant-numeric:tabular-nums]">
-                  {inGroup.filter((badge) => badge.isUnlocked).length} z {inGroup.length}
-                </span>
+            <section key={headingId} aria-labelledby={headingId} className="mt-4 first-of-type:mt-0">
+              <h3 id={headingId} className="mb-2 text-xs font-semibold text-muted tabular-nums">
+                {group.label} · {inGroup.filter((badge) => badge.isUnlocked).length} z {inGroup.length}
               </h3>
-              <ul className="grid grid-cols-3 gap-x-2 gap-y-4">
+              <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {inGroup.map((badge) => {
                   const image = achievementImage(badge.icon);
                   const isPinned = pinned.includes(badge.code);
                   const name = badgeName(badge);
                   return (
-                    <li key={badge.code}>
+                    <li key={badge.code} className="min-w-0">
+                      {/* Kompaktowy kafelek (D-341): pełna nazwa i warunek w podpowiedzi po najechaniu i w panelu po kliknięciu. */}
                       <button
                         type="button"
                         onClick={() => setOpenCode(badge.code)}
                         aria-haspopup="dialog"
                         aria-label={`${name}${badge.isUnlocked ? '' : ', niezdobyte'}${isPinned ? ', przypięte' : ''}`}
+                        title={badgeHint(badge)}
                         data-testid="achievement-card"
                         data-code={badge.code}
                         data-unlocked={badge.isUnlocked}
-                        className="flex w-full flex-col items-center gap-1.5 rounded-xl p-1.5 text-center hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        className={`flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                          badge.isUnlocked ? 'border-border bg-surface hover:border-accent hover:bg-paper' : 'border-dashed border-border-strong bg-paper text-muted hover:border-accent'
+                        }`}
                       >
-                        <span className="relative block h-14 w-14">
-                          {image ? (
+                        <span className="grid h-8 w-8 shrink-0 place-items-center" aria-hidden="true">
+                          {badge.isUnlocked && image ? (
                             // eslint-disable-next-line @next/next/no-img-element -- statyczna grafika z public/achievements (D-261)
-                            <img
-                              src={image}
-                              alt=""
-                              data-testid="achievement-image"
-                              className={`h-full w-full object-contain ${badge.isUnlocked ? '' : 'opacity-60'} ${badge.isUnlocked || badge.hidden ? '' : 'grayscale'}`}
-                            />
+                            <img src={image} alt="" data-testid="achievement-image" className="h-8 w-8 object-contain" />
+                          ) : badge.isUnlocked ? (
+                            <Award size={18} className="text-accent-ink" />
                           ) : (
-                            <span className="block h-full w-full rounded-full bg-paper" />
-                          )}
-                          {isPinned && (
-                            <span
-                              aria-hidden="true"
-                              data-testid="achievement-pin-mark"
-                              className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full bg-accent-solid text-white"
-                            >
-                              <Pin size={11} strokeWidth={2.5} />
-                            </span>
+                            <Lock size={16} data-testid="achievement-lock" />
                           )}
                         </span>
-                        <span className={`text-[13px] leading-tight ${badge.isUnlocked ? 'text-ink' : 'text-muted'}`}>{name}</span>
+                        <span className={`min-w-0 flex-1 truncate text-sm font-medium ${badge.isUnlocked ? 'text-ink' : 'text-muted'}`}>{name}</span>
+                        {isPinned && (
+                          <span aria-hidden="true" data-testid="achievement-pin-mark" className="shrink-0 text-accent-ink">
+                            <Pin size={14} strokeWidth={2.5} />
+                          </span>
+                        )}
                       </button>
                     </li>
                   );

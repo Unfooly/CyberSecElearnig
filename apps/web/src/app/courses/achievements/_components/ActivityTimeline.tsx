@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Award, BookOpenCheck, MailWarning } from '@/components/icons';
+import { Award, BookOpenCheck, History, MailWarning } from '@/components/icons';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import { contentAssetUrl } from '@/lib/content-assets';
@@ -18,10 +18,10 @@ function Thumbnail({ item, contentBase }: { item: ActivityItem; contentBase: str
   if (item.type === 'BADGE') {
     const image = achievementImage(item.icon);
     return (
-      <span className="grid h-14 w-16 shrink-0 place-items-center" aria-hidden="true">
+      <span className="grid h-11 w-11 shrink-0 place-items-center" aria-hidden="true">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element -- statyczna grafika z public/achievements (D-261)
-          <img src={image} alt="" className="h-11 w-11 object-contain" />
+          <img src={image} alt="" className="h-10 w-10 object-contain" />
         ) : (
           <Award size={24} className="text-warning-ink" />
         )}
@@ -32,15 +32,15 @@ function Thumbnail({ item, contentBase }: { item: ActivityItem; contentBase: str
     const url = contentAssetUrl(contentBase, item.thumbnail, 'image');
     return url ? (
       // eslint-disable-next-line @next/next/no-img-element -- okładka modułu z serwera treści (jak CourseThumbnail)
-      <img src={url} alt="" className="h-14 w-16 shrink-0 rounded-lg object-cover" />
+      <img src={url} alt="" className="h-11 w-11 shrink-0 rounded-lg object-cover" />
     ) : (
-      <span className="grid h-14 w-16 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-ink" aria-hidden="true">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-ink" aria-hidden="true">
         <BookOpenCheck size={24} />
       </span>
     );
   }
   return (
-    <span className="grid h-14 w-16 shrink-0 place-items-center rounded-lg bg-success-soft text-success-ink" aria-hidden="true">
+    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-success-soft text-success-ink" aria-hidden="true">
       <MailWarning size={24} />
     </span>
   );
@@ -89,31 +89,42 @@ export default function ActivityTimeline({ initial, contentBase, now }: { initia
   return (
     <Card className="p-6">
       <section aria-labelledby="activity-heading">
-        <h2 id="activity-heading" className="text-lg font-bold tracking-[-0.01em]">
-          Działania
-        </h2>
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <h2 id="activity-heading" className="flex items-center gap-2.5 text-lg font-semibold">
+            <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-full bg-accent-soft text-accent-ink">
+              <History size={16} />
+            </span>
+            Działania
+          </h2>
+          <p className="text-sm text-muted">Historia postępów</p>
+        </div>
         {initial === null ? (
-          <p role="alert" className="mt-4 text-sm text-muted">
+          <p role="alert" className="text-sm text-muted">
             Nie udało się wczytać działań. Spróbuj odświeżyć stronę za chwilę.
           </p>
         ) : items.length === 0 ? (
-          <p className="mt-4 text-sm text-muted">Tu pojawią się ukończone moduły, zdobyte odznaki i zgłoszone symulacje.</p>
+          <p className="text-sm text-muted">Tu pojawią się ukończone moduły, zdobyte odznaki i zgłoszone symulacje.</p>
         ) : (
-          <div className="mt-4 space-y-5">
+          <div>
             {days.map((group) => (
-              <section key={group.day} aria-labelledby={`activity-day-${group.day}`}>
-                <h3 id={`activity-day-${group.day}`} className="mb-2.5 text-[13px] font-semibold text-muted">
+              <section key={group.day} aria-labelledby={`activity-day-${group.day}`} className="mt-4 first:mt-0">
+                <h3 id={`activity-day-${group.day}`} className="mb-2 text-xs font-medium text-muted">
                   {group.heading}
                 </h3>
-                <ul className="space-y-2.5">
+                {/* Dzień = jedna ramka, wiersze rozdzielone liniami (makieta D-341). */}
+                <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
                   {group.items.map((item) => (
-                    <li key={item.key} className="flex items-center gap-4 rounded-xl bg-paper p-3 pr-4" data-testid="activity-item">
-                      <Thumbnail item={item} contentBase={contentBase} />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[13px] font-semibold text-accent-ink">{TYPE_LABEL[item.type]}</p>
-                        <p className="line-clamp-2 break-words font-bold leading-snug">{item.type === 'SIMULATION_REPORTED' ? 'Podejrzany mail zgłoszony' : item.title}</p>
+                    <li key={item.key} className="flex items-center justify-between gap-4 p-3.5 transition-colors hover:bg-paper" data-testid="activity-item">
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <Thumbnail item={item} contentBase={contentBase} />
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-accent-ink">{TYPE_LABEL[item.type]}</p>
+                          <p className="line-clamp-2 break-words text-sm font-semibold leading-snug">{item.type === 'SIMULATION_REPORTED' ? 'Podejrzany mail zgłoszony' : item.title}</p>
+                        </div>
                       </div>
-                      {item.xp !== null && <span className="shrink-0 text-sm font-extrabold [font-variant-numeric:tabular-nums]">+{item.xp} XP</span>}
+                      {item.xp !== null && (
+                        <span className="shrink-0 rounded-lg bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-ink tabular-nums">+{item.xp} XP</span>
+                      )}
                     </li>
                   ))}
                 </ul>

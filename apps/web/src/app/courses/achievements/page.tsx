@@ -6,7 +6,7 @@ import { ACCESS_TOKEN_COOKIE, API_URL } from '@/lib/config';
 import { fetchJson } from '@/lib/fetch-json';
 import { requestAcceptLanguage } from '@/lib/bff';
 import { decodeJwtPayload } from '@/lib/jwt';
-import { activityPageOf, type Badge } from '@/lib/gamification-types';
+import { activityPageOf, type Badge, type Leaderboard } from '@/lib/gamification-types';
 import { contentAssetBase } from '@/lib/content-assets';
 import type { CourseAssignmentSummary } from '@/lib/courses-types';
 import type { LevelOverview } from './_components/LevelCard';
@@ -19,8 +19,22 @@ function levelOf(data: unknown): LevelOverview | null {
   const { xp, level, nextLevelXp, currentLevelProgressPercent } = (data ?? {}) as Partial<LevelOverview>;
   const numbers = [xp, level, nextLevelXp, currentLevelProgressPercent];
   if (!numbers.every((value) => typeof value === 'number' && Number.isFinite(value))) return null;
-  // Tylko sprawdzone pola - typ nie obiecuje danych (odznaki, avatar), których nikt nie zweryfikował.
-  return { xp: xp!, level: level!, nextLevelXp: nextLevelXp!, currentLevelProgressPercent: currentLevelProgressPercent! };
+  // Tylko sprawdzone pola - typ nie obiecuje danych (odznaki), których nikt nie zweryfikował. Avatar tylko jako tekst (inaczej ikona domyślna).
+  const avatarUrl = (data as { avatarUrl?: unknown }).avatarUrl;
+  return {
+    xp: xp!,
+    level: level!,
+    nextLevelXp: nextLevelXp!,
+    currentLevelProgressPercent: currentLevelProgressPercent!,
+    avatarUrl: typeof avatarUrl === 'string' ? avatarUrl : null,
+  };
+}
+
+/** Własne miejsce w rankingu firmy - tylko przy włączonym i dostępnym rankingu i dodatniej, całkowitej pozycji; inaczej null (bez kafelka). */
+function rankOf(data: unknown): number | null {
+  const board = (data ?? {}) as Partial<Leaderboard>;
+  const rank = board.enabled === true && board.available === true ? board.me?.rank : undefined;
+  return typeof rank === 'number' && Number.isInteger(rank) && rank > 0 ? rank : null;
 }
 
 export default async function AchievementsPage() {
@@ -35,7 +49,7 @@ export default async function AchievementsPage() {
   const userEmail = payload?.email ?? null;
 
   const contentBase = contentAssetBase(process.env.CONTENT_BASE_URL, process.env.NODE_ENV === 'development');
-  const [result, levelResult, coursesResult, activityResult] = await Promise.all([
+  const [result, levelResult, coursesResult, activityResult, leaderboardResult] = await Promise.all([
     // Accept-Language: nazwy, opisy i grafiki osiągnięć w języku szkoleń (poprawki m3, pkt c).
     fetchJson<Badge[]>(`${API_URL}/gamification/badges`, {
       headers: { Authorization: `Bearer ${accessToken}`, ...requestAcceptLanguage() },
@@ -54,6 +68,11 @@ export default async function AchievementsPage() {
     // Oś czasu „Działania” (D-307): pierwsza strona; dalsze przez BFF (/api/gamification/activity).
     fetchJson<unknown>(`${API_URL}/gamification/activity`, {
       headers: { Authorization: `Bearer ${accessToken}`, ...requestAcceptLanguage() },
+      cache: 'no-store',
+    }),
+    // Kafelek „#N W firmie” w banerze (D-341); błąd albo wyłączony ranking - bez kafelka.
+    fetchJson<unknown>(`${API_URL}/gamification/leaderboard`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
       cache: 'no-store',
     }),
   ]);
@@ -78,6 +97,7 @@ export default async function AchievementsPage() {
             activity={activityResult.ok ? activityPageOf(activityResult.data) : null}
             contentBase={contentBase}
             now={new Date().toISOString()}
+            rank={leaderboardResult.ok ? rankOf(leaderboardResult.data) : null}
           />
         ) : (
           <>

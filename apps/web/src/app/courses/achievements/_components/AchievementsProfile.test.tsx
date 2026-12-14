@@ -43,12 +43,18 @@ describe('AchievementsProfile (D-308: trzy kolumny, przypinanie z panelu odznaki
 
   it('odznaki w grupach wg rangi z licznikami „a z b”; łączny licznik; tajna niezdobyta bez nazwy', () => {
     render(<AchievementsProfile {...props} badges={[earned('a', 'Alfa', 1), earned('b', 'Beta'), locked, secret]} />);
-    expect(screen.getByTestId('achievements-counter')).toHaveTextContent('2 z 4');
+    expect(screen.getByTestId('achievements-counter')).toHaveTextContent('2 z 4 zdobytych');
     expect(screen.getAllByRole('heading', { level: 3 }).filter((h) => h.id.startsWith('badges-')).map((h) => h.textContent)).toEqual([
-      'Kamienie milowe2 z 2',
-      'Legendarne0 z 1',
-      'Tajne0 z 1',
+      'Kamienie milowe · 2 z 2',
+      'Legendarne · 0 z 1',
+      'Tajne · 0 z 1',
     ]);
+    // Kafelki (D-341): zdobyta z grafiką, niezdobyta z kłódką; warunek / opis w podpowiedzi, tajna bez zdradzania warunku.
+    expect(within(card('b')).getByTestId('achievement-image')).toBeInTheDocument();
+    expect(card('b')).toHaveAttribute('title', 'Beta - opis.');
+    expect(within(card('flawless-case')).getByTestId('achievement-lock')).toBeInTheDocument();
+    expect(card('flawless-case')).toHaveAttribute('title', 'Warunek.');
+    expect(card('secret-x')).toHaveAttribute('title', 'To osiągnięcie jest tajne. Szukaj uważnie.');
     expect(card('secret-x')).toHaveAccessibleName('Tajne osiągnięcie, niezdobyte');
     expect(card('a')).toHaveAccessibleName('Alfa, przypięte');
     expect(pinnedCodes()).toEqual(['a']);
@@ -197,12 +203,13 @@ describe('AchievementsProfile (D-308: trzy kolumny, przypinanie z panelu odznaki
     expect(screen.queryByTestId('pin-message-inline')).not.toBeInTheDocument();
   });
 
-  it('trzy kolumny: poziom z przyciskiem do następnego modułu, doświadczenie, działania; bez danych - bez kart', () => {
+  it('układ D-341: ścieżka i tytuł, baner z poziomem, przyciskiem i kafelkami, „Działania” | „Doświadczenie” i „Odznaki”; bez danych - bez poziomu i doświadczenia', () => {
     const { unmount } = render(
       <AchievementsProfile
         {...props}
         badges={[]}
         overview={{ xp: 300, level: 2, nextLevelXp: 450, currentLevelProgressPercent: 40 }}
+        rank={7}
         courses={[
           {
             assignmentId: 'a1',
@@ -222,12 +229,19 @@ describe('AchievementsProfile (D-308: trzy kolumny, przypinanie z panelu odznaki
       />,
     );
     expect(screen.getByRole('heading', { level: 1, name: 'Osiągnięcia' })).toBeInTheDocument();
+    const crumbs = within(screen.getByRole('navigation', { name: 'Ścieżka nawigacji' }));
+    expect(crumbs.getByRole('link', { name: 'Szkolenia' })).toHaveAttribute('href', '/courses');
+    expect(crumbs.getByText('Osiągnięcia')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('heading', { level: 2, name: 'Poziom 2' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Kontynuuj „Vishing”' })).toBeInTheDocument();
+    expect(screen.getByText('#7')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Doświadczenie' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Działania' })).toBeInTheDocument();
+    expect(screen.getByText('Historia postępów')).toBeInTheDocument();
     unmount();
     render(<AchievementsProfile {...props} badges={[]} />);
-    expect(screen.queryByTestId('level-card')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /^Poziom/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('W firmie')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Doświadczenie' })).not.toBeInTheDocument();
     expect(screen.getByText('Brak osiągnięć do wyświetlenia.')).toBeInTheDocument();
   });

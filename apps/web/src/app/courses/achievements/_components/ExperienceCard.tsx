@@ -29,6 +29,16 @@ export function experienceAxes(courses: CourseAssignmentSummary[]): ExperienceAx
   return courses.map((course) => ({ label: course.title, percent: modulePercent(course) }));
 }
 
+/**
+ * Najmocniejsza kategoria do banera (D-341): oś z najwyższym procentem, tylko gdy osie to kategorie (co najmniej 3) i ma postęp powyżej 0.
+ * Przy osiach-modułach kafelek pokazywałby tytuł modułu jako „kategorię” - wtedy null.
+ */
+export function topCategory(courses: CourseAssignmentSummary[]): ExperienceAxis | null {
+  if (new Set(courses.map((course) => course.category)).size < 3) return null;
+  const best = experienceAxes(courses).reduce<ExperienceAxis | null>((top, axis) => (top === null || axis.percent > top.percent ? axis : top), null);
+  return best && best.percent > 0 ? best : null;
+}
+
 const SIZE = 280;
 const CENTER = SIZE / 2;
 const RADIUS = 96;
@@ -51,7 +61,7 @@ export default function ExperienceCard({ courses }: { courses: CourseAssignmentS
   return (
     <Card className="p-6">
       <section aria-labelledby="experience-heading">
-        <h2 id="experience-heading" className="text-lg font-bold tracking-[-0.01em]">
+        <h2 id="experience-heading" className="mb-4 text-lg font-semibold">
           Doświadczenie
         </h2>
         {count >= 3 && (
@@ -82,14 +92,19 @@ export default function ExperienceCard({ courses }: { courses: CourseAssignmentS
             })}
           </svg>
         )}
-        <ol className="mt-4 space-y-2.5">
+        {/* Numer z wykresu w tekście („1. Higiena IT”) - lista to wersja wykresu dla czytnika; pasek tylko wizualnie powtarza procent. */}
+        <ol className="mt-5 space-y-3.5">
           {axes.map((axis, index) => (
-            <li key={`${axis.label}-${index}`} className="flex items-center gap-3 text-sm">
-              <span aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent-solid text-[11px] font-bold text-white">
-                {index + 1}
+            <li key={`${axis.label}-${index}`}>
+              <p className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="min-w-0 truncate font-medium" title={axis.label}>
+                  {index + 1}. {axis.label}
+                </span>
+                <span className="shrink-0 font-semibold tabular-nums">{axis.percent}%</span>
+              </p>
+              <span aria-hidden="true" className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-raised">
+                {axis.percent > 0 && <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.min(100, axis.percent)}%` }} />}
               </span>
-              <span className="min-w-0 flex-1 truncate">{axis.label}</span>
-              <span className="font-bold [font-variant-numeric:tabular-nums]">{axis.percent}%</span>
             </li>
           ))}
         </ol>

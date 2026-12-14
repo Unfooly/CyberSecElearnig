@@ -2322,3 +2322,18 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   jeszcze raz; przy „Wymagaj logowania kontem Microsoft” to jedyna droga.
 - Akceptacja: cel powrotu jako stała wartość z allowlisty zapisana w ciasteczku przepływu (nie w adresie); test callbacku; okienko
   łączenia działa w Outlooku (przeglądarka i klient desktop - ramka dodatku może blokować przekierowanie na Microsoft).
+
+### B-234 Drobne poprawki panelu logowania kontem Microsoft (D-325)
+- Etykiety: `P3`, `chore`, `mod:auth` · Źródło: D-325 (przegląd code-reviewer i security-reviewer PR #363, uwagi odłożone)
+- Opis i akceptacja (każdy punkt osobno):
+  1. `?sso=<kod>` zostaje w adresie po powrocie od Microsoftu, więc odświeżenie strony logowania albo ustawień pokazuje komunikat
+     ponownie. Akceptacja: po pokazaniu komunikatu parametr znika z adresu (`router.replace` bez przeładowania), test.
+  2. Po „Odłącz” (`MicrosoftSsoSettings.tsx`) przycisk znika i fokus spada na `body`. Akceptacja: fokus na przycisku „Podłącz Microsoft 365”
+     albo na komunikacie, test.
+  3. Brak automatycznej bramki na wywołanie funkcji z modułu `'use client'` w komponencie serwerowym (wywraca stronę w działaniu, a
+     `next build`, tsc i vitest tego nie łapią - poznane na PR #363). Akceptacja: test albo reguła lint, która wykrywa w `page.tsx`/`layout.tsx`
+     import nie-komponentu z pliku `'use client'`.
+  4. Na ekranie logowania „Zaloguj” (hasło) i „Zaloguj kontem Microsoft” nie blokują się nawzajem w trakcie żądania. Akceptacja: w trakcie
+     jednego oba są wyłączone, test.
+  5. `POST /api/organization/sso/connect/start` nie przekazuje `Accept-Language` do API (logowanie przekazuje). Dziś bez skutku (API nie
+     używa języka w tym przepływie). Akceptacja: ten sam zestaw nagłówków co trasa logowania.

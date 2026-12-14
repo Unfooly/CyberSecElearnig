@@ -12,7 +12,7 @@ import { ContentLocale, choosePlayerLocale, parseAcceptLanguage } from '@cybersz
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { GamificationService } from '../gamification/gamification.service';
 import { module2Facts } from '../gamification/achievements';
-import { MODULE_2_SLUG } from '../gamification/gamification.constants';
+import { COURSE_COMPLETION_XP, MODULE_2_SLUG } from '../gamification/gamification.constants';
 import { SubmitBlockProgressDto } from './dto/submit-block-progress.dto';
 import { CourseAssignmentSummaryDto } from './dto/course-assignment-summary.dto';
 import { CourseCatalogItemDto } from './dto/course-catalog-item.dto';
@@ -125,6 +125,7 @@ export class CoursesService implements OnModuleInit {
             select: {
               id: true,
               title: true,
+              subtitle: true,
               thumbnail: true,
               category: true,
               durationMinutes: true,
@@ -141,6 +142,8 @@ export class CoursesService implements OnModuleInit {
       assignmentId: assignment.id,
       courseId: assignment.course.id,
       title: assignment.course.title,
+      // D-340: krótki opis na karcie modułu - ta sama kolumna co w katalogu (katalog pomija przypisane, więc stamtąd go nie weźmiemy).
+      subtitle: assignment.course.subtitle ?? null,
       thumbnail: assignment.course.thumbnail,
       category: assignment.course.category,
       durationMinutes: assignment.course.durationMinutes,
@@ -154,6 +157,8 @@ export class CoursesService implements OnModuleInit {
       currentBlockIndex: assignment.currentBlockIndex,
       // Liczba bloków przypiętej wersji (na której pracuje pracownik); dla nieprzypiętych - treść kursu.
       totalBlocks: assignment.courseVersion?.blockCount ?? this.countBlocks(assignment.course.contentBlocks),
+      // D-340: nagroda za ukończenie (stała dla każdego modułu; premia za wynik 100% osobno, nie wliczona) - „+X XP” na karcie.
+      completionXp: COURSE_COMPLETION_XP,
     }));
   }
 

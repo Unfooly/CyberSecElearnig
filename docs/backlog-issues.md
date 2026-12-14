@@ -212,6 +212,12 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   `SPEED_DEMON`); odznaki tylko przy ukończeniu kursu; `AVATAR_PRESETS` bez metadanych.
 - Akceptacja: osobne zgłoszenia na każdy punkt po decyzji o kolejności.
 
+### B-236 Misja tygodniowa na starcie pracownika
+- Etykiety: `P3`, `feature`, `mod:gamifikacja` · Źródło: makieta „Moduły” (D-340, decyzja właściciela 2026-12-14: do backlogu, bez mocków)
+- Opis: karta „Misja tygodniowa” (np. „Ukończ 1 moduł 0/1”, „Zgłoś podejrzany mail 0/1”, „Pozostało X dni”) - cele tygodnia nie istnieją w systemie.
+- Akceptacja: definicja celów i okna tygodnia (strefa organizacji), liczenie w API pod RLS (endpoint z testem izolacji A/B), ewentualna nagroda XP
+  (idempotentna), karta w prawej kolumnie `/courses`.
+
 ## E. Frontend
 
 ### B-040 Odświeżanie sesji na stronie głównej `/`

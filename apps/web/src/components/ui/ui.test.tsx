@@ -257,9 +257,9 @@ describe('PageContainer', () => {
     [760, 'max-w-[760px]'],
     [900, 'max-w-[900px]'],
     [1080, 'max-w-[1080px]'],
-    ['form', 'max-w-6xl'],
     ['wide', 'max-w-[1440px]'],
-  ] as const)('size=%s ustawia %s, gutter 16 px na telefonie, 32 px od lg, górny odstęp 24 px; treść do lewej, bez mx-auto (D-314, D-316, D-321)', (size, maxW) => {
+    ['full', 'max-w-none'],
+  ] as const)('size=%s ustawia %s, gutter 16 px na telefonie, 32 px od lg, górny odstęp 24 px; treść do lewej, bez mx-auto (D-314, D-316, D-321, D-326)', (size, maxW) => {
     render(<PageContainer size={size}>x</PageContainer>);
     const main = screen.getByText('x');
     expect(main.tagName).toBe('MAIN');

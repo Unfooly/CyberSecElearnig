@@ -12,6 +12,25 @@ describe('rangeSummary (D-314)', () => {
   });
 });
 
+// Modal importu ma własne testy (ImportUsersModal.test). Z `importStub.on` zamiast niego atrapa, która woła `onChanged` jak po udanym
+// imporcie; domyślnie prawdziwy modal.
+const importStub = vi.hoisted(() => ({ on: false }));
+vi.mock('./ImportUsersModal', async (importOriginal) => {
+  const Real = ((await importOriginal()) as { default: (props: { onClose: () => void; onChanged: () => void }) => JSX.Element }).default;
+  return {
+    default: (props: { onClose: () => void; onChanged: () => void }) =>
+      importStub.on ? (
+        <div role="dialog" aria-label="Importuj z CSV">
+          <button type="button" onClick={props.onChanged}>
+            atrapa: zaimportowano
+          </button>
+        </div>
+      ) : (
+        <Real {...props} />
+      ),
+  };
+});
+
 vi.mock('next/navigation', () => ({
   usePathname: () => '/dashboard/users',
   useSearchParams: () => new URLSearchParams(window.location.search),
@@ -96,6 +115,134 @@ describe('UsersPageClient', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Strona 3' }));
     await waitFor(() => expect(window.location.search).toBe('?q=jan&dzial=d1&sort=-email&strona=3'));
+  });
+
+  it('nagłówek wg makiety (D-329): ścieżka, podtytuł; karty z liczbami całej organizacji z `summary` i działów', async () => {
+    const base = mockFetch();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) =>
+        String(input).startsWith('/api/users?')
+          ? Promise.resolve({ ok: true, json: async () => ({ ...listResponse, summary: { total: 44, active: 41, invited: 3 } }) })
+          : base(input),
+      ),
+    );
+    render(<UsersPageClient />);
+
+    expect(screen.getByRole('navigation', { name: 'Ścieżka nawigacji' })).toHaveTextContent('Organizacja/Zespół');
+    expect(screen.getByText('Zarządzanie pracownikami, działami, rolami i dostępem do platformy')).toBeInTheDocument();
+    expect(await screen.findByRole('group', { name: 'Wszyscy pracownicy' })).toHaveTextContent('44');
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Aktywni' })).toHaveTextContent('41'));
+    expect(screen.getByRole('group', { name: 'Aktywni' })).toHaveTextContent('93,2%');
+    expect(screen.getByRole('group', { name: 'Oczekujące zaproszenia' })).toHaveTextContent('3');
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Działy' })).toHaveTextContent(/1\s*IT/));
+  });
+
+  it('filtry roli i statusu (D-329): z adresu do API, zmiana wraca na stronę 1 i zapisuje się w adresie', async () => {
+    window.history.replaceState(null, '', '/dashboard/users?rola=DEPARTMENT_MANAGER&status=INVITED&strona=2');
+    const base = mockFetch();
+    const fetchMock = vi.fn((input: RequestInfo | URL) =>
+      String(input).startsWith('/api/users?') ? Promise.resolve({ ok: true, json: async () => ({ ...listResponse, total: 45, page: 2 }) }) : base(input),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    render(<UsersPageClient />);
+
+    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    expect(Object.fromEntries(new URLSearchParams(apiCalls(fetchMock)[0].split('?')[1]))).toEqual({
+      page: '2',
+      pageSize: '20',
+      role: 'DEPARTMENT_MANAGER',
+      status: 'INVITED',
+    });
+    expect(screen.getByRole('combobox', { name: 'Filtruj po roli' })).toHaveValue('DEPARTMENT_MANAGER');
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Filtruj po statusie' }), { target: { value: 'ACTIVE' } });
+    await waitFor(() => expect(window.location.search).toBe('?rola=DEPARTMENT_MANAGER&status=ACTIVE'));
+    await waitFor(() => expect(apiCalls(fetchMock).at(-1)).toContain('status=ACTIVE'));
+    expect(apiCalls(fetchMock).at(-1)).toContain('page=1');
+  });
+
+  it('nieznana rola/status w adresie = brak filtra (bez 400 z API)', async () => {
+    window.history.replaceState(null, '', '/dashboard/users?rola=SUPER_ADMIN&status=DELETED');
+    const fetchMock = mockFetch();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<UsersPageClient />);
+    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    expect(apiCalls(fetchMock)[0]).not.toMatch(/role=|status=/);
+  });
+
+  it('pusty wynik filtra: komunikat pod paskiem, pole szukania zostaje tym samym elementem; „Wyczyść filtry” zeruje filtry', async () => {
+    const base = mockFetch();
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (!url.startsWith('/api/users?')) return base(input);
+      return Promise.resolve({ ok: true, json: async () => (url.includes('status=') ? { ...listResponse, items: [], total: 0 } : listResponse) });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<UsersPageClient />);
+    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    const searchBox = screen.getByRole('searchbox', { name: 'Szukaj pracowników po imieniu, nazwisku lub e-mailu' });
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Filtruj po statusie' }), { target: { value: 'INVITED' } });
+    expect(await screen.findByRole('heading', { name: 'Brak pasujących pracowników' })).toBeInTheDocument();
+    // Ta sama instancja pola (nie zamontowane od nowa) - fokus i wpisany tekst nie giną przy pustym wyniku.
+    expect(screen.getByRole('searchbox', { name: 'Szukaj pracowników po imieniu, nazwisku lub e-mailu' })).toBe(searchBox);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Wyczyść filtry' }));
+    // Przycisk znika z pustym stanem - fokus na polu szukania, nie na `body`.
+    expect(searchBox).toHaveFocus();
+    expect(await screen.findByRole('cell', { name: 'jan@test.pl' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Filtruj po statusie' })).toHaveValue('');
+    await waitFor(() => expect(window.location.search).toBe(''));
+  });
+
+  it('błąd ładowania pod paskiem (D-329): pole szukania i filtry zostają tym samym elementem i dalej działają', async () => {
+    const base = mockFetch();
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (!url.startsWith('/api/users?')) return base(input);
+      return url.includes('search=') ? Promise.resolve({ ok: false, status: 500, json: async () => ({}) }) : base(input);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<UsersPageClient />);
+    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    const searchBox = screen.getByRole('searchbox', { name: 'Szukaj pracowników po imieniu, nazwisku lub e-mailu' });
+    searchBox.focus();
+
+    fireEvent.change(searchBox, { target: { value: 'kow' } });
+    expect(await screen.findByText('Nie udało się załadować listy pracowników.')).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Szukaj pracowników po imieniu, nazwisku lub e-mailu' })).toBe(searchBox);
+    expect(searchBox).toHaveFocus();
+    expect(screen.getByRole('combobox', { name: 'Filtruj po statusie' })).toBeEnabled();
+
+    // Poprawienie frazy (pusta) wraca do listy bez klikania „Spróbuj ponownie”.
+    fireEvent.change(searchBox, { target: { value: '' } });
+    expect(await screen.findByRole('cell', { name: 'jan@test.pl' })).toBeInTheDocument();
+  });
+
+  it('import CSV odświeża listę działów (karta „Działy” i filtr) - import zakłada brakujące działy', async () => {
+    let departments = [{ id: 'd1', name: 'IT' }];
+    const base = mockFetch();
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/users/departments')) return Promise.resolve({ ok: true, json: async () => departments });
+      return base(input);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<UsersPageClient />);
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Działy' })).toHaveTextContent(/1\s*IT/));
+
+    departments = [...departments, { id: 'd2', name: 'HR' }];
+    importStub.on = true;
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Importuj CSV' }));
+      // Atrapa modala (vi.mock wyżej) woła onChanged jak po udanym imporcie.
+      fireEvent.click(screen.getByRole('button', { name: 'atrapa: zaimportowano' }));
+      await waitFor(() => expect(screen.getByRole('group', { name: 'Działy' })).toHaveTextContent(/2\s*IT, HR/));
+      expect(screen.getByRole('option', { name: 'HR' })).toBeInTheDocument();
+    } finally {
+      importStub.on = false;
+    }
   });
 
   it('stopka: zakres ze strony wczytanych danych - w trakcie ładowania następnej bez „41–60 z 45” (review D-314)', async () => {

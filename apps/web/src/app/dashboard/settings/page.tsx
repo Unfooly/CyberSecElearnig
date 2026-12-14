@@ -50,8 +50,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Rec
       : [null, null, null, null, null];
 
   const content = (
-    // Wspólny kontener (B-190): przy lewej krawędzi jak reszta panelu (D-316, D-321), do ~1152 px; sekcje w siatce 4/12 + 8/12 (D-318).
-    <PageContainer size="form">
+    // Wspólny kontener (B-190): przy lewej krawędzi jak reszta panelu (D-316, D-321), pełna szerokość (D-326); sekcje w siatce 4/12 + 8/12 (D-318).
+    <PageContainer size="full">
       {result.ok ? (
         <SettingsClient
           organization={result.data}

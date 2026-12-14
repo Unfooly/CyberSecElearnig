@@ -1,12 +1,10 @@
-import { Trophy } from '@/components/icons';
+import { ArrowRight, Trophy } from '@/components/icons';
 import { ButtonLink } from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
-import Pill from '@/components/ui/Pill';
-import UiProgressBar from '@/components/ui/ProgressBar';
 import { contentAssetUrl } from '@/lib/content-assets';
 import type { CourseAssignmentSummary } from '@/lib/courses-types';
 import { plural } from '@/lib/plural';
-import CourseCategoryIcon from './CourseCategoryIcon';
+import { categoryIcon } from './CourseCategoryIcon';
 import CourseThumbnail from './CourseThumbnail';
 
 /** Moduł, od którego warto zacząć: najpierw zaległy, potem rozpoczęty, potem pierwszy nowy (kolejność z API). */
@@ -28,10 +26,18 @@ export function isStarted(course: Pick<CourseAssignmentSummary, 'status' | 'curr
   return course.status === 'IN_PROGRESS' || (course.status === 'OVERDUE' && course.currentBlockIndex > 0);
 }
 
-// Karta następnego modułu wg makiety `start` (redesign saas, D-306): okładka po lewej, tytuł, czas, pasek z „X z Y bloków” i jeden
-// przycisk. Bez „Następny moduł, 4 z 5”, „Ukończone: 4 z 5 modułów” i „około” - liczba ukończonych jest w karcie poziomu obok.
-// Wszystko ukończone - gratulacja bez przycisku (osiągnięcia są w menu i w karcie poziomu).
-export default function NextCaseHero({ courses, contentBase }: { courses: CourseAssignmentSummary[]; contentBase: string }) {
+// Karta następnego modułu (D-306, wygląd D-339): tytuł, opis z katalogu, pasek z „X% · Y z Z bloków · N min” i jeden przycisk; okładka po
+// prawej. Bez „+X XP” z makiety - API nie podaje nagrody za moduł. Wszystko ukończone - gratulacja bez przycisku.
+export default function NextCaseHero({
+  courses,
+  contentBase,
+  descriptions = {},
+}: {
+  courses: CourseAssignmentSummary[];
+  contentBase: string;
+  /** Krótki opis modułu po `courseId` - podtytuł z katalogu (to samo API co sekcja „Katalog”); brak = bez linii opisu. */
+  descriptions?: Record<string, string | null | undefined>;
+}) {
   if (courses.length === 0) {
     return (
       <Card className="flex items-center p-6 sm:p-8">
@@ -67,40 +73,75 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
   const started = isStarted(next);
   const hasThumbnail = contentAssetUrl(contentBase, next.thumbnail, 'image') !== null;
   const { done, percent } = blocksProgress(next);
+  const Icon = categoryIcon(next.category);
+  const description = descriptions[next.courseId]?.trim() || null;
 
+  // Karta „Aktywna misja” wg makiety „new desig” Moduły (D-339): matowo-czarna, zawsze ciemna (też w jasnym motywie - jasny tekst ma stały
+  // kontrast), tekst po lewej, okładka modułu po prawej wtopiona gradientem. Jedyny pełny fioletowy przycisk na stronie.
   return (
-    <Card className="overflow-hidden">
-      <section aria-labelledby="next-case-heading" className="grid sm:grid-cols-[minmax(0,330px)_minmax(0,1fr)]">
-        <div className="relative bg-raised">
-          {hasThumbnail ? (
-            <div className="h-full [&_img]:h-full [&_img]:rounded-none [&_img]:border-0 [&_img]:object-cover">
-              <CourseThumbnail contentBase={contentBase} thumbnail={next.thumbnail} title={next.title} loading="eager" />
-            </div>
-          ) : (
-            <div className="flex aspect-video h-full items-center justify-center p-6 [&>div]:w-full" aria-hidden="true">
-              <CourseCategoryIcon category={next.category} />
-            </div>
-          )}
-        </div>
-        <div className="flex min-w-0 flex-col p-6 sm:px-[34px] sm:py-8">
-          <h2 id="next-case-heading" className="text-[28px] font-extrabold leading-tight tracking-[-0.02em] [text-wrap:balance] sm:text-[34px]">
+    <section
+      aria-labelledby="next-case-heading"
+      className="grid min-h-[260px] grid-cols-1 overflow-hidden rounded-2xl border border-zinc-800/80 bg-[#0B0C10] md:grid-cols-12"
+    >
+      <div className="flex min-w-0 flex-col justify-between p-6 sm:p-7 md:col-span-6">
+        <div>
+          <p className="flex flex-wrap items-center gap-2">
+            <span className="w-fit rounded-full border border-purple-500/30 bg-purple-500/15 px-2.5 py-1 text-[11px] font-medium uppercase tracking-wider text-purple-300">
+              Aktywna misja
+            </span>
+            {next.status === 'OVERDUE' && (
+              <span className="w-fit rounded-full border border-amber-400/30 bg-amber-500/20 px-2.5 py-1 text-[11px] font-medium uppercase tracking-wider text-amber-200">
+                Zaległy
+              </span>
+            )}
+          </p>
+          <h2 id="next-case-heading" className="mt-3 text-2xl font-semibold leading-tight text-white [text-wrap:balance]">
             {next.title}
           </h2>
-          <p className="mt-1.5 flex flex-wrap items-center gap-2 text-[15px] text-muted">
-            {next.durationMinutes} min
-            {next.status === 'OVERDUE' && <Pill tone="warn">Zaległy</Pill>}
-          </p>
+          {description && <p className="mt-1.5 line-clamp-2 text-sm text-zinc-400">{description}</p>}
+        </div>
+        <div className="mt-6">
           {next.totalBlocks > 0 && (
-            <div className="mt-6">
-              <UiProgressBar value={percent} label={`Postęp: ${next.title}`} thick />
-              <p className="mt-2 text-[13px] text-muted [font-variant-numeric:tabular-nums]">{blocksText(done, next.totalBlocks)}</p>
-            </div>
+            <>
+              <div
+                role="progressbar"
+                aria-label={`Postęp: ${next.title}`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={percent}
+                className="h-1.5 overflow-hidden rounded-full bg-zinc-800"
+              >
+                <div className="h-full rounded-full bg-purple-500" style={{ width: `${percent}%` }} />
+              </div>
+              <p className="mt-2 text-xs text-zinc-400 [font-variant-numeric:tabular-nums]">
+                <span className="font-semibold text-purple-300">{percent}%</span> · {blocksText(done, next.totalBlocks)} · {next.durationMinutes} min
+              </p>
+            </>
           )}
-          <ButtonLink href={`/courses/${next.courseId}`} size="lg" className="mt-6 w-full sm:w-auto sm:self-start">
+          {next.totalBlocks === 0 && <p className="text-xs text-zinc-400 [font-variant-numeric:tabular-nums]">{next.durationMinutes} min</p>}
+          <ButtonLink href={`/courses/${next.courseId}`} className="mt-5 w-full sm:w-fit">
             {started ? 'Kontynuuj moduł' : 'Zacznij moduł'}
+            <ArrowRight size={16} aria-hidden="true" />
           </ButtonLink>
         </div>
-      </section>
-    </Card>
+      </div>
+      <div className="relative order-first min-h-[180px] md:order-none md:col-span-6" aria-hidden="true">
+        {hasThumbnail ? (
+          <CourseThumbnail
+            contentBase={contentBase}
+            thumbnail={next.thumbnail}
+            title={next.title}
+            loading="eager"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        ) : (
+          <span className="absolute inset-0 grid place-items-center bg-gradient-to-br from-[#1E1B3A] to-[#0B0C10]">
+            <Icon size={96} strokeWidth={1.2} className="text-white/15" />
+          </span>
+        )}
+        {/* Wtopienie okładki w tło karty: od lewej na desktopie, od dołu na telefonie (okładka nad tekstem). */}
+        <span className="absolute inset-0 bg-gradient-to-t from-[#0B0C10] via-[#0B0C10]/30 to-transparent md:bg-gradient-to-r" />
+      </div>
+    </section>
   );
 }

@@ -31,7 +31,7 @@ const courses = [
 
 describe('CourseLibrary - filtrowanie klienckie po zakładkach', () => {
   it('zakładka "Wszystkie" pokazuje wszystkie kursy z jednego przekazanego zestawu danych', () => {
-    render(<CourseLibrary courses={courses} />);
+    render(<CourseLibrary courses={courses} contentBase="/content" />);
 
     expect(screen.getByText('Kurs A (obowiązkowy)')).toBeInTheDocument();
     expect(screen.getByText('Kurs B (opcjonalny, w toku)')).toBeInTheDocument();
@@ -39,7 +39,7 @@ describe('CourseLibrary - filtrowanie klienckie po zakładkach', () => {
   });
 
   it('zakładka "Obowiązkowe" pokazuje tylko mandatory=true', () => {
-    render(<CourseLibrary courses={courses} />);
+    render(<CourseLibrary courses={courses} contentBase="/content" />);
 
     fireEvent.click(screen.getByRole('button', { name: /Obowiązkowe/ }));
 
@@ -49,7 +49,7 @@ describe('CourseLibrary - filtrowanie klienckie po zakładkach', () => {
   });
 
   it('zakładka "Zaległe" pokazuje tylko status=OVERDUE', () => {
-    render(<CourseLibrary courses={courses} />);
+    render(<CourseLibrary courses={courses} contentBase="/content" />);
 
     fireEvent.click(screen.getByRole('button', { name: /Zaległe/ }));
 
@@ -62,7 +62,7 @@ describe('CourseLibrary - filtrowanie klienckie po zakładkach', () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal('fetch', fetchSpy);
 
-    render(<CourseLibrary courses={courses} />);
+    render(<CourseLibrary courses={courses} contentBase="/content" />);
     fireEvent.click(screen.getByRole('button', { name: /Obowiązkowe/ }));
     fireEvent.click(screen.getByRole('button', { name: /Zaległe/ }));
     fireEvent.click(screen.getByRole('button', { name: /Wszystkie/ }));
@@ -72,7 +72,7 @@ describe('CourseLibrary - filtrowanie klienckie po zakładkach', () => {
   });
 
   it('pusta zakładka „Zaległe” to dobra wiadomość; pusty filtr „Obowiązkowe” - zwykły brak wyników (B-190)', () => {
-    render(<CourseLibrary courses={[course({ mandatory: false, status: 'NOT_STARTED' })]} />);
+    render(<CourseLibrary courses={[course({ mandatory: false, status: 'NOT_STARTED' })]} contentBase="/content" />);
 
     fireEvent.click(screen.getByRole('button', { name: /Zaległe/ }));
     expect(screen.getByRole('heading', { name: 'Brak zaległych modułów' })).toBeInTheDocument();
@@ -83,7 +83,7 @@ describe('CourseLibrary - filtrowanie klienckie po zakładkach', () => {
   });
 
   it('filtr segmentowy z licznikami (D-306): Wszystkie / Obowiązkowe / Zaległe; klik w aktywny zdejmuje filtr', () => {
-    render(<CourseLibrary courses={courses} />);
+    render(<CourseLibrary courses={courses} contentBase="/content" />);
 
     expect(screen.getByRole('group', { name: 'Pokaż moduły' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Wszystkie 3' })).toHaveAttribute('aria-pressed', 'true');
@@ -99,7 +99,7 @@ describe('CourseLibrary - filtrowanie klienckie po zakładkach', () => {
       course({ assignmentId: 'e1', title: 'Kurs e-mail', category: 'EMAIL_SECURITY' }),
       course({ assignmentId: 'p1', title: 'Kurs phishing', category: 'PHISHING_SOCIAL_ENGINEERING' }),
     ];
-    render(<CourseLibrary courses={mixedCategoryCourses} />);
+    render(<CourseLibrary courses={mixedCategoryCourses} contentBase="/content" />);
 
     fireEvent.change(screen.getByLabelText('Kategoria'), { target: { value: 'EMAIL_SECURITY' } });
 
@@ -112,7 +112,7 @@ describe('CourseLibrary - filtrowanie klienckie po zakładkach', () => {
       course({ assignmentId: 'e1', title: 'E-mail obowiązkowy', category: 'EMAIL_SECURITY', mandatory: true }),
       course({ assignmentId: 'e2', title: 'E-mail opcjonalny', category: 'EMAIL_SECURITY', mandatory: false }),
     ];
-    render(<CourseLibrary courses={mixedCourses} />);
+    render(<CourseLibrary courses={mixedCourses} contentBase="/content" />);
 
     fireEvent.click(screen.getByRole('button', { name: /Obowiązkowe/ }));
     fireEvent.change(screen.getByLabelText('Kategoria'), { target: { value: 'EMAIL_SECURITY' } });

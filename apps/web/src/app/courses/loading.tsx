@@ -11,14 +11,15 @@ export default function CoursesLoading() {
         Ładowanie…
       </p>
       <div className="w-full max-w-[1440px] px-4 pb-12 pt-6 sm:px-6 lg:px-8" aria-busy="true" aria-hidden="true">
-        <div className="mb-5 h-8 w-48 rounded-lg bg-border motion-safe:animate-pulse" />
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="h-[300px] rounded-card bg-surface motion-safe:animate-pulse" />
-          <div className="h-[300px] rounded-card bg-surface motion-safe:animate-pulse" />
+        {/* Kształt jak układ D-339: powitanie, karty 8/4, siatka okładek do 4 w rzędzie. */}
+        <div className="mb-6 h-8 w-48 rounded-lg bg-border motion-safe:animate-pulse" />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="h-[260px] rounded-2xl bg-surface motion-safe:animate-pulse lg:col-span-8" />
+          <div className="h-[260px] rounded-card bg-surface motion-safe:animate-pulse lg:col-span-4" />
         </div>
-        <div className="mt-9 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {[0, 1, 2].map((index) => (
-            <div key={index} className="h-[300px] rounded-card bg-surface motion-safe:animate-pulse" />
+        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((index) => (
+            <div key={index} className="aspect-[16/10] min-h-[200px] rounded-2xl bg-surface motion-safe:animate-pulse" />
           ))}
         </div>
       </div>

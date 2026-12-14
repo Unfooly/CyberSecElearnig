@@ -68,7 +68,7 @@ export default function LevelCard({
           <span className="shrink-0 rounded-full ring-2 ring-purple-500/70 ring-offset-4 ring-offset-[#0F1219]">
             <AvatarDisplay avatarUrl={overview?.avatarUrl ?? null} size="lg" label="Twój avatar" />
           </span>
-          <div className="w-full max-w-md flex-1">
+          <div className="w-full min-w-0 max-w-md flex-1">
             {overview && <LevelProgress overview={overview} />}
             {next && (
               // Ten sam przycisk co „Kontynuuj naukę” w „Aktualnej misji” na Modułach (D-340).

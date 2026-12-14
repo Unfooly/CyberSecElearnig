@@ -5,8 +5,8 @@ import { FOCUS_RING } from './Button';
 export interface TabItem<K extends string> {
   key: K;
   label: string;
-  /** Liczba przy etykiecie, np. „Kursy (70)”; brak = bez licznika. */
-  count?: number | null;
+  /** Liczba przy etykiecie, np. „Kursy (70)”; brak = bez licznika; „–” = liczba jeszcze nieznana (bez skoku szerokości, D-338). */
+  count?: number | '–' | null;
   /** Ikona przed etykietą (np. `<LineChart size={16} />` z `@/components/icons`), dekoracyjna - komponent dodaje `aria-hidden`. */
   icon?: ReactNode;
   /** Zakładka jako link (osobny adres widoku); bez `href` - przycisk zmieniający stan strony (`onChange`). */

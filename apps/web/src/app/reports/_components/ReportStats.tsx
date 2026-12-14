@@ -9,7 +9,7 @@ export function reportShare(part: number, total: number): number | null {
 }
 
 /**
- * Cztery karty nad listą zgłoszeń (D-338, makieta „new desig”): wszystkie, czekające na weryfikację (nowe + w analizie, żółta pigułka
+ * Cztery karty nad listą zgłoszeń (D-338, makieta „new desig”): wszystkie, do weryfikacji (nowe + w analizie, żółta pigułka
  * „Wymaga uwagi” tylko > 0), zagrożenia i bezpieczne (pigułki z udziałem procentowym tylko przy niezerowej liczbie). Liczby z `counts`
  * API listy - w wybranym OKRESIE, bez pozostałych filtrów (jak liczniki zakładek), więc karty nie zmieniają się przy szukaniu.
  * `counts` null = jeszcze nie wczytano albo błąd API (kreska, nie zero).
@@ -23,11 +23,13 @@ export default function ReportStats({ counts, periodLabel }: { counts: Record<Re
     <StatGrid label="Podsumowanie zgłoszeń">
       <StatCard label="Wszystkie zgłoszenia" icon={Flag} value={total} detail={periodLabel} />
       <StatCard
-        label="W analizie"
+        // „Do weryfikacji” (decyzja właściciela 2026-12-14), nie „W analizie” z makiety - karta liczy też nowe, więc nazwa zakładki
+        // „W analizie” obok z inną liczbą myliłaby (także czytnik ekranu).
+        label="Do weryfikacji"
         icon={Search}
         value={pending}
         badge={pending ? <Pill tone="warn">Wymaga uwagi</Pill> : undefined}
-        detail="Nowe i w analizie - oczekujące na weryfikację"
+        detail="Nowe i w analizie"
       />
       <StatCard
         label="Zagrożenie"

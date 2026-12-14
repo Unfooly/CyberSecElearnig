@@ -7,6 +7,10 @@ export const STATUS_PARAM: Record<ReportStatus, string> = { NEW: 'nowe', IN_REVI
 export const SOURCE_PARAM: Record<ReportSource, string> = { WEB: 'panel', OUTLOOK_ADDIN: 'outlook' };
 export const PERIOD_PARAM: Record<InboxPeriod, string> = { '30': '30', '90': '90', '365': '365', all: 'wszystko' };
 export const SORT_PARAM: Record<InboxSort, string> = { '-createdAt': '-zgloszono', createdAt: 'zgloszono', status: 'status', '-status': '-status' };
+/** Nagłówek listy i szczegółów (D-338, makieta „new desig”). Moduł bez 'use client' - stałe czytają też komponenty serwerowe. */
+export const REPORTS_BREADCRUMBS = [{ label: 'Bezpieczeństwo' }, { label: 'Zgłoszenia' }] as const;
+export const REPORTS_SUBTITLE = 'Analiza podejrzanych wiadomości zgłoszonych przez pracowników';
+export const REPORT_DETAIL_BREADCRUMBS = [{ label: 'Bezpieczeństwo' }, { label: 'Zgłoszenia', href: '/reports' }, { label: 'Szczegóły' }] as const;
 export const PAGE_SIZES = [25, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import AdminInbox from './AdminInbox';
 import type { AdminInbox as AdminInboxData, AdminInboxItem } from '@/lib/threat-report-types';
 
@@ -82,9 +82,9 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     expect(apiParams().get('page')).toBe('1');
     expect(apiParams().get('pageSize')).toBe('25');
 
-    const tiles = screen.getByRole('group', { name: 'Filtr statusu' });
-    expect(within(tiles).getByRole('button', { name: /Nowe\s*2/ })).toHaveAttribute('aria-pressed', 'false');
-    expect(within(tiles).getByRole('button', { name: /Wszystkie\s*7/ })).toHaveAttribute('aria-pressed', 'true');
+    const tiles = screen.getByRole('navigation', { name: 'Filtr statusu' });
+    expect(within(tiles).getByRole('button', { name: /Nowe\s*\(2\)/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(tiles).getByRole('button', { name: /Wszystkie\s*\(7\)/ })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('heading', { level: 1, name: 'Zgłoszenia' })).toBeInTheDocument();
     const headers = screen.getAllByRole('columnheader').map((header) => header.textContent);
     expect(headers).toEqual(['Wiadomość', 'Źródło', 'Zgłoszono', 'Status', 'Akcje']);
@@ -99,7 +99,7 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
   it('przełącznik statusu filtruje (aria-pressed, adres ?status=, strona 1); drugi klik i „Wszystkie” zdejmują filtr', async () => {
     renderInbox('/reports?strona=3');
     await screen.findAllByTestId('report-row');
-    const tile = within(screen.getByRole('group', { name: 'Filtr statusu' })).getByRole('button', { name: /Nowe/ });
+    const tile = within(screen.getByRole('navigation', { name: 'Filtr statusu' })).getByRole('button', { name: /Nowe/ });
 
     fireEvent.click(tile);
     expect(window.location.search).toBe('?status=nowe');
@@ -113,7 +113,7 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     await flush();
     fireEvent.click(tile);
     await flush();
-    fireEvent.click(within(screen.getByRole('group', { name: 'Filtr statusu' })).getByRole('button', { name: /Wszystkie/ }));
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Filtr statusu' })).getByRole('button', { name: /Wszystkie/ }));
     expect(window.location.search).toBe('');
   });
 
@@ -175,7 +175,7 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
       renderInbox();
       await screen.findAllByTestId('report-row');
       fireEvent.change(screen.getByLabelText('Szukaj po temacie lub nadawcy'), { target: { value: 'faktura' } });
-      fireEvent.click(within(screen.getByRole('group', { name: 'Filtr statusu' })).getByRole('button', { name: /Zagrożenie/ }));
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'Filtr statusu' })).getByRole('button', { name: /Zagrożenie/ }));
       await flush();
       act(() => vi.advanceTimersByTime(400));
       await flush();
@@ -301,11 +301,51 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     expect(await screen.findAllByTestId('report-row')).toHaveLength(2);
   });
 
-  it('ładowanie: szkielet wierszy i przełącznik statusu bez liczb (bez skoku układu)', async () => {
+  it('ładowanie: szkielet wierszy, zakładki statusu bez liczb i karty z kreską (nie zero)', async () => {
     fetchMock.mockReturnValue(new Promise(() => undefined));
     renderInbox();
     expect(screen.getByText('Wczytywanie zgłoszeń…')).toBeInTheDocument();
-    expect(within(screen.getByRole('group', { name: 'Filtr statusu' })).getAllByText('–')).toHaveLength(5);
+    const tabs = screen.getAllByRole('button', { name: /^(Wszystkie|Nowe|W analizie|Zagrożenie|Bezpieczne)$/ });
+    expect(tabs).toHaveLength(5);
+    const cards = within(screen.getByRole('region', { name: 'Podsumowanie zgłoszeń' }));
+    expect(cards.getAllByText('brak danych')).toHaveLength(4);
+  });
+
+  it('D-338: nagłówek (ścieżka, podtytuł, jedyne fioletowe „Zgłoś podejrzany mail”) i karty z liczników okresu', async () => {
+    renderInbox();
+    await screen.findAllByTestId('report-row');
+    const crumbs = screen.getByRole('navigation', { name: 'Ścieżka nawigacji' });
+    expect(crumbs).toHaveTextContent('Bezpieczeństwo/Zgłoszenia');
+    expect(screen.getByText('Analiza podejrzanych wiadomości zgłoszonych przez pracowników')).toBeInTheDocument();
+    const cta = screen.getByRole('link', { name: 'Zgłoś podejrzany mail' });
+    expect(cta).toHaveAttribute('href', '/report');
+    expect(cta.className).toContain('bg-accent-solid');
+
+    // Liczniki: NEW 2, IN_REVIEW 1, THREAT 2, SAFE 2 (7 w okresie).
+    const all = screen.getByRole('group', { name: 'Wszystkie zgłoszenia' });
+    expect(all).toHaveTextContent('7');
+    expect(all).toHaveTextContent('Ostatnie 90 dni');
+    const pending = screen.getByRole('group', { name: 'W analizie' });
+    expect(pending).toHaveTextContent('3');
+    expect(pending).toHaveTextContent('Wymaga uwagi');
+    // Udział w okresie: 2 z 7 = 29%.
+    expect(within(screen.getByRole('group', { name: 'Zagrożenie' })).getByText('29%')).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Bezpieczne' })).getByText('29%')).toBeInTheDocument();
+  });
+
+  it('D-338: karty bez pigułek przy zerach; inny okres zmienia podpis; błąd API = kreski', async () => {
+    fetchMock.mockResolvedValue(ok(inbox([], { total: 0, counts: { NEW: 0, IN_REVIEW: 0, THREAT: 0, SAFE: 0 } })));
+    renderInbox('/reports?okres=30');
+    await screen.findByText('Nic nie pasuje do filtrów');
+    expect(screen.getByRole('group', { name: 'Wszystkie zgłoszenia' })).toHaveTextContent('Ostatnie 30 dni');
+    expect(screen.getByRole('group', { name: 'W analizie' })).not.toHaveTextContent('Wymaga uwagi');
+    expect(screen.getByRole('group', { name: 'Zagrożenie' })).not.toHaveTextContent('%');
+
+    cleanup();
+    fetchMock.mockResolvedValue({ ok: false, status: 500, json: async () => ({ message: 'Błąd serwera.' }) });
+    renderInbox();
+    await screen.findByRole('alert');
+    expect(within(screen.getByRole('region', { name: 'Podsumowanie zgłoszeń' })).getAllByText('brak danych')).toHaveLength(4);
   });
 
   it('menu „•••”: zmiana statusu tym samym API co szczegóły, potem lista od nowa; błąd API widać nad listą', async () => {
@@ -338,7 +378,7 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     expect(screen.queryByText('Oznaczono: Zagrożenie')).not.toBeInTheDocument();
 
     // Zmiana listy (filtr) zdejmuje komunikat, który dotyczył innego widoku.
-    fireEvent.click(within(screen.getByRole('group', { name: 'Filtr statusu' })).getByRole('button', { name: /Nowe/ }));
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Filtr statusu' })).getByRole('button', { name: /Nowe/ }));
     expect(screen.queryByText('Status zmienił się w międzyczasie')).not.toBeInTheDocument();
   });
 
@@ -403,7 +443,7 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     renderInbox();
     const table = await screen.findByRole('table', { name: 'Zgłoszenia podejrzanych wiadomości' });
     const frame = table.parentElement as HTMLElement;
-    expect(within(frame).getByRole('group', { name: 'Filtr statusu' })).toBeInTheDocument();
+    expect(within(frame).getByRole('navigation', { name: 'Filtr statusu' })).toBeInTheDocument();
     expect(within(frame).getByRole('searchbox', { name: 'Szukaj po temacie lub nadawcy' })).toBeInTheDocument();
     expect(within(frame).getByRole('combobox', { name: 'Źródło' })).toBeInTheDocument();
     expect(within(frame).getByRole('combobox', { name: 'Okres' })).toHaveValue('90');
@@ -421,7 +461,7 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({ message: 'Błąd serwera.' }) });
     fireEvent.change(search, { target: { value: 'awaria' } });
     expect(await screen.findByRole('alert', {}, { timeout: 2000 })).toHaveTextContent('Błąd serwera.');
-    expect(screen.getByRole('group', { name: 'Filtr statusu' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Filtr statusu' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Źródło' })).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toBe(search);
     expect(document.activeElement).toBe(search);

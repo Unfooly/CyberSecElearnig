@@ -30,8 +30,9 @@ export default async function ReportsPage() {
 
   return (
     <AppShell userEmail={payload.email ?? null} role={payload.role}>
-      <PageContainer size={isAdmin ? 'wide' : 1080}>
-        {/* Widok administratora ma własny nagłówek z filtrem statusu i szukaniem (makieta „zgloszenia”, D-301). */}
+      {/* Widok administratora na pełną szerokość jak pozostałe widoki listy (D-338); lista kierownika działu bez zmian. */}
+      <PageContainer size={isAdmin ? 'full' : 1080}>
+        {/* Widok administratora ma własny nagłówek z kartami i zakładkami statusu (makieta „new desig”, D-338). */}
         {isAdmin ? (
           <AdminInbox timezone={timezone} />
         ) : (

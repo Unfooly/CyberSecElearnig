@@ -3,14 +3,15 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Button, { FOCUS_RING } from '@/components/ui/Button';
+import { Mail } from '@/components/icons';
+import Button, { FOCUS_RING, buttonClasses } from '@/components/ui/Button';
 import { SearchInput, SelectField } from '@/components/ui/Fields';
 import { FilterChips, Pagination, type FilterChip } from '@/components/ui/ListControls';
 import PageHeader from '@/components/ui/PageHeader';
 import Pill from '@/components/ui/Pill';
 import { RowList, RowListSkeleton, RowMenu, type RowColumn, type RowMenuItem } from '@/components/ui/RowList';
-import SegmentFilter from '@/components/ui/SegmentFilter';
-import { TableFooter, TableToolbar, rangeLabel } from '@/components/ui/Table';
+import { TableFooter, rangeLabel } from '@/components/ui/Table';
+import Tabs from '@/components/ui/Tabs';
 import { formatDateTime } from '@/lib/datetime';
 import { plural } from '@/lib/plural';
 import {
@@ -29,6 +30,8 @@ import {
 import {
   DEFAULT_PERIOD,
   MAX_PAGE,
+  REPORTS_BREADCRUMBS,
+  REPORTS_SUBTITLE,
   hasActiveFilters,
   inboxApiQuery,
   inboxSearch,
@@ -36,7 +39,10 @@ import {
   untrustedText,
   type InboxState,
 } from './inbox-url';
+import ReportStats from './ReportStats';
 
+/** Zakładka „Wszystkie” w `Tabs` (klucz musi być tekstem; w adresie brak `?status=`). */
+const ALL = 'all' as const;
 const PERIOD_LABELS: Record<InboxPeriod, string> = { '30': 'Ostatnie 30 dni', '90': 'Ostatnie 90 dni', '365': 'Ostatni rok', all: 'Cały okres' };
 const SEARCH_DEBOUNCE_MS = 300;
 const PURGED_SUBJECT = '(treść usunięta po 90 dniach)';
@@ -239,15 +245,18 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
   ];
 
   // Pasek w ramce listy (D-314): status z licznikami po lewej, szukanie, źródło i okres po prawej; chipy aktywnych filtrów pod spodem.
+  // Układ D-338 (makieta „new desig”, jak Kampanie D-333): zakładki statusu z licznikami zamiast przełącznika segmentowego.
   const toolbar = (
-    <TableToolbar>
-      <SegmentFilter
+    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-border px-4 sm:px-5">
+      <Tabs
         label="Filtr statusu"
-        value={state.status}
-        onChange={(status) => filter({ status })}
-        segments={[{ key: null, label: 'Wszystkie', count: periodTotal }, ...REPORT_STATUSES.map((status) => ({ key: status, label: STATUS_LABELS[status], count: data?.counts?.[status] }))]}
+        inline
+        value={state.status ?? ALL}
+        // Drugi klik w wybraną zakładkę zdejmuje filtr - jak w dawnym przełączniku (D-292).
+        onChange={(key) => filter({ status: key === ALL || key === state.status ? null : key })}
+        items={[{ key: ALL, label: 'Wszystkie', count: periodTotal }, ...REPORT_STATUSES.map((status) => ({ key: status, label: STATUS_LABELS[status], count: data?.counts?.[status] }))]}
       />
-      <div className="grid w-full grid-cols-2 gap-2.5 sm:w-auto lg:flex">
+      <div className="grid w-full grid-cols-2 gap-2.5 pb-3 pt-1 sm:w-auto sm:pt-3 lg:flex">
         <div className="col-span-2 lg:w-[240px]">
           <label htmlFor="zgloszenia-szukaj" className="sr-only">
             Szukaj po temacie lub nadawcy
@@ -302,17 +311,32 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
         </SelectField>
       </div>
       {chips.length > 0 && (
-        <div className="basis-full">
+        <div className="basis-full pb-3">
           <FilterChips chips={chips} onClear={clearFilters} />
         </div>
       )}
-    </TableToolbar>
+    </div>
   );
 
   return (
     <div>
       {/* W dymku „i” tylko to, czego nie widać na ekranie (D-313). */}
-      <PageHeader title="Zgłoszenia" info="Zgłoszenia ćwiczebnych symulacji nie trafiają na tę listę." />
+      <PageHeader
+        title="Zgłoszenia"
+        breadcrumbs={REPORTS_BREADCRUMBS}
+        subtitle={REPORTS_SUBTITLE}
+        info="Zgłoszenia ćwiczebnych symulacji nie trafiają na tę listę."
+        actions={
+          // Ten sam formularz co „Zgłoś podejrzany mail” w menu (D-338: jedyny fioletowy przycisk widoku).
+          <Link href="/report" className={buttonClasses('primary')}>
+            <Mail size={16} aria-hidden="true" />
+            Zgłoś podejrzany mail
+          </Link>
+        }
+      />
+
+      {/* Karty z liczników okresu (te same co w zakładkach); przy błędzie API kreski, nie liczby z poprzedniego wczytania. */}
+      <ReportStats counts={error ? null : (data?.counts ?? null)} periodLabel={PERIOD_LABELS[state.period]} />
 
       {actionError && (
         <p role="alert" className="mb-4 rounded-btn bg-danger-soft px-3 py-2 text-sm font-semibold text-danger-ink">

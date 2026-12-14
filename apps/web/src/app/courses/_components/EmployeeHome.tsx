@@ -3,7 +3,6 @@ import { PAGE_TITLE } from '@/components/ui/PageHeader';
 import type { CourseAssignmentSummary, CourseCatalogItem } from '@/lib/courses-types';
 import type { GamificationOverview, PinnedAchievement } from '@/lib/gamification-types';
 import type { MyLearningPath } from '@/lib/assignment-types';
-import { plural } from '@/lib/plural';
 import CourseCatalog from './CourseCatalog';
 import CourseLibrary from './CourseLibrary';
 import MyLearningPaths from './MyLearningPaths';
@@ -34,12 +33,11 @@ export default function EmployeeHome({
   contentBase: string;
 }) {
   const completed = courses ? courses.filter((course) => course.status === 'COMPLETED').length : 0;
-  // Podtytuł z tego, co przyszło: „X z Y modułów ukończonych” (gdy są przypisania) i „N XP do Poziomu L” (gdy jest grywalizacja).
+  // Podtytuł z tego, co przyszło: „Ukończone moduły: X z Y” (gdy są przypisania; bez niezgrabnego „1 z 1 modułu ukończonych”) i „N XP do Poziomu L” (gdy jest grywalizacja).
   const summary = [
-    courses && courses.length > 0 ? `${completed} z ${courses.length} ${plural(courses.length, 'modułu', 'modułów', 'modułów')} ukończonych` : null,
+    courses && courses.length > 0 ? `Ukończone moduły: ${completed} z ${courses.length}` : null,
     gamification ? `${XP.format(xpToNextLevel(gamification))} XP do Poziomu ${gamification.level + 1}` : null,
   ].filter(Boolean);
-  const descriptions = Object.fromEntries((catalog ?? []).map((item) => [item.courseId, item.subtitle]));
   const active = courses ? nextCourse(courses) : undefined;
 
   return (
@@ -60,7 +58,7 @@ export default function EmployeeHome({
       <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">
           {courses ? (
-            <NextCaseHero courses={courses} contentBase={contentBase} descriptions={descriptions} />
+            <NextCaseHero courses={courses} contentBase={contentBase} />
           ) : (
             <p className="rounded-card border border-border bg-danger-soft p-4 text-sm font-semibold text-danger-ink">
               Nie udało się załadować listy kursów. Spróbuj odświeżyć stronę za chwilę.

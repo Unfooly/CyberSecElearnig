@@ -1,5 +1,3 @@
-'use client';
-
 import Link from 'next/link';
 import { Check } from '@/components/icons';
 import { FOCUS_RING } from '@/components/ui/Button';
@@ -25,30 +23,33 @@ const FALLBACK_BG: Record<string, string> = {
   GENERAL_AWARENESS: 'from-[#163029] to-[#14161D]',
 };
 
-/** Pigułka statusu na okładce. Kolor nigdy sam nie niesie stanu - zawsze jest tekst. */
+/**
+ * Pigułka statusu na okładce. Kolor nigdy sam nie niesie stanu - zawsze jest tekst. Tło `black/70` (nie przezroczyste odcienie z makiety):
+ * pigułka leży na samej okładce, bez gradientu - na jasnej miniaturze tekst musi dalej mieć >= 4.5:1.
+ */
 function StatusPill({ course, percent }: { course: CourseAssignmentSummary; percent: number }) {
-  const base = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium backdrop-blur-sm';
+  const base = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full border bg-black/70 px-2 py-0.5 text-xs font-medium backdrop-blur-sm';
   if (course.status === 'COMPLETED') {
     return (
-      <span className={`${base} border-emerald-500/30 bg-emerald-500/20 text-emerald-300`}>
+      <span className={`${base} border-emerald-500/40 text-emerald-300`}>
         <Check size={12} aria-hidden="true" />
         Ukończony
       </span>
     );
   }
   if (course.status === 'OVERDUE') {
-    return <span className={`${base} border-amber-400/30 bg-amber-500/20 text-amber-200`}>Zaległy{isStarted(course) ? ` · ${percent}%` : ''}</span>;
+    return <span className={`${base} border-amber-400/40 text-amber-200`}>Zaległy{isStarted(course) ? ` · ${percent}%` : ''}</span>;
   }
   if (isStarted(course)) {
-    return <span className={`${base} border-purple-400/30 bg-purple-500/25 text-purple-200`}>W toku · {percent}%</span>;
+    return <span className={`${base} border-purple-400/40 text-purple-200`}>W toku · {percent}%</span>;
   }
-  return <span className={`${base} border-white/15 bg-white/10 text-zinc-200`}>Nie rozpoczęto</span>;
+  return <span className={`${base} border-white/20 text-zinc-200`}>Nie rozpoczęto</span>;
 }
 
 /**
  * Karta modułu jako cała klikalna okładka (D-339, makieta „new desig” Moduły; zastępuje kompaktową kartę z przyciskiem z D-317):
- * okładka modułu na całej karcie (bez grafiki - ciemny gradient tematu z dużą ikoną), ciemny gradient od dołu pod tekstem, u góry pigułka
- * statusu, na dole tytuł, czas i procent, cienki pasek. Okładka i karta są zawsze ciemne (także w jasnym motywie) - jasny tekst na nich ma
+ * okładka modułu na całej karcie (bez grafiki - ciemny gradient tematu z dużą ikoną), ciemny gradient od dołu pod tekstem, w lewym górnym
+ * rogu pigułka statusu, na dole tytuł (h3), czas i procent, cienki pasek. Okładka i karta są zawsze ciemne (także w jasnym motywie) - jasny tekst na nich ma
  * stały kontrast niezależny od motywu panelu. Aktywny moduł (ten z karty „Aktywna misja”) ma fioletową obwódkę.
  */
 export default function CourseCard({ course, contentBase, active = false }: { course: CourseAssignmentSummary; contentBase: string; active?: boolean }) {
@@ -62,9 +63,10 @@ export default function CourseCard({ course, contentBase, active = false }: { co
     <Link
       href={`/courses/${course.courseId}`}
       data-active={active || undefined}
-      className={`group relative flex aspect-[16/10] min-h-[200px] flex-col justify-between overflow-hidden rounded-2xl border border-zinc-800/80 bg-[#14161D] p-4 transition-[transform,box-shadow] hover:shadow-lg motion-safe:hover:-translate-y-0.5 ${
-        active ? 'ring-2 ring-accent ring-offset-2 ring-offset-paper' : ''
-      } ${FOCUS_RING}`}
+      // Aktywna: obrys fokusu dalej niż obwódka (ten sam kolor i odstęp zlałyby się - fokus byłby niewidoczny, WCAG 2.4.7).
+      className={`group relative flex aspect-[16/10] min-h-[200px] flex-col justify-end overflow-hidden rounded-2xl border border-zinc-800/80 bg-[#14161D] p-4 transition-[transform,box-shadow] hover:shadow-lg motion-safe:hover:-translate-y-0.5 ${FOCUS_RING} ${
+        active ? 'ring-2 ring-accent ring-offset-2 ring-offset-paper focus-visible:outline-offset-[6px]' : ''
+      }`}
     >
       {hasCover ? (
         <span aria-hidden="true" className="absolute inset-0">
@@ -82,12 +84,9 @@ export default function CourseCard({ course, contentBase, active = false }: { co
       )}
       <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#0B0C10]/95 via-[#0B0C10]/45 to-transparent" />
 
-      <span className="relative z-10 flex items-center justify-between gap-2">
-        <StatusPill course={course} percent={percent} />
-      </span>
-
+      {/* Tytuł pierwszy w DOM (czytnik słyszy najpierw, który to moduł; nagłówki h3 do nawigacji), status wizualnie w lewym górnym rogu. */}
       <span className="relative z-10 block">
-        <span className="line-clamp-2 block text-base font-semibold leading-snug text-white">{course.title}</span>
+        <h3 className="line-clamp-2 text-base font-semibold leading-snug text-white">{course.title}</h3>
         <span className="mt-0.5 block text-xs text-zinc-300 [font-variant-numeric:tabular-nums]">
           {course.durationMinutes} min · {percent}% ukończone
           {completed && course.score !== null ? ` · wynik ${course.score}%` : ''}
@@ -96,6 +95,10 @@ export default function CourseCard({ course, contentBase, active = false }: { co
         <span aria-hidden="true" className="mt-3 block h-1 overflow-hidden rounded-full bg-white/15">
           {percent > 0 && <span className={`block h-full rounded-full ${completed ? 'bg-emerald-400' : started ? 'bg-purple-500' : 'bg-zinc-400'}`} style={{ width: `${percent}%` }} />}
         </span>
+      </span>
+
+      <span className="absolute left-4 top-4 z-10">
+        <StatusPill course={course} percent={percent} />
       </span>
     </Link>
   );

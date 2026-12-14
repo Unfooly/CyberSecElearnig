@@ -57,14 +57,6 @@ describe('NextCaseHero (makieta „start”, D-306)', () => {
     expect(screen.getByText('30%')).toBeInTheDocument();
   });
 
-  it('D-339: krótki opis z katalogu (podtytuł) pod tytułem; bez opisu - bez linii', () => {
-    const { unmount } = render(<NextCaseHero courses={[course('2', 'NOT_STARTED')]} contentBase="/content" descriptions={{ '2': 'Odbierz podejrzany telefon.' }} />);
-    expect(screen.getByText('Odbierz podejrzany telefon.')).toBeInTheDocument();
-    unmount();
-    render(<NextCaseHero courses={[course('2', 'NOT_STARTED')]} contentBase="/content" descriptions={{ '2': '  ' }} />);
-    expect(screen.queryByText('Odbierz podejrzany telefon.')).not.toBeInTheDocument();
-  });
-
   it('zaległy nieotwarty: pigułka „Zaległy”, ale „Zacznij moduł”', () => {
     render(<NextCaseHero courses={[course('9', 'OVERDUE', { currentBlockIndex: 0 })]} contentBase="/content" />);
     expect(screen.getByText('Zaległy')).toBeInTheDocument();

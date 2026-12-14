@@ -38,7 +38,7 @@ const pinnedCodes = () =>
     .map((el) => el.dataset.code);
 const ok = () => vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
 
-describe('AchievementsProfile (D-308: trzy kolumny, przypinanie z panelu odznaki)', () => {
+describe('AchievementsProfile (D-341: baner, Działania | Doświadczenie i Odznaki; przypinanie z panelu odznaki)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('odznaki w grupach wg rangi z licznikami „a z b”; łączny licznik; tajna niezdobyta bez nazwy', () => {
@@ -58,6 +58,11 @@ describe('AchievementsProfile (D-308: trzy kolumny, przypinanie z panelu odznaki
     expect(card('secret-x')).toHaveAccessibleName('Tajne osiągnięcie, niezdobyte');
     expect(card('a')).toHaveAccessibleName('Alfa, przypięte');
     expect(pinnedCodes()).toEqual(['a']);
+  });
+
+  it('odznaka bez opisu - bez podpowiedzi (sama nazwa dublowałaby nazwę przycisku)', () => {
+    render(<AchievementsProfile {...props} badges={[{ ...earned('n', 'Bez opisu'), description: null }]} />);
+    expect(card('n')).not.toHaveAttribute('title');
   });
 
   it('panel odznaki: data zdobycia, „Przypnij” zapisuje całą listę; niezdobyta - warunek, bez przycisku', async () => {

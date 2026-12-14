@@ -30,14 +30,18 @@ export function badgeName(badge: Badge): string {
   return badge.hidden && !badge.isUnlocked ? 'Tajne osiągnięcie' : (badge.title ?? '');
 }
 
-/** Podpowiedź kafelka (atrybut title): opis zdobytej, warunek niezdobytej; tajna niezdobyta - tylko tekst o tajnym osiągnięciu. */
-function badgeHint(badge: Badge): string {
+/**
+ * Podpowiedź kafelka (atrybut title): opis zdobytej, warunek niezdobytej; tajna niezdobyta - tylko tekst o tajnym osiągnięciu.
+ * Bez opisu - bez podpowiedzi (sama nazwa dublowałaby nazwę dostępną przycisku).
+ */
+function badgeHint(badge: Badge): string | undefined {
   if (badge.hidden && !badge.isUnlocked) return SECRET_TEXT;
-  return (badge.isUnlocked ? badge.description : badge.conditionText) ?? badgeName(badge);
+  return (badge.isUnlocked ? badge.description : badge.conditionText) || undefined;
 }
 
-// Karta „Odznaki” (D-308, układ D-341): „X z Y zdobytych” i grupy wg rangi z licznikami, kompaktowe kafelki w 2 kolumnach; zdobyte z grafiką,
-// niezdobyte z przerywaną ramką i kłódką, przypięte z pinezką, tajne niezdobyte jako „Tajne osiągnięcie”. Klik w odznakę otwiera panel: grafika, nazwa, opis, data albo warunek, „Przypnij”
+// Karta „Odznaki” (D-308, układ D-341): „X z Y zdobytych” i grupy wg rangi z licznikami, kompaktowe kafelki w 2 kolumnach;
+// zdobyte z grafiką, niezdobyte z przerywaną ramką i kłódką, przypięte z pinezką, tajne niezdobyte jako „Tajne osiągnięcie”.
+// Klik w odznakę otwiera panel: grafika, nazwa, opis, data albo warunek, „Przypnij”
 // / „Odepnij” i kolejność przypiętych przyciskami (limit 3 - komunikat przy próbie czwartej). Zapis i limit - w AchievementsProfile.
 export default function BadgeCollection({
   badges,

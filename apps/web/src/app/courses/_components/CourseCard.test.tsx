@@ -21,13 +21,13 @@ const base: CourseAssignmentSummary = {
 const renderCard = (course: CourseAssignmentSummary, active = false) => render(<CourseCard course={course} contentBase="/content" active={active} />);
 
 describe('CourseCard - karta z wysuwanym opisem (D-340)', () => {
-  it('cała karta to jeden link: nazwa „tytuł. status. czas i bloki. akcja”, opis jako aria-describedby; tytuł h3; bez osobnych przycisków', () => {
+  it('cała karta to jeden link: nazwa „tytuł. status. czas. obowiązkowy/opcjonalny. akcja”, opis jako aria-describedby; tytuł h3; bez osobnych przycisków', () => {
     renderCard({ ...base, subtitle: 'Jak nie dać się złapać na maile.' });
 
     const link = screen.getByRole('link');
     expect(screen.getAllByRole('link')).toHaveLength(1);
     expect(link).toHaveAttribute('href', '/courses/course-1');
-    expect(link).toHaveAccessibleName('Rozpoznawanie phishingu. Nie rozpoczęto. 8 min · 0 z 4 bloków. Rozpocznij');
+    expect(link).toHaveAccessibleName('Rozpoznawanie phishingu. Nie rozpoczęto. 8 min. Opcjonalny. Rozpocznij');
     expect(link).toHaveAccessibleDescription('Jak nie dać się złapać na maile.');
     expect(screen.getByRole('heading', { level: 3, name: 'Rozpoznawanie phishingu' })).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
@@ -35,10 +35,17 @@ describe('CourseCard - karta z wysuwanym opisem (D-340)', () => {
     expect(link.querySelector('.bg-accent-solid')).toBeNull();
   });
 
-  it('metadane „N min · Y z Z bloków”, procent i „Rozpocznij →”; bez miniatury - ikona tematu', () => {
+  it('metadane: sam czas (bez liczby bloków); pod paskiem „Opcjonalny”/„Obowiązkowy” zamiast procentu i „Rozpocznij →”; bez miniatury - ikona tematu', () => {
+    const mandatoryCard = renderCard({ ...base, mandatory: true });
+    expect(screen.getByText('Obowiązkowy')).toBeInTheDocument();
+    expect(screen.getByRole('link')).toHaveAccessibleName('Rozpoznawanie phishingu. Nie rozpoczęto. 8 min. Obowiązkowy. Rozpocznij');
+    mandatoryCard.unmount();
+
     const { container } = renderCard(base);
-    expect(screen.getByText('8 min · 0 z 4 bloków')).toBeInTheDocument();
-    expect(screen.getByText('0%')).toBeInTheDocument();
+    expect(screen.getByText('8 min')).toBeInTheDocument();
+    expect(screen.getByText('Opcjonalny')).toBeInTheDocument();
+    expect(screen.queryByText(/blok/)).not.toBeInTheDocument();
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
     expect(screen.getByText('Rozpocznij →')).toBeInTheDocument();
     expect(container.querySelector('img')).toBeNull();
     expect(container.querySelector('svg')).not.toBeNull();
@@ -58,9 +65,9 @@ describe('CourseCard - karta z wysuwanym opisem (D-340)', () => {
   it('rozpoczęty: „W toku · X%”, bloki, „Kontynuuj →”; ukończony: „Ukończony”, wszystkie bloki, 100%, „Podsumowanie →”, zielony pasek', () => {
     const { unmount } = renderCard({ ...base, status: 'IN_PROGRESS', currentBlockIndex: 2 });
     expect(screen.getByText('W toku · 50%')).toBeInTheDocument();
-    expect(screen.getByText('8 min · 2 z 4 bloków')).toBeInTheDocument();
+    expect(screen.getByText('8 min')).toBeInTheDocument();
     expect(screen.getByText('Kontynuuj →')).toBeInTheDocument();
-    expect(screen.getByRole('link')).toHaveAccessibleName('Rozpoznawanie phishingu. W toku · 50%. 8 min · 2 z 4 bloków. Kontynuuj');
+    expect(screen.getByRole('link')).toHaveAccessibleName('Rozpoznawanie phishingu. W toku · 50%. 8 min. Opcjonalny. Kontynuuj');
     unmount();
 
     const { container } = renderCard({ ...base, status: 'COMPLETED', currentBlockIndex: 4, score: 75, completionXp: 100 });
@@ -68,8 +75,8 @@ describe('CourseCard - karta z wysuwanym opisem (D-340)', () => {
     expect(screen.queryByText(/XP/)).not.toBeInTheDocument();
     expect(screen.queryByText(/75/)).not.toBeInTheDocument();
     expect(screen.getByText('Ukończony')).toBeInTheDocument();
-    expect(screen.getByText('8 min · 4 z 4 bloków')).toBeInTheDocument();
-    expect(screen.getByText('100%')).toBeInTheDocument();
+    expect(screen.getByText('8 min')).toBeInTheDocument();
+    expect(screen.queryByText('100%')).not.toBeInTheDocument();
     expect(screen.getByText('Podsumowanie →')).toBeInTheDocument();
     expect(container.querySelector('.bg-success')).not.toBeNull();
   });
@@ -121,7 +128,7 @@ describe('CourseCard - karta z wysuwanym opisem (D-340)', () => {
   it('moduł bez bloków: sam czas, 0% i pusty pasek', () => {
     const { container } = renderCard({ ...base, status: 'IN_PROGRESS', totalBlocks: 0, currentBlockIndex: 0 });
     expect(screen.getByText('8 min')).toBeInTheDocument();
-    expect(screen.getByText('0%')).toBeInTheDocument();
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
     expect(container.querySelector('.bg-accent.h-full')).toBeNull();
   });
 

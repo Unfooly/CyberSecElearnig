@@ -52,6 +52,10 @@ describe('RankingBoard (D-310)', () => {
     const { rerender } = render(<RankingBoard leaderboard={board()} currentUserId="u4" />);
     expect(screen.getAllByText('Ty')).toHaveLength(1);
     expect(screen.getByText('Ty').closest('tr')).toHaveAttribute('data-me', 'true');
+    // D-343 etap 3: własny wiersz na neutralnym szarym tle, nie na fioletowym.
+    const myCell = screen.getByText('Ty').closest('tr')!.querySelector('td, th')!;
+    expect(myCell).toHaveClass('bg-hover');
+    expect(myCell).not.toHaveClass('bg-accent-soft');
 
     rerender(<RankingBoard leaderboard={board({ me: TOP[0] })} currentUserId="u1" />);
     expect(screen.getAllByText('Ty')).toHaveLength(1);

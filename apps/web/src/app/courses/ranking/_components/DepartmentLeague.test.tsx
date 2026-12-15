@@ -19,6 +19,10 @@ describe('DepartmentLeague (D-310)', () => {
   it('kwartał domyślnie: miejsce, nazwa, „Twój dział”, liczba osób z odmianą, punkty na osobę, pasek względem lidera', () => {
     render(<DepartmentLeague quarter={QUARTER} all={ALL} />);
     expect(screen.getByRole('button', { name: 'Q4 2026' })).toHaveAttribute('aria-pressed', 'true');
+    // D-343 etap 3: przełącznik segmentowy - aktywny biały z ramką, nieaktywny bez tła; bez fioletu.
+    expect(screen.getByRole('button', { name: 'Q4 2026' })).toHaveClass('bg-surface', 'border-border-strong', 'text-ink');
+    expect(screen.getByRole('button', { name: 'Cały czas' })).toHaveClass('border-transparent', 'text-muted');
+    expect(screen.getByRole('group', { name: 'Okres rankingu działów' })).toHaveClass('bg-hover', 'border');
     const rows = screen.getAllByTestId('department-row');
     expect(rows[0]).toHaveTextContent(/^1Księgowość5 osób300/);
     expect(rows[1]).toHaveTextContent(/^2ITTwój dział22 osoby150/);

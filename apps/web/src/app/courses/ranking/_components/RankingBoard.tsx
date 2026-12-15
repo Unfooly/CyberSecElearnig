@@ -153,12 +153,12 @@ export default function RankingBoard({ leaderboard, currentUserId }: { leaderboa
 
 function PodiumCard({ entry, isMe }: { entry: LeaderboardEntry; isMe: boolean }) {
   const place = Math.min(Math.max(entry.rank, 1), 3) as 1 | 2 | 3;
-  // Delikatna fioletowa ramka dla 1. miejsca i dla własnej karty („Ty” rozróżnia pigułka); pozostałe - zwykła ramka karty.
+  // Mocniejsza neutralna ramka dla 1. miejsca i dla własnej karty („Ty” rozróżnia pigułka); pozostałe - zwykła ramka karty (D-343).
   const highlighted = isMe || entry.rank === 1;
   return (
     <li
-      className={`card-surface flex min-w-0 flex-col justify-between gap-4 rounded-card border bg-surface p-5 shadow-card ${
-        highlighted ? 'border-accent/60' : 'border-border'
+      className={`card-surface flex min-w-0 flex-col justify-between gap-4 rounded-card border bg-surface p-5 ${
+        highlighted ? 'border-border-strong' : 'border-border'
       }`}
       data-testid="podium-card"
       data-me={isMe || undefined}
@@ -201,7 +201,8 @@ function PodiumCard({ entry, isMe }: { entry: LeaderboardEntry; isMe: boolean })
 }
 
 function RankingRow({ entry, isMe }: { entry: LeaderboardEntry; isMe: boolean }) {
-  const cell = isMe ? 'bg-accent-soft' : '';
+  // D-343: własny wiersz na neutralnym szarym tle (jak lider działów), nie na fioletowym.
+  const cell = isMe ? 'bg-hover' : '';
   return (
     <tr data-testid="ranking-row" data-me={isMe || undefined}>
       <td className={`${cell} px-4 py-3 font-semibold tabular-nums text-muted sm:px-5`}>{entry.rank}</td>

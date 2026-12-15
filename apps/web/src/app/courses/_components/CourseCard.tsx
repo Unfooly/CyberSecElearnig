@@ -84,8 +84,9 @@ export default function CourseCard({ course, contentBase, active = false }: { co
       aria-label={`${course.title}. ${status}. ${meta}. ${action}`}
       aria-describedby={description ? `course-${course.assignmentId}-description` : undefined}
       data-active={active || undefined}
-      className={`card-surface group relative block h-[248px] overflow-hidden rounded-2xl border bg-surface shadow-card transition-shadow hover:shadow-md ${FOCUS_RING} ${
-        active ? 'border-accent ring-1 ring-accent/25' : 'border-border'
+      className={`card-surface group relative block h-[248px] overflow-hidden rounded-card border bg-surface transition-colors ${FOCUS_RING} ${
+        // D-343 etap 3: płasko - bez cienia i poświaty; aktywny moduł wyróżnia sama fioletowa ramka, pozostałe ciemniejsza ramka pod kursorem.
+        active ? 'border-accent' : 'border-border hover:border-border-strong'
       }`}
     >
       <span aria-hidden="true" className="relative flex h-[112px] items-center justify-center overflow-hidden bg-raised">
@@ -93,7 +94,7 @@ export default function CourseCard({ course, contentBase, active = false }: { co
           {hasCover ? (
             <CourseThumbnail contentBase={contentBase} thumbnail={course.thumbnail} title={course.title} className="h-full w-full object-cover" />
           ) : (
-            <span className={`grid h-14 w-14 place-items-center rounded-2xl ${completed ? 'bg-success-soft text-success-ink' : 'bg-accent-soft text-accent-ink'}`}>
+            <span className={`grid h-14 w-14 place-items-center rounded-card ${completed ? 'bg-success-soft text-success-ink' : 'bg-accent-soft text-accent-ink'}`}>
               <Icon size={28} strokeWidth={1.8} />
             </span>
           )}

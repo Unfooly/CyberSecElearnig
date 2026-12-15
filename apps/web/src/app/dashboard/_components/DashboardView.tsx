@@ -24,6 +24,7 @@ import Recommendations from './Recommendations';
 import ReportActions from './ReportActions';
 import { RiskProgressCard } from './RiskCard';
 import DepartmentsRiskTable from './DepartmentsRiskTable';
+import { BOTTOM_ROW, ROW, SPAN_3, SPAN_5, SPAN_6_WIDE, SPAN_7 } from './dashboard-grid';
 import { PhishingTrendChart, TrainingProgressChart } from './TrendCharts';
 import UsersComplianceTable from './UsersComplianceTable';
 
@@ -67,16 +68,6 @@ export function dashboardHref(tab: DashboardTab, days: SummaryPeriodDays): strin
 
 const STACK = 'flex flex-col gap-6 print:gap-3';
 
-// Siatka rzędów kart (D-342): 12 kolumn, karty w rzędzie równej wysokości; komórka to siatka, więc karta rozciąga się na jej wysokość.
-// Rząd 7/5 od xl. Dolny rząd 6/3/3 dopiero od 2xl: przy xl i menu bocznym 228 px kolumna 3/12 ma ~230 px (za wąsko na grupy ryzyka
-// z przyciskami); między md a 2xl działy na całą szerokość, grupy i liga obok siebie.
-const ROW = 'grid items-stretch gap-6 xl:grid-cols-12';
-const SPAN_7 = 'grid min-w-0 xl:col-span-7';
-const SPAN_5 = 'grid min-w-0 xl:col-span-5';
-const BOTTOM_ROW = 'grid items-stretch gap-6 md:grid-cols-2 2xl:grid-cols-12';
-const SPAN_6_WIDE = 'grid min-w-0 md:col-span-2 2xl:col-span-6';
-const SPAN_3 = 'grid min-w-0 2xl:col-span-3';
-
 /**
  * Nieaktywny panel: niewidoczny i bez wysokości, ale ułożony na pełną szerokość. NIE `display:none` - wykresy recharts
  * (`ResponsiveContainer`) mierzyłyby wtedy szerokość 0 i na wydruku zostałyby puste (rozmiar po `beforeprint` przychodzi asynchronicznie,
@@ -99,7 +90,7 @@ function Panel({ id, label, active, children }: { id: DashboardTab; label: strin
 }
 
 function LoadError({ children }: { children: ReactNode }) {
-  return <p className="rounded-card border border-border bg-surface p-5 text-sm text-muted">{children}</p>;
+  return <p className="rounded-2xl border border-border bg-surface p-5 text-sm text-muted">{children}</p>;
 }
 
 // Widok dashboardu administratora (D-238; zakładki D-314 wg makiet „new desig”) bez pobierania danych - używa go /dashboard i podgląd
@@ -107,7 +98,7 @@ function LoadError({ children }: { children: ReactNode }) {
 //  - Przegląd: sześć liczb; „Ryzyko ludzkie & Postęp szkoleń” i „Co zrobić najpierw”; działy obok grup ryzyka i ligi działów,
 //  - Aktywność i symulacje: phishing w czasie i kalendarz; zgłoszenia od zespołu i moduły,
 //  - Zgodność i audyt: status wymogów regulacyjnych; status pracowników i materiały audytowe.
-// W nagłówku przełącznik okresu, neutralny „Eksport CSV” i jedno fioletowe CTA (raport dla zarządu, w zgodności - pakiet dowodów).
+// W nagłówku przełącznik okresu, „Eksport CSV” z obrysem i jedno fioletowe CTA (raport dla zarządu, w zgodności - pakiet dowodów).
 // `null` = dane nie przyszły (błąd API) - karta pokazuje komunikat, reszta strony działa.
 export default function DashboardView({
   summary,
@@ -184,7 +175,7 @@ export default function DashboardView({
           {summary ? (
             <KpiGrid kpis={summary.kpis} reports={insights ? insights.reports : null} />
           ) : (
-            <p role="alert" className="rounded-card bg-danger-soft p-4 text-sm text-danger-ink">
+            <p role="alert" className="rounded-2xl bg-danger-soft p-4 text-sm text-danger-ink">
               Nie udało się wczytać liczb dashboardu. Spróbuj odświeżyć stronę za chwilę.
             </p>
           )}

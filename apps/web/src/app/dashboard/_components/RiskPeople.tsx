@@ -83,7 +83,8 @@ export function RiskPeopleLink() {
         }}
         aria-disabled={blocked || undefined}
         aria-controls="risk-people-results"
-        className={`${CARD_LINK} text-left aria-disabled:cursor-default aria-disabled:hover:no-underline`}
+        // Po wczytaniu listy szary (D-342: fiolet sugerowałby akcję, a ponowne kliknięcie nic nie robi).
+        className={`${CARD_LINK} text-left aria-disabled:cursor-default aria-disabled:text-muted aria-disabled:hover:no-underline`}
       >
         {state.kind === 'loading' ? 'Ładowanie…' : 'Osoby najbardziej narażone'}
         <ArrowRight aria-hidden="true" size={15} strokeWidth={2} />

@@ -41,7 +41,7 @@ export default async function EvidencePage({ searchParams = {} }: { searchParams
         ) : (
           <>
             <PageHeader title="Pakiet dowodów szkoleń" />
-            <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger-ink">
+            <p role="alert" className="rounded-2xl border border-border bg-danger-soft p-4 text-sm text-danger-ink">
               {result.status === 429
                 ? 'Pakiet był pobierany kilka razy w ostatniej minucie. Spróbuj ponownie za chwilę.'
                 : 'Nie udało się przygotować pakietu dowodów. Spróbuj odświeżyć stronę za chwilę.'}

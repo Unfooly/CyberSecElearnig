@@ -53,6 +53,8 @@ describe('ReportActions - jedno fioletowe CTA (D-314)', () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
     render(<ReportActions />);
     expect(screen.getByRole('button', { name: 'Eksport CSV' })).not.toHaveClass('bg-accent-solid');
+    // D-342: przycisk z obrysem (wariant `outline`), nie prawie niewidoczna ramka `secondary`.
+    expect(screen.getByRole('button', { name: 'Eksport CSV' })).toHaveClass('border-ink/20');
     fireEvent.click(screen.getByRole('button', { name: 'Raport dla zarządu' }));
     expect(print).toHaveBeenCalled();
     expect(screen.queryByRole('link', { name: 'Pobierz pakiet dowodów' })).toBeNull();

@@ -24,7 +24,7 @@ export default function DashCard({
   className?: string;
 }) {
   return (
-    <Card className={`flex min-w-0 flex-col !rounded-2xl p-5 sm:p-6 print:break-inside-avoid ${className}`}>
+    <Card radius="2xl" className={`flex min-w-0 flex-col p-5 sm:p-6 print:break-inside-avoid ${className}`}>
       <section aria-labelledby={titleId} className="flex min-w-0 flex-1 flex-col">
         {/* Tytuł ma bazę 12rem: akcja stoi w jednej linii z tytułem, a spada pod niego dopiero, gdy obok nie zmieści się 12rem tytułu. */}
         <div className="mb-5 flex min-h-6 flex-wrap items-start gap-x-4 gap-y-2">

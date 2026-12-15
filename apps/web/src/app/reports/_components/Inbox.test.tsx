@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import DepartmentInbox from './DepartmentInbox';
 import ReportDetail from './ReportDetail';
 import type { AdminInboxItem, AdminReportDetail } from '@/lib/threat-report-types';
@@ -161,6 +161,33 @@ describe('skrzynka zgłoszeń (web)', () => {
       expect(save).toHaveAttribute('aria-disabled', 'true');
       expect(document.activeElement).toBe(save); // fokus nie spada na <body>
       expect(screen.getByText(/<script>alert\(1\)<\/script> Kliknij/)).toBeInTheDocument(); // treść nadal widoczna (nie zniknęła po akcji)
+    });
+
+    it('status wybrany natychmiast po pokazaniu zgłoszenia nie ginie (wcześniej kasował go spóźniony efekt)', async () => {
+      fetchMock.mockResolvedValueOnce(ok(detail()));
+      // Wolny komputer: scheduler Reacta oddaje wątek po 5 ms, więc efekty pasywne idą osobnym zadaniem PO pokazaniu przełącznika. Zegar
+      // skaczący o 10 ms wymusza to zawsze (inaczej błąd wychodzi tylko pod obciążeniem), a klik trafia dokładnie w tę przerwę.
+      let clock = performance.now();
+      const now = vi.spyOn(performance, 'now').mockImplementation(() => (clock += 10));
+      let clicked = false;
+      const observer = new MutationObserver(() => {
+        const radio = document.querySelector<HTMLInputElement>('input[name="report-status"][value="IN_REVIEW"]');
+        if (!radio || clicked) return;
+        clicked = true;
+        radio.click();
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+      try {
+        render(<ReportDetail id="r1" />);
+        await screen.findByText('Treść wiadomości', {}, { timeout: 4000 });
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 50))); // dokończ zaległe efekty i rendery spoza `act`
+      } finally {
+        observer.disconnect();
+        now.mockRestore();
+      }
+      expect(clicked).toBe(true);
+      expect(screen.getByRole('radio', { name: 'W analizie' })).toBeChecked();
+      expect(screen.getByRole('button', { name: 'Zapisz status' })).toHaveAttribute('aria-disabled', 'false');
     });
 
     describe('D-314: dwie kolumny', () => {

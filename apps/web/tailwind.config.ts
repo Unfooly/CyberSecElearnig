@@ -79,7 +79,7 @@ const config: Config = {
         // Cały stos w zmiennej - `var()` bez wartości w środku listy unieważniłby całą deklarację.
         sans: ['var(--font-ui)'],
         // Wyłącznie numer sprawy i treść dokumentów w teczce (BRAND.md) - nie do nagłówków ani UI.
-        typewriter: ['var(--font-typewriter)', '"Courier Prime"', 'ui-monospace', 'monospace'],
+        typewriter: ['var(--font-typewriter)', 'var(--font-typewriter-ext)', '"Courier Prime Fallback"', '"Courier Prime"', 'ui-monospace', 'monospace'],
       },
       // `text-xs` ze zmiennych (D-316): 12/16 px poza panelem, 13/20 px w panelu po zalogowaniu - opisy pomocnicze i daty nie mniejsze niż 13 px.
       fontSize: { xs: ['var(--fs-xs)', { lineHeight: 'var(--lh-xs)' }] },

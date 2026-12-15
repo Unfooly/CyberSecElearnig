@@ -126,11 +126,11 @@ theme: {
 
 ## Typografia
 
-- Font UI: **Plus Jakarta Sans** (Google Fonts / `next/font/google`), wagi 500, 600, 700, 800. Fallback: `system-ui`.
+- Font UI: **Plus Jakarta Sans** (pliki w repo: `apps/web/src/app/fonts`, `next/font/local`), wagi 500, 600, 700, 800. Fallback: `system-ui`.
 - H1 strony: 28 px / 800 / letter-spacing -0.02em. H2 sekcji/karty: 18 px / 700. Tekst: 14 px / 500, line-height 1.5.
 - Liczby KPI: 32 px / 800 / letter-spacing -0.03em; jednostka obok w 16 px / 600 / muted.
 - Nagłówki tabel: 12 px / 700 / uppercase / letter-spacing 0.04em / muted.
-- Font „maszynowy” (wyjątek, D-081): **Courier Prime** (`next/font/google`, self-hosted, klasa Tailwind `font-typewriter`),
+- Font „maszynowy” (wyjątek, D-081): **Courier Prime** (`next/font/local`, pliki w repo, klasa Tailwind `font-typewriter`),
   wagi 400 i 700 - WYŁĄCZNIE numer sprawy w odprawie i treść dokumentów w teczce sprawy. Nigdzie indziej (nagłówki, przyciski,
   tekst maszyny do pisania w odprawie - ten jest w Plus Jakarta Sans, „maszynowość” daje sama animacja pisania).
 

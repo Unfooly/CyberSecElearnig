@@ -2,6 +2,33 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Fonty zastępcze na czas ładowania (pliki: fonts.ts): Arial o wymiarach dopasowanych do właściwego fontu, żeby tekst nie skakał po
+   podmianie. Wartości wyliczone przez next/font/google - te same co przed przeniesieniem fontów do repo. */
+@font-face {
+  font-family: 'Plus Jakarta Sans Fallback';
+  src: local('Arial');
+  ascent-override: 98.88%;
+  descent-override: 21.15%;
+  line-gap-override: 0%;
+  size-adjust: 104.98%;
+}
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial');
+  ascent-override: 90.49%;
+  descent-override: 22.56%;
+  line-gap-override: 0%;
+  size-adjust: 107.06%;
+}
+@font-face {
+  font-family: 'Courier Prime Fallback';
+  src: local('Arial');
+  ascent-override: 58.08%;
+  descent-override: 25.41%;
+  line-gap-override: 0%;
+  size-adjust: 134.5%;
+}
+
 /* Tokeny marki Unfooly (docs/brand/BRAND.md). `[data-theme='light']` - jasna wyspa wewnątrz ciemnego motywu (D-270): przedmioty
    udające prawdziwe programy i dokumenty w odtwarzaczu (klient poczty, przeglądarka, teczka, kartki, zbliżenia z przezroczystym tłem
    rysowane pod jasne tło, D-101) zostają jasne na ciemnej ramce. Ten sam blok = ta sama paleta, bez kopii wartości. */
@@ -78,7 +105,7 @@
   --danger-soft-c: #fdecea;
 
   /* Typografia (D-316): font marki i `text-xs` 12/16 px; panel po zalogowaniu nadpisuje niżej ([data-ui='saas']). */
-  --font-ui: var(--font-jakarta), 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-ui: var(--font-jakarta), var(--font-jakarta-ext), 'Plus Jakarta Sans Fallback', 'Plus Jakarta Sans', system-ui, sans-serif;
   --fs-xs: 12px;
   --lh-xs: 16px;
 
@@ -227,7 +254,7 @@ body:has([data-theme='dark']) {
    `ThemeScope` byłaby zignorowana - wagę i krój ustawiaj na elementach wewnątrz. Jasna wyspa (`data-theme="light"`, D-270) wewnątrz panelu
    wróciłaby do tokenów z :root (Jakarta, `text-xs` 12 px) - dziś wysp w panelu nie ma; dodając taką, powtórz tam te trzy tokeny. */
 [data-ui='saas'] {
-  --font-ui: var(--font-inter), 'Inter', system-ui, sans-serif;
+  --font-ui: var(--font-inter), var(--font-inter-ext), 'Inter Fallback', 'Inter', system-ui, sans-serif;
   --fs-xs: 13px;
   --lh-xs: 20px;
   font-family: var(--font-ui);

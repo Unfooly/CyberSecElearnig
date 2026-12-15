@@ -46,6 +46,22 @@ describe('typografia panelu (D-316)', () => {
     expect(panel).toMatch(/font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';/);
   });
 
+  it('fonty z repo: podzbiór latin, potem latin-ext (polskie litery), dopiero potem font zastępczy; build nie sięga do Google', () => {
+    // Font zastępczy przed `-ext` przejąłby ą, ł, ż... (tych liter nie ma w podzbiorze latin).
+    expect(topBlock(":root,\n[data-theme='light']")).toContain("--font-ui: var(--font-jakarta), var(--font-jakarta-ext), 'Plus Jakarta Sans Fallback',");
+    expect(topBlock("[data-ui='saas']")).toContain("--font-ui: var(--font-inter), var(--font-inter-ext), 'Inter Fallback',");
+    const theme = resolveConfig(tailwindConfig).theme as unknown as { fontFamily: Record<string, string[]> };
+    expect(theme.fontFamily.typewriter.slice(0, 3)).toEqual(['var(--font-typewriter)', 'var(--font-typewriter-ext)', '"Courier Prime Fallback"']);
+
+    const app = join(__dirname, '..', 'app');
+    const fonts = readFileSync(join(app, 'fonts.ts'), 'utf8');
+    for (const source of [fonts, readFileSync(join(app, 'layout.tsx'), 'utf8')]) expect(source).not.toMatch(/from 'next\/font\/google'/);
+    const files = [...fonts.matchAll(/'(\.\/fonts\/[^']+\.woff2)'/g)].map((match) => match[1]);
+    expect(files).toHaveLength(8);
+    for (const file of files) expect(readFileSync(join(app, file)).subarray(0, 4).toString('latin1')).toBe('wOF2');
+    for (const name of ['Plus Jakarta Sans', 'Inter', 'Courier Prime']) expect(css).toContain(`font-family: '${name} Fallback';`);
+  });
+
   it('wygładzanie `antialiased` wyłącznie w ciemnym motywie - nigdy na body ani w jasnym', () => {
     const antialiased = declarationsOf('-webkit-font-smoothing').filter((item) => item.value === 'antialiased');
     expect(antialiased.map((item) => item.selector)).toEqual(["[data-theme='dark']"]);

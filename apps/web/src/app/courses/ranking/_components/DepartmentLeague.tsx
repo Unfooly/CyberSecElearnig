@@ -31,7 +31,7 @@ export default function DepartmentLeague({ quarter, all }: { quarter: Department
             się, gdy są co najmniej dwa takie działy.
           </InfoTip>
         </div>
-        <div role="group" aria-label="Okres rankingu działów" className="flex gap-0.5 rounded-[10px] bg-paper p-0.5">
+        <div role="group" aria-label="Okres rankingu działów" className="flex gap-0.5 rounded-btn border border-border bg-hover p-0.5">
           {(
             [
               ['quarter', quarterLabel],
@@ -43,8 +43,9 @@ export default function DepartmentLeague({ quarter, all }: { quarter: Department
               type="button"
               aria-pressed={period === key}
               onClick={() => setPeriod(key)}
-              className={`inline-flex h-11 items-center rounded-[8px] px-3.5 text-sm font-semibold ${FOCUS_RING} focus-visible:outline-offset-[-2px] ${
-                period === key ? 'bg-accent-soft text-accent-ink' : 'text-ink hover:bg-raised'
+              className={`inline-flex h-11 items-center rounded border px-3.5 text-sm ${FOCUS_RING} focus-visible:outline-offset-[-2px] ${
+                // D-343: przełącznik segmentowy jak okres na Dashboardzie - szary tor, aktywny biały z ramką.
+                period === key ? 'border-border-strong bg-surface font-semibold text-ink' : 'border-transparent font-medium text-muted hover:text-ink'
               }`}
             >
               {label}

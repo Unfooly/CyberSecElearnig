@@ -112,7 +112,7 @@ export default function ActivityTimeline({ initial, contentBase, now }: { initia
                   {group.heading}
                 </h3>
                 {/* Dzień = jedna ramka, wiersze rozdzielone liniami (makieta D-341). */}
-                <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+                <ul className="divide-y divide-border overflow-hidden rounded-card border border-border">
                   {group.items.map((item) => (
                     <li key={item.key} className="flex items-center justify-between gap-4 p-3.5 transition-colors hover:bg-paper" data-testid="activity-item">
                       <div className="flex min-w-0 items-center gap-3.5">
@@ -123,7 +123,7 @@ export default function ActivityTimeline({ initial, contentBase, now }: { initia
                         </div>
                       </div>
                       {item.xp !== null && (
-                        <span className="shrink-0 rounded-lg bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-ink tabular-nums">+{item.xp} XP</span>
+                        <span className="shrink-0 rounded border border-border px-2 py-0.5 text-xs font-semibold text-ink tabular-nums">+{item.xp} XP</span>
                       )}
                     </li>
                   ))}

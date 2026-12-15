@@ -58,7 +58,7 @@ export default function LevelCard({
       aria-labelledby={overview ? 'level-heading' : undefined}
       aria-label={overview ? undefined : 'Twój postęp'}
       data-testid="level-card"
-      className="relative mb-6 overflow-hidden rounded-2xl border border-zinc-800 bg-[#0F1219] p-6 shadow-md sm:p-7"
+      className="relative mb-6 overflow-hidden rounded-card border border-zinc-800 bg-[#0F1219] p-6 sm:p-7"
     >
       {/* Głęboka, subtelna poświata - bez neonu. */}
       <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_85%_0%,rgba(124,58,237,0.22),transparent_55%)]" />
@@ -86,7 +86,7 @@ export default function LevelCard({
           {tiles.map((tile) => (
             <div
               key={tile.label}
-              className="flex min-w-0 items-baseline justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 sm:flex-col sm:items-stretch sm:justify-start sm:gap-0 sm:py-3.5 sm:text-center"
+              className="flex min-w-0 items-baseline justify-between gap-3 rounded-btn border border-white/10 bg-white/[0.04] px-4 py-3 sm:flex-col sm:items-stretch sm:justify-start sm:gap-0 sm:py-3.5 sm:text-center"
             >
               <dt className="min-w-0 text-xs text-zinc-400 sm:order-2 sm:mt-0.5">
                 {tile.kicker && (
@@ -124,7 +124,7 @@ function LevelProgress({ overview }: { overview: LevelOverview }) {
         aria-valuenow={percent}
         className="mt-3 h-2 overflow-hidden rounded-full bg-zinc-800"
       >
-        <div className="h-full rounded-full bg-gradient-to-r from-purple-500 to-indigo-400" style={{ width: `${percent}%` }} />
+        <div className="h-full rounded-full bg-purple-500" style={{ width: `${percent}%` }} />
       </div>
       <p className="mt-1.5 text-xs text-zinc-400 tabular-nums">
         Do poziomu {nextLevel}: {XP.format(missingXp)} XP

@@ -15,16 +15,16 @@ export default function CoursesLoading() {
         <div className="mb-6 h-12 w-72 rounded-lg bg-border motion-safe:animate-pulse" />
         <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
           <div className="space-y-6 xl:col-span-9">
-            <div className="h-[250px] rounded-2xl bg-surface motion-safe:animate-pulse" />
+            <div className="h-[250px] rounded-card bg-surface motion-safe:animate-pulse" />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {[0, 1, 2, 3].map((index) => (
-                <div key={index} className="h-[248px] rounded-2xl bg-surface motion-safe:animate-pulse" />
+                <div key={index} className="h-[248px] rounded-card bg-surface motion-safe:animate-pulse" />
               ))}
             </div>
           </div>
           <div className="space-y-5 xl:col-span-3">
-            <div className="h-[420px] rounded-2xl bg-surface motion-safe:animate-pulse" />
-            <div className="h-[180px] rounded-2xl bg-surface motion-safe:animate-pulse" />
+            <div className="h-[420px] rounded-card bg-surface motion-safe:animate-pulse" />
+            <div className="h-[180px] rounded-card bg-surface motion-safe:animate-pulse" />
           </div>
         </div>
       </div>

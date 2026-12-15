@@ -73,7 +73,7 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
   return (
     <section
       aria-labelledby="next-case-heading"
-      className="grid min-h-[250px] grid-cols-1 overflow-hidden rounded-2xl border border-zinc-800 bg-[#0F1219] shadow-md md:grid-cols-12"
+      className="grid min-h-[250px] grid-cols-1 overflow-hidden rounded-card border border-zinc-800 bg-[#0F1219] md:grid-cols-12"
     >
       <div className="flex min-w-0 flex-col justify-between p-6 sm:p-7 md:col-span-7">
         <div>
@@ -108,7 +108,7 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
                   aria-valuenow={percent}
                   className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-800"
                 >
-                  <div className="h-full rounded-full bg-gradient-to-r from-purple-500 to-indigo-400" style={{ width: `${percent}%` }} />
+                  <div className="h-full rounded-full bg-purple-500" style={{ width: `${percent}%` }} />
                 </div>
                 <span className="text-sm font-semibold text-white [font-variant-numeric:tabular-nums]">{percent}%</span>
               </div>

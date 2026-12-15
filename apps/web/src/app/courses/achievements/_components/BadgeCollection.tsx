@@ -131,7 +131,7 @@ export default function BadgeCollection({
                         data-testid="achievement-card"
                         data-code={badge.code}
                         data-unlocked={badge.isUnlocked}
-                        className={`flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                        className={`flex w-full items-center gap-2.5 rounded-card border p-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                           badge.isUnlocked ? 'border-border bg-surface hover:border-accent hover:bg-paper' : 'border-dashed border-border-strong bg-paper text-muted hover:border-accent'
                         }`}
                       >

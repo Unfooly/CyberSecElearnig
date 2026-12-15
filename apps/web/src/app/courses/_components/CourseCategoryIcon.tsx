@@ -27,7 +27,7 @@ const TONES: Record<CourseIconTone, string> = {
 export default function CourseCategoryIcon({ category, tone = 'acc' }: { category: string; tone?: CourseIconTone }) {
   const Icon = categoryIcon(category);
   return (
-    <div className={`flex h-24 items-center justify-center rounded-xl ${TONES[tone]}`} aria-hidden="true">
+    <div className={`flex h-24 items-center justify-center rounded-card ${TONES[tone]}`} aria-hidden="true">
       <Icon size={28} strokeWidth={2} />
     </div>
   );

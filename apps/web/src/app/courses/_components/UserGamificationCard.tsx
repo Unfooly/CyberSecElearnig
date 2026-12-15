@@ -67,12 +67,12 @@ export default function UserGamificationCard({
             <AvatarDisplay avatarUrl={overview.avatarUrl} size="lg" label="Twój avatar" initials={initialsOf(name)} />
           </span>
           {name && <p className="mt-3 text-base font-bold">{name}</p>}
-          <p className="mt-1.5 rounded-full bg-accent-soft px-3 py-0.5 text-sm font-semibold text-accent-ink [font-variant-numeric:tabular-nums]">
+          <p className="mt-1.5 rounded border border-border px-2 py-0.5 text-sm font-semibold text-ink[font-variant-numeric:tabular-nums]">
             Poziom {overview.level}
           </p>
         </div>
 
-        <dl className={`mt-4 grid gap-2 rounded-xl bg-raised p-3 text-center ${stats.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        <dl className={`mt-4 grid gap-2 rounded-btn bg-raised p-3 text-center ${stats.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
           {stats.map((stat) => (
             <div key={stat.label} className="flex flex-col-reverse">
               <dt className="text-xs text-muted">{stat.label}</dt>

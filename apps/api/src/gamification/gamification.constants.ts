@@ -42,8 +42,11 @@ export const CURIOUS_DETECTIVE_EASTER_EGG = 'ciekawski-detektyw';
 export const COURSE_COMPLETION_XP = 100;
 export const PERFECT_SCORE_XP = 50;
 
-// Ranking organizacji (D-112): pierwsza dziesiątka + pozycja pytającego.
-export const LEADERBOARD_LIMIT = 10;
+// Ranking organizacji (D-112): pierwsza dwudziestka (D-346; wcześniej dziesiątka) + pozycja pytającego.
+export const LEADERBOARD_LIMIT = 20;
+// Okresy rankingu osób (D-346): cały czas albo bieżący miesiąc / tydzień (od poniedziałku) w strefie organizacji.
+export const LEADERBOARD_PERIODS = ['all', 'month', 'week'] as const;
+export type LeaderboardPeriod = (typeof LEADERBOARD_PERIODS)[number];
 // Ranking osób od tylu AKTYWNYCH kont w organizacji (D-309); poniżej - niedostępny (prywatność małych zespołów).
 export const LEADERBOARD_MIN_PEOPLE = 5;
 

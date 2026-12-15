@@ -13,6 +13,7 @@ import {
   COURSE_COMPLETION_XP,
   LEADERBOARD_LIMIT,
   LEADERBOARD_MIN_PEOPLE,
+  LeaderboardPeriod,
   LeaderboardScope,
   MAX_PINNED_ACHIEVEMENTS,
   MODULE_1_SLUG,
@@ -29,7 +30,7 @@ import { BadgeListItemDto } from './dto/badge-list-item.dto';
 import { LeaderboardDto, LeaderboardEntryDto, PinnedAchievementDto } from './dto/leaderboard-entry.dto';
 import { DepartmentLeaderboardDto, DepartmentPeriod } from './dto/department-leaderboard.dto';
 import { buildLeague, leagueCompletions, quarterRange } from '../dashboard/dashboard-standing';
-import { safeTimeZone } from '../common/zoned-day';
+import { safeTimeZone, zonedDayStart, zonedMonthStart, zonedWeekday } from '../common/zoned-day';
 import { UserGamificationSummaryDto } from './dto/user-gamification-summary.dto';
 
 /** Data z postępu albo null (brak, śmieci albo data „zero” z formatu sprzed silnika - readProgress wstawia wtedy 1970). */
@@ -37,6 +38,11 @@ function validDate(value: unknown): Date | null {
   if (typeof value !== 'string') return null;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) || date.getTime() <= 0 ? null : date;
+}
+
+/** Początek okresu rankingu (D-346) w strefie organizacji: 1. dzień miesiąca albo poniedziałek, północ. */
+export function leaderboardPeriodStart(period: Exclude<LeaderboardPeriod, 'all'>, now: Date, timeZone: string): Date {
+  return period === 'month' ? zonedMonthStart(now, timeZone) : zonedDayStart(now, timeZone, -((zonedWeekday(now, timeZone) + 6) % 7));
 }
 
 export interface CourseCompletionResult {
@@ -485,20 +491,41 @@ export class GamificationService {
    * organizationId i userId (requestera) pochodzą WYŁĄCZNIE z JWT
    * (GamificationController) - nigdy z query. `scope=department` filtruje
    * dodatkowo po dziale REQUESTERA (nie przyjmuje departmentId od klienta),
-   * a brak działu daje pusty ranking, nie błąd.
+   * a brak działu daje pusty ranking, nie błąd. `departmentId` (filtr na
+   * ekranie, D-346) działa wyłącznie dla działów organizacji z JWT od 5
+   * aktywnych osób; każdy inny - ta sama odpowiedź `available: false`.
    */
-  async getLeaderboard(organizationId: string, userId: string, scope: LeaderboardScope, acceptLanguage?: string): Promise<LeaderboardDto> {
+  async getLeaderboard(
+    organizationId: string,
+    userId: string,
+    scope: LeaderboardScope,
+    acceptLanguage?: string,
+    filter: { period?: LeaderboardPeriod; departmentId?: string; now?: Date } = {},
+  ): Promise<LeaderboardDto> {
+    const period = filter.period ?? 'all';
     return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+      const empty = { total: 0, departments: [], top: [], me: null };
       // Ranking wyłączony przez admina organizacji (D-112): bez wpisów, klient chowa sekcję. `organizations` nie ma RLS - jawny
       // warunek na id organizacji z JWT.
-      const organization = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { leaderboardEnabled: true } });
-      if (!organization.leaderboardEnabled) return { enabled: false, available: false, top: [], me: null };
+      const organization = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { leaderboardEnabled: true, timezone: true } });
+      if (!organization.leaderboardEnabled) return { enabled: false, available: false, ...empty };
       // Organizacja poniżej LEADERBOARD_MIN_PEOPLE aktywnych osób: ranking osób niedostępny (D-309) - przy kilku osobach miejsce
       // w rankingu to praktycznie wynik konkretnego kolegi. Konta operatorów platformy (SUPER_ADMIN) nie dobijają do progu (jak liga
       // działów, D-240).
       const countable = { organizationId, status: UserStatus.ACTIVE, role: { not: Role.SUPER_ADMIN } };
       const active = await tx.user.count({ where: countable });
-      if (active < LEADERBOARD_MIN_PEOPLE) return { enabled: true, available: false, top: [], me: null };
+      if (active < LEADERBOARD_MIN_PEOPLE) return { enabled: true, available: false, ...empty };
+
+      // Działy od LEADERBOARD_MIN_PEOPLE aktywnych osób: lista do filtra i jedyne, których nazwę pokazujemy przy wpisie - jak liga
+      // działów, która mniejszych nie pokazuje (inaczej ranking zdradzałby skład małego działu).
+      const departmentSizes = await tx.user.groupBy({ by: ['departmentId'], where: { ...countable, departmentId: { not: null } }, _count: { _all: true } });
+      const sizeOf = new Map(
+        departmentSizes.flatMap((row) => (row.departmentId && row._count._all >= LEADERBOARD_MIN_PEOPLE ? [[row.departmentId, row._count._all] as const] : [])),
+      );
+      const departments =
+        sizeOf.size === 0
+          ? []
+          : await tx.department.findMany({ where: { organizationId, id: { in: [...sizeOf.keys()] } }, select: { id: true, name: true }, orderBy: { name: 'asc' } });
 
       let departmentId: string | undefined;
       if (scope === 'department') {
@@ -506,13 +533,16 @@ export class GamificationService {
         const requester = await tx.user.findFirst({ where: { organizationId, id: userId }, select: { departmentId: true } });
         // Brak działu: ranking działu nie ma kogo pokazać - `available: true` z pustą listą (nie próg 5 osób).
         if (!requester?.departmentId) {
-          return { enabled: true, available: true, top: [], me: null };
+          return { enabled: true, available: true, ...empty, departments };
         }
         departmentId = requester.departmentId;
-        // Ten sam próg dla rankingu działu - mały dział to też kilka konkretnych osób.
-        if ((await tx.user.count({ where: { ...countable, departmentId } })) < LEADERBOARD_MIN_PEOPLE) {
-          return { enabled: true, available: false, top: [], me: null };
-        }
+      } else {
+        departmentId = filter.departmentId;
+      }
+      // Ten sam próg dla rankingu działu - mały dział to też kilka konkretnych osób. Dział z zapytania spoza listy (cudzy, nieistniejący,
+      // za mały) wygląda dla klienta tak samo.
+      if (departmentId !== undefined && !sizeOf.has(departmentId)) {
+        return { enabled: true, available: false, ...empty, departments };
       }
       // Tylko konta AKTYWNE: zaproszeni/zaimportowani, którzy nigdy nie weszli na platformę, nie trafiają do rankingu (minimum
       // danych, D-112). Ta sama grupa osób co próg (`countable`): konta operatorów platformy nie zajmują miejsc w rankingu klienta.
@@ -532,42 +562,48 @@ export class GamificationService {
         department: { select: { name: true } },
       } as const;
 
-      const topUsers = await tx.user.findMany({
-        where: scopeWhere,
-        // xp desc jako główne kryterium, createdAt asc jako deterministyczny
-        // tie-break (bez tego kolejność remisów byłaby niezdefiniowana i
-        // migotałaby między odświeżeniami).
-        // + id asc: pełny, jednoznaczny porządek także przy tym samym XP i dacie konta (import w jednej milisekundzie) - ten sam
-        // porządek liczy pozycję pytającego niżej.
-        orderBy: [{ xp: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }],
-        take: LEADERBOARD_LIMIT,
-        select,
-      });
+      // Okres (D-346): XP z bieżącego miesiąca/tygodnia zamiast sumy z konta; w rankingu tylko osoby, które coś w nim zdobyły.
+      const periodXp = period === 'all' ? null : await this.periodXp(tx, organizationId, scopeWhere, period, safeTimeZone(organization.timezone), filter.now ?? new Date());
+      const xpOf = (user: { id: string; xp: number }) => (periodXp ? (periodXp.get(user.id) ?? 0) : user.xp);
+
+      const topUsers = periodXp
+        ? await this.periodTop(tx, scopeWhere, periodXp, select)
+        : await tx.user.findMany({
+            where: scopeWhere,
+            // xp desc jako główne kryterium, createdAt asc jako deterministyczny
+            // tie-break (bez tego kolejność remisów byłaby niezdefiniowana i
+            // migotałaby między odświeżeniami).
+            // + id asc: pełny, jednoznaczny porządek także przy tym samym XP i dacie konta (import w jednej milisekundzie) - ten sam
+            // porządek liczy pozycję pytającego niżej.
+            orderBy: [{ xp: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }],
+            take: LEADERBOARD_LIMIT,
+            select,
+          });
 
       // Miejsce przy remisie takie samo (D-309): 1 + liczba osób z WIĘKSZYM XP („1, 2, 2, 4”). Kolejność wierszy w remisie dalej
       // deterministyczna (createdAt, id), ale numer miejsca wspólny.
       const topRanks: number[] = [];
       topUsers.forEach((user, index) => {
-        topRanks.push(index > 0 && topUsers[index - 1].xp === user.xp ? topRanks[index - 1] : index + 1);
+        topRanks.push(index > 0 && xpOf(topUsers[index - 1]) === xpOf(user) ? topRanks[index - 1] : index + 1);
       });
       let meUser = topUsers.find((user) => user.id === userId) ?? null;
       let meRank = meUser ? topRanks[topUsers.indexOf(meUser)] : 0;
-      if (!meUser) {
+      // W okresie pytający bez XP nie ma miejsca (nikogo z zerem nie ma na liście).
+      if (!meUser && (!periodXp || periodXp.has(userId))) {
         meUser = await tx.user.findFirst({ where: { ...scopeWhere, id: userId }, select });
         if (meUser) {
-          meRank = (await tx.user.count({ where: { ...scopeWhere, xp: { gt: meUser.xp } } })) + 1;
+          const mine = xpOf(meUser);
+          const ahead = periodXp ? [...periodXp.values()].filter((xp) => xp > mine).length : await tx.user.count({ where: { ...scopeWhere, xp: { gt: mine } } });
+          meRank = ahead + 1;
         }
       }
 
       const listed = meUser && !topUsers.includes(meUser) ? [...topUsers, meUser] : topUsers;
-      // Nazwę działu pokazujemy tylko dla działów od LEADERBOARD_MIN_PEOPLE aktywnych osób - jak liga działów, która mniejszych nie
-      // pokazuje (inaczej ranking zdradzałby skład małego działu).
-      const listedDepartments = [...new Set(listed.map((user) => user.departmentId).filter((id): id is string => id !== null))];
-      const departmentSizes =
-        listedDepartments.length === 0
-          ? []
-          : await tx.user.groupBy({ by: ['departmentId'], where: { ...countable, departmentId: { in: listedDepartments } }, _count: { _all: true } });
-      const shownDepartments = new Set(departmentSizes.filter((row) => row._count._all >= LEADERBOARD_MIN_PEOPLE).map((row) => row.departmentId));
+      const modulesByUser = await this.modulesFor(
+        tx,
+        organizationId,
+        listed.map((user) => user.id),
+      );
       const pinnedByUser = await this.pinnedFor(tx, organizationId, userId, listed, await this.viewerLocale(tx, organizationId, userId, acceptLanguage));
       const toEntry = (user: (typeof listed)[number], rank: number): LeaderboardEntryDto => {
         const fallback = initialsFromEmail(user.email);
@@ -575,13 +611,15 @@ export class GamificationService {
           rank,
           userId: user.id,
           firstName: user.firstName || fallback.firstName,
-          // Tylko inicjał nazwiska (D-112): ranking widzą wszyscy pracownicy organizacji.
-          // Array.from: pierwszy znak Unicode (nie pół pary zastępczej).
+          // Pełne nazwisko (D-346, decyzja właściciela; wcześniej sam inicjał, D-112): ranking widzą wszyscy pracownicy organizacji.
+          lastName: user.lastName?.trim() || null,
+          // Inicjał do awatara i gdy konto nie ma nazwiska. Array.from: pierwszy znak Unicode (nie pół pary zastępczej).
           lastInitial: (Array.from(user.lastName?.trim() ?? '')[0] || fallback.lastName).toLocaleUpperCase('pl-PL'),
           avatarUrl: user.avatarUrl,
-          department: user.departmentId && shownDepartments.has(user.departmentId) ? (user.department?.name ?? null) : null,
+          department: user.departmentId && sizeOf.has(user.departmentId) ? (user.department?.name ?? null) : null,
           level: user.level,
-          xp: user.xp,
+          xp: xpOf(user),
+          modules: modulesByUser.get(user.id) ?? { completed: 0, total: 0 },
           pinned: pinnedByUser.get(user.id) ?? [],
         };
       };
@@ -589,10 +627,79 @@ export class GamificationService {
       return {
         enabled: true,
         available: true,
+        total: departmentId === undefined ? active : (sizeOf.get(departmentId) ?? 0),
+        departments,
         top: topUsers.map((user, index) => toEntry(user, topRanks[index])),
         me: meUser ? toEntry(meUser, meRank) : null,
       };
     });
+  }
+
+  /**
+   * XP zdobyte w bieżącym miesiącu albo tygodniu (D-346), tylko osoby z wynikiem > 0. Dziennika XP nie ma - składamy je z tych samych
+   * dat i kwot co oś czasu (D-307): ukończone moduły (także powtórzone) z premią za 100% i odznaki z `xpReward`. Odznaka przyznana
+   * wstecznie (D-111) nie dała XP, a ma dawną datę zdobycia - wliczy się tylko, gdy ta data wypada w okresie. Liczy baza (groupBy),
+   * warunek na osobach ten sam co w rankingu, obok jawnego `organizationId`.
+   */
+  private async periodXp(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    user: Prisma.UserWhereInput,
+    period: Exclude<LeaderboardPeriod, 'all'>,
+    timeZone: string,
+    now: Date,
+  ): Promise<Map<string, number>> {
+    const since = leaderboardPeriodStart(period, now, timeZone);
+    const completed = { organizationId, user, status: AssignmentStatus.COMPLETED, completedAt: { gte: since } };
+    const completions = await tx.courseAssignment.groupBy({ by: ['userId'], where: completed, _count: { _all: true } });
+    const perfect = await tx.courseAssignment.groupBy({ by: ['userId'], where: { ...completed, score: 100 }, _count: { _all: true } });
+    const unlocked = await tx.userBadge.findMany({
+      where: { organizationId, user, unlockedAt: { gte: since }, badge: { xpReward: { gt: 0 } } },
+      select: { userId: true, badge: { select: { xpReward: true } } },
+    });
+    const xp = new Map<string, number>();
+    const add = (id: string, amount: number) => xp.set(id, (xp.get(id) ?? 0) + amount);
+    completions.forEach((row) => add(row.userId, row._count._all * COURSE_COMPLETION_XP));
+    perfect.forEach((row) => add(row.userId, row._count._all * PERFECT_SCORE_XP));
+    unlocked.forEach((row) => add(row.userId, row.badge.xpReward));
+    return xp;
+  }
+
+  /** Pierwsze LEADERBOARD_LIMIT osób okresu w tym samym porządku co ranking całościowy (XP, data konta, id). */
+  private async periodTop<S extends Prisma.UserSelect>(
+    tx: Prisma.TransactionClient,
+    where: Prisma.UserWhereInput,
+    xp: Map<string, number>,
+    select: S,
+  ) {
+    const order = [...xp.values()].sort((a, b) => b - a);
+    const cutoff = order[Math.min(order.length, LEADERBOARD_LIMIT) - 1];
+    if (cutoff === undefined) return [];
+    // Osoby z XP co najmniej takim, jak ostatnie miejsce listy (przy remisie może ich być więcej niż limit); o kolejności remisu decyduje
+    // porządek z bazy - sortowanie w JS jest stabilne.
+    const ids = [...xp].filter(([, value]) => value >= cutoff).map(([id]) => id);
+    const users = await tx.user.findMany({ where: { ...where, id: { in: ids } }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], select });
+    const xpById = (user: unknown) => xp.get((user as { id: string }).id) ?? 0;
+    return users.sort((a, b) => xpById(b) - xpById(a)).slice(0, LEADERBOARD_LIMIT);
+  }
+
+  /** „3/8 modułów” przy wpisach (D-346): aktywne przypisania osoby i ile z tych kursów ukończyła kiedykolwiek (restart nie cofa, D-069). */
+  private async modulesFor(tx: Prisma.TransactionClient, organizationId: string, userIds: string[]): Promise<Map<string, { completed: number; total: number }>> {
+    if (userIds.length === 0) return new Map();
+    const rows = await tx.courseAssignment.findMany({
+      where: { organizationId, userId: { in: userIds }, OR: [{ archivedAt: null }, { status: AssignmentStatus.COMPLETED }] },
+      select: { userId: true, courseId: true, status: true, archivedAt: true },
+    });
+    const done = new Set(rows.filter((row) => row.status === AssignmentStatus.COMPLETED).map((row) => `${row.userId}:${row.courseId}`));
+    const result = new Map<string, { completed: number; total: number }>();
+    for (const row of rows) {
+      if (row.archivedAt !== null) continue;
+      const entry = result.get(row.userId) ?? { completed: 0, total: 0 };
+      entry.total += 1;
+      if (done.has(`${row.userId}:${row.courseId}`)) entry.completed += 1;
+      result.set(row.userId, entry);
+    }
+    return result;
   }
 
   /**

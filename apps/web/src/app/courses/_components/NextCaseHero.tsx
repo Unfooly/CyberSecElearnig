@@ -26,8 +26,8 @@ export function isStarted(course: Pick<CourseAssignmentSummary, 'status' | 'curr
   return course.status === 'IN_PROGRESS' || (course.status === 'OVERDUE' && course.currentBlockIndex > 0);
 }
 
-// Karta „Aktualna misja” (D-306; wygląd wg drugiej makiety „Moduły”, D-340): matowo-ciemna (stałe kolory - jasny tekst ma ten sam kontrast
-// w obu motywach), pigułka „Aktualna misja · +X XP” (XP z API, bez danych - bez XP), tytuł, opis modułu z API (brak - bez linii), pasek
+// Karta „Aktualny moduł” (D-306; wygląd wg drugiej makiety „Moduły”, D-340): matowo-ciemna (stałe kolory - jasny tekst ma ten sam kontrast
+// w obu motywach), pigułka „Aktualny moduł · +X XP” (XP z API, bez danych - bez XP), tytuł, opis modułu z API (brak - bez linii), pasek
 // postępu (jednolity, D-343), „N min · Y z Z bloków” i procent po prawej, jedyny pełny fioletowy przycisk na stronie; okładka po prawej wtopiona
 // gradientem (na telefonie nad tekstem). Wszystko ukończone - gratulacja bez przycisku.
 export default function NextCaseHero({ courses, contentBase }: { courses: CourseAssignmentSummary[]; contentBase: string }) {
@@ -80,7 +80,7 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
           <p className="flex flex-wrap items-center gap-2">
             <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-purple-400/30 bg-purple-500/15 px-2.5 py-1 text-xs font-medium uppercase tracking-wider text-purple-200 [font-variant-numeric:tabular-nums]">
               <Sparkles size={12} aria-hidden="true" />
-              Aktualna misja{xp !== null ? ` · +${xp} XP` : ''}
+              Aktualny moduł{xp !== null ? ` · +${xp} XP` : ''}
             </span>
             {next.status === 'OVERDUE' && (
               <span className="w-fit rounded-full border border-amber-400/30 bg-amber-500/20 px-2.5 py-1 text-xs font-medium uppercase tracking-wider text-amber-200">

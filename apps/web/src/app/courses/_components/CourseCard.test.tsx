@@ -31,7 +31,7 @@ describe('CourseCard - karta z wysuwanym opisem (D-340)', () => {
     expect(link).toHaveAccessibleDescription('Jak nie dać się złapać na maile.');
     expect(screen.getByRole('heading', { level: 3, name: 'Rozpoznawanie phishingu' })).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    // Żadna karta nie ma pełnego fioletu - jedyne pełne CTA jest w „Aktualnej misji”.
+    // Żadna karta nie ma pełnego fioletu - jedyne pełne CTA jest w „Aktualnym module”.
     expect(link.querySelector('.bg-accent-solid')).toBeNull();
   });
 
@@ -132,7 +132,7 @@ describe('CourseCard - karta z wysuwanym opisem (D-340)', () => {
     expect(container.querySelector('.bg-accent.h-full')).toBeNull();
   });
 
-  it('aktywny moduł (ten z „Aktualnej misji”) z fioletową ramką; pozostałe bez', () => {
+  it('aktywny moduł (ten z karty „Aktualny moduł”) z fioletową ramką; pozostałe bez', () => {
     const { unmount } = renderCard(base, true);
     expect(screen.getByRole('link')).toHaveAttribute('data-active', 'true');
     // D-343 etap 3: fioletowa ramka 2 px, bez poświaty i cienia; promień z tokenu.

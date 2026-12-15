@@ -9,6 +9,7 @@ import InitialsAvatar, { initialsFrom } from './InitialsAvatar';
 import Card, { CardHeader } from './Card';
 import PageContainer from './PageContainer';
 import PageHeader from './PageHeader';
+import StatCard, { StatGrid } from './StatCard';
 
 describe('Button', () => {
   it('primary domyślnie, type=button i reaguje na klik', () => {
@@ -166,6 +167,26 @@ describe('Card', () => {
     render(<Card>domyślna</Card>);
     expect(screen.getByText('domyślna')).toHaveClass('rounded-card');
     expect(screen.getByText('domyślna').className).not.toMatch(/rounded-(xl|2xl|3xl)/);
+  });
+});
+
+describe('StatGrid / StatCard (D-343 etap 2)', () => {
+  it('jeden pasek z liniami między komórkami: ramka i promień na siatce, komórki bez własnej ramki i cienia', () => {
+    render(
+      <StatGrid label="Podsumowanie">
+        <StatCard label="Kampanie" icon={Inbox} value={7} detail="1 trwająca" />
+        <StatCard label="Zgłoszenia" icon={Inbox} value={null} />
+      </StatGrid>,
+    );
+    const grid = screen.getByRole('region', { name: 'Podsumowanie' });
+    expect(grid).toHaveClass('gap-px', 'overflow-hidden', 'rounded-card', 'border', 'bg-border');
+    const cell = screen.getByRole('group', { name: 'Kampanie' });
+    expect(cell).toHaveClass('bg-surface');
+    expect(cell.className).not.toMatch(/rounded-|shadow-|border/);
+    expect(cell).toHaveTextContent('7');
+    expect(cell.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    // Brak danych: kreska dla oka, „brak danych” dla czytnika.
+    expect(screen.getByRole('group', { name: 'Zgłoszenia' })).toHaveTextContent('brak danych');
   });
 });
 

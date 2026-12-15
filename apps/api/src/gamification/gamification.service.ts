@@ -567,7 +567,9 @@ export class GamificationService {
 
       const periodIds = periodXp ? await periodTopIds(tx, scopeWhere, periodXp) : null;
       const topUsers = periodIds
-        ? (await tx.user.findMany({ where: { ...scopeWhere, id: { in: periodIds } }, select })).sort((a, b) => periodIds.indexOf(a.id) - periodIds.indexOf(b.id))
+        ? periodIds.length === 0
+          ? []
+          : (await tx.user.findMany({ where: { ...scopeWhere, id: { in: periodIds } }, select })).sort((a, b) => periodIds.indexOf(a.id) - periodIds.indexOf(b.id))
         : await tx.user.findMany({
             where: scopeWhere,
             // xp desc jako główne kryterium, createdAt asc jako deterministyczny

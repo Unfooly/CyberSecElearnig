@@ -870,6 +870,15 @@ describe('Grywalizacja: XP, odznaki, leaderboard, avatar (e2e)', () => {
         tx.courseAssignment.create({ data: { organizationId: orgAId, userId: alfaIds[2], courseId: module1CourseId, source: 'PHISHING_CLICK' } }),
       );
       expect(await entryOf(alfaIds[2])).toEqual(beforeClick);
+      // Dopiero ukończenie modułu z katalogu podnosi licznik; mianownik (katalog) zostaje.
+      expect(beforeClick.modules.completed).toBe(0);
+      await tenantPrisma.runInOrgContext(orgAId, (tx) =>
+        tx.courseAssignment.updateMany({
+          where: { organizationId: orgAId, userId: alfaIds[2], courseId: module1CourseId },
+          data: { status: 'COMPLETED', completedAt: new Date() },
+        }),
+      );
+      expect((await entryOf(alfaIds[2])).modules).toEqual({ completed: 1, total: beforeClick.modules.total });
       // Izolacja A/B: B z id działu A dostaje to samo co dla nieistniejącego działu; XP z okresu A nie widać w B.
       const foreign = await boardOf(orgBToken, `departmentId=${alfa.id}`).expect(200);
       const unknownId = 'brak';

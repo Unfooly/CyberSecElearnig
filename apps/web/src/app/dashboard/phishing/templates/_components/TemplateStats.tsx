@@ -9,7 +9,7 @@ export interface TemplateCounts {
 }
 
 /**
- * Trzy karty nad listą Szablony (D-334, makieta „new desig”): wszystkie, globalne (od unfooly.), własne organizacji. Liczby z listy, którą
+ * Trzy liczby w pasku nad listą Szablony (D-334; pasek zamiast kart D-343): wszystkie, globalne (od unfooly.), własne organizacji. Liczby z listy, którą
  * strona już ma - bez nowych zapytań. `counts` null = lista nie przyszła z API (kreska „brak danych”, nie zero).
  */
 export default function TemplateStats({ counts }: { counts: TemplateCounts | null }) {

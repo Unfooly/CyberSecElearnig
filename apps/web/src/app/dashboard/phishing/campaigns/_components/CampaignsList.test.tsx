@@ -156,7 +156,7 @@ describe('Lista kampanii (D-293, wygląd D-302, układ D-333)', () => {
     expect(inFilter(cancelled, 'COMPLETED')).toBe(false);
   });
 
-  it('karty nad listą (D-333): liczba kampanii, wskaźniki z sum pokazanych wyników, pigułki tylko przy wartości > 0', () => {
+  it('liczby nad listą (D-333): liczba kampanii, wskaźniki z sum pokazanych wyników, pigułki tylko przy wartości > 0', () => {
     renderList();
     // Pokazane wyniki: Reset (40 dostarczonych: 7/3/13) i Faktura (12: 2/0/1) - ukryte progiem nie liczą się.
     expect(screen.getByRole('group', { name: 'Kampanie' })).toHaveTextContent('41 trwająca · 1 zakończona');

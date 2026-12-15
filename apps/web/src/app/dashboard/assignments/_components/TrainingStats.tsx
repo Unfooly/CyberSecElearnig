@@ -30,7 +30,7 @@ export function trainingTotals(courses: readonly CourseAssignmentOverview[]): Tr
 }
 
 /**
- * Cztery karty nad listą Szkolenia (D-332, makieta „new desig”): kursy (z liczbą ścieżek), aktywne przypisania, średnie ukończenie
+ * Cztery liczby w pasku nad listą Szkolenia (D-332; pasek zamiast kart D-343): kursy (z liczbą ścieżek), aktywne przypisania, średnie ukończenie
  * z paskiem, po terminie (czerwona pigułka „Wymagają uwagi” tylko przy wartości > 0). `courses` null = jeszcze nie wczytano.
  */
 export default function TrainingStats({ courses, pathCount }: { courses: readonly CourseAssignmentOverview[] | null; pathCount: number | null }) {

@@ -9,7 +9,7 @@ export function reportShare(part: number, total: number): number | null {
 }
 
 /**
- * Cztery karty nad listą zgłoszeń (D-338, makieta „new desig”): wszystkie, do weryfikacji (nowe + w analizie, żółta pigułka
+ * Cztery liczby w pasku nad listą zgłoszeń (D-338; pasek zamiast kart D-343): wszystkie, do weryfikacji (nowe + w analizie, żółta pigułka
  * „Wymaga uwagi” tylko > 0), zagrożenia i bezpieczne (pigułki z udziałem procentowym tylko przy niezerowej liczbie). Liczby z `counts`
  * API listy - w wybranym OKRESIE, bez pozostałych filtrów (jak liczniki zakładek), więc karty nie zmieniają się przy szukaniu.
  * `counts` null = jeszcze nie wczytano albo błąd API (kreska, nie zero).

@@ -54,14 +54,35 @@ const GRID_COLUMNS = {
   3: 'grid-cols-1 sm:grid-cols-3',
 } as const;
 
+// Linie to tło `border` widoczne w odstępach siatki (`gap-px`); `print-color-adjust` - przeglądarka domyślnie nie drukuje teł, więc bez
+// tego linie między liczbami znikałyby z wydruku.
+const STRIP = 'mb-6 grid gap-px overflow-hidden rounded-card border border-border bg-border print:[-webkit-print-color-adjust:exact] print:[print-color-adjust:exact]';
+
 /**
- * Pasek liczb nad listą (D-343 etap 2; wcześniej osobne karty): jedna ramka, komórki rozdzielone linią 1 px - linie to tło `border`
- * widoczne w odstępach siatki (`gap-px`), więc działają tak samo przy 1, 2, 3 i 4 kolumnach.
+ * Pasek liczb nad listą (D-343 etap 2; wcześniej osobne karty): jedna ramka, komórki rozdzielone linią 1 px. UWAGA: liczba komórek musi
+ * równać się `columns` (stała, bez warunkowego ukrywania) - pusty slot siatki pokazałby się jako szary blok w kolorze linii.
  */
 export function StatGrid({ label, columns = 4, children }: { label: string; columns?: keyof typeof GRID_COLUMNS; children: ReactNode }) {
   return (
-    <section aria-label={label} className={`mb-6 grid gap-px overflow-hidden rounded-card border border-border bg-border ${GRID_COLUMNS[columns]}`}>
+    <section aria-label={label} className={`${STRIP} ${GRID_COLUMNS[columns]}`}>
       {children}
     </section>
+  );
+}
+
+/**
+ * Szkielet paska na czas ładowania strony (`loading.tsx`): ta sama ramka, linie i przybliżona wysokość komórki co `StatGrid` z liczbą
+ * i opisem - po wczytaniu lista pod paskiem nie podskakuje. Ozdobny (`aria-hidden`), pulsuje tylko bez prefers-reduced-motion.
+ */
+export function StatGridSkeleton({ columns = 4 }: { columns?: keyof typeof GRID_COLUMNS }) {
+  return (
+    <div aria-hidden="true" data-stat-skeleton className={`${STRIP} ${GRID_COLUMNS[columns]}`}>
+      {Array.from({ length: columns }, (_, index) => (
+        <div key={index} className="flex h-[84px] flex-col justify-center gap-2 bg-surface px-4 sm:h-[88px] sm:px-5">
+          <span className="h-3 w-24 rounded bg-hover motion-safe:animate-pulse" />
+          <span className="h-5 w-12 rounded bg-hover motion-safe:animate-pulse" />
+        </div>
+      ))}
+    </div>
   );
 }

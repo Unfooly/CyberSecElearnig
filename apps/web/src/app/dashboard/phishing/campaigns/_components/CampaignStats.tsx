@@ -17,7 +17,7 @@ export interface CampaignTotals {
 }
 
 /**
- * Sumy do kart nad listą (D-333) - z tych samych pól, które lista już dostaje, bez nowych zapytań. Wskaźniki liczone z sum (ważone
+ * Sumy do paska liczb nad listą (D-333) - z tych samych pól, które lista już dostaje, bez nowych zapytań. Wskaźniki liczone z sum (ważone
  * liczbą dostarczonych wiadomości), tylko z kampanii z pokazanym wynikiem: wynik ukryty progiem nie trafia do sumy, więc karty nie
  * zdradzają niczego, czego nie widać w wierszach.
  */
@@ -44,7 +44,7 @@ export function rate(part: number, delivered: number): string | null {
 }
 
 /**
- * Cztery karty nad listą Kampanie (D-333, makieta „new desig”): liczba kampanii (trwające · zakończone), wskaźnik kliknięć, podanie danych
+ * Cztery liczby w pasku nad listą Kampanie (D-333; pasek zamiast kart D-343): liczba kampanii (trwające · zakończone), wskaźnik kliknięć, podanie danych
  * (czerwona pigułka z liczbą osób tylko > 0), wskaźnik zgłoszeń (zielona pigułka tylko > 0).
  */
 export default function CampaignStats({ campaigns }: { campaigns: readonly Campaign[] }) {

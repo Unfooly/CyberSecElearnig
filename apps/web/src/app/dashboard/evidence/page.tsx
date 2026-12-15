@@ -35,7 +35,8 @@ export default async function EvidencePage({ searchParams = {} }: { searchParams
 
   return (
     <AppShell userEmail={userEmail}>
-      <PageContainer size="wide">
+      {/* Pełna szerokość jak strona główna Dashboardu (D-344). */}
+      <PageContainer size="full">
         {result.ok ? (
           <EvidenceView evidence={result.data} />
         ) : (

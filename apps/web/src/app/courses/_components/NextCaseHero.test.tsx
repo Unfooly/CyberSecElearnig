@@ -31,12 +31,13 @@ describe('nextCourse', () => {
 });
 
 describe('NextCaseHero (makieta „start”, D-306)', () => {
-  it('nowy moduł: tytuł, „N min · 0 z Z bloków”, pasek z procentem i jeden przycisk „Rozpocznij naukę”; bez powtórzeń', () => {
+  it('nowy moduł: tytuł, „N min” bez liczby bloków, pasek z procentem i jeden przycisk „Rozpocznij naukę”; bez powtórzeń', () => {
     render(<NextCaseHero courses={[course('1', 'COMPLETED'), course('2', 'NOT_STARTED', { mandatory: true }), course('3', 'NOT_STARTED')]} contentBase="/content" />);
 
     expect(screen.getByRole('heading', { level: 2, name: 'Sprawa 2' })).toBeInTheDocument();
-    // D-340: „N min · Y z Z bloków” nad paskiem, procent po prawej paska.
-    expect(screen.getByText('8 min · 0 z 10 bloków')).toBeInTheDocument();
+    // D-344: nad paskiem sam czas (bez „Y z Z bloków”), procent po prawej paska.
+    expect(screen.getByText('8 min')).toBeInTheDocument();
+    expect(screen.queryByText(/blok/)).not.toBeInTheDocument();
     expect(screen.getByText('0%')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Postęp: Sprawa 2' })).toHaveAttribute('aria-valuenow', '0');
     // Bez XP z API - pigułka bez „+X XP”.
@@ -71,7 +72,7 @@ describe('NextCaseHero (makieta „start”, D-306)', () => {
     const fill = screen.getByRole('progressbar', { name: 'Postęp: Sprawa 9' }).querySelector('[data-progress-fill]')!;
     expect(fill).toHaveClass('bg-[#8B5CF6]');
     expect(fill.className).not.toMatch(/gradient|purple/);
-    expect(screen.getByText(/3 z 10 bloków/)).toBeInTheDocument();
+    expect(screen.queryByText(/blok/)).not.toBeInTheDocument();
     expect(screen.getByText('30%')).toBeInTheDocument();
   });
 
@@ -79,12 +80,12 @@ describe('NextCaseHero (makieta „start”, D-306)', () => {
     render(<NextCaseHero courses={[course('9', 'OVERDUE', { currentBlockIndex: 0 })]} contentBase="/content" />);
     expect(screen.getByText('Zaległy')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Rozpocznij naukę' })).toBeInTheDocument();
-    expect(screen.getByText(/0 z 10 bloków/)).toBeInTheDocument();
+    expect(screen.getByText('0%')).toBeInTheDocument();
   });
 
-  it('odmiana bloków i moduł bez bloków (bez paska)', () => {
+  it('moduł z jednym blokiem (pasek 100%) i moduł bez bloków (bez paska)', () => {
     const { unmount } = render(<NextCaseHero courses={[course('1', 'IN_PROGRESS', { currentBlockIndex: 1, totalBlocks: 1 })]} contentBase="/content" />);
-    expect(screen.getByText(/1 z 1 bloku/)).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
     unmount();
     render(<NextCaseHero courses={[course('1', 'NOT_STARTED', { totalBlocks: 0 })]} contentBase="/content" />);
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();

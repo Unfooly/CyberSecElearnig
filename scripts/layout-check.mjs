@@ -3414,7 +3414,7 @@ try {
   }
 
   // Osiągnięcia (D-308, /dev/achievements-harness; karty z obrotem z D-111 zastąpione): (a1) grafiki odznak załadowane i w swoich
-  // przyciskach, na telefonie w pionie 3 odznaki w rzędzie; (a2) klik odznaki otwiera panel w granicach ekranu, „Przypnij” >= 44 px;
+  // przyciskach (niezdobyte z kłódką), na telefonie w pionie jedna kolumna (D-341); (a2) klik odznaki otwiera panel w granicach ekranu, „Przypnij” >= 44 px;
   // (a3) „Pokaż starsze” na osi czasu dokleja następną stronę (GET przechwycony), tytuły pozycji mieszczą się w karcie; (a4) pierwsza
   // strona osi i karty poziomu/doświadczenia bez wyjścia poza ekran; (a5) strona bez poziomego przewijania; (a6) przypięcie z panelu -
   // pinezki na 2 odznakach (D-112). Ranking - osobna sekcja `ranking` (D-310).
@@ -3442,22 +3442,23 @@ try {
       await page.waitForFunction(() => [...document.querySelectorAll('img')].every((img) => img.complete && img.naturalWidth > 0));
       const imagesInside = await cards.evaluateAll((els) =>
         els.every((el) => {
-          const img = el.querySelector('img');
-          if (!img) return false;
-          const r = img.getBoundingClientRect();
+          // Zdobyta odznaka ma grafikę, niezdobyta celowo kłódkę (D-341).
+          const picture = el.querySelector(el.dataset.unlocked === 'true' ? 'img' : '[data-testid="achievement-lock"]');
+          if (!picture) return false;
+          const r = picture.getBoundingClientRect();
           const c = el.getBoundingClientRect();
           return r.left >= c.left - 1 && r.right <= c.right + 1 && r.top >= c.top - 1 && r.bottom <= c.bottom + 1;
         }),
       );
       if (!imagesInside) fail(`${label}: (a1) grafika odznaki wychodzi poza swój przycisk.`);
       if (PORTRAIT_VIEWPORT_NAMES.has(viewport.name)) {
-        // Rzadkie: 2 odznaki w jednym rzędzie (siatka 3 kolumn) - sprawdzamy pierwszą grupę z co najmniej 2 odznakami.
-        const rowOk = await page.evaluate(() =>
+        // Telefon w pionie: kompaktowe kafelki w jednej kolumnie (D-341), jeden pod drugim.
+        const stacked = await page.evaluate(() =>
           [...document.querySelectorAll('[data-testid="achievement-card"]')]
             .map((el) => el.getBoundingClientRect())
-            .some((r, i, all) => i > 0 && Math.abs(all[i - 1].top - r.top) < 1 && r.left > all[i - 1].right - 1),
+            .every((r, i, all) => i === 0 || r.top >= all[i - 1].bottom - 1),
         );
-        if (!rowOk) fail(`${label}: (a1) na telefonie odznaki nie układają się obok siebie.`);
+        if (!stacked) fail(`${label}: (a1) na telefonie odznaki nie są w jednej kolumnie.`);
       }
 
       // (a4) karty kolumn (poziom, doświadczenie, działania, odznaki) w granicach ekranu.
@@ -3640,6 +3641,15 @@ try {
       // Zrzut od góry strony (baner i karty) - klikanie ligi działów przewinęło stronę na dół.
       await page.evaluate(() => window.scrollTo(0, 0));
       await shot(page, `${viewport.name}-ranking${state ? `-${state}` : ''}`);
+      // Ciemny motyw (D-298) do obejrzenia: sam zrzut, układ jest ten sam.
+      if (state === '' || state === 'leader') {
+        const setTheme = (theme) => page.evaluate((value) => document.querySelector('[data-ui="saas"]').setAttribute('data-theme', value), theme);
+        const theme = await page.evaluate(() => document.querySelector('[data-ui="saas"]').getAttribute('data-theme'));
+        await setTheme('dark');
+        await page.waitForTimeout(400); // przejścia kolorów (transition-colors) w menu
+        await shot(page, `${viewport.name}-ranking${state ? `-${state}` : ''}-ciemny`);
+        await setTheme(theme);
+      }
       const overflowX = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (overflowX > 1) fail(`${label}: (k4) strona przewija się w poziomie o ${overflowX}px.`);
       if (consoleErrors.length > 0) fail(`${label}: (k6) błędy w konsoli: ${consoleErrors.join(' | ')}`);

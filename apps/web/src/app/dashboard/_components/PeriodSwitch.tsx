@@ -11,8 +11,9 @@ export default function PeriodSwitch({ value, basePath = '/dashboard', tab }: { 
     // Na telefonie pełna szerokość w osobnym wierszu (basis-full), przyciski po równo; od sm - naturalna szerokość obok CSV i raportu.
     <nav
       aria-label="Okres danych"
-      // Wysokość jak `Button size="sm"` obok (32 px z myszą, 44 px na dotyku) - jeden wiersz nagłówka bez schodków.
-      className="flex h-8 basis-full items-center gap-0.5 rounded-xl border border-border bg-surface p-1 sm:inline-flex sm:basis-auto [@media(pointer:coarse)]:h-11 [&>a]:flex-1 sm:[&>a]:flex-none"
+      // Wysokość jak `Button size="sm"` obok (32 px z myszą, 44 px na dotyku) - jeden wiersz nagłówka bez schodków. Odstęp 2 px, nie 4 px
+      // z opisu: przy 4 px pozycja miałaby 22 px wysokości (cel kliknięcia poniżej 24 px, WCAG 2.5.8), przy 2 px - 26 px.
+      className="flex h-8 basis-full items-center gap-0.5 rounded-xl border border-border bg-surface p-0.5 sm:inline-flex sm:basis-auto [@media(pointer:coarse)]:h-11 [&>a]:flex-1 sm:[&>a]:flex-none"
     >
       {PERIODS.map((period) => {
         const active = period.days === value;

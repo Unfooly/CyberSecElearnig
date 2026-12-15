@@ -40,7 +40,7 @@ describe('NextCaseHero (makieta „start”, D-306)', () => {
     expect(screen.getByText('0%')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Postęp: Sprawa 2' })).toHaveAttribute('aria-valuenow', '0');
     // Bez XP z API - pigułka bez „+X XP”.
-    expect(screen.getByText('Aktualna misja')).toBeInTheDocument();
+    expect(screen.getByText('Aktualny moduł')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Rozpocznij naukę' })).toHaveAttribute('href', '/courses/2');
     expect(screen.getAllByRole('link')).toHaveLength(1);
     // Usunięte powtórzenia (sekcja 5.1 specyfikacji).
@@ -54,7 +54,7 @@ describe('NextCaseHero (makieta „start”, D-306)', () => {
       <NextCaseHero courses={[course('2', 'NOT_STARTED', { subtitle: 'Odbierz podejrzany telefon.', completionXp: 100 })]} contentBase="/content" />,
     );
     expect(screen.getByText('Odbierz podejrzany telefon.')).toBeInTheDocument();
-    expect(screen.getByText('Aktualna misja · +100 XP')).toBeInTheDocument();
+    expect(screen.getByText('Aktualny moduł · +100 XP')).toBeInTheDocument();
     unmount();
 
     render(<NextCaseHero courses={[course('2', 'NOT_STARTED', { subtitle: '   ' })]} contentBase="/content" />);

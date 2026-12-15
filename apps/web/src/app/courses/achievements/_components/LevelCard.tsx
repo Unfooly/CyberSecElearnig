@@ -33,7 +33,7 @@ export interface HeroStats {
  * Ciemny baner „Osiągnięć” wg makiety (D-341): awatar w pierścieniu, „Poziom N”, łączne XP, pasek do następnego poziomu
  * i jedyny pełny fioletowy przycisk strony - do następnego modułu (ten sam wybór co na Starcie); kafelki: odznaki,
  * najmocniejsza kategoria, miejsce w firmie (pod spodem, od 2xl po prawej). Baner jest zawsze ciemny (obie wersje motywu),
- * dlatego kolory wprost, nie z tokenów - to samo tło co „Aktualna misja” na Modułach. Bez nazwy rangi - nazwy poziomów
+ * dlatego kolory wprost, nie z tokenów - to samo tło co „Aktualny moduł” na Modułach. Bez nazwy rangi - nazwy poziomów
  * to osobny PR (D-340, krok 4); bez danych poziomu - baner bez części o poziomie.
  */
 export default function LevelCard({
@@ -71,7 +71,7 @@ export default function LevelCard({
           <div className="w-full min-w-0 max-w-md flex-1">
             {overview && <LevelProgress overview={overview} />}
             {next && (
-              // Ten sam przycisk co „Kontynuuj naukę” w „Aktualnej misji” na Modułach (D-340).
+              // Ten sam przycisk co „Kontynuuj naukę” w „Aktualnym module” na Modułach (D-340).
               // Przycisk nie łamie linii (whitespace-nowrap) - długi tytuł skraca się wielokropkiem, czytnik ma pełną nazwę.
               <ButtonLink href={`/courses/${next.courseId}`} className="mt-4 w-full max-w-full sm:w-fit">
                 {/* Jak na Starcie (D-306): nieotwarty moduł - „Zacznij”, rozpoczęty - „Kontynuuj”. */}

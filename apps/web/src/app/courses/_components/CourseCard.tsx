@@ -65,7 +65,7 @@ const EXPAND_DESCRIPTION = '[@media(hover:hover)]:group-hover:line-clamp-3 group
  * Karta modułu z wysuwanym opisem („slide-up reveal”, D-340 - prośba właściciela): cała karta to jeden link, stała wysokość. U góry szara
  * warstwa z miniaturą modułu albo ikoną tematu (na hover przygasa), w rogach pigułka statusu i „+X XP” (z API). Niżej biały panel: czas,
  * tytuł, opis w 1 linii, pasek i wiersz „Obowiązkowy/Opcjonalny · Kontynuuj →”; na hover (z kursorem) i przy fokusie panel wysuwa się prawie do góry
- * karty (pod pigułki), tytuł do 2 linii, opis do 3. Bez pełnego fioletu - jedyne pełne CTA jest w „Aktualnej misji”. Aktywny moduł z fioletową ramką.
+ * karty (pod pigułki), tytuł do 2 linii, opis do 3. Bez pełnego fioletu - jedyne pełne CTA jest w „Aktualnym module”. Aktywny moduł z fioletową ramką.
  */
 export default function CourseCard({ course, contentBase, active = false }: { course: CourseAssignmentSummary; contentBase: string; active?: boolean }) {
   const Icon = categoryIcon(course.category);

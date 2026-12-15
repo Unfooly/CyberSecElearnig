@@ -68,7 +68,7 @@ export default function CourseCatalog({ courses, contentBase = LOCAL_CONTENT_BAS
                     Nie udało się rozpocząć modułu. Spróbuj ponownie.
                   </p>
                 )}
-                {/* Neutralny (D-339): jedyny pełny fiolet na stronie to „Kontynuuj/Zacznij moduł” na karcie „Aktywna misja”. */}
+                {/* Neutralny (D-339): jedyny pełny fiolet na stronie to „Kontynuuj/Zacznij moduł” na karcie „Aktualny moduł”. */}
                 <Button
                   variant="outline"
                   className="mt-auto w-full"

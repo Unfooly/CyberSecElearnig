@@ -18,7 +18,7 @@ const STAT_PILL =
 function summaryOf(courses: CourseAssignmentSummary[] | null, gamification: GamificationOverview | null): string {
   const pending = courses ? courses.filter((course) => course.status !== 'COMPLETED').length : 0;
   return [
-    // Wszystko ukończone - bez tej części (gratulację pokazuje karta „Aktualna misja”, bez powtórzenia).
+    // Wszystko ukończone - bez tej części (gratulację pokazuje karta „Aktualny moduł”, bez powtórzenia).
     pending > 0 ? `Masz ${pending} ${plural(pending, 'moduł', 'moduły', 'modułów')} do ukończenia` : null,
     gamification ? `Zostało ${XP.format(xpToNextLevel(gamification))} XP do Poziomu ${gamification.level + 1}` : null,
   ]
@@ -27,7 +27,7 @@ function summaryOf(courses: CourseAssignmentSummary[] | null, gamification: Gami
 }
 
 // Start pracownika (D-306; układ wg drugiej makiety „Moduły”, D-340): powitanie z awatarem (zamiast lisa - brak assetu), podtytuł
-// i pigułki (miejsce w firmie - gdy ranking jest; XP; seria dni - osobny PR), dwie kolumny od xl: lewa (9/12) - „Aktualna misja”
+// i pigułki (miejsce w firmie - gdy ranking jest; XP; seria dni - osobny PR), dwie kolumny od xl: lewa (9/12) - „Aktualny moduł”
 // i „Twoje moduły”, prawa (3/12) - „Twój profil” i „Czy wiesz, że...?”. Pod nimi ścieżki z certyfikatem i katalog (makieta ich nie ma,
 // a działają). Bez „Misji tygodniowej” z makiety (B-236). Sam widok, bez pobierania danych - używa go strona /courses i podgląd
 // /dev/employee-home-harness. `null` = dane nie przyszły (błąd API).

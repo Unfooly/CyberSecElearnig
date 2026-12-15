@@ -21,7 +21,7 @@ function matchesTab(course: CourseAssignmentSummary, tab: Tab | null): boolean {
 // SegmentFilter co listy admina) i kategoria. Filtrowanie po stronie klienta jednej, już pobranej listy przypisanych modułów - filtr
 // kategorii zawęża tę listę, nie odkrywa nowych kursów (te są w katalogu niżej).
 // Karty w siatce to białe karty z wysuwanym opisem (D-340, druga makieta „Moduły”; zastępuje okładki z D-339); aktywny moduł (ten z karty
-// „Aktualna misja”) wyróżniony ramką. Siatka w lewej kolumnie (9/12 od xl): 4 karty w rzędzie dopiero od 2xl - przy xl kolumna ma ~720 px.
+// „Aktualny moduł”) wyróżniony ramką. Siatka w lewej kolumnie (9/12 od xl): 4 karty w rzędzie dopiero od 2xl - przy xl kolumna ma ~720 px.
 export default function CourseLibrary({
   courses,
   contentBase,

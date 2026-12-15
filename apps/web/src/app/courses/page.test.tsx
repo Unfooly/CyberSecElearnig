@@ -211,6 +211,34 @@ describe('CoursesPage', () => {
     }
   });
 
+  it('D-345: „N dni nauki z rzędu” z GET /gamification/streak; seria 0, błąd albo nieznany kształt - profil bez licznika', async () => {
+    mockCookieValue(VALID_TOKEN);
+    const withStreak = (response: unknown) =>
+      vi.fn().mockImplementation(async (url: string) => {
+        if (url.endsWith('/gamification/streak')) return response;
+        if (url.endsWith('/users/me/gamification')) return { ok: true, status: 200, json: async () => gamificationResponse };
+        if (url.endsWith('/gamification/leaderboard')) return { ok: false, status: 500, json: async () => ({}) };
+        return { ok: true, status: 200, json: async () => [] };
+      });
+    const ok = (data: unknown) => ({ ok: true, status: 200, json: async () => data });
+
+    const fetchMock = withStreak(ok({ current: 4, longest: 9, learnedToday: true }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { unmount } = render(await CoursesPage());
+    expect(screen.getByText('4 dni nauki z rzędu')).toBeInTheDocument();
+    const call = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/gamification/streak'));
+    expect(call?.[1]).toMatchObject({ headers: { Authorization: `Bearer ${VALID_TOKEN}` }, cache: 'no-store' });
+    unmount();
+
+    for (const response of [ok({ current: 0, longest: 9, learnedToday: false }), ok([]), ok({ current: '4' }), { ok: false, status: 500, json: async () => ({}) }]) {
+      vi.stubGlobal('fetch', withStreak(response));
+      const { unmount: unmountHidden } = render(await CoursesPage());
+      expect(screen.getByRole('heading', { level: 2, name: 'Twój profil' })).toBeInTheDocument();
+      expect(screen.queryByText(/nauki z rzędu/)).not.toBeInTheDocument();
+      unmountHidden();
+    }
+  });
+
   it('D-268: karta gracza pokazuje tylko odznaki przypięte w profilu (GET /gamification/badges), w kolejności przypięcia', async () => {
     mockCookieValue(VALID_TOKEN);
     const achievement = (code: string, pinned: number | null, isUnlocked = true) => ({

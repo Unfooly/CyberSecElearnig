@@ -38,17 +38,30 @@ describe('UserGamificationCard - „Twój profil” (D-340)', () => {
     expect(screen.getByText(/^Do Poziomu 14: 0 XP$/)).toBeInTheDocument();
   });
 
-  it('statystyki tylko z danymi: miejsce w firmie, gdy jest ranking; zawsze XP; bez serii', () => {
+  it('statystyki tylko z danymi: miejsce w firmie, gdy jest ranking; zawsze XP', () => {
     const { container, unmount } = render(<UserGamificationCard overview={overview} rank={3} />);
     const stats = within(container.querySelector('dl') as HTMLElement);
     expect(stats.getByText('#3')).toBeInTheDocument();
     expect(stats.getByText('w firmie')).toBeInTheDocument();
     expect(stats.getByText(/^15\s700$/)).toBeInTheDocument();
-    expect(screen.queryByText(/seri/i)).not.toBeInTheDocument();
     unmount();
 
     render(<UserGamificationCard overview={overview} />);
     expect(screen.queryByText('w firmie')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [1, '1 dzień nauki z rzędu'],
+    [4, '4 dni nauki z rzędu'],
+    [22, '22 dni nauki z rzędu'],
+  ])('D-345: seria %i - „%s”', (streak, text) => {
+    render(<UserGamificationCard overview={overview} streak={streak} />);
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
+  it.each([0, null, undefined])('D-345: bez licznika, gdy serii nie ma (%s)', (streak) => {
+    render(<UserGamificationCard overview={overview} streak={streak} />);
+    expect(screen.queryByText(/nauki z rzędu/)).not.toBeInTheDocument();
   });
 
   it('jeden pasek postępu do następnego poziomu, z nazwą i zaokrągloną wartością', () => {

@@ -1,7 +1,7 @@
 import RiskCard from '../dashboard/_components/RiskCard';
 import Recommendations from '../dashboard/_components/Recommendations';
 import KpiGrid from '../dashboard/_components/KpiGrid';
-import { ROW, SPAN_5, SPAN_7 } from '../dashboard/_components/dashboard-grid';
+import { PREVIEW_ROW, PREVIEW_SPAN_5, PREVIEW_SPAN_7 } from '../dashboard/_components/dashboard-grid';
 import { ADMIN_NAV as NAV_ITEMS } from '@/components/shell/nav';
 import { DEMO_REPORT_COUNTS, DEMO_RISK, DEMO_SUMMARY, DEMO_TODAY } from '@/lib/dashboard-demo-data';
 
@@ -34,11 +34,11 @@ export default function DashboardPreviewBody() {
         <p className="text-[28px] font-extrabold tracking-[-0.02em] text-ink sm:text-[32px]">Dashboard</p>
         {/* Ta sama kolejność co dashboard (D-258 pkt 6, D-299): sześć liczb, potem ryzyko i „co zrobić”. */}
         <KpiGrid kpis={DEMO_SUMMARY.kpis} reports={DEMO_REPORT_COUNTS} layout="preview" />
-        <div className={ROW}>
-          <div className={SPAN_7}>
+        <div className={PREVIEW_ROW}>
+          <div className={PREVIEW_SPAN_7}>
             <RiskCard risk={DEMO_RISK} today={DEMO_TODAY} />
           </div>
-          <div className={SPAN_5}>
+          <div className={PREVIEW_SPAN_5}>
             <Recommendations items={DEMO_SUMMARY.recommendations} preview />
           </div>
         </div>

@@ -3414,7 +3414,7 @@ try {
   }
 
   // Osiągnięcia (D-308, /dev/achievements-harness; karty z obrotem z D-111 zastąpione): (a1) grafiki odznak załadowane i w swoich
-  // przyciskach (niezdobyte z kłódką), na telefonie w pionie jedna kolumna (D-341); (a2) klik odznaki otwiera panel w granicach ekranu, „Przypnij” >= 44 px;
+  // przyciskach (niezdobyte z kłódką), na telefonie w pionie jedna kolumna (siatka z BadgeCollection); (a2) klik odznaki otwiera panel w granicach ekranu, „Przypnij” >= 44 px;
   // (a3) „Pokaż starsze” na osi czasu dokleja następną stronę (GET przechwycony), tytuły pozycji mieszczą się w karcie; (a4) pierwsza
   // strona osi i karty poziomu/doświadczenia bez wyjścia poza ekran; (a5) strona bez poziomego przewijania; (a6) przypięcie z panelu -
   // pinezki na 2 odznakach (D-112). Ranking - osobna sekcja `ranking` (D-310).
@@ -3452,12 +3452,11 @@ try {
       );
       if (!imagesInside) fail(`${label}: (a1) grafika odznaki wychodzi poza swój przycisk.`);
       if (PORTRAIT_VIEWPORT_NAMES.has(viewport.name)) {
-        // Telefon w pionie: kompaktowe kafelki w jednej kolumnie (D-341), jeden pod drugim.
-        const stacked = await page.evaluate(() =>
-          [...document.querySelectorAll('[data-testid="achievement-card"]')]
-            .map((el) => el.getBoundingClientRect())
-            .every((r, i, all) => i === 0 || r.top >= all[i - 1].bottom - 1),
-        );
+        // Telefon w pionie: kafelki jeden pod drugim (`grid-cols-1 sm:grid-cols-2` w BadgeCollection).
+        const stacked = await page.evaluate(() => {
+          const boxes = [...document.querySelectorAll('[data-testid="achievement-card"]')].map((el) => el.getBoundingClientRect());
+          return boxes.length >= 2 && boxes.every((r, i) => i === 0 || r.top >= boxes[i - 1].bottom - 1);
+        });
         if (!stacked) fail(`${label}: (a1) na telefonie odznaki nie są w jednej kolumnie.`);
       }
 

@@ -29,7 +29,7 @@ export default function KpiTile({
     <div
       role="group"
       aria-label={label}
-      className="card-surface flex min-h-[132px] min-w-0 flex-col justify-between gap-2 rounded-2xl border border-border bg-surface p-5 shadow-card print:break-inside-avoid"
+      className="card-surface flex min-h-[132px] min-w-0 flex-col justify-between gap-2 rounded-card border border-border bg-surface p-5 shadow-card print:break-inside-avoid"
     >
       {/* Skala D-342: etykieta `text-sm font-medium`, liczba `text-3xl`, opis `text-xs` (w panelu saas 13 px) z luźną interlinią. */}
       <p className="flex min-w-0 items-start gap-1.5 text-sm font-medium leading-snug text-muted">

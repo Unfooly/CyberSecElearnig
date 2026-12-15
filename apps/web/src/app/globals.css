@@ -379,15 +379,17 @@ body:has([data-theme='dark']) {
        i placeholder zinc-600 (#52525B, >= 6:1 na polu formularza i tłach „soft” - AA z zapasem). */
     --c-ink: 24 24 27;
     --c-ink-2: 63 63 70;
-    --c-paper: 248 247 251;
-    --c-frame: 248 247 251;
+    /* D-343 (płaski panel): tła i linie w neutralnej skali zinc zamiast lawendy - fiolet zostaje tylko dla akcji i stanu aktywnego.
+       Ramka zinc-200 (#E4E4E7) jest wyraźna, bo karty nie mają już cienia. */
+    --c-paper: 247 247 248;
+    --c-frame: 247 247 248;
     --c-surface: 255 255 255;
-    --c-raised: 250 249 252;
-    --c-hover: 243 241 247;
-    --c-border: 238 235 243;
-    --c-border-strong: 138 131 150;
+    --c-raised: 250 250 250;
+    --c-hover: 244 244 245;
+    --c-border: 228 228 231;
+    --c-border-strong: 113 113 122;
     --c-nav-panel: 255 255 255;
-    --c-field: 243 241 247;
+    --c-field: 244 244 245;
     --c-info: 124 58 237;
     --c-muted: 82 82 91;
     --c-muted-2: 82 82 91;
@@ -416,9 +418,9 @@ body:has([data-theme='dark']) {
     --danger-soft-c: #fee2e2;
 
     --ink: #18181b;
-    --paper: #f8f7fb;
+    --paper: #f7f7f8;
     --surface: #ffffff;
-    --border: #eeebf3;
+    --border: #e4e4e7;
     --muted: #52525b;
     --muted-2: #52525b;
     --accent: #7c3aed;
@@ -432,11 +434,12 @@ body:has([data-theme='dark']) {
     --danger: #dc2626;
     --danger-soft: #fee2e2;
 
-    --r-card: 12px;
-    --r-btn: 8px;
-    --r-pill: 8px;
+    /* D-343: karta 8 px, przycisk i pole 6 px, bez cienia (płasko - ramka 1 px wystarcza). */
+    --r-card: 8px;
+    --r-btn: 6px;
+    --r-pill: 6px;
     --btn-h: 44px;
-    --shadow-card: 0 1px 2px rgba(22, 17, 30, 0.04);
+    --shadow-card: none;
     --shadow-glow: none;
     --shadow-glow-card: none;
     --glow-top: transparent;
@@ -500,9 +503,9 @@ body:has([data-theme='dark']) {
     --danger: #f87171;
     --danger-soft: rgb(248 113 113 / 0.16);
 
-    --r-card: 12px;
-    --r-btn: 8px;
-    --r-pill: 8px;
+    --r-card: 8px;
+    --r-btn: 6px;
+    --r-pill: 6px;
     --btn-h: 44px;
     --shadow-card: none;
     --shadow-glow: none;
@@ -518,7 +521,7 @@ body:has([data-theme='dark']) {
 
   /* Tło całej strony pod panelem w jasnym motywie (gumka na iOS, przewinięcie poza treść). */
   body:has([data-ui='saas'][data-theme='light']) {
-    background: #f8f7fb;
+    background: #f7f7f8;
   }
 }
 

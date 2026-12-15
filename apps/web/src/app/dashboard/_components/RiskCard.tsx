@@ -148,7 +148,7 @@ function ScoreLabel({ score, level, size = 'lg' }: { score: number; level: RiskO
         <span className="text-base font-semibold tracking-normal text-muted">/100</span>
       </span>
       {level && (
-        <span className={`mt-2 inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${TONE_CHIP[riskTone(score)]}`}>{LEVEL_LABEL[level]}</span>
+        <span className={`mt-2 inline-block rounded-[4px] px-2 py-0.5 text-xs font-semibold ${TONE_CHIP[riskTone(score)]}`}>{LEVEL_LABEL[level]}</span>
       )}
     </>
   );

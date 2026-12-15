@@ -79,10 +79,10 @@ export function SidebarContent({
                   onClick={onNavigate}
                   tabIndex={tabIndex}
                   aria-current={active ? 'page' : undefined}
-                  // D-314 (makiety „new desig”): pozycja jako zaokrąglony wiersz z odstępem od krawędzi, aktywna = jednolite delikatne tło
-                  // i fioletowy tekst z kreską przy krawędzi paska (zamiast gradientu); ikony obrysowe.
+                  // D-314 (makiety „new desig”): pozycja jako zaokrąglony wiersz z odstępem od krawędzi, aktywna = neutralne tło
+                  // i tekst `ink` (D-343; wcześniej miękki fiolet) z fioletową kreską przy krawędzi paska; ikony obrysowe.
                   className={`relative mx-3 flex h-11 items-center [@media(max-height:820px)]:h-10 gap-3 rounded-btn pl-[18px] pr-3 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
-                    active ? 'bg-accent-soft font-semibold text-accent-ink' : 'font-medium text-ink-2 hover:bg-hover hover:text-ink dark:text-muted'
+                    active ? 'bg-hover font-semibold text-ink' : 'font-medium text-ink-2 hover:bg-hover hover:text-ink dark:text-muted'
                   }`}
                 >
                   {active && <span aria-hidden="true" className="absolute inset-y-2 -left-3 w-[3px] rounded-r bg-accent" />}

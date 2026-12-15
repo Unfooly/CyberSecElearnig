@@ -356,8 +356,9 @@ describe('styl „dashboard-saas” (D-298)', () => {
   });
 
   // Tekst w skali zinc (D-316): główny zinc-900, etykiety zinc-700, pomocniczy zinc-600.
-  it('jasny motyw: tło #F8F7FB, karta biała, tekst #18181B, etykiety #3F3F46, szary #52525B, akcent #7C3AED', () => {
-    expect(saasLight.paper).toEqual([248, 247, 251]);
+  it('jasny motyw: tło #F7F7F8 (D-343: neutralne, bez lawendy), karta biała, tekst #18181B, etykiety #3F3F46, szary #52525B, akcent #7C3AED', () => {
+    expect(saasLight.paper).toEqual([247, 247, 248]);
+    expect(saasLight.border).toEqual([228, 228, 231]);
     expect(saasLight.surface).toEqual([255, 255, 255]);
     expect(saasLight.ink).toEqual([24, 24, 27]);
     expect(saasLight['ink-2']).toEqual([63, 63, 70]);
@@ -378,9 +379,10 @@ describe('styl „dashboard-saas” (D-298)', () => {
   it.each([
     ['jasny', saasLight],
     ['ciemny', saasDark],
-  ])('motyw %s: promień karty 12 px, bez poświaty', (_name) => {
+  ])('motyw %s: promień karty 8 px, bez cienia i poświaty (D-343: płaski panel)', (_name) => {
     const source = _name === 'jasny' ? saasLightBlock : saasDarkBlock;
-    expect(source).toContain('--r-card: 12px;');
+    expect(source).toContain('--r-card: 8px;');
+    expect(source).toContain('--shadow-card: none;');
     expect(source).toContain('--shadow-glow: none;');
     expect(source).toContain('--glow-top: transparent;');
   });

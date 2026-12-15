@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 6,
+  "slug": "pilny-przelew",
+  "title": "Deepfake",
+  "subtitle": "Prezeska jest w samolocie, a na wideorozmowie prosi Olę o pilny i poufny przelew. Obejrzysz film o tym, jak przestępcy podrabiają twarz i głos szefa, a potem sprawdzisz w quizie, jak rozpoznać taką rozmowę i co wtedy zrobić.",
+  "category": "PHISHING_SOCIAL_ENGINEERING",
+  "level": "basic",
+  "durationMinutes": 7,
+  "mandatory": true,
+  "simpleMode": true,
+  "locales": [
+    "pl"
+  ],
+  "objectives": [
+    "Wiedzieć, że twarz i głos na wideorozmowie da się podrobić z krótkiego nagrania.",
+    "Rozpoznawać sygnały oszustwa „na prezesa”: pośpiech, poufność, nowe konto i rozmowę wtedy, gdy szefa nie da się złapać.",
+    "Sprawdzać każdą nietypową prośbę o przelew innym kanałem, oddzwaniając na numer, który się zna.",
+    "Stosować zasadę dwóch osób przy przelewach i od razu zgłaszać do banku i IT przelew wysłany oszustowi."
+  ],
+  "thumbnail": "assets/pilny-przelew/images/miniatura.b8c93e3f.webp",
+  "caseNumber": 9,
+  "cover": {
+    "start": "assets/pilny-przelew/images/start.b76cf51d.webp",
+    "end": "assets/pilny-przelew/images/koniec.8fab0954.webp",
+    "startPortrait": "assets/pilny-przelew/images/start-pion.e085402e.webp",
+    "endPortrait": "assets/pilny-przelew/images/koniec-pion.8f47886f.webp"
+  },
+  "blocks": [
+    {
+      "id": "film",
+      "type": "VIDEO",
+      "title": "Pilny przelew",
+      "src": "assets/pilny-przelew/video/film.be7a1fe1.mp4",
+      "durationSeconds": 193
+    },
+    {
+      "id": "rozmowa",
+      "type": "QUIZ",
+      "title": "Prośba na wideo",
+      "narration": {
+        "text": "Prezeska dzwoni na wideo z podróży i prosi o pilny, poufny przelew do kancelarii. Co robisz?",
+        "voice": "pawel-it",
+        "audioUrl": "audio/pilny-przelew/v1/rozmowa/baea7f34d93c078b.mp3",
+        "durationMs": 8545,
+        "cues": [
+          {
+            "text": "Prezeska dzwoni na wideo z podróży i prosi o pilny, poufny przelew do kancelarii.",
+            "startMs": 0
+          },
+          {
+            "text": "Co robisz?",
+            "startMs": 7500
+          }
+        ]
+      },
+      "prompt": "Co robisz, gdy prezeska na wideorozmowie prosi o pilny i poufny przelew?",
+      "options": [
+        {
+          "text": "Robię przelew, bo widzę i słyszę prezeskę",
+          "correct": false,
+          "feedback": "Twarz i głos da się dziś podrobić z krótkiego nagrania. Wideorozmowa nie dowodzi, kto jest po drugiej stronie."
+        },
+        {
+          "text": "Kończę rozmowę i oddzwaniam na numer prezeski, który już znam",
+          "correct": true,
+          "feedback": "Tak. Tak zrobiła Ola. Numer z kontaktów prowadzi do prawdziwej prezeski, a nie do Gładkiego."
+        },
+        {
+          "text": "Proszę o potwierdzenie mailem i robię przelew",
+          "correct": false,
+          "feedback": "Mail może wysłać ta sama osoba, która dzwoni. W filmie Gładki wysłał go od razu, z adresu podobnego do firmowego."
+        }
+      ],
+      "hint": "Przypomnij sobie, co zrobiła Ola, gdy piątek zaczął się drugi raz.",
+      "illustration": {
+        "image": "assets/pilny-przelew/images/quiz-rozmowa.fafff714.webp",
+        "alt": "Ola w słuchawkach z mikrofonem siedzi przy laptopie i patrzy w ekran."
+      }
+    },
+    {
+      "id": "sygnaly",
+      "type": "QUIZ",
+      "title": "Co nie grało",
+      "narration": {
+        "text": "Wróćmy do wideorozmowy z fałszywą prezeską. Co powinno zaniepokoić Olę? Zaznacz wszystkie poprawne odpowiedzi.",
+        "voice": "pawel-it",
+        "audioUrl": "audio/pilny-przelew/v1/sygnaly/7e791ffa3702b7df.mp3",
+        "durationMs": 10449,
+        "cues": [
+          {
+            "text": "Wróćmy do wideorozmowy z fałszywą prezeską.",
+            "startMs": 0
+          },
+          {
+            "text": "Co powinno zaniepokoić Olę?",
+            "startMs": 3936
+          },
+          {
+            "text": "Zaznacz wszystkie poprawne odpowiedzi.",
+            "startMs": 6954
+          }
+        ]
+      },
+      "multiple": true,
+      "prompt": "Co w rozmowie z „prezeską” powinno zaniepokoić Olę?",
+      "options": [
+        {
+          "text": "Pośpiech: przelew musi wyjść przed siedemnastą",
+          "correct": true,
+          "feedback": "Tak. Presja czasu ma sprawić, że działasz, zanim pomyślisz."
+        },
+        {
+          "text": "Prośba: „Nikomu ani słowa”",
+          "correct": true,
+          "feedback": "Tak. Tajemnica odcina cię od osób, które mogłyby zauważyć oszustwo."
+        },
+        {
+          "text": "„Pani Aleksandro” zamiast zwykłego „Ola”",
+          "correct": true,
+          "feedback": "Tak. Prawdziwa prezeska mówi do Oli po imieniu. Przestępca zna tylko dane z firmowej strony."
+        },
+        {
+          "text": "Karol nazwany „panem Kamilem”",
+          "correct": true,
+          "feedback": "Tak. Prezeska zna swoich ludzi. Pomylone imię to znak, że po drugiej stronie jest ktoś obcy."
+        },
+        {
+          "text": "To, że rozmowa była z kamerą",
+          "correct": false,
+          "feedback": "Sama kamera niczego nie dowodzi. Sygnałem jest za to słaby, zacinający się obraz: przestępcy psują jakość, żeby ukryć błędy podróbki."
+        }
+      ],
+      "hint": "Pomyśl, co w tej rozmowie miało Olę pospieszyć, odciąć od innych albo nie pasowało do prawdziwej prezeski.",
+      "illustration": {
+        "image": "assets/pilny-przelew/images/quiz-sygnaly.98b1ee1c.webp",
+        "alt": "Karol z kubkiem kawy przechodzi za biurkiem Oli i macha w stronę jej laptopa."
+      }
+    },
+    {
+      "id": "nadawca",
+      "type": "QUIZ",
+      "title": "Mail z numerem konta",
+      "narration": {
+        "text": "Po rozmowie przychodzi mail z numerem konta, niby od prezeski. Który adres nadawcy naprawdę należy do naszej firmy?",
+        "voice": "pawel-it",
+        "audioUrl": "audio/pilny-przelew/v1/nadawca/dbb72afb70f0c206.mp3",
+        "durationMs": 9520,
+        "cues": [
+          {
+            "text": "Po rozmowie przychodzi mail z numerem konta, niby od prezeski.",
+            "startMs": 0
+          },
+          {
+            "text": "Który adres nadawcy naprawdę należy do naszej firmy?",
+            "startMs": 4888
+          }
+        ]
+      },
+      "prompt": "Który adres nadawcy naprawdę należy do firmy YourCompany?",
+      "options": [
+        {
+          "text": "krystyna.lis@yourcompany-zarzad.example",
+          "correct": false,
+          "feedback": "Dopisane słowo w nazwie to zupełnie inna domena. Właśnie taki adres założył Gładki."
+        },
+        {
+          "text": "krystyna.lis@yourcompany.example",
+          "correct": true,
+          "feedback": "Tak. To nasza domena, bez dopisków. Ale nawet mail z dobrego adresu nie zastąpi telefonu na numer, który znasz."
+        },
+        {
+          "text": "krystyna.lis@zarzad.yourcompany-poczta.example",
+          "correct": false,
+          "feedback": "Liczy się końcówka adresu: yourcompany-poczta.example to nie nasza domena, choć zaczyna się podobnie."
+        }
+      ],
+      "hint": "Czytaj adres od małpy do końca: jaka domena tam stoi?",
+      "illustration": {
+        "image": "assets/pilny-przelew/images/quiz-nadawca.0dafdc78.webp",
+        "alt": "Ola siedzi przy biurku nad laptopem i z niepokojem patrzy w ekran."
+      }
+    },
+    {
+      "id": "zatwierdzenie",
+      "type": "QUIZ",
+      "title": "Dwie pary oczu",
+      "narration": {
+        "text": "Ola sama wpisała i wysłała przelew na ponad sto osiemdziesiąt tysięcy złotych. Kto powinien zatwierdzić taki nietypowy przelew?",
+        "voice": "pawel-it",
+        "audioUrl": "audio/pilny-przelew/v1/zatwierdzenie/302f836c61c6150f.mp3",
+        "durationMs": 10170,
+        "cues": [
+          {
+            "text": "Ola sama wpisała i wysłała przelew na ponad sto osiemdziesiąt tysięcy złotych.",
+            "startMs": 0
+          },
+          {
+            "text": "Kto powinien zatwierdzić taki nietypowy przelew?",
+            "startMs": 5863
+          }
+        ]
+      },
+      "prompt": "Kto powinien zatwierdzić nietypowy przelew na nowe konto?",
+      "options": [
+        {
+          "text": "Wystarczy osoba, która go wpisuje",
+          "correct": false,
+          "feedback": "Jedną osobę pod presją łatwo oszukać. Dlatego Gładki chciał, żeby Ola zrobiła wszystko sama i po cichu."
+        },
+        {
+          "text": "Prezes, który prosi o przelew w tej samej rozmowie",
+          "correct": false,
+          "feedback": "Jeśli to podróbka, przelew „zatwierdzi” ten sam przestępca. Potwierdzenie musi przyjść innym kanałem."
+        },
+        {
+          "text": "Druga osoba według firmowej procedury, nawet gdy sprawa jest tajna",
+          "correct": true,
+          "feedback": "Tak. Dwie osoby przy przelewach i zmianach kont to zasada, której nie wyłącza żadne „pilne” ani „poufne”."
+        }
+      ],
+      "hint": "Przypomnij sobie trzecią zasadę z tablicy Pawła.",
+      "illustration": {
+        "image": "assets/pilny-przelew/images/quiz-zatwierdzenie.d61aa157.webp",
+        "alt": "Prezeska z walizką na kółkach stoi przy biurku Oli, która coś jej tłumaczy."
+      }
+    },
+    {
+      "id": "po-przelewie",
+      "type": "QUIZ",
+      "title": "Przelew już poszedł",
+      "narration": {
+        "text": "Załóżmy, że przelew już wyszedł, a w poniedziałek okazuje się, że prezeska o nic nie prosiła. Co teraz?",
+        "voice": "pawel-it",
+        "audioUrl": "audio/pilny-przelew/v1/po-przelewie/1e7d0cf1434b944b.mp3",
+        "durationMs": 8359,
+        "cues": [
+          {
+            "text": "Załóżmy, że przelew już wyszedł, a w poniedziałek okazuje się, że prezeska o nic nie prosiła.",
+            "startMs": 0
+          },
+          {
+            "text": "Co teraz?",
+            "startMs": 7152
+          }
+        ]
+      },
+      "prompt": "Co robisz, gdy przelew wysłany na prośbę „prezeski” okazuje się oszustwem?",
+      "options": [
+        {
+          "text": "Od razu dzwonię do banku i do IT i mówię, co się stało",
+          "correct": true,
+          "feedback": "Tak. Bank może jeszcze zatrzymać pieniądze, ale liczą się godziny. Za zgłoszenie nikt cię nie ukarze."
+        },
+        {
+          "text": "Piszę do kancelarii z prośbą o zwrot",
+          "correct": false,
+          "feedback": "Po drugiej stronie tego konta jest przestępca, nie kancelaria. Pieniądze może zatrzymać tylko bank, i to szybko."
+        },
+        {
+          "text": "Czekam, może pieniądze same wrócą",
+          "correct": false,
+          "feedback": "Nie wrócą. Przestępcy od razu przelewają pieniądze dalej, a każda godzina zmniejsza szansę na ich odzyskanie."
+        }
+      ],
+      "hint": "Kto może jeszcze zatrzymać pieniądze, zanim przestępca przeleje je dalej?",
+      "illustration": {
+        "image": "assets/pilny-przelew/images/quiz-po-przelewie.e1b44682.webp",
+        "alt": "Gładki w ciemnym pokoju uśmiecha się szeroko przy laptopie, a na monitorze widać powiadomienie."
+      }
+    },
+    {
+      "id": "podsumowanie",
+      "type": "SUMMARY",
+      "title": "5 zasad przy prośbach o przelew",
+      "narration": {
+        "text": "To już wszystko. Pięć zasad masz na ekranie. Jeśli zapamiętasz tylko jedną, niech to będzie ta: twarz i głos można podrobić. Numer, na który oddzwaniasz, już nie.",
+        "voice": "pawel-it",
+        "audioUrl": "audio/pilny-przelew/v1/podsumowanie/1dacdd47739259d5.mp3",
+        "durationMs": 14211,
+        "cues": [
+          {
+            "text": "To już wszystko.",
+            "startMs": 0
+          },
+          {
+            "text": "Pięć zasad masz na ekranie.",
+            "startMs": 1521
+          },
+          {
+            "text": "Jeśli zapamiętasz tylko jedną, niech to będzie ta: twarz i głos można podrobić.",
+            "startMs": 3587
+          },
+          {
+            "text": "Numer, na który oddzwaniasz, już nie.",
+            "startMs": 10797
+          }
+        ]
+      },
+      "text": "1. Pilna i tajna prośba o przelew to sygnał alarmowy, nawet od prezesa.\n2. Sprawdź innym kanałem: oddzwoń na numer, który znasz.\n3. Przelewy i zmiany numerów kont zawsze zatwierdzają dwie osoby.\n4. Coś nie gra? Zgłoś do IT.\n5. Jeśli przelew już poszedł, od razu zadzwoń do banku i do IT."
+    }
+  ]
+}

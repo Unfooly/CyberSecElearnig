@@ -11,7 +11,8 @@ export default function PeriodSwitch({ value, basePath = '/dashboard', tab }: { 
     // Na telefonie pełna szerokość w osobnym wierszu (basis-full), przyciski po równo; od sm - naturalna szerokość obok CSV i raportu.
     <nav
       aria-label="Okres danych"
-      className="flex basis-full items-center gap-0.5 rounded-xl border border-border bg-surface p-1 sm:inline-flex sm:basis-auto [&>a]:flex-1 sm:[&>a]:flex-none"
+      // Wysokość jak `Button size="sm"` obok (32 px z myszą, 44 px na dotyku) - jeden wiersz nagłówka bez schodków.
+      className="flex h-8 basis-full items-center gap-0.5 rounded-xl border border-border bg-surface p-1 sm:inline-flex sm:basis-auto [@media(pointer:coarse)]:h-11 [&>a]:flex-1 sm:[&>a]:flex-none"
     >
       {PERIODS.map((period) => {
         const active = period.days === value;
@@ -21,7 +22,7 @@ export default function PeriodSwitch({ value, basePath = '/dashboard', tab }: { 
             href={`${basePath}?${tab ? `tab=${tab}&` : ''}days=${period.days}`}
             scroll={false}
             aria-current={active ? 'page' : undefined}
-            className={`flex items-center justify-center whitespace-nowrap rounded-lg px-3 py-1.5 text-sm tabular-nums [@media(pointer:coarse)]:min-h-11 ${FOCUS_RING} ${
+            className={`flex h-full items-center justify-center whitespace-nowrap rounded-lg px-3 text-sm tabular-nums ${FOCUS_RING} ${
               active ? 'bg-accent-soft font-semibold text-accent-ink' : 'font-medium text-muted hover:text-ink'
             }`}
           >

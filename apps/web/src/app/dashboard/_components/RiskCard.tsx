@@ -168,11 +168,20 @@ function PlainLine({ label, value }: { label: string; value: number | null }) {
   );
 }
 
+/** Klasy podziału karty połączonej: obok siebie (md, 2xl) albo jedno pod drugim (poniżej md i przy xl). */
+export const SIDE_BY_SIDE = {
+  grid: 'md:grid-cols-12 md:gap-0 xl:grid-cols-1 xl:gap-6 2xl:grid-cols-12 2xl:gap-0',
+  left: 'md:col-span-5 md:pr-6 xl:col-span-1 xl:pr-0 2xl:col-span-5 2xl:pr-6',
+  right:
+    'md:col-span-7 md:border-l md:border-t-0 md:pl-6 md:pt-0 xl:col-span-1 xl:border-l-0 xl:border-t xl:pl-0 xl:pt-6 2xl:col-span-7 2xl:border-l 2xl:border-t-0 2xl:pl-6 2xl:pt-0',
+} as const;
+
 /**
- * Połączona karta „Ryzyko ludzkie & Postęp szkoleń” (D-314, makieta „new desig” Przegląd 1:1): zegar wypełniony do wyniku w kolorze
- * poziomu, obok składowe (nazwa i liczba), krótki trend dwóch miesięcy i „Osoby najbardziej narażone →”; od 1400 px okna po prawej, za
- * pionową linią, wykres postępu szkoleń obowiązkowych z linią celu (niżej - pod spodem). Lista osób rozwija się pod całą kartą. Brak danych -
- * komunikat w swojej części, druga część działa.
+ * Połączona karta „Ryzyko ludzkie & Postęp szkoleń” (D-314, układ D-342): zegar wypełniony do wyniku w kolorze poziomu, pod nim składowe
+ * (nazwa i liczba), krótki trend dwóch miesięcy i „Osoby najbardziej narażone →”; obok (5/12 : 7/12), za pionową linią, wykres postępu
+ * szkoleń obowiązkowych z linią celu. Obok siebie od md, ale przy xl (karta zajmuje wtedy 7/12 rzędu) jedno pod drugim - wykres miałby
+ * ~170 px obszaru rysowania - i znów obok siebie od 2xl. Lista osób rozwija się pod całą kartą. Brak danych - komunikat w swojej części,
+ * druga część działa.
  */
 export function RiskProgressCard({
   risk,
@@ -188,9 +197,9 @@ export function RiskProgressCard({
   return (
     <DashCard title="Ryzyko ludzkie & Postęp szkoleń" titleId="risk-heading" action={risk ? <RiskHowWeCount risk={risk} /> : undefined}>
       <RiskPeopleScope>
-        {/* D-342: od md zegar ze składowymi (5/12) obok wykresu postępu (7/12), rozdzielone pionową linią; niżej jedno pod drugim. */}
-        <div className="grid flex-1 gap-6 md:grid-cols-12 md:gap-0">
-          <div className="min-w-0 md:col-span-5 md:pr-6">
+        {/* Obok siebie od md, jedno pod drugim przy xl, znów obok od 2xl (docstring wyżej). */}
+        <div className={`grid flex-1 gap-6 ${SIDE_BY_SIDE.grid}`} data-risk-split>
+          <div className={`min-w-0 ${SIDE_BY_SIDE.left}`}>
             {risk === null ? (
               <p role="alert" className="text-sm text-muted">
                 Nie udało się wczytać wskaźnika ryzyka. Odśwież stronę za chwilę.
@@ -223,7 +232,7 @@ export function RiskProgressCard({
               </div>
             )}
           </div>
-          <div className="min-w-0 border-t border-border pt-6 md:col-span-7 md:border-l md:border-t-0 md:pl-6 md:pt-0">
+          <div className={`min-w-0 border-t border-border pt-6 ${SIDE_BY_SIDE.right}`}>
             {trainingChart}
           </div>
         </div>

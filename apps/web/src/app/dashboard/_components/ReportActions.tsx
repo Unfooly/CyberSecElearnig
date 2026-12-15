@@ -72,7 +72,7 @@ export function CsvProblemMessage({ problem, className = '' }: { problem: CsvPro
 }
 
 /**
- * Przyciski w nagłówku dashboardu (D-314): neutralny „Eksport CSV” i JEDNO pełne fioletowe CTA - „Raport dla zarządu” (systemowy druk
+ * Przyciski w nagłówku dashboardu (D-314): „Eksport CSV” z obrysem (D-342) i JEDNO pełne fioletowe CTA - „Raport dla zarządu” (systemowy druk
  * strony, „Zapisz jako PDF”; style @media print chowają nawigację i wymuszają jasny motyw, D-237) albo w zakładce „Zgodność i audyt”
  * „Pobierz pakiet dowodów” (/dashboard/evidence z tym samym okresem).
  */
@@ -81,7 +81,7 @@ export default function ReportActions({ primary = 'report', days }: { primary?: 
   return (
     <>
       <Button
-        variant="secondary"
+        variant="outline"
         size="sm"
         onClick={() => void csv.download()}
         disabled={csv.busy}

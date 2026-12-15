@@ -31,7 +31,7 @@ export default function KpiTile({
       aria-label={label}
       className="card-surface flex min-h-[132px] min-w-0 flex-col justify-between gap-2 rounded-2xl border border-border bg-surface p-5 shadow-card print:break-inside-avoid"
     >
-      {/* Skala D-342: etykieta 14 px półgruba, liczba 30 px, opis 12 px z luźnym interlinią. */}
+      {/* Skala D-342: etykieta `text-sm font-medium`, liczba `text-3xl`, opis `text-xs` (w panelu saas 13 px) z luźną interlinią. */}
       <p className="flex min-w-0 items-start gap-1.5 text-sm font-medium leading-snug text-muted">
         <span className="min-w-0">{label}</span>
         {empty && <InfoTip label={`${label}: kiedy pojawi się liczba`}>{emptyText}</InfoTip>}

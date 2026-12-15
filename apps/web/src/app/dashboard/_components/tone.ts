@@ -39,8 +39,3 @@ export const TONE_CHIP: Record<Tone, string> = {
   bad: 'bg-danger-soft text-danger-ink',
 };
 export const TONE_STROKE: Record<Tone, string> = { good: 'stroke-success', warn: 'stroke-warning', bad: 'stroke-danger' };
-export const TONE_VAR: Record<Tone, string> = {
-  good: 'rgb(var(--c-success))',
-  warn: 'rgb(var(--c-warning))',
-  bad: 'rgb(var(--c-danger))',
-};

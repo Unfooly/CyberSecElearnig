@@ -161,6 +161,18 @@ describe('Card', () => {
     expect(screen.getByText('zwykła')).toHaveClass('border-border', 'shadow-card');
     expect(screen.getByText('zwykła')).not.toHaveClass('shadow-glow-card');
   });
+
+  it('`radius="2xl"` (D-342): promień 16 px zamiast tokenu karty', () => {
+    render(
+      <>
+        <Card radius="2xl">duża</Card>
+        <Card>domyślna</Card>
+      </>,
+    );
+    expect(screen.getByText('duża')).toHaveClass('rounded-2xl');
+    expect(screen.getByText('duża')).not.toHaveClass('rounded-card');
+    expect(screen.getByText('domyślna')).toHaveClass('rounded-card');
+  });
 });
 
 describe('PageHeader', () => {
@@ -170,6 +182,13 @@ describe('PageHeader', () => {
     expect(heading).toHaveClass('text-[25px]', 'font-bold');
     expect(heading.className).not.toMatch(/(sm|lg):text-/);
     expect(container.querySelector('p')).toBeNull();
+  });
+
+  it('`large` (D-342): tytuł text-3xl zamiast 25 px', () => {
+    render(<PageHeader title="Dashboard" large />);
+    const heading = screen.getByRole('heading', { level: 1, name: 'Dashboard' });
+    expect(heading).toHaveClass('text-3xl', 'font-bold');
+    expect(heading).not.toHaveClass('text-[25px]');
   });
 
   it('objaśnienie w dymku „i”: ukryte, pokazuje się po fokusie i kliknięciu, Escape zamyka', () => {

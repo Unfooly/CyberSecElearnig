@@ -54,7 +54,8 @@ export default function DepartmentLeagueCard({ league }: { league: DepartmentLea
                   key={department.departmentId}
                   data-leader={index === 0 || undefined}
                   className={`flex min-h-12 items-center gap-3 text-sm ${
-                    index === 0 ? '-mx-2 rounded-lg bg-accent-soft px-2 font-semibold text-accent-ink' : 'border-t border-border [li[data-leader]+&]:border-t-0'
+                    // Bez kreski nad liderem i nad drugim miejscem - tło lidera samo oddziela wiersze.
+                    index === 0 ? '-mx-2 rounded-lg bg-accent-soft px-2 font-semibold text-accent-ink' : index === 1 ? '' : 'border-t border-border'
                   }`}
                 >
                   <span className={`w-6 shrink-0 tabular-nums ${index === 0 ? '' : 'text-muted'}`}>{index + 1}.</span>

@@ -135,6 +135,18 @@ describe('D-332: Tabs inline', () => {
   });
 });
 
+describe('D-342: Tabs accentActive', () => {
+  it('aktywna zakładka z tekstem w fiolecie; domyślnie w kolorze treści', () => {
+    const items = [{ key: 'a', label: 'A' }, { key: 'b', label: 'B' }] as const;
+    const { rerender } = render(<Tabs label="Zakładki" value="a" onChange={() => {}} items={items} accentActive />);
+    expect(screen.getByRole('button', { name: 'A' })).toHaveClass('text-accent-ink', 'after:bg-accent');
+    expect(screen.getByRole('button', { name: 'B' })).toHaveClass('text-muted');
+    rerender(<Tabs label="Zakładki" value="a" onChange={() => {}} items={items} />);
+    expect(screen.getByRole('button', { name: 'A' })).toHaveClass('text-ink');
+    expect(screen.getByRole('button', { name: 'A' })).not.toHaveClass('text-accent-ink');
+  });
+});
+
 describe('D-314: stronicowanie i filtr bez fioletu', () => {
   it('Pagination: „Poprzednia”/„Następna” z napisem, bieżąca strona neutralna', () => {
     render(<Pagination page={2} pages={5} onPage={() => {}} label="Strony" />);

@@ -36,12 +36,13 @@ describe('CourseCatalog', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('karta jak w „Twoje moduły”: tytuł, czas, „Nieobowiązkowy”; bez podtytułu kursu i bez zdania pod nagłówkiem (D-313)', () => {
+  it('karta jak w „Twoje moduły”: tytuł, czas, „Opcjonalny”; bez podtytułu kursu i bez zdania pod nagłówkiem (D-313)', () => {
     const { container } = render(<CourseCatalog courses={[item()]} />);
     expect(screen.getByRole('heading', { level: 2, name: 'Katalog' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Wyłudzone hasło' })).toBeInTheDocument();
     expect(screen.getByText('12 min')).toBeInTheDocument();
-    expect(screen.getByText('Nieobowiązkowy')).toBeInTheDocument();
+    expect(screen.getByText('Opcjonalny')).toBeInTheDocument();
+    expect(screen.queryByText('Nieobowiązkowy')).not.toBeInTheDocument();
     expect(container).not.toHaveTextContent('Prawdziwy przypadek phishingu');
     expect(container).not.toHaveTextContent('Szkolenia dostępne');
   });

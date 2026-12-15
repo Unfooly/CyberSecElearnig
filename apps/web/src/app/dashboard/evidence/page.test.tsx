@@ -52,8 +52,10 @@ describe('Strona pakietu dowodów /dashboard/evidence (D-240)', () => {
   it('okres z ?days= do API (domyślnie 365, nieznany - 365); puste stany sekcji', async () => {
     mockCookieValue('token');
     const fetchMock = api({ ok: true, status: 200, body: evidence });
-    render(await EvidencePage({ searchParams: { days: '90' } }));
+    const { container } = render(await EvidencePage({ searchParams: { days: '90' } }));
     expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/dashboard\/evidence\?days=90$/);
+    // D-344: pełna szerokość strony, jak strona główna Dashboardu.
+    expect(container.querySelector('main')).toHaveClass('max-w-none');
     expect(screen.getByRole('region', { name: 'Firma Testowa' })).toBeInTheDocument();
     expect(screen.getByText(/Brak ukończonych szkoleń w tym okresie/)).toBeInTheDocument();
 

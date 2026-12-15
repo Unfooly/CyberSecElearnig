@@ -40,7 +40,7 @@ export default function CourseCatalog({ courses, contentBase = LOCAL_CONTENT_BAS
   return (
     // Karta katalogu (D-306): okładka na całą szerokość, tytuł, czas, jeden przycisk - karty „Twoje moduły” są od D-317 kompaktowe, bez
     // okładek; katalog zostaje z okładką, bo pokazuje kursy, których pracownik jeszcze nie zna. Bez zdania pod
-    // nagłówkiem i bez opisu kursu (D-313) - „Nieobowiązkowy” przy czasie mówi to samo krócej.
+    // nagłówkiem i bez opisu kursu (D-313) - „Opcjonalny” (to samo słowo co na karcie modułu, D-344) przy czasie mówi to samo krócej.
     <div>
       <h2 className="mb-4 text-[22px] font-bold tracking-[-0.015em]">Katalog</h2>
 
@@ -61,7 +61,7 @@ export default function CourseCatalog({ courses, contentBase = LOCAL_CONTENT_BAS
                 <h3 className="line-clamp-2 text-lg font-bold leading-snug tracking-[-0.01em]">{course.title}</h3>
                 <div className="flex flex-wrap items-center gap-2.5 text-sm text-muted">
                   <span>{course.durationMinutes} min</span>
-                  <Pill tone="off">Nieobowiązkowy</Pill>
+                  <Pill tone="off">Opcjonalny</Pill>
                 </div>
                 {errorId === course.courseId && (
                   <p role="alert" className="text-xs font-semibold text-danger">

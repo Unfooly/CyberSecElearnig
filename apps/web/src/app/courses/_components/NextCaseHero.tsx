@@ -3,7 +3,6 @@ import { ButtonLink } from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import { contentAssetUrl } from '@/lib/content-assets';
 import type { CourseAssignmentSummary } from '@/lib/courses-types';
-import { plural } from '@/lib/plural';
 import { categoryIcon } from './CourseCategoryIcon';
 import CourseThumbnail from './CourseThumbnail';
 
@@ -13,7 +12,6 @@ export function nextCourse(courses: CourseAssignmentSummary[]): CourseAssignment
   return pending.find((course) => course.status === 'OVERDUE') ?? pending.find((course) => course.status === 'IN_PROGRESS') ?? pending[0];
 }
 
-const blocksText = (done: number, total: number) => `${done} z ${total} ${plural(total, 'bloku', 'bloków', 'bloków')}`;
 
 /** Ukończone bloki (obcięte do liczby bloków) i procent; wspólne dla karty następnego modułu i karty na liście. */
 export function blocksProgress(course: Pick<CourseAssignmentSummary, 'currentBlockIndex' | 'totalBlocks'>): { done: number; percent: number } {
@@ -28,7 +26,7 @@ export function isStarted(course: Pick<CourseAssignmentSummary, 'status' | 'curr
 
 // Karta „Aktualny moduł” (D-306; wygląd wg drugiej makiety „Moduły”, D-340): matowo-ciemna (stałe kolory - jasny tekst ma ten sam kontrast
 // w obu motywach), pigułka „Aktualny moduł · +X XP” (XP z API, bez danych - bez XP), tytuł, opis modułu z API (brak - bez linii), pasek
-// postępu (jednolity, D-343), „N min · Y z Z bloków” i procent po prawej, jedyny pełny fioletowy przycisk na stronie; okładka po prawej wtopiona
+// postępu (jednolity, D-343), „N min” (bez liczby bloków, D-344) i procent po prawej, jedyny pełny fioletowy przycisk na stronie; okładka po prawej wtopiona
 // gradientem (na telefonie nad tekstem). Wszystko ukończone - gratulacja bez przycisku.
 export default function NextCaseHero({ courses, contentBase }: { courses: CourseAssignmentSummary[]; contentBase: string }) {
   if (courses.length === 0) {
@@ -65,7 +63,7 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
 
   const started = isStarted(next);
   const hasThumbnail = contentAssetUrl(contentBase, next.thumbnail, 'image') !== null;
-  const { done, percent } = blocksProgress(next);
+  const { percent } = blocksProgress(next);
   const Icon = categoryIcon(next.category);
   const description = next.subtitle?.trim() || null;
   const xp = typeof next.completionXp === 'number' && next.completionXp > 0 ? next.completionXp : null;
@@ -97,7 +95,7 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
           {next.totalBlocks > 0 ? (
             <>
               <p className="text-sm text-zinc-400 [font-variant-numeric:tabular-nums]">
-                {next.durationMinutes} min · {blocksText(done, next.totalBlocks)}
+                {next.durationMinutes} min
               </p>
               <div className="mt-2 flex items-center gap-3">
                 <div

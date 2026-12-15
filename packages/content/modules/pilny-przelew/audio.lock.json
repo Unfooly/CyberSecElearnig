@@ -1,0 +1,57 @@
+{
+  "lockVersion": 2,
+  "slug": "pilny-przelew",
+  "audioVersion": "v1",
+  "model": "eleven_multilingual_v2",
+  "language": "pl",
+  "entries": {
+    "rozmowa#narration": {
+      "hash": "baea7f34d93c078b",
+      "key": "audio/pilny-przelew/v1/rozmowa/baea7f34d93c078b.mp3",
+      "textSha": "fd465d9f60e2e81a",
+      "durationMs": 8545,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    },
+    "sygnaly#narration": {
+      "hash": "7e791ffa3702b7df",
+      "key": "audio/pilny-przelew/v1/sygnaly/7e791ffa3702b7df.mp3",
+      "textSha": "4224fe4d4374a10c",
+      "durationMs": 10449,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    },
+    "nadawca#narration": {
+      "hash": "dbb72afb70f0c206",
+      "key": "audio/pilny-przelew/v1/nadawca/dbb72afb70f0c206.mp3",
+      "textSha": "7c8e4cb507a05cb6",
+      "durationMs": 9520,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    },
+    "zatwierdzenie#narration": {
+      "hash": "302f836c61c6150f",
+      "key": "audio/pilny-przelew/v1/zatwierdzenie/302f836c61c6150f.mp3",
+      "textSha": "16cdb6540973f971",
+      "durationMs": 10170,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    },
+    "po-przelewie#narration": {
+      "hash": "1e7d0cf1434b944b",
+      "key": "audio/pilny-przelew/v1/po-przelewie/1e7d0cf1434b944b.mp3",
+      "textSha": "5dd40f0a5315d848",
+      "durationMs": 8359,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    },
+    "podsumowanie#narration": {
+      "hash": "1dacdd47739259d5",
+      "key": "audio/pilny-przelew/v1/podsumowanie/1dacdd47739259d5.mp3",
+      "textSha": "179bb93a889cb55c",
+      "durationMs": 14211,
+      "voice": "pawel-it",
+      "voiceId": "853X4BjOscPIWJYTmuYo"
+    }
+  }
+}

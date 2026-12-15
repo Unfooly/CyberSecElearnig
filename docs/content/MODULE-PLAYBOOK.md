@@ -237,6 +237,11 @@ Jedno miejsce dla wszystkich modułów: nazwa, rodzaj, moduł, status sprawdzeni
 | `yourcompany-weryfikacja.pl` | fałszywa strona logowania z kodu QR w mailu (wpalona w film) | 8 `kod-na-ladzie` | fikcyjna; 2026-12-14: brak DNS (NXDOMAIN) i brak w rejestrze .pl (RDAP dns.pl 404) - wolna |
 | `yourcompany-weryfikacja.example`, `weryfikacja-konta.example` | fałszywe adresy w pytaniu quizu | 8 `kod-na-ladzie` | zarezerwowana domena `.example` (D-108) - bezpieczne |
 | Hurtownia Kowalczyk, `faktura_12_2026.pdf` | kontrahent i załącznik fałszywej faktury w filmie | 8 `kod-na-ladzie` | fikcyjne, rodzajowe (kontrahent jak w module 7) |
+| `yourcompany-zarzad.pl` | fałszywy adres nadawcy maila „od prezeski” (wpalony w film) | 9 `pilny-przelew` | fikcyjna; 2026-12-15: brak DNS (NXDOMAIN) i brak w rejestrze .pl (RDAP dns.pl 404) - wolna |
+| Kancelaria Fuzje sp. z o.o., `kancelaria-fuzje.pl` | odbiorca przelewu w filmie (sama nazwa, domena nie pada w filmie) | 9 `pilny-przelew` | fikcyjna; 2026-12-15: brak DNS (NXDOMAIN) i brak w rejestrze .pl (RDAP dns.pl 404) - wolna |
+| `bank-firmowy.example` | bankowość firmowa w filmie | 9 `pilny-przelew` | zarezerwowana domena `.example` (D-108) - bezpieczne |
+| `yourcompany-zarzad.example`, `yourcompany-poczta.example` | fałszywe adresy nadawcy w pytaniu quizu | 9 `pilny-przelew` | zarezerwowana domena `.example` (D-108) - bezpieczne |
+| Krystyna Lis, „panie Kamilu”, `PL00 1234 5678 9012 3456 7890 1234` | pełne imię i nazwisko prezeski, pomylone imię Karola i numer konta w filmie | 9 `pilny-przelew` | fikcyjne, rodzajowe; numer konta celowo nieprawdziwy (same cyfry wzoru) |
 
 ## 9. Zakazy (D-108)
 

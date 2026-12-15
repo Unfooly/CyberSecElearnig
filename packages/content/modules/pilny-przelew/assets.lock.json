@@ -1,0 +1,61 @@
+{
+  "lockVersion": 1,
+  "slug": "pilny-przelew",
+  "entries": {
+    "module#thumbnail": {
+      "original": "images/miniatura.webp",
+      "hash": "b8c93e3f",
+      "key": "assets/pilny-przelew/images/miniatura.b8c93e3f.webp"
+    },
+    "module#cover.start": {
+      "original": "images/start.webp",
+      "hash": "b76cf51d",
+      "key": "assets/pilny-przelew/images/start.b76cf51d.webp"
+    },
+    "module#cover.end": {
+      "original": "images/koniec.webp",
+      "hash": "8fab0954",
+      "key": "assets/pilny-przelew/images/koniec.8fab0954.webp"
+    },
+    "module#cover.startPortrait": {
+      "original": "images/start-pion.webp",
+      "hash": "e085402e",
+      "key": "assets/pilny-przelew/images/start-pion.e085402e.webp"
+    },
+    "module#cover.endPortrait": {
+      "original": "images/koniec-pion.webp",
+      "hash": "8f47886f",
+      "key": "assets/pilny-przelew/images/koniec-pion.8f47886f.webp"
+    },
+    "film#src": {
+      "original": "video/film.mp4",
+      "hash": "be7a1fe1",
+      "key": "assets/pilny-przelew/video/film.be7a1fe1.mp4"
+    },
+    "rozmowa#illustration.image": {
+      "original": "images/quiz-rozmowa.webp",
+      "hash": "fafff714",
+      "key": "assets/pilny-przelew/images/quiz-rozmowa.fafff714.webp"
+    },
+    "sygnaly#illustration.image": {
+      "original": "images/quiz-sygnaly.webp",
+      "hash": "98b1ee1c",
+      "key": "assets/pilny-przelew/images/quiz-sygnaly.98b1ee1c.webp"
+    },
+    "nadawca#illustration.image": {
+      "original": "images/quiz-nadawca.webp",
+      "hash": "0dafdc78",
+      "key": "assets/pilny-przelew/images/quiz-nadawca.0dafdc78.webp"
+    },
+    "zatwierdzenie#illustration.image": {
+      "original": "images/quiz-zatwierdzenie.webp",
+      "hash": "d61aa157",
+      "key": "assets/pilny-przelew/images/quiz-zatwierdzenie.d61aa157.webp"
+    },
+    "po-przelewie#illustration.image": {
+      "original": "images/quiz-po-przelewie.webp",
+      "hash": "e1b44682",
+      "key": "assets/pilny-przelew/images/quiz-po-przelewie.e1b44682.webp"
+    }
+  }
+}

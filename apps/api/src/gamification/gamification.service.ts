@@ -597,11 +597,6 @@ export class GamificationService {
   }
 
   /**
-   * Ranking działów dla pracownika (makieta „ranking”, D-309): ta sama liga co na dashboardzie admina (D-240, `buildLeague` - 100 pkt za
-   * ukończone szkolenie na osobę, działy od 5 aktywnych osób, liga od 2 działów), w kwartale (strefa organizacji) albo za cały czas.
-   * Organizacja i pytający wyłącznie z JWT; odpowiedź bez id działów i osób - nazwa, liczba osób, punkty na osobę i „Twój dział”.
-   */
-  /**
    * Zapis dnia nauki (D-345) - woła go zapis postępu bloku W SWOJEJ transakcji (`tx` już w kontekście organizacji). Dzień w strefie
    * organizacji. Idempotentny i odporny na wyścig: unikalny indeks (userId, day) + ON CONFLICT DO NOTHING (`skipDuplicates`), więc
    * kolejne bloki tego samego dnia i równoległe zapisy nic nie dodają i nie rzucają.
@@ -629,6 +624,11 @@ export class GamificationService {
     });
   }
 
+  /**
+   * Ranking działów dla pracownika (makieta „ranking”, D-309): ta sama liga co na dashboardzie admina (D-240, `buildLeague` - 100 pkt za
+   * ukończone szkolenie na osobę, działy od 5 aktywnych osób, liga od 2 działów), w kwartale (strefa organizacji) albo za cały czas.
+   * Organizacja i pytający wyłącznie z JWT; odpowiedź bez id działów i osób - nazwa, liczba osób, punkty na osobę i „Twój dział”.
+   */
   async getDepartmentLeaderboard(organizationId: string, userId: string, period: DepartmentPeriod, now: Date = new Date()): Promise<DepartmentLeaderboardDto> {
     return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
       // `organizations` bez RLS - jawny warunek na id organizacji z JWT.

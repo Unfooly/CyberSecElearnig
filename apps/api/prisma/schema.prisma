@@ -1289,9 +1289,8 @@ model UserLearningDay {
   id             String   @id @default(cuid())
   organizationId String
   userId         String
-  // Dzień w strefie organizacji - data bez godziny.
+  // Dzień w strefie organizacji - data bez godziny. Celowo bez createdAt: godziny nauki nie zapisujemy (minimalizacja danych).
   day            DateTime @db.Date
-  createdAt      DateTime @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   // Złożony FK: użytkownik musi należeć do TEJ SAMEJ organizacji (FK omijają RLS).

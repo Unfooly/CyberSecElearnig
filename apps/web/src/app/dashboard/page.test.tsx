@@ -146,17 +146,17 @@ describe('DashboardPage (D-238)', () => {
     expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/dashboard/summary?days=90'))).toBe(true);
   });
 
-  it('kontener 1440 px wyrównany do lewej (D-342, zastępuje pełną szerokość D-326), także przy awarii API', async () => {
+  it('pełna szerokość strony (prośba właściciela 2026-12-15, zastępuje kontener 1440 px z D-342), także przy awarii API', async () => {
     mockCookieValue('token');
     api();
     const { container, unmount } = render(await DashboardPage({}));
-    expect(container.querySelector('main')).toHaveClass('w-full', 'max-w-[1440px]');
-    expect(container.querySelector('main')?.className).not.toMatch(/mx-auto/);
+    expect(container.querySelector('main')).toHaveClass('w-full', 'max-w-none');
+    expect(container.querySelector('main')?.className).not.toMatch(/mx-auto|1440/);
     unmount();
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')));
     const failed = render(await DashboardPage({}));
     expect(failed.getByRole('alert')).toHaveTextContent(/nie udało się załadować danych dashboardu/i);
-    expect(failed.container.querySelector('main')).toHaveClass('max-w-[1440px]');
+    expect(failed.container.querySelector('main')).toHaveClass('max-w-none');
   });
 
   it('wydruk (raport dla zarządu): tła kart drukują się (print-color-adjust na całej siatce - dziedziczone)', async () => {

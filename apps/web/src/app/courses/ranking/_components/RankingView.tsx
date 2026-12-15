@@ -97,7 +97,7 @@ function Content({
           )}
         </Card>
       )}
-      {/* Zostaje w każdym widoku (D-313, D-346): jedyne miejsce, które mówi pracownikowi, jakie jego dane widzą inni. */}
+      {/* Przy każdym pokazanym rankingu (D-313, D-346): jedyne miejsce, które mówi pracownikowi, jakie jego dane widzą inni. */}
       {leaderboard.available && (
         <p className="text-[13px] text-muted" data-testid="ranking-privacy">
           Ranking widzą wszyscy w Twojej organizacji: imię i nazwisko, dział (od 5 osób), poziom, XP, liczbę modułów i przypięte odznaki. Ta

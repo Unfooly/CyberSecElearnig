@@ -229,7 +229,7 @@ function RankingRow({ entry, isMe }: { entry: LeaderboardEntry; isMe: boolean })
             </div>
             <p className="mt-0.5 text-[13px] text-muted">{levelOf(entry)}</p>
             {/* Telefon: dział i moduły pod nazwiskiem (kolumny są ukryte). */}
-            <p className="mt-0.5 break-words text-[13px] text-muted md:hidden">
+            <p className={`mt-0.5 break-words text-[13px] text-muted ${entry.department ? 'md:hidden' : 'sm:hidden'}`}>
               {entry.department}
               <span className="sm:hidden">
                 {entry.department ? ' · ' : ''}

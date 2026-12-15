@@ -32,7 +32,7 @@ export default function RankingToolbar({ filter, leaderboard }: { filter: Rankin
               scroll={false}
               aria-current={active ? 'true' : undefined}
               className={`inline-flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded px-2.5 text-sm font-medium sm:px-3 md:h-9 md:flex-none ${FOCUS_RING} ${
-                active ? 'bg-accent text-white' : 'text-muted hover:bg-hover hover:text-ink'
+                active ? 'bg-accent-solid text-white' : 'text-muted hover:bg-hover hover:text-ink'
               }`}
             >
               {period.label}

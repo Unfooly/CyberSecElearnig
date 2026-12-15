@@ -1100,6 +1100,7 @@ describe('GamificationService', () => {
           top: [],
           me: null,
         });
+        expect(tx.user.findMany).not.toHaveBeenCalled();
       });
     });
 

@@ -26,7 +26,10 @@ export class LeaderboardEntryDto {
   level!: number;
   /** XP w wybranym okresie (`all` - łączne). */
   xp!: number;
-  /** Aktywne przypisania osoby i ile z tych kursów już ukończyła (zawsze za cały czas, bez wyników). */
+  /**
+   * Ukończone moduły katalogu z liczby wszystkich (dla każdego ta sama), zawsze za cały czas, bez wyników. Nigdy liczba przypisań:
+   * przypisanie po kliknięciu w symulację zdradzałoby współpracownikom, kto kliknął (D-247).
+   */
   modules!: { completed: number; total: number };
   pinned!: PinnedAchievementDto[];
 }

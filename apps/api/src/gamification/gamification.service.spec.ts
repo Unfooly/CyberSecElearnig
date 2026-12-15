@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { GamificationService, leaderboardPeriodStart } from './gamification.service';
+import { GamificationService } from './gamification.service';
+import { leaderboardPeriodStart } from './leaderboard-queries';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { fullBlocks } from '@cyberszkolo/content/dist/fixtures';
 import { Module2Facts, completionAchievements, easterEggAchievements, module2Facts, progressFacts, secretEndingAchievements } from './achievements';
@@ -871,7 +872,9 @@ describe('GamificationService', () => {
       departmentId?: string | null;
       active?: number;
       deptSizes?: Record<string, number>;
-      assignments?: { userId: string; courseId: string; status: string; archivedAt: Date | null }[];
+      // Moduły katalogu i ukończone (userId, courseId) - bez powtórzeń, jak z `distinct`.
+      catalog?: string[];
+      completedModules?: { userId: string; courseId: string }[];
       // Okres (D-346): ukończenia i 100% per osoba oraz odznaki z XP.
       completions?: Record<string, number>;
       perfect?: Record<string, number>;
@@ -882,7 +885,7 @@ describe('GamificationService', () => {
         organization: { findUniqueOrThrow: jest.fn().mockResolvedValue({ leaderboardEnabled: options.enabled ?? true, timezone: 'Europe/Warsaw' }) },
         user: {
           findMany: jest.fn().mockResolvedValue(options.top ?? []),
-          // findFirst: dział pytającego (scope=department, select tylko departmentId) albo pytający spoza dziesiątki.
+          // findFirst: dział pytającego (scope=department, select tylko departmentId) albo pytający spoza listy.
           findFirst: jest.fn(({ select }: { select: Record<string, unknown> }) =>
             Promise.resolve(Object.keys(select).length === 1 ? { departmentId: options.departmentId ?? null } : (options.me ?? null)),
           ),
@@ -894,9 +897,10 @@ describe('GamificationService', () => {
           findMany: jest.fn(({ where }: { where: { id: { in: string[] } } }) => Promise.resolve(where.id.in.map((id) => ({ id, name: `Dział ${id}` })))),
         },
         courseAssignment: {
-          findMany: jest.fn().mockResolvedValue(options.assignments ?? []),
+          findMany: jest.fn().mockResolvedValue(options.completedModules ?? []),
           groupBy: jest.fn(({ where }: { where: Record<string, unknown> }) => Promise.resolve(counts('score' in where ? options.perfect : options.completions))),
         },
+        course: { findMany: jest.fn().mockResolvedValue((options.catalog ?? []).map((id) => ({ id }))) },
         // unlockedAt w warunku - odznaki z okresu; inaczej - przypięte przy nazwisku.
         userBadge: {
           findMany: jest.fn(({ where }: { where: Record<string, unknown> }) => Promise.resolve('unlockedAt' in where ? (options.unlocked ?? []) : (options.owned ?? []))),
@@ -947,8 +951,8 @@ describe('GamificationService', () => {
       expect(board.me).toMatchObject({ userId: 'c', rank: 2 });
     });
 
-    it('pytający spoza dziesiątki w remisie z 10. miejscem - to samo miejsce co 10.', async () => {
-      // Dziesiątka: 9 osób z większym XP, 10. z XP 5; pytający (XP 5) za nią w porządku daty konta.
+    it('pytający spoza listy w remisie z ostatnim miejscem - to samo miejsce co ostatni', async () => {
+      // Lista: 9 osób z większym XP, 10. z XP 5; pytający (XP 5) za nią w porządku daty konta.
       const top = [...Array.from({ length: 9 }, (_, i) => person(`p${i}`, 100 - i)), person('tenth', 5)];
       run(boardTx({ top, me: person('user-me', 5), ahead: 9 }));
       const board = await service.getLeaderboard('org-1', 'user-me', 'organization');
@@ -1000,29 +1004,27 @@ describe('GamificationService', () => {
       }
     });
 
-    it('moduły przy wpisie: aktywne przypisania i kursy ukończone kiedykolwiek (restart nie cofa ukończenia); bez przypisań 0/0', async () => {
-      const row = (courseId: string, status: string, archivedAt: Date | null = null) => ({ userId: 'a', courseId, status, archivedAt });
-      const archived = new Date('2026-11-01');
+    it('moduły przy wpisie: ukończone z całego katalogu (mianownik wspólny); czyta wyłącznie UKOŃCZONE przypisania, nie liczbę przypisań', async () => {
       const tx = boardTx({
         top: [person('a', 50), person('b', 0)],
-        assignments: [
-          row('c1', 'COMPLETED'),
-          row('c2', 'IN_PROGRESS'),
-          row('c2', 'COMPLETED', archived),
-          row('c3', 'NOT_STARTED'),
-          // Ukończone dawniej, dziś bez aktywnego przypisania - poza licznikiem i mianownikiem.
-          row('c4', 'COMPLETED', archived),
+        catalog: ['c1', 'c2', 'c3'],
+        completedModules: [
+          { userId: 'a', courseId: 'c1' },
+          { userId: 'a', courseId: 'c2' },
         ],
       });
       run(tx);
       const board = await service.getLeaderboard('org-1', 'a', 'organization');
       expect(board.top.map((entry) => entry.modules)).toEqual([
         { completed: 2, total: 3 },
-        { completed: 0, total: 0 },
+        { completed: 0, total: 3 },
       ]);
-      expect(tx.courseAssignment.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: expect.objectContaining({ organizationId: 'org-1', userId: { in: ['a', 'b'] } }) }),
-      );
+      // Przypisanie po kliknięciu w symulację (PHISHING_CLICK) nie może zmienić wpisu (D-247): warunek bierze tylko COMPLETED.
+      expect(tx.courseAssignment.findMany).toHaveBeenCalledWith({
+        where: { organizationId: 'org-1', userId: { in: ['a', 'b'] }, courseId: { in: ['c1', 'c2', 'c3'] }, status: 'COMPLETED' },
+        select: { userId: true, courseId: true },
+        distinct: ['userId', 'courseId'],
+      });
     });
 
     describe('okres (D-346)', () => {
@@ -1072,15 +1074,22 @@ describe('GamificationService', () => {
       it('pytający spoza dwudziestki okresu: miejsce = osoby z większym XP okresu + 1; lista ma 20 osób', async () => {
         const ids = Array.from({ length: 24 }, (_, i) => `p${i}`);
         const tx = boardTx({ me: person('me', 5), completions: { ...Object.fromEntries(ids.map((id) => [id, 2])), me: 1 } });
-        tx.user.findMany.mockImplementation(({ where }: { where: { id: { in: string[] } } }) => Promise.resolve(where.id.in.map((id) => person(id, 1))));
+        // Najstarsze konto ma p23, najmłodsze p0: o miejscu na liście przy remisie decyduje data konta, nie kolejność z bazy.
+        const createdAt = (id: string) => new Date(Date.UTC(2026, 0, 60 - Number(id.slice(1))));
+        tx.user.findMany.mockImplementation(({ where }: { where: { id: { in: string[] } } }) =>
+          Promise.resolve(where.id.in.map((id) => person(id, 1, { createdAt: createdAt(id) }))),
+        );
         run(tx);
         const board = await service.getLeaderboard('org-1', 'me', 'organization', undefined, { period: 'month', now });
-        expect(board.top).toHaveLength(20);
+        expect(board.top.map((entry) => entry.userId)).toEqual(Array.from({ length: 20 }, (_, i) => `p${23 - i}`));
+        // Pełne dane tylko dla dwudziestki; kandydaci remisu - samo id i data konta.
+        expect(tx.user.findMany.mock.calls[0][0].select).toEqual({ id: true, createdAt: true });
+        expect(tx.user.findMany.mock.calls[1][0].where.id.in).toHaveLength(20);
         expect(board.top.every((entry) => entry.rank === 1 && entry.xp === 200)).toBe(true);
         expect(board.me).toMatchObject({ userId: 'me', rank: 25, xp: 100 });
       });
 
-      it('nikt nie zdobył XP: ranking dostępny, pusta lista, bez zapytania o osoby', async () => {
+      it('nikt nie zdobył XP: ranking dostępny, pusta lista', async () => {
         const tx = boardTx({});
         run(tx);
         expect(await service.getLeaderboard('org-1', 'a', 'organization', undefined, { period: 'week', now })).toEqual({
@@ -1091,7 +1100,6 @@ describe('GamificationService', () => {
           top: [],
           me: null,
         });
-        expect(tx.user.findMany).not.toHaveBeenCalled();
       });
     });
 
@@ -1125,7 +1133,7 @@ describe('GamificationService', () => {
       expect(board.me).toMatchObject({ userId: 'user-1', rank: 1 });
     });
 
-    it('pytający spoza dziesiątki: jego miejsce = liczba osób z WIĘKSZYM XP + 1 (remis - to samo miejsce, D-309)', async () => {
+    it('pytający spoza listy: jego miejsce = liczba osób z WIĘKSZYM XP + 1 (remis - to samo miejsce, D-309)', async () => {
       const me = person('user-me', 3, { createdAt: new Date('2026-02-01') });
       const tx = boardTx({ top: [person('a', 100)], me, ahead: 14 });
       run(tx);

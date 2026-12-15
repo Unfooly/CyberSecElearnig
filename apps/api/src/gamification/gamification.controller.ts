@@ -27,7 +27,10 @@ export class GamificationController {
 
   @Get('leaderboard')
   getLeaderboard(@CurrentUser() user: AuthenticatedUser, @Query() query: LeaderboardQueryDto, @Headers('accept-language') acceptLanguage?: string) {
-    return this.gamificationService.getLeaderboard(user.organizationId, user.userId, query.scope ?? 'organization', acceptLanguage);
+    return this.gamificationService.getLeaderboard(user.organizationId, user.userId, query.scope ?? 'organization', acceptLanguage, {
+      period: query.period,
+      departmentId: query.departmentId,
+    });
   }
 
   // Ranking działów (D-309): liga działów (D-240) dla pracownika, w kwartale albo za cały czas; organizacja i dział pytającego z JWT.

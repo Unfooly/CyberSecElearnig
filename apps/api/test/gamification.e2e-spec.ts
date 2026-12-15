@@ -747,10 +747,15 @@ describe('Grywalizacja: XP, odznaki, leaderboard, avatar (e2e)', () => {
       const user2Entry = response.body.top.find((e: { xp: number }) => e.xp === 500);
       expect(user2Entry).toBeDefined();
       expect(ranks.get(user2Entry.userId)).toBeLessThan(ranks.get(orgAUser1Id) as number);
-      // D-112, D-309: imię i inicjał nazwiska, nazwa działu (bez id), bez e-maila i nazwiska.
+      // D-309, D-346: imię i pełne nazwisko, nazwa działu (bez id), moduły; bez e-maila.
       for (const entry of response.body.top) {
-        expect(Object.keys(entry).sort()).toEqual(['avatarUrl', 'department', 'firstName', 'lastInitial', 'level', 'pinned', 'rank', 'userId', 'xp']);
+        expect(Object.keys(entry).sort()).toEqual(['avatarUrl', 'department', 'firstName', 'lastInitial', 'lastName', 'level', 'modules', 'pinned', 'rank', 'userId', 'xp']);
       }
+      expect(JSON.stringify(response.body)).not.toContain('@');
+      // 2 konta z testu + 3 uzupełniające; oba przypisane kursy ukończone wyżej w pliku.
+      expect(response.body.total).toBe(5);
+      expect(response.body.me.modules.completed).toBeGreaterThanOrEqual(2);
+      expect(response.body.me.modules.total).toBeGreaterThanOrEqual(response.body.me.modules.completed);
       // „Dział Testowy” ma jedną osobę - poniżej progu 5 nazwa działu nie jest pokazywana (jak w lidze działów).
       expect(user2Entry.department).toBeNull();
       // Konta uzupełniające (0 XP) - remis, to samo miejsce (D-309).
@@ -783,14 +788,14 @@ describe('Grywalizacja: XP, odznaki, leaderboard, avatar (e2e)', () => {
         .get('/gamification/leaderboard?scope=department')
         .set('Authorization', `Bearer ${orgAUser1Token}`)
         .expect(200);
-      expect(noDeptResponse.body).toEqual({ enabled: true, available: true, top: [], me: null });
+      expect(noDeptResponse.body).toEqual({ enabled: true, available: true, total: 0, departments: [], top: [], me: null });
     });
 
     it('organizacja poniżej 5 aktywnych osób (D-309): ranking niedostępny; ranking działów pusty', async () => {
       const small = await registerVerified(app, tenantPrisma, { email: `gami-small-${uniqueSuffix}@org-small.gami-e2e-test.test`, password: 'SuperSecret123!' });
       const token = small.body.accessToken;
       const board = await request(app.getHttpServer()).get('/gamification/leaderboard').set('Authorization', `Bearer ${token}`).expect(200);
-      expect(board.body).toEqual({ enabled: true, available: false, top: [], me: null });
+      expect(board.body).toEqual({ enabled: true, available: false, total: 0, departments: [], top: [], me: null });
       const departments = await request(app.getHttpServer()).get('/gamification/departments').set('Authorization', `Bearer ${token}`).expect(200);
       expect(departments.body).toMatchObject({ enabled: true, period: 'quarter', departments: [] });
     });
@@ -840,6 +845,33 @@ describe('Grywalizacja: XP, odznaki, leaderboard, avatar (e2e)', () => {
       const inDept = await request(app.getHttpServer()).get('/gamification/leaderboard?scope=department').set('Authorization', `Bearer ${alfaToken}`).expect(200);
       expect(inDept.body.available).toBe(true);
       expect(inDept.body.top.every((entry: { department: string }) => entry.department === `Alfa ${uniqueSuffix}`)).toBe(true);
+
+      // Filtr działu i okres (D-346): lista działów od progu; ukończenie z tego tygodnia daje 100 XP w „Ten tydzień”, choć konto ma 0 XP.
+      const boardOf = (token: string, query: string) =>
+        request(app.getHttpServer()).get(`/gamification/leaderboard?${query}`).set('Authorization', `Bearer ${token}`);
+      expect(people.body.departments).toEqual(expect.arrayContaining([expect.objectContaining({ id: alfa.id }), expect.objectContaining({ id: beta.id })]));
+      // „Dział Testowy” (jedna osoba) nie trafia do filtra, a jego id nic nie zdradza.
+      expect(JSON.stringify(people.body.departments)).not.toContain(departmentId);
+      const tooSmall = await boardOf(alfaToken, `departmentId=${departmentId}`).expect(200);
+      expect(tooSmall.body).toMatchObject({ enabled: true, available: false, total: 0, top: [], me: null });
+      const alfaBoard = await boardOf(alfaToken, `departmentId=${alfa.id}`).expect(200);
+      expect(alfaBoard.body).toMatchObject({ available: true, total: 5 });
+      expect(alfaBoard.body.top.map((entry: { userId: string }) => entry.userId).sort()).toEqual([...alfaIds].sort());
+      for (const period of ['week', 'month']) {
+        const inPeriod = await boardOf(alfaToken, `period=${period}&departmentId=${alfa.id}`).expect(200);
+        expect(inPeriod.body.top).toEqual([expect.objectContaining({ userId: alfaIds[0], rank: 1, xp: 100, modules: { completed: 1, total: 1 } })]);
+        expect(inPeriod.body.me).toBeNull();
+      }
+      // Izolacja A/B: B z id działu A dostaje to samo co dla nieistniejącego działu; XP z okresu A nie widać w B.
+      const foreign = await boardOf(orgBToken, `departmentId=${alfa.id}`).expect(200);
+      const unknownId = 'brak';
+      const missing = await boardOf(orgBToken, `departmentId=${unknownId}`).expect(200);
+      expect(foreign.body).toEqual(missing.body);
+      expect(foreign.body).toMatchObject({ available: false, top: [], me: null });
+      const orgBWeek = await boardOf(orgBToken, 'period=week').expect(200);
+      expect(JSON.stringify(orgBWeek.body)).not.toContain(alfaIds[0]);
+      await boardOf(alfaToken, 'period=rok').expect(400);
+      await boardOf(alfaToken, 'departmentId=').expect(400);
 
       // Izolacja: organizacja B nie widzi działów A.
       const orgB = await request(app.getHttpServer()).get('/gamification/departments').set('Authorization', `Bearer ${orgBToken}`).expect(200);

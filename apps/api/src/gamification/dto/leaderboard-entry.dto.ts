@@ -10,29 +10,46 @@ export class PinnedAchievementDto {
 }
 
 /**
- * Wpis rankingu organizacji (D-112, D-309): miejsce (remis = to samo miejsce), imię i inicjał nazwiska (bez pełnego nazwiska i e-maila -
- * ranking widzą wszyscy pracownicy organizacji), nazwa działu (kolumna makiety „ranking”, bez id), poziom, XP, przypięte osiągnięcia.
+ * Wpis rankingu organizacji (D-112, D-309, D-346): miejsce (remis = to samo miejsce), imię i PEŁNE nazwisko (decyzja właściciela
+ * 2026-12-15, zastępuje sam inicjał z D-112; bez e-maila - ranking widzą wszyscy pracownicy organizacji), nazwa działu (bez id),
+ * poziom, XP, liczba ukończonych modułów, przypięte osiągnięcia.
  */
 export class LeaderboardEntryDto {
   rank!: number;
   userId!: string;
   firstName!: string;
+  /** Pełne nazwisko; null - konto bez nazwiska (wtedy klient pokazuje inicjał). */
+  lastName!: string | null;
   lastInitial!: string;
   department!: string | null;
   avatarUrl!: string | null;
   level!: number;
+  /** XP w wybranym okresie (`all` - łączne). */
   xp!: number;
+  /** Aktywne przypisania osoby i ile z tych kursów już ukończyła (zawsze za cały czas, bez wyników). */
+  modules!: { completed: number; total: number };
   pinned!: PinnedAchievementDto[];
 }
 
-/** Ranking: pierwsza dziesiątka + pozycja pytającego (także spoza dziesiątki); wyłączony przez admina - bez wpisów. */
+/** Dział do filtra rankingu - tylko działy od LEADERBOARD_MIN_PEOPLE aktywnych osób. */
+export class LeaderboardDepartmentDto {
+  id!: string;
+  name!: string;
+}
+
+/** Ranking: pierwsze LEADERBOARD_LIMIT osób + pozycja pytającego (także spoza listy); wyłączony przez admina - bez wpisów. */
 export class LeaderboardDto {
   enabled!: boolean;
   /**
-   * false: ranking wyłączony albo organizacja (przy scope=department - dział pytającego) poniżej LEADERBOARD_MIN_PEOPLE aktywnych osób
-   * (D-309) - bez wpisów. true z pustym `top` przy scope=department: pytający nie ma działu.
+   * false: ranking wyłączony, organizacja (przy scope=department - dział pytającego) poniżej LEADERBOARD_MIN_PEOPLE aktywnych osób
+   * (D-309) albo filtr `departmentId` spoza listy `departments` - bez wpisów. true z pustym `top`: pytający nie ma działu
+   * (scope=department) albo nikt nie zdobył XP w okresie.
    */
   available!: boolean;
+  /** Liczba aktywnych osób w zakresie rankingu („#1 z 42”). */
+  total!: number;
+  departments!: LeaderboardDepartmentDto[];
   top!: LeaderboardEntryDto[];
+  /** Pytający; null - spoza zakresu (inny dział) albo bez XP w wybranym okresie. */
   me!: LeaderboardEntryDto | null;
 }

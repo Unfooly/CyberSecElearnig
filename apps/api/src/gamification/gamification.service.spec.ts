@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { GamificationService } from './gamification.service';
+import { GamificationService, leaderboardPeriodStart } from './gamification.service';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { fullBlocks } from '@cyberszkolo/content/dist/fixtures';
 import { Module2Facts, completionAchievements, easterEggAchievements, module2Facts, progressFacts, secretEndingAchievements } from './achievements';
@@ -870,42 +870,53 @@ describe('GamificationService', () => {
       owned?: unknown[];
       departmentId?: string | null;
       active?: number;
-      deptSize?: number;
       deptSizes?: Record<string, number>;
+      assignments?: { userId: string; courseId: string; status: string; archivedAt: Date | null }[];
+      // Okres (D-346): ukończenia i 100% per osoba oraz odznaki z XP.
+      completions?: Record<string, number>;
+      perfect?: Record<string, number>;
+      unlocked?: { userId: string; badge: { xpReward: number } }[];
     }) {
+      const counts = (byUser: Record<string, number> = {}) => Object.entries(byUser).map(([userId, n]) => ({ userId, _count: { _all: n } }));
       return {
-        organization: { findUniqueOrThrow: jest.fn().mockResolvedValue({ leaderboardEnabled: options.enabled ?? true }) },
+        organization: { findUniqueOrThrow: jest.fn().mockResolvedValue({ leaderboardEnabled: options.enabled ?? true, timezone: 'Europe/Warsaw' }) },
         user: {
           findMany: jest.fn().mockResolvedValue(options.top ?? []),
           // findFirst: dział pytającego (scope=department, select tylko departmentId) albo pytający spoza dziesiątki.
           findFirst: jest.fn(({ select }: { select: Record<string, unknown> }) =>
             Promise.resolve(Object.keys(select).length === 1 ? { departmentId: options.departmentId ?? null } : (options.me ?? null)),
           ),
-          // count wg warunku: xp > X - wyprzedzający pytającego; departmentId - osoby działu (scope=department); inaczej - aktywne
-          // konta organizacji (próg D-309).
-          count: jest.fn(({ where }: { where: Record<string, unknown> }) =>
-            Promise.resolve('xp' in where ? (options.ahead ?? 0) : 'departmentId' in where ? (options.deptSize ?? 12) : (options.active ?? 12)),
-          ),
-          groupBy: jest.fn(({ where }: { where: { departmentId: { in: string[] } } }) =>
-            Promise.resolve(where.departmentId.in.map((id) => ({ departmentId: id, _count: { _all: options.deptSizes?.[id] ?? 5 } }))),
-          ),
+          // count wg warunku: xp > X - wyprzedzający pytającego; inaczej - aktywne konta organizacji (próg D-309).
+          count: jest.fn(({ where }: { where: Record<string, unknown> }) => Promise.resolve('xp' in where ? (options.ahead ?? 0) : (options.active ?? 12))),
+          groupBy: jest.fn().mockResolvedValue(Object.entries(options.deptSizes ?? {}).map(([id, n]) => ({ departmentId: id, _count: { _all: n } }))),
         },
-        userBadge: { findMany: jest.fn().mockResolvedValue(options.owned ?? []) },
+        department: {
+          findMany: jest.fn(({ where }: { where: { id: { in: string[] } } }) => Promise.resolve(where.id.in.map((id) => ({ id, name: `Dział ${id}` })))),
+        },
+        courseAssignment: {
+          findMany: jest.fn().mockResolvedValue(options.assignments ?? []),
+          groupBy: jest.fn(({ where }: { where: Record<string, unknown> }) => Promise.resolve(counts('score' in where ? options.perfect : options.completions))),
+        },
+        // unlockedAt w warunku - odznaki z okresu; inaczej - przypięte przy nazwisku.
+        userBadge: {
+          findMany: jest.fn(({ where }: { where: Record<string, unknown> }) => Promise.resolve('unlockedAt' in where ? (options.unlocked ?? []) : (options.owned ?? []))),
+        },
       };
     }
+    const UNAVAILABLE = { total: 0, departments: [], top: [], me: null };
     const run = (tx: unknown) => runInOrgContext.mockImplementation((_orgId: string, fn: (t: unknown) => unknown) => fn(tx));
 
-    it('filtruje WYŁĄCZNIE po organizationId przekazanym z JWT (scope=organization); pierwsza dziesiątka', async () => {
+    it('filtruje WYŁĄCZNIE po organizationId przekazanym z JWT (scope=organization); pierwsza dwudziestka', async () => {
       const tx = boardTx({});
       run(tx);
       await service.getLeaderboard('org-1', 'user-1', 'organization');
-      expect(tx.organization.findUniqueOrThrow).toHaveBeenCalledWith({ where: { id: 'org-1' }, select: { leaderboardEnabled: true } });
+      expect(tx.organization.findUniqueOrThrow).toHaveBeenCalledWith({ where: { id: 'org-1' }, select: { leaderboardEnabled: true, timezone: true } });
       // Tylko konta aktywne, bez operatorów platformy (ta sama grupa co próg); pełny porządek (xp, data konta, id).
       expect(tx.user.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { organizationId: 'org-1', status: 'ACTIVE', role: { not: 'SUPER_ADMIN' } },
           orderBy: [{ xp: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }],
-          take: 10,
+          take: 20,
         }),
       );
     });
@@ -913,14 +924,14 @@ describe('GamificationService', () => {
     it('ranking wyłączony przez admina: bez wpisów i bez zapytań o użytkowników', async () => {
       const tx = boardTx({ enabled: false });
       run(tx);
-      expect(await service.getLeaderboard('org-1', 'user-1', 'organization')).toEqual({ enabled: false, available: false, top: [], me: null });
+      expect(await service.getLeaderboard('org-1', 'user-1', 'organization')).toEqual({ enabled: false, available: false, ...UNAVAILABLE });
       expect(tx.user.findMany).not.toHaveBeenCalled();
     });
 
     it('organizacja poniżej 5 aktywnych osób (D-309): ranking niedostępny, bez listy osób; od 5 - dostępny', async () => {
       const small = boardTx({ active: 4, top: [person('user-1', 10)] });
       run(small);
-      expect(await service.getLeaderboard('org-1', 'user-1', 'organization')).toEqual({ enabled: true, available: false, top: [], me: null });
+      expect(await service.getLeaderboard('org-1', 'user-1', 'organization')).toEqual({ enabled: true, available: false, ...UNAVAILABLE });
       // Operatorzy platformy nie dobijają do progu.
       expect(small.user.count).toHaveBeenCalledWith({ where: { organizationId: 'org-1', status: 'ACTIVE', role: { not: 'SUPER_ADMIN' } } });
       expect(small.user.findMany).not.toHaveBeenCalled();
@@ -957,16 +968,137 @@ describe('GamificationService', () => {
       run(tx);
       const board = await service.getLeaderboard('org-1', 'a', 'organization');
       expect(board.top.map((entry) => entry.department)).toEqual(['IT', null, null]);
-      expect(JSON.stringify(board)).not.toMatch(/departmentId|d-it|Zarząd/);
+      expect(JSON.stringify(board)).not.toMatch(/departmentId|d-small|Zarząd/);
+      // Lista do filtra: tylko działy od progu; wszystkie osoby organizacji w „z N”.
+      expect(board.departments).toEqual([{ id: 'd-it', name: 'Dział d-it' }]);
+      expect(board.total).toBe(12);
       expect(tx.user.groupBy).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { organizationId: 'org-1', status: 'ACTIVE', role: { not: 'SUPER_ADMIN' }, departmentId: { in: ['d-it', 'd-small'] } } }),
+        expect.objectContaining({ where: { organizationId: 'org-1', status: 'ACTIVE', role: { not: 'SUPER_ADMIN' }, departmentId: { not: null } } }),
+      );
+      expect(tx.department.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { organizationId: 'org-1', id: { in: ['d-it'] } } }));
+    });
+
+    it('filtr działu (D-346): dział z listy zawęża ranking i „z N”; cudzy, nieistniejący i za mały - ta sama odpowiedź bez wpisów', async () => {
+      const ok = boardTx({ top: [person('a', 50)], deptSizes: { 'd-it': 6, 'd-small': 2 } });
+      run(ok);
+      const board = await service.getLeaderboard('org-1', 'a', 'organization', undefined, { departmentId: 'd-it' });
+      expect(board).toMatchObject({ available: true, total: 6, me: { userId: 'a', rank: 1 } });
+      expect(ok.user.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { organizationId: 'org-1', status: 'ACTIVE', role: { not: 'SUPER_ADMIN' }, departmentId: 'd-it' } }),
+      );
+
+      for (const departmentId of ['d-small', 'dzial-innej-organizacji', '']) {
+        const tx = boardTx({ top: [person('a', 50)], deptSizes: { 'd-it': 6, 'd-small': 2 } });
+        run(tx);
+        expect(await service.getLeaderboard('org-1', 'a', 'organization', undefined, { departmentId })).toEqual({
+          enabled: true,
+          available: false,
+          ...UNAVAILABLE,
+          departments: [{ id: 'd-it', name: 'Dział d-it' }],
+        });
+        expect(tx.user.findMany).not.toHaveBeenCalled();
+      }
+    });
+
+    it('moduły przy wpisie: aktywne przypisania i kursy ukończone kiedykolwiek (restart nie cofa ukończenia); bez przypisań 0/0', async () => {
+      const row = (courseId: string, status: string, archivedAt: Date | null = null) => ({ userId: 'a', courseId, status, archivedAt });
+      const archived = new Date('2026-11-01');
+      const tx = boardTx({
+        top: [person('a', 50), person('b', 0)],
+        assignments: [
+          row('c1', 'COMPLETED'),
+          row('c2', 'IN_PROGRESS'),
+          row('c2', 'COMPLETED', archived),
+          row('c3', 'NOT_STARTED'),
+          // Ukończone dawniej, dziś bez aktywnego przypisania - poza licznikiem i mianownikiem.
+          row('c4', 'COMPLETED', archived),
+        ],
+      });
+      run(tx);
+      const board = await service.getLeaderboard('org-1', 'a', 'organization');
+      expect(board.top.map((entry) => entry.modules)).toEqual([
+        { completed: 2, total: 3 },
+        { completed: 0, total: 0 },
+      ]);
+      expect(tx.courseAssignment.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ organizationId: 'org-1', userId: { in: ['a', 'b'] } }) }),
       );
     });
 
+    describe('okres (D-346)', () => {
+      // Wtorek 15.12.2026, 12:00 w Warszawie (zima, UTC+1).
+      const now = new Date('2026-12-15T11:00:00.000Z');
+
+      it('tydzień od poniedziałku, miesiąc od 1. dnia - północ w strefie organizacji (także niedziela i zmiana czasu)', () => {
+        expect(leaderboardPeriodStart('week', now, 'Europe/Warsaw').toISOString()).toBe('2026-12-13T23:00:00.000Z');
+        expect(leaderboardPeriodStart('month', now, 'Europe/Warsaw').toISOString()).toBe('2026-11-30T23:00:00.000Z');
+        // Niedziela 23:30 w Warszawie należy do tygodnia od poprzedniego poniedziałku.
+        expect(leaderboardPeriodStart('week', new Date('2026-12-20T22:30:00.000Z'), 'Europe/Warsaw').toISOString()).toBe('2026-12-13T23:00:00.000Z');
+        // Niedziela zmiany czasu (25.10.2026): tydzień zaczął się jeszcze w czasie letnim.
+        expect(leaderboardPeriodStart('week', new Date('2026-10-25T12:00:00.000Z'), 'Europe/Warsaw').toISOString()).toBe('2026-10-18T22:00:00.000Z');
+      });
+
+      it('XP okresu = ukończenia + premie za 100% + odznaki; porządek po XP okresu, nie po łącznym; bez osób z zerem', async () => {
+        const tx = boardTx({
+          top: [person('old', 9000), person('a', 300), person('b', 200)],
+          completions: { a: 1, b: 2 },
+          perfect: { b: 1 },
+          unlocked: [{ userId: 'a', badge: { xpReward: 50 } }],
+        });
+        tx.user.findMany.mockImplementation(({ where }: { where: { id: { in: string[] } } }) =>
+          Promise.resolve([person('old', 9000), person('a', 300), person('b', 200)].filter((user) => where.id.in.includes(user.id))),
+        );
+        run(tx);
+        const board = await service.getLeaderboard('org-1', 'old', 'organization', undefined, { period: 'week', now });
+        expect(board.top.map((entry) => [entry.userId, entry.rank, entry.xp])).toEqual([
+          ['b', 1, 250],
+          ['a', 2, 150],
+        ]);
+        // Pytający bez XP w okresie nie ma miejsca.
+        expect(board.me).toBeNull();
+        expect(board.total).toBe(12);
+
+        // Jawny filtr organizacji i ta sama grupa osób w każdym źródle XP.
+        const since = new Date('2026-12-13T23:00:00.000Z');
+        const people = { organizationId: 'org-1', status: 'ACTIVE', role: { not: 'SUPER_ADMIN' } };
+        for (const [call] of tx.courseAssignment.groupBy.mock.calls) {
+          expect(call.where).toMatchObject({ organizationId: 'org-1', user: people, status: 'COMPLETED', completedAt: { gte: since } });
+        }
+        expect(tx.userBadge.findMany).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { organizationId: 'org-1', user: people, unlockedAt: { gte: since }, badge: { xpReward: { gt: 0 } } } }),
+        );
+      });
+
+      it('pytający spoza dwudziestki okresu: miejsce = osoby z większym XP okresu + 1; lista ma 20 osób', async () => {
+        const ids = Array.from({ length: 24 }, (_, i) => `p${i}`);
+        const tx = boardTx({ me: person('me', 5), completions: { ...Object.fromEntries(ids.map((id) => [id, 2])), me: 1 } });
+        tx.user.findMany.mockImplementation(({ where }: { where: { id: { in: string[] } } }) => Promise.resolve(where.id.in.map((id) => person(id, 1))));
+        run(tx);
+        const board = await service.getLeaderboard('org-1', 'me', 'organization', undefined, { period: 'month', now });
+        expect(board.top).toHaveLength(20);
+        expect(board.top.every((entry) => entry.rank === 1 && entry.xp === 200)).toBe(true);
+        expect(board.me).toMatchObject({ userId: 'me', rank: 25, xp: 100 });
+      });
+
+      it('nikt nie zdobył XP: ranking dostępny, pusta lista, bez zapytania o osoby', async () => {
+        const tx = boardTx({});
+        run(tx);
+        expect(await service.getLeaderboard('org-1', 'a', 'organization', undefined, { period: 'week', now })).toEqual({
+          enabled: true,
+          available: true,
+          total: 12,
+          departments: [],
+          top: [],
+          me: null,
+        });
+        expect(tx.user.findMany).not.toHaveBeenCalled();
+      });
+    });
+
     it('scope=department w dziale poniżej 5 aktywnych osób - ranking niedostępny', async () => {
-      const tx = boardTx({ departmentId: 'dept-1', deptSize: 3 });
+      const tx = boardTx({ departmentId: 'dept-1', deptSizes: { 'dept-1': 3 } });
       run(tx);
-      expect(await service.getLeaderboard('org-1', 'user-1', 'department')).toEqual({ enabled: true, available: false, top: [], me: null });
+      expect(await service.getLeaderboard('org-1', 'user-1', 'department')).toEqual({ enabled: true, available: false, ...UNAVAILABLE });
       expect(tx.user.findMany).not.toHaveBeenCalled();
       // Dział pytającego z jawnym filtrem organizacji (nie tylko RLS).
       expect(tx.user.findFirst).toHaveBeenCalledWith({ where: { organizationId: 'org-1', id: 'user-1' }, select: { departmentId: true } });
@@ -975,21 +1107,21 @@ describe('GamificationService', () => {
     it('scope=department: dział REQUESTERA; brak działu - pusty ranking (nie błąd)', async () => {
       const noDept = boardTx({ departmentId: null });
       run(noDept);
-      expect(await service.getLeaderboard('org-1', 'user-1', 'department')).toEqual({ enabled: true, available: true, top: [], me: null });
+      expect(await service.getLeaderboard('org-1', 'user-1', 'department')).toEqual({ enabled: true, available: true, ...UNAVAILABLE });
       expect(noDept.user.findMany).not.toHaveBeenCalled();
 
-      const withDept = boardTx({ departmentId: 'dept-1' });
+      const withDept = boardTx({ departmentId: 'dept-1', deptSizes: { 'dept-1': 5 } });
       run(withDept);
       await service.getLeaderboard('org-1', 'user-1', 'department');
       expect(withDept.user.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { organizationId: 'org-1', status: 'ACTIVE', role: { not: 'SUPER_ADMIN' }, departmentId: 'dept-1' } }));
     });
 
-    it('tylko imię i inicjał nazwiska; bez imienia - inicjały z e-maila', async () => {
+    it('imię i pełne nazwisko (D-346), bez e-maila; konto bez nazwiska - inicjały z e-maila i lastName null', async () => {
       run(boardTx({ top: [person('user-1', 10), person('jan.kowalski', 5, { firstName: null, lastName: null })] }));
       const board = await service.getLeaderboard('org-1', 'user-1', 'organization');
-      expect(board.top[0]).toMatchObject({ rank: 1, firstName: 'Anna', lastInitial: 'N' });
-      expect(board.top[0]).not.toHaveProperty('lastName');
-      expect(board.top[1]).toMatchObject({ rank: 2, firstName: 'J', lastInitial: 'K' });
+      expect(board.top[0]).toMatchObject({ rank: 1, firstName: 'Anna', lastName: 'Nowak', lastInitial: 'N' });
+      expect(board.top[1]).toMatchObject({ rank: 2, firstName: 'J', lastName: null, lastInitial: 'K' });
+      expect(JSON.stringify(board)).not.toContain('@');
       expect(board.me).toMatchObject({ userId: 'user-1', rank: 1 });
     });
 

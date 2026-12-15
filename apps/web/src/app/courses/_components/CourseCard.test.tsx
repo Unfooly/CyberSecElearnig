@@ -62,7 +62,7 @@ describe('CourseCard - karta z wysuwanym opisem (D-340)', () => {
     expect(img).toHaveAttribute('alt', '');
   });
 
-  it('rozpoczęty: „W toku · X%”, bloki, „Kontynuuj →”; ukończony: „Ukończony”, wszystkie bloki, 100%, „Podsumowanie →”, zielony pasek', () => {
+  it('rozpoczęty: „W toku · X%”, sam czas, „Kontynuuj →”; ukończony: „Ukończony”, bez procentu pod paskiem, „Podsumowanie →”, zielony pasek', () => {
     const { unmount } = renderCard({ ...base, status: 'IN_PROGRESS', currentBlockIndex: 2 });
     expect(screen.getByText('W toku · 50%')).toBeInTheDocument();
     expect(screen.getByText('8 min')).toBeInTheDocument();
@@ -125,7 +125,7 @@ describe('CourseCard - karta z wysuwanym opisem (D-340)', () => {
     expect(screen.getByText('+100 XP')).toHaveClass('bg-black/70', 'text-white');
   });
 
-  it('moduł bez bloków: sam czas, 0% i pusty pasek', () => {
+  it('moduł bez bloków: sam czas, bez procentu pod paskiem i pusty pasek', () => {
     const { container } = renderCard({ ...base, status: 'IN_PROGRESS', totalBlocks: 0, currentBlockIndex: 0 });
     expect(screen.getByText('8 min')).toBeInTheDocument();
     expect(screen.queryByText('0%')).not.toBeInTheDocument();

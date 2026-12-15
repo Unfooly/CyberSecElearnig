@@ -17,7 +17,7 @@ const overview: GamificationOverview = {
 const pin = (code: string): PinnedAchievement => ({ code, title: `Odznaka ${code}`, icon: 'pl/osiagniecie-pierwsza-sprawa', rank: null });
 
 describe('UserGamificationCard - „Twój profil” (D-340)', () => {
-  it('nagłówek, awatar z inicjałami, imię, „Poziom N”, „Do Poziomu N+1: X XP”, „XP / próg” i „Zobacz osiągnięcia”', () => {
+  it('nagłówek, awatar z inicjałami, imię, „Poziom N · nazwa”, „Do Poziomu N+1: X XP”, „XP / próg” i „Zobacz osiągnięcia”', () => {
     render(<UserGamificationCard overview={overview} name="Jakub P." />);
 
     expect(screen.getByRole('heading', { level: 2, name: 'Twój profil' })).toBeInTheDocument();

@@ -31,7 +31,7 @@ export interface HeroStats {
 }
 
 /**
- * Ciemny baner „Osiągnięć” wg makiety (D-341): awatar w pierścieniu, „Poziom N”, łączne XP, pasek do następnego poziomu
+ * Ciemny baner „Osiągnięć” wg makiety (D-341): awatar w pierścieniu, „Poziom N · nazwa”, łączne XP, pasek do następnego poziomu
  * i jedyny pełny fioletowy przycisk strony - do następnego modułu (ten sam wybór co na Starcie); kafelki: odznaki,
  * najmocniejsza kategoria, miejsce w firmie (pod spodem, od 2xl po prawej). Baner jest zawsze ciemny (obie wersje motywu),
  * dlatego kolory wprost, nie z tokenów - to samo tło co „Aktualny moduł” na Modułach. Obok numeru nazwa poziomu

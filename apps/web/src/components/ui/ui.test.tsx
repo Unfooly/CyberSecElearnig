@@ -195,7 +195,8 @@ describe('StatGrid / StatCard (D-343 etap 2)', () => {
     expect(skeleton).toHaveAttribute('aria-hidden', 'true');
     expect(skeleton).toHaveClass('gap-px', 'rounded-card', 'border', 'bg-border', 'sm:grid-cols-3');
     expect(skeleton.children).toHaveLength(3);
-    expect(skeleton.children[0]).toHaveClass('bg-surface');
+    // Wysokość komórki z liczbą i opisem - niższy szkielet oznacza przeskok listy po wczytaniu.
+    expect(skeleton.children[0]).toHaveClass('bg-surface', 'h-[100px]', 'sm:h-[104px]');
   });
 });
 

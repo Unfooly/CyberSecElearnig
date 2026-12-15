@@ -71,14 +71,15 @@ export function StatGrid({ label, columns = 4, children }: { label: string; colu
 }
 
 /**
- * Szkielet paska na czas ładowania strony (`loading.tsx`): ta sama ramka, linie i przybliżona wysokość komórki co `StatGrid` z liczbą
- * i opisem - po wczytaniu lista pod paskiem nie podskakuje. Ozdobny (`aria-hidden`), pulsuje tylko bez prefers-reduced-motion.
+ * Szkielet paska na czas ładowania strony (`loading.tsx`): ta sama ramka i linie co `StatGrid`, wysokość komórki z liczbą i jednolinijkowym
+ * opisem (odstępy 28/32 + etykieta 18 + 8 + liczba 22 + 6 + opis 18 = 100/104 px). Opis zawinięty do dwóch linii (wąski telefon) zostawia
+ * drobny przeskok po wczytaniu. Ozdobny (`aria-hidden`), pulsuje tylko bez prefers-reduced-motion.
  */
 export function StatGridSkeleton({ columns = 4 }: { columns?: keyof typeof GRID_COLUMNS }) {
   return (
     <div aria-hidden="true" data-stat-skeleton className={`${STRIP} ${GRID_COLUMNS[columns]}`}>
       {Array.from({ length: columns }, (_, index) => (
-        <div key={index} className="flex h-[84px] flex-col justify-center gap-2 bg-surface px-4 sm:h-[88px] sm:px-5">
+        <div key={index} className="flex h-[100px] flex-col justify-center gap-2 bg-surface px-4 sm:h-[104px] sm:px-5">
           <span className="h-3 w-24 rounded bg-hover motion-safe:animate-pulse" />
           <span className="h-5 w-12 rounded bg-hover motion-safe:animate-pulse" />
         </div>

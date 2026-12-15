@@ -124,7 +124,7 @@ function LevelProgress({ overview }: { overview: LevelOverview }) {
         aria-valuenow={percent}
         className="mt-3 h-2 overflow-hidden rounded-full bg-zinc-800"
       >
-        <div className="h-full rounded-full bg-purple-500" style={{ width: `${percent}%` }} />
+        <div data-progress-fill className="h-full rounded-full bg-[#8B5CF6]" style={{ width: `${percent}%` }} />
       </div>
       <p className="mt-1.5 text-xs text-zinc-400 tabular-nums">
         Do poziomu {nextLevel}: {XP.format(missingXp)} XP

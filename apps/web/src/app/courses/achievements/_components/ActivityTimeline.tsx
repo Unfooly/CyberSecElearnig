@@ -34,7 +34,7 @@ function Thumbnail({ item, contentBase }: { item: ActivityItem; contentBase: str
       // eslint-disable-next-line @next/next/no-img-element -- okładka modułu z serwera treści (jak CourseThumbnail)
       <img src={url} alt="" className="h-11 w-11 shrink-0 rounded-lg object-cover" />
     ) : (
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-ink" aria-hidden="true">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-hover text-ink" aria-hidden="true">
         <BookOpenCheck size={24} />
       </span>
     );
@@ -91,7 +91,7 @@ export default function ActivityTimeline({ initial, contentBase, now }: { initia
       <section aria-labelledby="activity-heading">
         <div className="mb-5 flex items-center justify-between gap-3">
           <h2 id="activity-heading" className="flex items-center gap-2.5 text-lg font-semibold">
-            <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-full bg-accent-soft text-accent-ink">
+            <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-full bg-hover text-ink">
               <History size={16} />
             </span>
             Działania

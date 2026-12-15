@@ -108,7 +108,7 @@ export default function NextCaseHero({ courses, contentBase }: { courses: Course
                   aria-valuenow={percent}
                   className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-800"
                 >
-                  <div className="h-full rounded-full bg-purple-500" style={{ width: `${percent}%` }} />
+                  <div data-progress-fill className="h-full rounded-full bg-[#8B5CF6]" style={{ width: `${percent}%` }} />
                 </div>
                 <span className="text-sm font-semibold text-white [font-variant-numeric:tabular-nums]">{percent}%</span>
               </div>

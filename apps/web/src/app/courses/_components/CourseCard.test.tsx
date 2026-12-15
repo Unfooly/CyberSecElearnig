@@ -124,8 +124,8 @@ describe('CourseCard - karta z wysuwanym opisem (D-340)', () => {
   it('aktywny moduł (ten z „Aktualnej misji”) z fioletową ramką; pozostałe bez', () => {
     const { unmount } = renderCard(base, true);
     expect(screen.getByRole('link')).toHaveAttribute('data-active', 'true');
-    // D-343 etap 3: sama fioletowa ramka, bez poświaty i cienia; promień z tokenu.
-    expect(screen.getByRole('link')).toHaveClass('border-accent', 'rounded-card');
+    // D-343 etap 3: fioletowa ramka 2 px, bez poświaty i cienia; promień z tokenu.
+    expect(screen.getByRole('link')).toHaveClass('border-2', 'border-accent', 'rounded-card');
     expect(screen.getByRole('link').className).not.toMatch(/ring-1|shadow-|rounded-2xl/);
     unmount();
 

@@ -67,6 +67,10 @@ describe('NextCaseHero (makieta „start”, D-306)', () => {
     expect(screen.getByText('Zaległy')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Kontynuuj naukę' })).toHaveAttribute('href', '/courses/9');
     expect(screen.getByRole('progressbar', { name: 'Postęp: Sprawa 9' })).toHaveAttribute('aria-valuenow', '30');
+    // D-343: wypełnienie w kolorze akcentu ciemnego motywu (#8B5CF6), jednolite - bez gradientu i bez palety „purple”.
+    const fill = screen.getByRole('progressbar', { name: 'Postęp: Sprawa 9' }).querySelector('[data-progress-fill]')!;
+    expect(fill).toHaveClass('bg-[#8B5CF6]');
+    expect(fill.className).not.toMatch(/gradient|purple/);
     expect(screen.getByText(/3 z 10 bloków/)).toBeInTheDocument();
     expect(screen.getByText('30%')).toBeInTheDocument();
   });

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { AlertTriangle, CalendarDays, Check } from '@/components/icons';
+import { AlertTriangle, CalendarDays, Check, Info } from '@/components/icons';
 import InfoTip from '@/components/ui/InfoTip';
 import DashCard, { SOFT_BUTTON } from './DashCard';
 import { formatDayMonth, formatDayTimeShort, formatMonthName, weekdayFromMonday } from '@/lib/datetime';
@@ -78,15 +78,15 @@ function departmentsText(campaign: NextCampaign): string {
   return more > 0 ? `${names} i ${more} ${plural(more, 'inny', 'inne', 'innych')}` : names;
 }
 
-/** Najbliższa kampania jednym zdaniem (dymek „i” kalendarza). */
-export function nextCampaignText(campaign: NextCampaign | null, timezone: string): string {
-  if (!campaign) return 'Brak zaplanowanej kampanii.';
+/** Najbliższa kampania jednym zdaniem (dół karty). */
+export function nextCampaignText(campaign: NextCampaign, timezone: string): string {
   const departments = departmentsText(campaign);
   return `Najbliższa kampania: ${campaign.name}, ${formatDayTimeShort(campaign.sendAt, timezone)}${departments ? `, ${departments}` : ''}, ${campaign.people} ${plural(campaign.people, 'osoba', 'osoby', 'osób')}.`;
 }
 
 // Wygląd wg makiety „new desig” Aktywność 1:1 (D-314): tytuł „Symulacje (<Miesiąc>)”, przycisk „Zaplanuj kampanię”, siatka 7 kolumn
-// (dziś - pełny fiolet), znaczniki wysyłek pod numerem dnia. Legenda, opóźnienie widoczności i najbliższa kampania - w dymku „i”.
+// (dziś - pełny fiolet, pozostałe dni bez tła - D-349), znaczniki wysyłek pod numerem dnia, najbliższa kampania pod siatką. Legenda
+// i opóźnienie widoczności - w dymku „i”.
 export default function SimulationCalendarCard({ calendar, timezone, delayMinutes }: { calendar: SimulationCalendar | null; timezone: string; delayMinutes: number }) {
   // Makieta „new desig” 1:1 (D-314): „Symulacje (Grudzień)” - nazwa bieżącego miesiąca wielką literą.
   const monthName = calendar ? formatMonthName(calendar.month) : '';
@@ -109,8 +109,7 @@ export default function SimulationCalendarCard({ calendar, timezone, delayMinute
                   </span>
                 ))}
               </span>
-              <span className="mt-2 block">{nextCampaignText(calendar.nextCampaign, timezone)}</span>
-              {delay && <span className="mt-1 block text-muted">{delay}.</span>}
+              {delay && <span className="mt-2 block text-muted">{delay}.</span>}
             </InfoTip>
           )}
           <Link href="/dashboard/phishing/campaigns/new" className={`${SOFT_BUTTON} gap-2`}>
@@ -123,6 +122,7 @@ export default function SimulationCalendarCard({ calendar, timezone, delayMinute
       {calendar === null ? (
         <p className="text-sm text-muted">Nie udało się wczytać kalendarza symulacji. Odśwież stronę za chwilę.</p>
       ) : (
+        <>
         <table className="-m-[3px] w-[calc(100%+6px)] table-fixed border-separate border-spacing-[3px] text-center text-[13.5px]">
           <caption className="sr-only">Kalendarz symulacji phishingu - {formatMonthName(calendar.month)}</caption>
           <thead>
@@ -143,7 +143,7 @@ export default function SimulationCalendarCard({ calendar, timezone, delayMinute
                   if (day === null) return <td key={`empty-${dayIndex}`} aria-hidden="true" />;
                   const isToday = day.date === calendar.today;
                   return (
-                    <td key={day.date} className={`h-11 rounded-lg p-0 align-middle ${isToday ? 'bg-accent-solid font-extrabold text-white' : 'bg-raised'}`}>
+                    <td key={day.date} className={`h-11 rounded-lg p-0 align-middle ${isToday ? 'bg-accent-solid font-bold text-white' : ''}`}>
                       <span aria-hidden="true" className="relative block leading-none">
                         {Number(day.date.slice(8))}
                         {(day.sent || day.scheduled) && (
@@ -161,6 +161,12 @@ export default function SimulationCalendarCard({ calendar, timezone, delayMinute
             ))}
           </tbody>
         </table>
+        {/* D-349 (makieta): najbliższa kampania albo jej brak na dole karty, widoczne bez otwierania dymka. */}
+        <p className="mt-auto flex items-start gap-2 pt-5 text-[13px] leading-snug text-muted">
+          <Info aria-hidden="true" size={15} strokeWidth={2} className="mt-px shrink-0" />
+          {calendar.nextCampaign ? nextCampaignText(calendar.nextCampaign, timezone) : 'Brak zaplanowanych symulacji'}
+        </p>
+        </>
       )}
     </DashCard>
   );

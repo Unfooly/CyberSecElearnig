@@ -31,26 +31,23 @@ import UsersComplianceTable from './UsersComplianceTable';
 /** Zakładki dashboardu (D-314): adres `?tab=` (domyślnie przegląd - bez parametru). */
 export type DashboardTab = 'przeglad' | 'aktywnosc' | 'zgodnosc';
 
-export const TABS: { key: DashboardTab; label: string; icon: ReactNode; crumb: string; subtitle: string }[] = [
+export const TABS: { key: DashboardTab; label: string; icon: ReactNode; subtitle: string }[] = [
   {
     key: 'przeglad',
     label: 'Przegląd',
     icon: <LineChart size={16} strokeWidth={2} />,
-    crumb: 'Przegląd',
     subtitle: 'Ogólny stan świadomości zagrożeń, ryzyko ludzkie i priorytety organizacji',
   },
   {
     key: 'aktywnosc',
     label: 'Aktywność i symulacje',
     icon: <Activity size={16} strokeWidth={2} />,
-    crumb: 'Aktywność',
     subtitle: 'Analiza aktywności, zgłoszenia incydentów i kampanie symulowane',
   },
   {
     key: 'zgodnosc',
     label: 'Zgodność i audyt',
     icon: <ShieldCheck size={16} strokeWidth={2} />,
-    crumb: 'Zgodność i audyt',
     // Nie „stan spełnienia wymagań” z makiety - Unfooly nie ocenia zgodności, tylko zbiera dowody szkoleń (compliance-copy.ts).
     subtitle: 'Dowody szkoleń wymaganych przez regulacje (NIS2, RODO, ISO 27001, DORA) i materiały do audytu',
   },
@@ -95,7 +92,7 @@ function LoadError({ children }: { children: ReactNode }) {
 
 // Widok dashboardu administratora (D-238; zakładki D-314 wg makiet „new desig”) bez pobierania danych - używa go /dashboard i podgląd
 // /dev/dashboard-harness. Trzy zakładki zamiast jednej długiej strony:
-//  - Przegląd: sześć liczb; „Ryzyko ludzkie & Postęp szkoleń” i „Co zrobić najpierw”; działy obok grup ryzyka i ligi działów,
+//  - Przegląd: cztery liczby (D-349); „Ryzyko ludzkie & Postęp szkoleń” i „Co zrobić najpierw”; działy obok grup ryzyka i ligi działów,
 //  - Aktywność i symulacje: phishing w czasie i kalendarz; zgłoszenia od zespołu i moduły,
 //  - Zgodność i audyt: status wymogów regulacyjnych; status pracowników i materiały audytowe.
 // W nagłówku przełącznik okresu, „Eksport CSV” z obrysem i jedno fioletowe CTA (raport dla zarządu, w zgodności - pakiet dowodów).
@@ -139,17 +136,14 @@ export default function DashboardView({
     : `Stan organizacji na dziś, ${todayLabel} · ${periodLabel(days)}`;
   const tabParam = tab === 'przeglad' ? undefined : tab;
   const current = TABS.find((item) => item.key === tab) ?? TABS[0];
-  const breadcrumbs =
-    tab === 'przeglad'
-      ? [{ label: 'Analityka' }, { label: 'Dashboard' }]
-      : [{ label: 'Analityka' }, { label: 'Dashboard', href: dashboardHref('przeglad', days) }, { label: current.crumb }];
 
   return (
-    <>
+    // Karty dashboardu mają promień 12 px (D-349, makiety „new desig”); reszta panelu zostaje przy 8 px z D-343.
+    <div className="[--r-card:12px]">
+      {/* Bez ścieżki nawigacji (D-349): zakładki pod tytułem mówią to samo. */}
       <PageHeader
         title="Dashboard"
         large
-        breadcrumbs={breadcrumbs}
         info={stateLine}
         subtitle={
           <>
@@ -173,7 +167,7 @@ export default function DashboardView({
       <div className={`relative ${STACK} [-webkit-print-color-adjust:exact] [print-color-adjust:exact]`}>
         <Panel id="przeglad" label="Przegląd" active={tab === 'przeglad'}>
           {summary ? (
-            <KpiGrid kpis={summary.kpis} reports={insights ? insights.reports : null} />
+            <KpiGrid kpis={summary.kpis} reports={insights ? insights.reports : null} days={days} />
           ) : (
             <p role="alert" className="rounded-card bg-danger-soft p-4 text-sm text-danger-ink">
               Nie udało się wczytać liczb dashboardu. Spróbuj odświeżyć stronę za chwilę.
@@ -252,6 +246,6 @@ export default function DashboardView({
           </div>
         </Panel>
       </div>
-    </>
+    </div>
   );
 }

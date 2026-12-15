@@ -72,7 +72,7 @@ describe.each([
   ['ciemny', dark, darkSoft],
 ])('motyw %s - kontrast tekstu AA', (_name, t, soft) => {
   // Tekst zwykły (także pomocniczy i placeholder: muted, muted-2) >= 4,5:1 na każdym tle panelu (D-290). `lilac` - tekst akcentu.
-  const texts = ['ink', 'ink-2', 'muted', 'muted-2', 'accent-ink', 'lilac', 'success-ink', 'warning-ink', 'danger-ink'];
+  const texts = ['ink', 'ink-2', 'muted', 'muted-2', 'accent-ink', 'lilac', 'success-ink', 'warning-ink', 'danger-ink', 'caution-ink', 'notice-ink'];
   const backgrounds = ['paper', 'frame', 'surface', 'raised', 'hover', 'nav-panel', 'field'];
 
   it.each(texts.flatMap((text) => backgrounds.map((bg) => [text, bg] as const)))('%s na %s >= 4.5:1', (text, bg) => {
@@ -84,6 +84,8 @@ describe.each([
     ['success-ink', 'success'],
     ['warning-ink', 'warning'],
     ['danger-ink', 'danger'],
+    ['caution-ink', 'caution'],
+    ['notice-ink', 'notice'],
   ] as const)('%s na tle %s-soft (pigułki, komunikaty) >= 4.5:1', (text, tone) => {
     expect(contrast(t[text], soft[tone])).toBeGreaterThanOrEqual(4.5);
   });
@@ -342,6 +344,10 @@ describe('styl „dashboard-saas” (D-298)', () => {
       'success-ink': (hue) => hue >= 100 && hue <= 160,
       warning: (hue) => hue >= 10 && hue <= 50,
       'warning-ink': (hue) => hue >= 10 && hue <= 50,
+      // D-349: żółty „Średni” (także środek gradientów ryzyka) i niebieski „Info” w rekomendacjach.
+      caution: (hue) => hue >= 25 && hue <= 55,
+      'caution-ink': (hue) => hue >= 25 && hue <= 55,
+      'notice-ink': (hue) => hue >= 205 && hue <= 230,
       danger: (hue) => hue >= 350 || hue <= 10,
       'danger-ink': (hue) => hue >= 350 || hue <= 10,
       'danger-fill': (hue) => hue >= 350 || hue <= 10,
@@ -392,7 +398,7 @@ describe.each([
   ['saas jasny', saasLight, saasLightSoft],
   ['saas ciemny', saasDark, saasDarkSoft],
 ])('motyw %s - kontrast AA', (_name, t, soft) => {
-  const texts = ['ink', 'ink-2', 'muted', 'muted-2', 'accent-ink', 'lilac', 'success-ink', 'warning-ink', 'danger-ink'];
+  const texts = ['ink', 'ink-2', 'muted', 'muted-2', 'accent-ink', 'lilac', 'success-ink', 'warning-ink', 'danger-ink', 'caution-ink', 'notice-ink'];
   const backgrounds = ['paper', 'frame', 'surface', 'raised', 'hover', 'nav-panel', 'field'];
 
   it.each(texts.flatMap((text) => backgrounds.map((bg) => [text, bg] as const)))('%s na %s >= 4.5:1', (text, bg) => {

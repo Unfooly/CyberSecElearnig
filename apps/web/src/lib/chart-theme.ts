@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 // na wydruku (@media print przywraca jasne tokeny). SVG przyjmuje var() w atrybutach prezentacji (stroke/fill).
 export const CHART = {
   accent: 'rgb(var(--c-accent))',
+  accentInk: 'rgb(var(--c-accent-ink))',
   success: 'rgb(var(--c-success))',
   warning: 'rgb(var(--c-warning))',
   warningInk: 'rgb(var(--c-warning-ink))',

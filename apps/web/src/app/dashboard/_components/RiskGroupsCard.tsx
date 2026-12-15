@@ -32,7 +32,7 @@ function AutoBadge() {
 
 // Wiersz wg makiety „new desig” Przegląd 1:1 (D-314): nazwa grupy po lewej, liczba osób z jednostką po prawej („19 osób”, „< 3 osoby”),
 // bez paska; odsetek wszystkich osób - dla czytnika. Kierownictwo bez danych - kreska, a co zrobić - w dymku „i” z odnośnikiem.
-const ROW = 'flex min-h-[44px] items-center justify-between gap-4 text-[14.5px]';
+const ROW = 'flex min-h-[44px] items-center justify-between gap-4 text-sm';
 
 function GroupRow({ group, total, minCount, auto }: { group: RiskGroupRow; total: number; minCount: number; auto: boolean }) {
   const copy = GROUP_COPY[group.kind];
@@ -126,7 +126,7 @@ export default function RiskGroupsCard({
         <p className="text-sm text-muted">Nie udało się wczytać grup ryzyka. Odśwież stronę za chwilę.</p>
       ) : (
         <>
-          <ul className="flex flex-col">
+          <ul className="flex flex-col divide-y divide-border">
             {riskGroups.groups.map((group) => (
               <GroupRow key={group.kind} group={group} total={riskGroups.people} minCount={riskGroups.minCount} auto={auto.has(group.kind)} />
             ))}

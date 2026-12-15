@@ -203,9 +203,11 @@ describe('DashboardPage (D-238)', () => {
     expect(screen.getByRole('navigation', { name: 'Okres danych' })).toHaveClass('bg-hover');
     // Panel materiałów audytowych: tylko to, co platforma generuje.
     const materials = within(screen.getByRole('region', { name: 'Materiały i raporty audytowe' }));
-    expect(materials.getByRole('link', { name: 'Otwórz' })).toHaveAttribute('href', '/dashboard/evidence?days=30');
-    expect(materials.getByRole('button', { name: 'Pobierz' })).toBeInTheDocument();
-    expect(materials.getByRole('button', { name: 'Drukuj' })).toBeInTheDocument();
+    expect(materials.getByRole('link', { name: 'Pobierz PDF: pakiet dowodów szkoleń' })).toHaveAttribute('href', '/dashboard/evidence?days=30');
+    expect(materials.getByRole('button', { name: 'Pobierz CSV: raport organizacji' })).toBeInTheDocument();
+    expect(materials.getByRole('button', { name: 'Pobierz PDF: raport dla zarządu' })).toBeInTheDocument();
+    // D-349: CSV tylko w karcie materiałów, nie drugi raz w nagłówku.
+    expect(screen.queryByRole('button', { name: 'Eksport CSV' })).toBeNull();
   });
 
   it('nieznana zakładka w adresie - przegląd', async () => {
@@ -261,7 +263,7 @@ describe('DashboardPage (D-238)', () => {
 
     const completion = screen.getByRole('group', { name: 'Ukończenie szkoleń' });
     expect(within(completion).getByText('50%')).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Zaległe szkolenia' })).toHaveTextContent(/^Zaległe szkolenia\s*są zaległości\s*1 osoba\s*1 zaległe przypisanie • najstarsze 3 dni$/);
+    expect(screen.getByRole('group', { name: 'Zaległe szkolenia' })).toHaveTextContent(/^Zaległe szkolenia\s*są zaległości\s*1 osoba\s*Najstarsze: 3 dni\s*1 zaległe przypisanie$/);
 
     expect(screen.getByText(/Wykres pojawi się po kampanii/)).toBeInTheDocument();
     expect(screen.getByText(/Porównanie działów pojawi się/)).toBeInTheDocument();
@@ -275,9 +277,7 @@ describe('DashboardPage (D-238)', () => {
     expect(within(groups).getByRole('tooltip')).toHaveTextContent('Dane z opóźnieniem do 1 h.');
     fireEvent.keyDown(document, { key: 'Escape' });
     const calendarCard = screen.getByRole('region', { name: 'Symulacje (Grudzień)' });
-    fireEvent.click(within(calendarCard).getByRole('button', { name: 'Kalendarz: jak czytać' }));
-    expect(within(calendarCard).getByRole('tooltip')).toHaveTextContent('Brak zaplanowanej kampanii.');
-    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(within(calendarCard).getByText('Brak zaplanowanych symulacji')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Zgłoszenia od zespołu' })).toHaveTextContent(/Brak zgłoszeń prawdziwych wiadomości w tym okresie/);
 
     // Karty B2 (D-240): liga z pustym stanem, zgodność z procentem i ostrzeżeniem kierownictwa przy NIS2 (D-314).

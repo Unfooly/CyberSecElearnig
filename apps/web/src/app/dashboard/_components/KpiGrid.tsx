@@ -1,22 +1,21 @@
-import type { ReactNode } from 'react';
-import { formatPercent } from '@/lib/dashboard-format';
+import { PERIODS, formatPercent } from '@/lib/dashboard-format';
 import { plural } from '@/lib/plural';
-import type { DashboardSummary } from '@/lib/dashboard-summary-types';
+import type { DashboardSummary, SummaryPeriodDays } from '@/lib/dashboard-summary-types';
 import type { TeamReports } from '@/lib/dashboard-insights-types';
 import KpiTile from './KpiTile';
 import { COMPLETION_VS_COMPLIANCE } from './compliance-copy';
 import { COMPLETION_TARGET } from './trend-target';
+import type { Tone } from './tone';
 
-// Sześć liczb dashboardu (D-299; układ D-314, siatka D-342): w jednym rzędzie od 2xl (1536 px; przy xl i menu bocznym
-// 228 px kafelek miałby ~110 px wnętrza - „24 osoby” w 30 px by się nie zmieściło), niżej 3/2/1 kolumny. Phishing
-// tylko po progu (API zwraca null poniżej 3 dostarczonych wiadomości) - wtedy kreska, a próg w dymku „i”. „Aktywni użytkownicy” nie mają
-// osobnego kafelka (D-314) - liczba jest w opisie ukończenia; szósty kafelek to zgłoszenia zespołu z wybranego okresu. Kliknięcia
-// i zgłaszalność pokazują zmianę względem poprzedniego okresu tej samej długości (`previous`), w punktach procentowych; `previous: null`
-// = brak porównania (bez dopisku, D-305).
+// Cztery liczby dashboardu (D-349, makieta „new desig” Przegląd; wcześniej sześć - D-342): w jednym rzędzie od xl, niżej 2/1 kolumny.
+// Zgłaszalność symulacji i mediana czasu zgłoszenia są w opisie kafelka „Zgłoszenia zespołu”, a cel i zmiana zgłaszalności w jego dymku.
+// Phishing tylko po progu (API zwraca null poniżej 3 dostarczonych wiadomości) - wtedy kreska, a próg w dymku „i”. Zmiany w punktach
+// procentowych: ukończenie względem stanu sprzed N dni (`previous` = stan na początek okresu), kliknięcia i zgłaszalność względem
+// poprzedniego okresu tej samej długości; `previous: null` = brak porównania (bez plakietki, D-305).
 
 const pct = (value: number | null) => (value === null ? null : formatPercent(value));
 const NO_PHISHING = 'Pojawi się po kampanii, która dotrze do co najmniej 3 osób.';
-const SEP = ' • ';
+const SEP = ' · ';
 const PP = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1, useGrouping: false });
 
 /** Różnica w punktach procentowych zaokrąglona jak liczby na kafelku; null = brak porównania albo zmiana poniżej 0,05 pp. */
@@ -26,78 +25,71 @@ export function pointsChange(value: number | null, previous: number | null): num
   return diff === 0 ? null : diff;
 }
 
-/** Zdanie dla czytnika: „wzrost o 1,4 punktu procentowego” (ułamek - dopełniacz l.p.), „o 2 punkty procentowe”, „o 5 punktów procentowych”. */
-export function changeSentence(diff: number): string {
+/** „wzrost o 1,4 punktu procentowego” (ułamek - dopełniacz l.p.), „o 2 punkty procentowe”, „o 5 punktów procentowych”. */
+export function changeSentence(diff: number, reference = 'względem poprzedniego okresu'): string {
   const absolute = Math.abs(diff);
   const words = Number.isInteger(absolute)
     ? plural(absolute, 'punkt procentowy', 'punkty procentowe', 'punktów procentowych')
     : 'punktu procentowego';
-  return `${diff > 0 ? 'wzrost' : 'spadek'} o ${PP.format(absolute)} ${words} względem poprzedniego okresu`;
+  return `${diff > 0 ? 'wzrost' : 'spadek'} o ${PP.format(absolute)} ${words} ${reference}`;
 }
 
-/** „+1,4 pp vs poprz.” - kliknięcia: neutralny tekst (makieta), czytnik słyszy pełne zdanie. */
-function ChangeText({ diff }: { diff: number }) {
-  const abs = PP.format(Math.abs(diff));
-  return (
-    <>
-      <span aria-hidden="true">{`${diff > 0 ? '+' : '−'}${abs} pp vs poprz.`}</span>
-      <span className="sr-only">{changeSentence(diff)}</span>
-    </>
-  );
+/** „203” → „3 h 23 min”, „45” → „45 min”, „120” → „2 h”. */
+export function formatMinutes(minutes: number): string {
+  const total = Math.round(minutes);
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  if (hours === 0) return `${rest} min`;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
 
-/** „▲ 4,2 pp” - zgłaszalność: wzrost jest dobry (zieleń), spadek zły (czerwień). */
-function TrendText({ diff }: { diff: number }) {
-  const abs = PP.format(Math.abs(diff));
-  return (
-    <span className={`font-semibold ${diff > 0 ? 'text-success-ink' : 'text-danger-ink'}`}>
-      <span aria-hidden="true">{`${diff > 0 ? '▲' : '▼'} ${abs} pp`}</span>
-      <span className="sr-only">{changeSentence(diff)}</span>
-    </span>
-  );
+/** Plakietka zmiany „↑ +4 pp vs 90 dni temu”: zielona, gdy zmiana jest dobra, czerwona, gdy zła; czytnik słyszy pełne zdanie. */
+function changeChip(diff: number | null, goodWhen: 'up' | 'down', short: string, sentence: string): { tone: Tone; content: JSX.Element } | null {
+  if (diff === null) return null;
+  const up = diff > 0;
+  return {
+    tone: up === (goodWhen === 'up') ? 'good' : 'bad',
+    content: (
+      <>
+        <span aria-hidden="true">{`${up ? '↑ +' : '↓ −'}${PP.format(Math.abs(diff))} pp ${short}`}</span>
+        <span className="sr-only">{changeSentence(diff, sentence)}</span>
+      </>
+    ),
+  };
 }
 
-/** Części opisu rozdzielone „ • ” (puste pomijane). */
-function joinParts(parts: ReactNode[]): ReactNode {
-  const present = parts.filter((part) => part !== null && part !== undefined && part !== false && part !== '');
-  return present.length === 0
-    ? null
-    : present.map((part, index) => (
-        <span key={index}>
-          {index > 0 && SEP}
-          {part}
-        </span>
-      ));
-}
+const joinParts = (parts: (string | null)[]) => parts.filter((part) => part !== null).join(SEP) || null;
 
 export default function KpiGrid({
   kpis,
   reports,
+  days,
   layout = 'page',
 }: {
   kpis: DashboardSummary['kpis'];
   /** Liczby zgłoszeń z /dashboard/insights; null = nie przyszły (kreska). */
   reports: Pick<TeamReports, 'total' | 'realThreats' | 'awaitingReview'> | null;
-  /** `preview` - podgląd w ramce na stronie głównej (D-258): najwyżej 3 kolumny, bo ramka jest węższa niż okno. */
+  /** Wybrany okres - do opisu porównania („vs poprz. 90 dni”). */
+  days: SummaryPeriodDays;
+  /** `preview` - podgląd w ramce na stronie głównej (D-258): bez menu bocznego i pomniejszony, więc cztery kolumny już od lg. */
   layout?: 'page' | 'preview';
 }) {
   const { mandatoryCompletion, activeUsers, overdue, clickRate, reportRate, medianReportMinutes } = kpis;
-  const clickChange = pointsChange(clickRate.value, clickRate.previous);
+  const period = PERIODS.find((item) => item.days === days)?.label ?? `${days} dni`;
   const reportChange = pointsChange(reportRate.value, reportRate.previous);
-  const overdueDetail =
-    overdue.mandatory.count > 0
-      ? joinParts([
-          `${overdue.mandatory.count} ${plural(overdue.mandatory.count, 'zaległe przypisanie', 'zaległe przypisania', 'zaległych przypisań')}`,
-          overdue.mandatory.oldestDays === null
-            ? null
-            : `najstarsze ${overdue.mandatory.oldestDays} ${plural(overdue.mandatory.oldestDays, 'dzień', 'dni', 'dni')}`,
-        ])
-      : null;
+  const { count, people, oldestDays } = overdue.mandatory;
+  const attention =
+    reports === null
+      ? []
+      : [
+          reports.awaitingReview > 0 && `${reports.awaitingReview} ${plural(reports.awaitingReview, 'oczekujące', 'oczekujące', 'oczekujących')}`,
+          reports.realThreats > 0 && `${reports.realThreats} ${plural(reports.realThreats, 'zagrożenie', 'zagrożenia', 'zagrożeń')}`,
+        ].filter((part): part is string => part !== false);
 
   return (
     <section
       aria-labelledby="kpi-heading"
-      className={`grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 ${layout === 'page' ? '2xl:grid-cols-6' : ''}`}
+      className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${layout === 'page' ? 'xl:grid-cols-4' : 'lg:grid-cols-4'}`}
     >
       <h2 id="kpi-heading" className="sr-only">
         Najważniejsze liczby
@@ -105,53 +97,41 @@ export default function KpiGrid({
       <KpiTile
         label="Ukończenie szkoleń"
         value={pct(mandatoryCompletion.value)}
-        detail={joinParts([
-          activeUsers.value === null ? null : `${activeUsers.value}/${activeUsers.total} aktywnych`,
-          `Cel: ${COMPLETION_TARGET}%`,
-        ])}
+        chip={changeChip(pointsChange(mandatoryCompletion.value, mandatoryCompletion.previous), 'up', `vs ${period} temu`, `względem stanu sprzed ${days === 365 ? '12 miesięcy' : `${days} dni`}`)}
+        detail={joinParts([activeUsers.value === null ? null : `${activeUsers.value}/${activeUsers.total} aktywnych`, `Cel: ${COMPLETION_TARGET}%`])}
         info={COMPLETION_VS_COMPLIANCE}
         emptyText="Pojawi się po przypisaniu szkoleń obowiązkowych."
       />
-      {/* Osoby z zaległym szkoleniem OBOWIĄZKOWYM - ta sama liczba co rekomendacja „N osób ma zaległe szkolenie” (D-305); przypisania i
-          najstarsza zaległość w opisie, każda liczba z jednostką. */}
+      {/* Osoby z zaległym szkoleniem OBOWIĄZKOWYM - ta sama liczba co rekomendacja „N osób ma zaległe szkolenie” (D-305). */}
       <KpiTile
         label="Zaległe szkolenia"
-        value={overdue.value === null ? null : `${overdue.mandatory.people} ${plural(overdue.mandatory.people, 'osoba', 'osoby', 'osób')}`}
-        detail={overdueDetail}
-        status={overdue.mandatory.people > 0 ? { tone: 'warn', label: 'są zaległości' } : null}
+        value={overdue.value === null ? null : `${people} ${plural(people, 'osoba', 'osoby', 'osób')}`}
+        chip={count > 0 && oldestDays !== null ? { tone: 'warn', content: `Najstarsze: ${oldestDays} ${plural(oldestDays, 'dzień', 'dni', 'dni')}` } : null}
+        detail={count > 0 ? `${count} ${plural(count, 'zaległe przypisanie', 'zaległe przypisania', 'zaległych przypisań')}` : null}
+        status={people > 0 ? { tone: 'warn', label: 'są zaległości' } : null}
         emptyText="Pojawi się po ustawieniu terminów szkoleń."
       />
       <KpiTile
         label="Kliknięcia w symulacji"
         value={pct(clickRate.value)}
-        detail={joinParts([
-          clickRate.submitRate === null ? null : `${pct(clickRate.submitRate)} wpisało dane`,
-          clickChange === null ? null : <ChangeText diff={clickChange} />,
-        ])}
+        chip={changeChip(pointsChange(clickRate.value, clickRate.previous), 'down', `vs poprz. ${period}`, 'względem poprzedniego okresu')}
+        detail={clickRate.submitRate === null ? null : `${pct(clickRate.submitRate)} wpisało poufne dane`}
         emptyText={NO_PHISHING}
-      />
-      <KpiTile
-        label="Zgłaszalność symulacji"
-        value={pct(reportRate.value)}
-        detail={joinParts([`Cel: ${reportRate.target}%`, reportChange === null ? null : <TrendText diff={reportChange} />])}
-        emptyText={NO_PHISHING}
-      />
-      <KpiTile
-        label="Mediana czasu zgłoszenia"
-        value={medianReportMinutes.value === null ? null : `${medianReportMinutes.value} min`}
-        detail="Od dostarczenia do zgłoszenia"
-        emptyText="Pojawi się po co najmniej 3 zgłoszeniach symulacji w tym okresie."
       />
       <KpiTile
         label="Zgłoszenia zespołu"
         value={reports === null ? null : String(reports.total)}
-        detail={
-          reports === null
-            ? null
-            : joinParts([
-                `${reports.awaitingReview} czeka na ocenę`,
-                `${reports.realThreats} ${plural(reports.realThreats, 'prawdziwe zagrożenie', 'prawdziwe zagrożenia', 'prawdziwych zagrożeń')}`,
-              ])
+        chip={attention.length > 0 ? { tone: 'warn', content: attention.join(SEP) } : null}
+        detail={joinParts([
+          `Zgłaszalność: ${pct(reportRate.value) ?? 'za mało danych'}`,
+          medianReportMinutes.value === null ? null : `Mediana: ${formatMinutes(medianReportMinutes.value)}`,
+        ])}
+        info={
+          <>
+            Zgłaszalność to odsetek dostarczonych symulacji, które ktoś zgłosił (od 3 dostarczonych wiadomości, cel: {reportRate.target}%
+            {reportChange === null ? '' : `, ${changeSentence(reportChange)}`}). Mediana to czas od dostarczenia symulacji do zgłoszenia (od 3
+            zgłoszeń).
+          </>
         }
         status={reports !== null && reports.awaitingReview > 0 ? { tone: 'warn', label: 'zgłoszenia czekają na ocenę' } : null}
         emptyText="Pojawi się po wczytaniu zgłoszeń. Odśwież stronę za chwilę."

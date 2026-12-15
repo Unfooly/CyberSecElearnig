@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, type ReactNode } from 'react';
-import { Area, AreaChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { CHART, CHART_TICK, CHART_TOOLTIP } from '@/lib/chart-theme';
 import { formatMonthLabel, formatMonthShort } from '@/lib/datetime';
 import type { DashboardSummary } from '@/lib/dashboard-summary-types';
@@ -10,8 +10,8 @@ import { formatPercent } from '@/lib/dashboard-format';
 import { COMPLETION_TARGET } from './trend-target';
 
 // Dwa wykresy miesięczne dashboardu wg makiety `dashboard-pelny` (D-299): oś X od pierwszego miesiąca z danymi (bez pustych miesięcy na
-// początku - przegląd właściciela), linie proste 2,5 px, puste kółka z wartością przy punktach (każdy do 6 punktów, dalej ostatni), siatka przygaszona, legenda kwadratami
-// w nagłówku przy dwóch seriach, podpowiedź pod kursorem i tabela dla czytnika ekranu. Brak danych - zdanie, kiedy wykres się pojawi.
+// początku - przegląd właściciela). Postęp szkoleń: linia prosta 2,5 px, puste kółka z wartością przy punktach (każdy do 6 punktów, dalej
+// ostatni). Phishing (D-349): para słupków na miesiąc z wartością nad słupkiem i legendą w nagłówku. W obu: siatka przygaszona, podpowiedź pod kursorem i tabela dla czytnika ekranu. Brak danych - zdanie, kiedy wykres się pojawi.
 
 export { COMPLETION_TARGET };
 const percent = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? formatPercent(value) : 'brak danych');
@@ -38,50 +38,50 @@ function AccentDot(props: { cx?: number; cy?: number; index?: number; payload?: 
 /** Do tylu punktów podpisujemy każdy (jak na makiecie); przy dłuższej serii tylko ostatni - inaczej podpisy nachodzą na siebie (telefon, 12 mies.). */
 export const LABEL_ALL_MAX_POINTS = 6;
 
-/**
- * Wygląd podpisu punktu: `plain` - sam tekst nad punktem; `chip` - pigułka nad punktem (tło karty uniesionej z ramką, tekst w kolorze treści); `chip-below` - pigułka pod
- * punktem w kolorze ostrzeżenia (makieta „new desig” Aktywność: zgłoszenia nad linią, kliknięcia pod linią, żeby się nie nakładały).
- */
-export type PointLabelStyle = 'plain' | 'chip' | 'chip-below';
-
 /** Podpis wartości przy punkcie: każdy przy krótkiej serii, przy długiej tylko ostatni punkt z wartością. */
-export function pointLabel(values: (number | null)[], style: PointLabelStyle = 'plain') {
+export function pointLabel(values: (number | null)[]) {
   const last = values.map((value) => value !== null).lastIndexOf(true);
   const all = values.length <= LABEL_ALL_MAX_POINTS;
   function PointLabel(props: { x?: number | string; y?: number | string; value?: unknown; index?: number }) {
     const { x, y, value, index } = props;
     if (value === null || value === undefined || x === undefined || y === undefined) return <g />;
     if (!all && index !== last) return <g />;
-    const text = percent(value);
-    if (style === 'plain') {
-      return (
-        <text x={Number(x)} y={Number(y) - 12} textAnchor="middle" fill={CHART.ink} fontSize={12} fontWeight={700}>
-          {text}
-        </text>
-      );
-    }
-    // Pigułka: szerokość z liczby znaków (cyfry ~7 px przy 12 px), wysokość 22 px, 10 px od punktu.
-    const width = text.length * 7 + 14;
-    const below = style === 'chip-below';
-    const top = below ? Number(y) + 10 : Number(y) - 32;
     return (
-      <g data-point-chip={below ? 'below' : 'above'}>
-        <rect
-          x={Number(x) - width / 2}
-          y={top}
-          width={width}
-          height={22}
-          rx={6}
-          fill={below ? 'var(--warning-soft-c)' : 'rgb(var(--c-raised))'}
-          stroke={below ? 'none' : 'rgb(var(--c-border))'}
-        />
-        <text x={Number(x)} y={top + 15} textAnchor="middle" fill={below ? CHART.warningInk : CHART.ink} fontSize={12} fontWeight={700}>
-          {text}
-        </text>
-      </g>
+      <text x={Number(x)} y={Number(y) - 12} textAnchor="middle" fill={CHART.ink} fontSize={12} fontWeight={700}>
+        {percent(value)}
+      </text>
     );
   }
   return PointLabel;
+}
+
+/** Najwęższy słupek z podpisem: „32,6%” (12 px) ma ok. 36 px, a słupki pary dzielą 4 px - podpisy węższych nachodziłyby na siebie. */
+export const BAR_LABEL_MIN_WIDTH = 33;
+
+/** Podpis nad słupkiem w kolorze serii (D-349); zbyt wąski słupek (telefon, wiele miesięcy) bez podpisu - wartość jest w podpowiedzi i tabeli. */
+export function barLabel(color: string) {
+  function BarLabel(props: { x?: number | string; y?: number | string; width?: number | string; value?: unknown }) {
+    const { x, y, width, value } = props;
+    if (typeof value !== 'number' || x === undefined || y === undefined || Number(width) < BAR_LABEL_MIN_WIDTH) return <g />;
+    return (
+      <text x={Number(x) + Number(width) / 2} y={Number(y) - 8} textAnchor="middle" fill={color} fontSize={12} fontWeight={700}>
+        {percent(value)}
+      </text>
+    );
+  }
+  return BarLabel;
+}
+const CLICK_LABEL = barLabel(CHART.warningInk);
+const REPORT_LABEL = barLabel(CHART.accentInk);
+
+/** „Brak danych” nad osią w miesiącu bez wyniku (mniej niż 3 dostarczone wiadomości) - na telefonie pomijane, wartości są w tabeli. */
+function NoDataLabel({ viewBox }: { viewBox?: { x?: number; y?: number; width?: number } }) {
+  if (viewBox?.x === undefined || viewBox.y === undefined) return <g />;
+  return (
+    <text x={viewBox.x + (viewBox.width ?? 0) / 2} y={viewBox.y - 14} textAnchor="middle" fill={CHART.axis} fontSize={12} className="max-sm:hidden">
+      Brak danych
+    </text>
+  );
 }
 
 function Empty({ text }: { text: string }) {
@@ -128,7 +128,7 @@ export function TrainingProgressChart({ points, embedded = false }: { points: Da
                 <defs>
                   {/* Paleta fioletowa (D-342, zastępuje kolory ocen z D-299): linia w kolorze marki, wypełnienie wygasające ku osi X. */}
                   <linearGradient id="training-fill" gradientUnits="userSpaceOnUse" x1="0" y1={PLOT_TOP} x2="0" y2={PLOT_BOTTOM}>
-                    <stop offset="0%" stopColor={CHART.accent} stopOpacity={0.18} />
+                    <stop offset="0%" stopColor={CHART.accent} stopOpacity={0.4} />
                     <stop offset="100%" stopColor={CHART.accent} stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
@@ -137,8 +137,8 @@ export function TrainingProgressChart({ points, embedded = false }: { points: Da
                 <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} unit="%" tick={CHART_TICK} axisLine={false} tickLine={false} />
                 <ReferenceLine
                   y={COMPLETION_TARGET}
-                  stroke={CHART.accent}
-                  strokeOpacity={0.55}
+                  stroke={CHART.axis}
+                  strokeOpacity={0.6}
                   strokeDasharray="5 5"
                   label={{ value: `Cel: ${COMPLETION_TARGET}%`, position: 'right', fill: CHART.ink, fontSize: 12, fontWeight: 600 }}
                 />
@@ -192,11 +192,10 @@ export function phishingAxis(highest: number): { top: number; ticks: number[] } 
 export function PhishingTrendChart({ points }: { points: DashboardSummary['phishingTrend'] }) {
   const visible = fromFirstData(points, (point) => point.clickRate !== null || point.reportRate !== null);
   const data = visible.map((point) => ({ ...point, label: formatMonthShort(point.month) }));
-  const clickLabel = useMemo(() => pointLabel(visible.map((point) => point.clickRate), 'chip-below'), [points]); // eslint-disable-line react-hooks/exhaustive-deps
-  const reportLabel = useMemo(() => pointLabel(visible.map((point) => point.reportRate), 'chip'), [points]); // eslint-disable-line react-hooks/exhaustive-deps
+  const empty = data.length <= LABEL_ALL_MAX_POINTS ? data.filter((point) => point.clickRate === null && point.reportRate === null) : [];
   const highest = Math.max(0, ...visible.flatMap((point) => [point.clickRate ?? 0, point.reportRate ?? 0]));
   const { top: phishingTop, ticks: phishingTicks } = phishingAxis(highest);
-  // Makieta „new desig” Aktywność (D-314): kliknięcia bursztynowe, zgłoszenia fioletowe, kropki legendy w kolorach linii.
+  // Makieta „new desig” Aktywność (D-314): kliknięcia bursztynowe, zgłoszenia fioletowe, kropki legendy w kolorach słupków.
   const legend = data.length > 0 && (
     <ul className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-muted" aria-label="Legenda">
       <li className="flex items-center gap-2">
@@ -215,37 +214,22 @@ export function PhishingTrendChart({ points }: { points: DashboardSummary['phish
         <>
           <div className="h-[300px] w-full" aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart accessibilityLayer={false} data={data} margin={{ top: 36, right: 28, bottom: 8, left: -14 }}>
+              {/* Słupki zamiast linii (D-349, makieta „new desig” Aktywność): miesiące bez symulacji przerywały linię na pojedyncze punkty. */}
+              <BarChart accessibilityLayer={false} data={data} margin={{ top: 28, right: 12, bottom: 8, left: -14 }} barGap={4} barCategoryGap={data.length <= LABEL_ALL_MAX_POINTS ? '16%' : '8%'}>
                 <CartesianGrid vertical={false} stroke={CHART.grid} />
-                <XAxis dataKey="label" tick={CHART_TICK} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={8} padding={{ left: 24, right: 24 }} />
+                <XAxis dataKey="label" tick={CHART_TICK} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={8} />
                 <YAxis domain={[0, phishingTop]} ticks={phishingTicks} unit="%" tick={CHART_TICK} axisLine={false} tickLine={false} />
                 <Tooltip
                   {...CHART_TOOLTIP}
+                  cursor={{ fill: 'rgb(var(--c-raised))' }}
                   formatter={(value, name) => [percent(value), name === 'clickRate' ? 'Kliknięcia w symulacji' : 'Zgłoszenia symulacji']}
                 />
-                <Line
-                  type="monotone"
-                  dataKey="clickRate"
-                  stroke={CHART.warning}
-                  strokeWidth={2.5}
-                  dot={{ ...DOT, stroke: CHART.warning }}
-                  activeDot={{ ...DOT, stroke: CHART.warning }}
-                  label={clickLabel}
-                  connectNulls={false}
-                  isAnimationActive={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="reportRate"
-                  stroke={CHART.accent}
-                  strokeWidth={2.5}
-                  dot={{ ...DOT, stroke: CHART.accent }}
-                  activeDot={{ ...DOT, stroke: CHART.accent }}
-                  label={reportLabel}
-                  connectNulls={false}
-                  isAnimationActive={false}
-                />
-              </LineChart>
+                <Bar dataKey="clickRate" fill={CHART.warning} radius={[5, 5, 0, 0]} maxBarSize={72} label={CLICK_LABEL} isAnimationActive={false} />
+                <Bar dataKey="reportRate" fill={CHART.accent} radius={[5, 5, 0, 0]} maxBarSize={72} label={REPORT_LABEL} isAnimationActive={false} />
+                {empty.map((point) => (
+                  <ReferenceDot key={point.month} x={point.label} y={0} r={0} label={<NoDataLabel />} />
+                ))}
+              </BarChart>
             </ResponsiveContainer>
           </div>
           <div className="sr-only">

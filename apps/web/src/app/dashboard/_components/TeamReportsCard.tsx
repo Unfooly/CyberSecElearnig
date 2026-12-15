@@ -11,10 +11,10 @@ import type { RecentReport, ReportCardStatus, TeamReports } from '@/lib/dashboar
 // imion i e-maili; zgłoszenia symulacji tylko w liczbie „Wszystkie” (temat i czas wskazałyby odbiorcę małej kampanii). Dane z opóźnieniem
 // widoczności jak wyniki kampanii (API: visibilityDelayMinutes). Za zgłoszenia nie ma punktów. Pełna skrzynka zgłoszeń: /reports.
 
-// Status jako pigułka wg makiety „new desig” Aktywność 1:1 (D-314): do oceny - fiolet (jak „Nowe” w skrzynce zgłoszeń), zagrożenie -
+// Status jako plakietka wg makiety „new desig” Aktywność 1:1 (D-314, D-349): do oceny - pomarańcz (czeka na działanie), zagrożenie -
 // czerwień, bezpieczne - zieleń (ta sama nazwa co w skrzynce); zawsze ze słowem.
 const STATUS: Record<ReportCardStatus, { label: string; className: string }> = {
-  TO_REVIEW: { label: 'Do oceny', className: 'bg-accent-soft text-accent-ink' },
+  TO_REVIEW: { label: 'Do oceny', className: 'bg-warning-soft text-warning-ink' },
   THREAT: { label: 'Prawdziwe zagrożenie', className: 'bg-danger-soft text-danger-ink' },
   SAFE: { label: 'Bezpieczne', className: 'bg-success-soft text-success-ink' },
 };
@@ -85,17 +85,17 @@ export default function TeamReportsCard({
               tu pojawią się najnowsze.
             </p>
           ) : (
-            <ul className="flex flex-col" aria-label="Najnowsze zgłoszenia">
+            <ul className="flex flex-col divide-y divide-border" aria-label="Najnowsze zgłoszenia">
               {reports.recent.map((report) => {
                 const status = STATUS[report.status];
                 const subject = reportSubject(report);
                 return (
-                  <li key={report.id} className="flex min-h-[50px] items-center gap-3.5 rounded-lg px-3.5 py-2 text-sm odd:bg-raised">
+                  <li key={report.id} className="flex min-h-[46px] items-center gap-3.5 px-3 py-2 text-sm">
                     <span className={`min-w-0 flex-1 truncate ${subject.quoted ? 'font-semibold' : 'italic text-muted'}`} title={subject.text}>
                       {subject.text}
                     </span>
                     <span className="sr-only shrink-0 whitespace-nowrap text-[13px] text-muted sm:not-sr-only">{formatDayTimeShort(report.createdAt, timezone)}</span>
-                    <span className={`shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-[12.5px] font-bold ${status.className}`}>{status.label}</span>
+                    <span className={`shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-[12.5px] font-semibold ${status.className}`}>{status.label}</span>
                   </li>
                 );
               })}

@@ -2,11 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle } from '@/components/icons';
+import { AlertTriangle, ArrowRight, Check } from '@/components/icons';
 import { FOCUS_RING } from '@/components/ui/Button';
 import DashCard, { SOFT_BUTTON } from './DashCard';
 import { Ring } from './Gauge';
-import { scoreTone, TONE_TEXT } from './tone';
+import { scoreTone, TONE_CHIP, TONE_TEXT } from './tone';
 import { plural } from '@/lib/plural';
 import type { ComplianceNormCode, DashboardCompliance, ManagementCoverage } from '@/lib/dashboard-standing-types';
 import InfoTip from '@/components/ui/InfoTip';
@@ -33,7 +33,7 @@ function ManagementLine({ management }: { management: ManagementCoverage }) {
     const setup = noPath ? MANAGEMENT_SETUP.NO_BOARD_PATH : MANAGEMENT_SETUP.NO_MANAGEMENT;
     // D-314 (makieta „new desig” Zgodność): alert w karcie NIS2 - bursztynowe tło z ikoną ostrzeżenia, przycisk neutralny.
     return (
-      <div className="flex flex-wrap items-center gap-2 bg-warning-soft px-4 py-2.5 text-[13px] text-warning-ink">
+      <div className="flex flex-wrap items-center gap-2 rounded-btn border border-warning/30 bg-warning-soft px-3 py-2.5 text-[13px] font-medium text-warning-ink">
         <AlertTriangle aria-hidden="true" size={15} strokeWidth={2.2} className="shrink-0" />
         <p className="min-w-0 flex-1">{noPath ? 'Kierownictwo: brak ścieżki NIS2' : 'Kierownictwo: nikt nie jest oznaczony'}</p>
         <Link href={setup.href} aria-label={setup.text} className={SOFT_BUTTON}>
@@ -42,16 +42,37 @@ function ManagementLine({ management }: { management: ManagementCoverage }) {
       </div>
     );
   }
+  const done = management.completed >= management.people;
+  const Icon = done ? Check : AlertTriangle;
   return (
-    <p className="border-t border-border px-4 py-3 text-[13px] font-semibold text-ink" data-management-line>
-      {managementSummary(management.completed, management.people, boardPath.name)}
+    // Skrót jak na makiecie (D-349); pełne zdanie z nazwą ścieżki - w szczegółach NIS2.
+    <p
+      className={`flex items-start gap-2 rounded-btn border px-3 py-2.5 text-[13px] font-medium leading-snug ${
+        done ? 'border-success/30 bg-success-soft text-success-ink' : 'border-warning/30 bg-warning-soft text-warning-ink'
+      }`}
+      data-management-line={done ? 'done' : 'open'}
+    >
+      <Icon aria-hidden="true" size={15} strokeWidth={2.2} className="mt-px shrink-0" />
+      <span className="min-w-0">
+        Kierownictwo: {management.completed}/{management.people} {plural(management.completed, 'ukończyła', 'ukończyły', 'ukończyło')} ścieżkę NIS2
+      </span>
     </p>
   );
 }
 
-// Wygląd wg makiety „new desig” Zgodność 1:1 (D-314): karta na całą szerokość, pięć norm w ramkach (nazwa, odwołanie do przepisu, pierścień z
-// %), pod NIS2 wiersz kierownictwa, pod pozostałymi liczba osób z kompletem szkoleń. Pakiet dowodów to CTA nagłówka zakładki. Szczegóły normy („Czego wymaga” / „Co masz w Unfooly”) po kliknięciu normy - przycisk
-// rozwijający (aria-expanded), drugie kliknięcie zwija.
+/**
+ * Plakietka normy (D-349, decyzja właściciela): mówi o szkoleniach, nie o zgodności - Unfooly nie ocenia zgodności, tylko zbiera dowody
+ * szkoleń. 100% - komplet, od 81% - prawie komplet (próg zieleni z `scoreTone`), niżej - braki.
+ */
+export function trainingBadge(rate: number): string {
+  if (rate >= 100) return 'Komplet szkoleń';
+  return scoreTone(rate) === 'good' ? 'Prawie komplet' : 'Braki w szkoleniach';
+}
+
+// Wygląd wg makiety „new desig” Zgodność 1:1 (D-314, D-349): karta na całą szerokość, pięć norm w ramkach (nazwa, plakietka o szkoleniach,
+// odwołanie do przepisu, pierścień z %, liczba osób z kompletem szkoleń, w NIS2 wiersz kierownictwa) i stopka „Szczegóły →”. Pakiet dowodów
+// to CTA nagłówka zakładki. Szczegóły normy („Czego wymaga” / „Co masz w Unfooly”) po kliknięciu stopki - przycisk rozwijający
+// (aria-expanded), drugie kliknięcie zwija.
 export default function ComplianceCard({ compliance }: { compliance: DashboardCompliance | null }) {
   const [selected, setSelected] = useState<ComplianceNormCode | null>(null);
   const norm = selected ? NORM_BY_CODE[selected] : null;
@@ -84,17 +105,20 @@ export default function ComplianceCard({ compliance }: { compliance: DashboardCo
                   key={item.code}
                   className={`flex min-w-0 flex-col overflow-hidden rounded-btn border ${active ? 'border-border-strong bg-raised' : 'border-border bg-surface'}`}
                 >
-                  <button
-                    id={tabId(item.code)}
-                    type="button"
-                    aria-expanded={active}
-                    aria-controls={active ? DETAIL_ID : undefined}
-                    onClick={() => setSelected(active ? null : item.code)}
-                    className={`flex min-w-0 flex-1 flex-col rounded-btn p-4 text-left hover:bg-raised focus-visible:outline-offset-[-2px] ${FOCUS_RING}`}
-                  >
+                  <div className="flex min-w-0 flex-1 flex-col p-4">
+                    {/* Nazwa i plakietka w osobnych liniach: „Polityka wewnętrzna” obok „Braki w szkoleniach” nie mieści się w kafelku przy
+                        1920 px, a zawijanie tylko w jednym kafelku rozjechałoby rząd. */}
                     <b className="text-[15px] font-semibold">{item.name}</b>
                     {/* Miejsce na dwie linie odwołania - pierścienie w rzędzie na tej samej wysokości. */}
                     <span className="mt-0.5 min-h-[2.75em] text-[13px] leading-snug text-muted">{item.reference}</span>
+                    {rate !== null && (
+                      <span
+                        data-training-badge
+                        className={`mt-2.5 self-start whitespace-nowrap rounded-full px-2 py-0.5 text-xs 2xl:px-2.5 font-medium ${TONE_CHIP[scoreTone(rate)]}`}
+                      >
+                        {trainingBadge(rate)}
+                      </span>
+                    )}
                     {/* Kolor oceny (D-299): do 60% czerwień, 61-80% pomarańcz, od 81% zieleń. */}
                     <span className="mt-4 block">
                       <Ring value={rate} tone={rate === null ? null : scoreTone(rate)} size={112}>
@@ -110,16 +134,29 @@ export default function ComplianceCard({ compliance }: { compliance: DashboardCo
                         </b>
                       </Ring>
                     </span>
-                  </button>
-                  {item.code === 'NIS2' ? (
-                    <ManagementLine management={compliance.management} />
-                  ) : (
-                    <p className="px-4 pb-4 text-[13px] leading-relaxed text-muted [font-variant-numeric:tabular-nums]">
+                    <p className="mb-4 mt-3 text-center text-[13px] leading-relaxed text-muted [font-variant-numeric:tabular-nums]">
                       {compliance.rate === null
                         ? 'Brak aktywnych osób'
                         : `${compliance.covered}/${compliance.scopePeople} ${plural(compliance.scopePeople, 'osoby', 'osób', 'osób')} z kompletem szkoleń`}
                     </p>
-                  )}
+                    {item.code === 'NIS2' && (
+                      <div className="mt-auto">
+                        <ManagementLine management={compliance.management} />
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    id={tabId(item.code)}
+                    type="button"
+                    aria-expanded={active}
+                    aria-controls={active ? DETAIL_ID : undefined}
+                    aria-label={`Szczegóły: ${item.name}`}
+                    onClick={() => setSelected(active ? null : item.code)}
+                    className={`flex min-h-11 items-center justify-center gap-1.5 border-t border-border text-sm font-medium text-accent-ink hover:bg-raised focus-visible:outline-offset-[-2px] print:hidden ${FOCUS_RING}`}
+                  >
+                    Szczegóły
+                    <ArrowRight aria-hidden="true" size={15} strokeWidth={2} className={active ? 'rotate-90' : ''} />
+                  </button>
                 </li>
               );
             })}
@@ -154,6 +191,10 @@ export default function ComplianceCard({ compliance }: { compliance: DashboardCo
                   ? 'Pasek pojawi się, gdy w organizacji będą aktywne osoby.'
                   : `Pasek: ${compliance.rate}% osób (${compliance.covered} z ${compliance.scopePeople}) ma ukończone wszystkie obowiązkowe szkolenia.`}{' '}
                 {selected === 'NIS2' && `${NIS2_BAR_NOTE} `}
+                {selected === 'NIS2' &&
+                  compliance.management.boardPath !== null &&
+                  compliance.management.people > 0 &&
+                  `${managementSummary(compliance.management.completed, compliance.management.people, compliance.management.boardPath.name)} `}
                 {SAME_SCOPE_NOTE} Zakres: {compliance.scopePeople}{' '}
                 {plural(compliance.scopePeople, 'aktywna osoba', 'aktywne osoby', 'aktywnych osób')}. Osoba bez obowiązkowego szkolenia nie jest
                 liczona jako przeszkolona.

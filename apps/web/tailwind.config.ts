@@ -57,6 +57,9 @@ const config: Config = {
         success: { DEFAULT: channel('success'), soft: 'var(--success-soft-c)', ink: channel('success-ink'), fill: 'rgb(23 119 79 / <alpha-value>)' },
         warning: { DEFAULT: channel('warning'), soft: 'var(--warning-soft-c)', ink: channel('warning-ink') },
         danger: { DEFAULT: channel('danger'), soft: 'var(--danger-soft-c)', ink: channel('danger-ink'), fill: channel('danger-fill'), 'fill-hover': channel('danger-fill-hover') },
+        // Żółty i niebieski stopni ważności (D-349): `caution` - element bez tekstu, tekst zawsze `*-ink`.
+        caution: { DEFAULT: channel('caution'), soft: 'var(--caution-soft-c)', ink: channel('caution-ink') },
+        notice: { soft: 'var(--notice-soft-c)', ink: channel('notice-ink') },
         // Zakreślacz (kolor funkcyjny, D-083): wyłącznie zakreślony wiersz-dowód w teczce sprawy - nie tło ani akcent UI.
         highlight: '#FFE066',
         // Rangi osiągnięć (D-111): tło rewersu karty, ciemne odcienie wstęg z grafik trofeów (biały tekst, kontrast >= 4.5:1 - legendary 6.4:1, pozostałe >= 8.8:1).

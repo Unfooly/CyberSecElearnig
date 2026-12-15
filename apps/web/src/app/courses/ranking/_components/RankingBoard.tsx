@@ -178,7 +178,7 @@ function LeaderCard({ entry, isMe, streak }: { entry: LeaderboardEntry; isMe: bo
       </ul>
       {/* Wstęga z koroną w rogu; własne pudełko z obcięciem, żeby karta nie ucinała dymków odznak. */}
       <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-card">
-        <svg viewBox="0 0 100 100" className="absolute bottom-0 right-0 h-20 w-20 text-accent xl:h-24 xl:w-24">
+        <svg viewBox="0 0 100 100" className="absolute bottom-0 right-0 h-20 w-20 text-accent-solid xl:h-24 xl:w-24">
           <path d="M0 100L100 0v66l-34 34z" fill="currentColor" />
           <g transform="translate(66 66) rotate(-45)" fill="#fff">
             <path d="M-11 4L-14-8l8 5 6-9 6 9 8-5-3 12z" strokeLinejoin="round" stroke="#fff" strokeWidth="1.5" />

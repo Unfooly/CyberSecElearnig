@@ -5,11 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { OG_IMAGE, SITE_DESCRIPTION, SITE_TITLE, socialMetadata } from './site-metadata';
 
 // Layout ładuje fonty przez next/font (działa tylko w kompilatorze Next) - w teście wystarczą nazwy zmiennych CSS.
-vi.mock('next/font/google', () => ({
-  Plus_Jakarta_Sans: () => ({ variable: '--font-jakarta' }),
-  Inter: () => ({ variable: '--font-inter' }),
-  Courier_Prime: () => ({ variable: '--font-typewriter' }),
-}));
+vi.mock('next/font/local', () => ({ default: ({ variable }: { variable: string }) => ({ variable }) }));
 // Tytuł /t/* wg języka przeglądarki (D-133) - nagłówek Accept-Language podstawiony (polski).
 vi.mock('next/headers', () => ({ headers: () => ({ get: (name: string) => (name.toLowerCase() === 'accept-language' ? 'pl-PL' : null) }) }));
 

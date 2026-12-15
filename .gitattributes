@@ -5,3 +5,5 @@
 .githooks/* text eol=lf
 # Czcionki kompozytora scen (D-135): binarne, bez konwersji końców linii.
 *.ttf binary
+# Fonty aplikacji web (apps/web/src/app/fonts).
+*.woff2 binary

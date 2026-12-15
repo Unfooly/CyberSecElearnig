@@ -89,7 +89,7 @@ describe('AppShell - menu boczne „dashboard-saas” (D-298)', () => {
 
     const active = within(nav).getByRole('link', { name: 'Zespół' });
     expect(active).toHaveAttribute('aria-current', 'page');
-    expect(active).toHaveClass('text-accent-ink', 'font-semibold');
+    expect(active).toHaveClass('text-ink', 'font-semibold');
     expect(within(nav).getByRole('link', { name: /Dashboard/ })).not.toHaveAttribute('aria-current');
     expect(screen.getByRole('main').parentElement).toHaveClass('lg:pl-[228px]');
   });
@@ -128,7 +128,7 @@ describe('AppShell - menu boczne „dashboard-saas” (D-298)', () => {
     ['/dashboard/phishing/templates/generate', 'Szablony'],
     ['/dashboard/evidence', 'Dashboard'],
     ['/reports/r-1', 'Zgłoszenia'],
-  ])('podstrona %s podświetla „%s” (fiolet, kreska, tło, aria-current) - i tylko ją', (path, label) => {
+  ])('podstrona %s podświetla „%s” (neutralne tło, fioletowa kreska, aria-current) - i tylko ją', (path, label) => {
     usePathnameMock.mockReturnValue(path);
     renderShell();
     const nav = within(desktopMenu()).getByRole('navigation', { name: 'Menu główne' });
@@ -136,7 +136,9 @@ describe('AppShell - menu boczne „dashboard-saas” (D-298)', () => {
     expect(current).toHaveLength(1);
     expect(current[0].textContent).toContain(label);
     // D-314: jednolite tło zamiast gradientu; D-327: aktywna pozycja ma tę samą ikonę Bold Rounded co reszta (bez wariantu Solid).
-    expect(current[0]).toHaveClass('text-accent-ink', 'bg-accent-soft');
+    // D-343: aktywna pozycja neutralna (tło `hover`, tekst `ink`) - fiolet zostaje tylko w kresce przy krawędzi.
+    expect(current[0]).toHaveClass('text-ink', 'bg-hover');
+    expect(current[0]).not.toHaveClass('bg-accent-soft');
     expect(current[0].querySelector('svg')).toHaveClass('uicon');
     expect(current[0].querySelector('svg')?.getAttribute('class')).not.toMatch(/-solid/);
     expect(current[0].querySelector('span.bg-accent[aria-hidden="true"]')).not.toBeNull();

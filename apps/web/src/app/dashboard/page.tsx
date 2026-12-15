@@ -58,7 +58,7 @@ export default async function DashboardPage({ searchParams = {} }: { searchParam
       <AppShell userEmail={userEmail}>
         <PageContainer size="wide">
           <PageHeader title="Dashboard" large />
-          <p role="alert" className="rounded-2xl border border-border bg-danger-soft p-4 text-sm text-danger-ink">
+          <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger-ink">
             Nie udało się załadować danych dashboardu. Spróbuj odświeżyć stronę za chwilę.
           </p>
         </PageContainer>

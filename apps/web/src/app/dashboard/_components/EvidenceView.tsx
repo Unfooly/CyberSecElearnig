@@ -19,7 +19,7 @@ const rateText = (value: number | null) => (value === null ? '-' : formatPercent
 
 function Section({ id, title, description, children }: { id: string; title: string; description: ReactNode; children: ReactNode }) {
   return (
-    <Card role="region" aria-labelledby={id} radius="2xl" className="flex min-w-0 flex-col gap-3 p-5 sm:p-6 print:break-inside-auto print:shadow-none">
+    <Card role="region" aria-labelledby={id} className="flex min-w-0 flex-col gap-3 p-5 sm:p-6 print:break-inside-auto print:shadow-none">
       <div>
         <h2 id={id} className="text-lg font-bold tracking-[-0.01em]">
           {title}
@@ -103,7 +103,7 @@ export default function EvidenceView({ evidence }: { evidence: DashboardEvidence
       />
 
       <div className="flex flex-col gap-4 sm:gap-5">
-        <Card role="region" aria-labelledby="evidence-org" radius="2xl" className="flex min-w-0 flex-col gap-3 p-5 sm:p-6 print:shadow-none">
+        <Card role="region" aria-labelledby="evidence-org" className="flex min-w-0 flex-col gap-3 p-5 sm:p-6 print:shadow-none">
           <h2 id="evidence-org" className="break-words text-xl font-extrabold">
             {evidence.organizationName}
           </h2>

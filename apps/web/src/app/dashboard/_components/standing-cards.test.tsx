@@ -54,9 +54,10 @@ describe('Liga działów (D-240)', () => {
     expect(within(rows[0]).getByText(/punktów na osobę/)).toHaveClass('sr-only');
     // Bez paska w wierszu (makieta) - liczba punktów jest jedynym sygnałem.
     expect(rows[0].querySelector('[style]')).toBeNull();
-    // D-342: lider na miękkim fiolecie (numer „1.” zostaje), drugie miejsce bez kreski nad sobą.
+    // D-343: lider na neutralnym tle i półgruby (numer „1.” zostaje), drugie miejsce bez kreski nad sobą.
     expect(rows[0]).toHaveAttribute('data-leader', 'true');
-    expect(rows[0]).toHaveClass('bg-accent-soft', 'text-accent-ink');
+    expect(rows[0]).toHaveClass('bg-hover', 'font-semibold');
+    expect(rows[0]).not.toHaveClass('bg-accent-soft');
     expect(rows[1]).not.toHaveAttribute('data-leader');
     expect(rows[1]).not.toHaveClass('border-t');
     // Zasady punktów tylko w dymku „i”.

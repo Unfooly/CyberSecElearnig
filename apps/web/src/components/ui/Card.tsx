@@ -4,16 +4,10 @@ import type { HTMLAttributes, ReactNode } from 'react';
 // bez zmian. Uwaga: w ciemnym panelu tła karty nie nadpiszesz klasą `bg-*` w `className` (reguła 0,2,0 po utilities) - użyj własnego
 // kontenera. Obrys i cień można nadpisać klasą.
 // `highlight` - karta wyróżniona (D-257): obrys liliowy 35% i poświata; jedna z trzech rzeczy, które w panelu świecą.
-// `radius="2xl"` - promień 16 px widoków w nowej skali (Dashboard D-342), zamiast tokenu `rounded-card` (w panelu saas 12 px). Osobny
-// wariant, bo klasy `rounded-*` w `className` nie wygrywają z `rounded-card` (stoi w CSS później).
-export default function Card({
-  className = '',
-  highlight = false,
-  radius = 'card',
-  ...rest
-}: HTMLAttributes<HTMLDivElement> & { highlight?: boolean; radius?: 'card' | '2xl' }) {
+// Promień wyłącznie z tokenu `rounded-card` (D-343: w panelu 8 px, jeden promień kart na całym ekranie; wariant 16 px z D-342 usunięty).
+export default function Card({ className = '', highlight = false, ...rest }: HTMLAttributes<HTMLDivElement> & { highlight?: boolean }) {
   const tone = highlight ? 'border-lilac/35 shadow-glow-card' : 'border-border shadow-card';
-  return <div className={`card-surface ${radius === '2xl' ? 'rounded-2xl' : 'rounded-card'} border bg-surface ${tone} ${className}`} {...rest} />;
+  return <div className={`card-surface rounded-card border bg-surface ${tone} ${className}`} {...rest} />;
 }
 
 // Nagłówek karty z separatorem: tytuł po lewej, opcjonalna akcja po prawej.

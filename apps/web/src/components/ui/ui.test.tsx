@@ -162,16 +162,10 @@ describe('Card', () => {
     expect(screen.getByText('zwykła')).not.toHaveClass('shadow-glow-card');
   });
 
-  it('`radius="2xl"` (D-342): promień 16 px zamiast tokenu karty', () => {
-    render(
-      <>
-        <Card radius="2xl">duża</Card>
-        <Card>domyślna</Card>
-      </>,
-    );
-    expect(screen.getByText('duża')).toHaveClass('rounded-2xl');
-    expect(screen.getByText('duża')).not.toHaveClass('rounded-card');
+  it('promień tylko z tokenu karty (D-343: jeden promień kart w panelu)', () => {
+    render(<Card>domyślna</Card>);
     expect(screen.getByText('domyślna')).toHaveClass('rounded-card');
+    expect(screen.getByText('domyślna').className).not.toMatch(/rounded-(xl|2xl|3xl)/);
   });
 });
 

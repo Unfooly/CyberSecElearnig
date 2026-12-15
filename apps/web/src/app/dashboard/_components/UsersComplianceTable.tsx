@@ -144,7 +144,7 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
 
   return (
     <section
-      className="card-surface h-full rounded-2xl border border-border bg-surface shadow-card"
+      className="card-surface h-full rounded-card border border-border bg-surface shadow-card"
       aria-labelledby="users-status-heading"
     >
       {/* Nagłówek jak w kartach dashboardu (makieta „new desig” Zgodność, D-314): tytuł z dymkiem „i” i szary podtytuł. Lista jest za

@@ -5,7 +5,7 @@ import ThemeScope from '@/components/theme/ThemeScope';
 export const viewport: Viewport = {
   themeColor: [
     { media: '(prefers-color-scheme: dark)', color: '#0B0810' },
-    { media: '(prefers-color-scheme: light)', color: '#F8F7FB' },
+    { media: '(prefers-color-scheme: light)', color: '#F7F7F8' },
   ],
 };
 

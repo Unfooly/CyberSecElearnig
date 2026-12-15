@@ -49,13 +49,13 @@ export default function DepartmentLeagueCard({ league }: { league: DepartmentLea
             <ol className="flex flex-col" aria-label={`Ranking działów, ${league.quarter.label} ${league.quarter.year}`}>
               {league.departments.map((department, index) => (
                 // Makieta „new desig” 1:1 (D-314): „1. Księgowość ... 5 os. • 300 pkt/os” - miejsce i liczby szare, nazwa jasna.
-                // D-342: lider ligi na miękkim fiolecie (miejsce i nazwa półgrube) - wyróżnienie wspiera numer „1.”, nie zastępuje go.
+                // D-343: lider ligi na neutralnym tle (miejsce i nazwa półgrube) - wyróżnienie wspiera numer „1.”, nie zastępuje go.
                 <li
                   key={department.departmentId}
                   data-leader={index === 0 || undefined}
                   className={`flex min-h-12 items-center gap-3 text-sm ${
                     // Bez kreski nad liderem i nad drugim miejscem - tło lidera samo oddziela wiersze.
-                    index === 0 ? '-mx-2 rounded-lg bg-accent-soft px-2 font-semibold text-accent-ink' : index === 1 ? '' : 'border-t border-border'
+                    index === 0 ? '-mx-2 rounded-btn bg-hover px-2 font-semibold text-ink' : index === 1 ? '' : 'border-t border-border'
                   }`}
                 >
                   <span className={`w-6 shrink-0 tabular-nums ${index === 0 ? '' : 'text-muted'}`}>{index + 1}.</span>

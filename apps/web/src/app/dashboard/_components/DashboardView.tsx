@@ -90,7 +90,7 @@ function Panel({ id, label, active, children }: { id: DashboardTab; label: strin
 }
 
 function LoadError({ children }: { children: ReactNode }) {
-  return <p className="rounded-2xl border border-border bg-surface p-5 text-sm text-muted">{children}</p>;
+  return <p className="rounded-card border border-border bg-surface p-5 text-sm text-muted">{children}</p>;
 }
 
 // Widok dashboardu administratora (D-238; zakładki D-314 wg makiet „new desig”) bez pobierania danych - używa go /dashboard i podgląd
@@ -175,7 +175,7 @@ export default function DashboardView({
           {summary ? (
             <KpiGrid kpis={summary.kpis} reports={insights ? insights.reports : null} />
           ) : (
-            <p role="alert" className="rounded-2xl bg-danger-soft p-4 text-sm text-danger-ink">
+            <p role="alert" className="rounded-card bg-danger-soft p-4 text-sm text-danger-ink">
               Nie udało się wczytać liczb dashboardu. Spróbuj odświeżyć stronę za chwilę.
             </p>
           )}

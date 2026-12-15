@@ -12,7 +12,7 @@ import NextCaseHero, { nextCourse } from './NextCaseHero';
 import UserGamificationCard, { XP, initialsOf, xpToNextLevel, type BadgeCount } from './UserGamificationCard';
 
 const STAT_PILL =
-  'inline-flex items-center gap-2 rounded-btn border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink[font-variant-numeric:tabular-nums]';
+  'inline-flex items-center gap-2 rounded-btn border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink tabular-nums';
 
 /** Podtytuł z tego, co przyszło: „Masz X modułów do ukończenia” · „Zostało N XP do Poziomu L”. */
 function summaryOf(courses: CourseAssignmentSummary[] | null, gamification: GamificationOverview | null): string {

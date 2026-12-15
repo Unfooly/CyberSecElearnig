@@ -79,7 +79,7 @@ describe('RankingBoard (D-310)', () => {
     expect(within(card).getByRole('tooltip')).toHaveTextContent('Flawless Case');
   });
 
-  it('podium (D-319): puchar w kolorze miejsca zamiast cyfry (remis - ten sam), fioletowa ramka 1. miejsca i własnej karty', () => {
+  it('podium (D-319): puchar w kolorze miejsca zamiast cyfry (remis - ten sam), mocniejsza neutralna ramka 1. miejsca i własnej karty (D-343)', () => {
     render(<RankingBoard leaderboard={board({ me: TOP[2] })} currentUserId="u3" />);
     const trophies = screen.getAllByTestId('podium-trophy');
     expect(trophies.map((trophy) => trophy.getAttribute('data-place'))).toEqual(['1', '2', '2']);
@@ -87,6 +87,9 @@ describe('RankingBoard (D-310)', () => {
     expect(trophies.map((trophy) => trophy.getAttribute('title'))).toEqual(['Miejsce 1', 'Miejsce 2', 'Miejsce 2']);
     const cards = screen.getAllByTestId('podium-card');
     expect(cards.map((card) => card.getAttribute('data-highlighted'))).toEqual(['true', null, 'true']);
+    expect(cards[0]).toHaveClass('border-border-strong');
+    expect(cards[1]).toHaveClass('border-border');
+    cards.forEach((card) => expect(card.className).not.toMatch(/border-accent|shadow-/));
   });
 
   it('tabela w jednej karcie: nagłówek z #, linie między wierszami, stopka z licznikiem bez paginacji', () => {

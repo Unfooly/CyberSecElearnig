@@ -47,7 +47,7 @@ export default function DidYouKnowCard() {
           </h2>
           <span className="text-xs text-muted [font-variant-numeric:tabular-nums]">
             <span className="sr-only">Ciekawostka </span>
-            {index + 1} / {FACTS.length}
+            ({index + 1} / {FACTS.length})
           </span>
         </div>
 
@@ -57,9 +57,9 @@ export default function DidYouKnowCard() {
         </p>
 
         <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-3">
-          <span className="flex flex-wrap gap-1" aria-hidden="true">
+          <span className="flex flex-wrap gap-[3px]" aria-hidden="true">
             {FACTS.map((fact, dot) => (
-              <span key={fact} className={`h-1.5 w-1.5 rounded-full ${dot === index ? 'bg-accent' : 'bg-border-strong'}`} />
+              <span key={fact} className={`h-[5px] w-[5px] rounded-full ${dot === index ? 'bg-accent' : 'bg-border-strong'}`} />
             ))}
           </span>
           <button

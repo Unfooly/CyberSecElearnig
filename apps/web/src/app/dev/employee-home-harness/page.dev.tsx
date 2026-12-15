@@ -15,7 +15,8 @@ import { HARNESS_EMPLOYEE } from '../harness-org';
 // WYŁĄCZNIE do zrzutów i ręcznego przeglądu (jak courses-harness: plik `.dev.tsx` istnieje tylko z NEXT_PUBLIC_DEV_HARNESS=1,
 // notFound() to druga linia obrony). Miniatury z trasy /dev/module-assets/<slug>/<klucz> - baza „/dev/module-assets” i ścieżka
 // „<slug>/<klucz>” (contentAssetUrl dokleja je wprost). `?state=new|progress|done|empty` - stan ścieżki do porównania wyglądu.
-const ORDER = ['wyludzone-haslo', 'glos-z-helpdesku', 'lancuszek', 'na-skroty', 'najlatwiejsze-drzwi'];
+// Kolejność i stany jak na makiecie (D-348): dwa ukończone, Vishing w toku, reszta nowa.
+const ORDER = ['najlatwiejsze-drzwi', 'wyludzone-haslo', 'glos-z-helpdesku', 'na-skroty', 'lancuszek', 'faktura-na-piatek', 'haslo-do-wszystkiego', 'kod-na-ladzie'];
 
 export default function EmployeeHomeHarnessPage({ searchParams = {} }: { searchParams?: { state?: string } }) {
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
@@ -39,6 +40,8 @@ export default function EmployeeHomeHarnessPage({ searchParams = {} }: { searchP
           assignmentId: `dev-a${index}`,
           courseId: `dev-${slug}`,
           title: module.title,
+          subtitle: module.subtitle,
+          completionXp: 100,
           thumbnail: module.thumbnail ? `${slug}/${module.thumbnail}` : null,
           category: module.category,
           durationMinutes: module.durationMinutes,
@@ -68,7 +71,7 @@ export default function EmployeeHomeHarnessPage({ searchParams = {} }: { searchP
   return (
     // Ten sam szkielet co /courses (AppShell z rolą pracownika) - ta sama osoba demo w menu i na stronie.
     <AppShell userEmail={HARNESS_EMPLOYEE.email} role={Role.EMPLOYEE} navPreview={HARNESS_EMPLOYEE.nav} currentPath="/courses">
-      <PageContainer size="wide">
+      <PageContainer size="full">
         <EmployeeHome
           courses={courses}
           catalog={catalog}
@@ -78,6 +81,9 @@ export default function EmployeeHomeHarnessPage({ searchParams = {} }: { searchP
             { code: 'pierwsza-sprawa', title: 'Pierwszy moduł ukończony', icon: 'pl/osiagniecie-pierwsza-sprawa', rank: null },
           ]}
           firstName={HARNESS_EMPLOYEE.firstName}
+          lastInitial={HARNESS_EMPLOYEE.lastInitial}
+          rank={1}
+          badges={{ unlocked: 3, total: 10 }}
           streak={state === 'new' || state === 'empty' ? null : 4}
           contentBase="/dev/module-assets"
         />

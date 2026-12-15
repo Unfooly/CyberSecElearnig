@@ -80,7 +80,7 @@ export default async function CoursesPage() {
 
   return (
     <AppShell userEmail={userEmail} role={payload?.role}>
-      <PageContainer size="wide">
+      <PageContainer size="full">
         <EmployeeHome
           courses={coursesResult.ok ? coursesResult.data : null}
           catalog={catalogResult.ok ? catalogResult.data : null}

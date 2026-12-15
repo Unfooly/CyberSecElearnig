@@ -20,7 +20,10 @@ export default function SegmentFilter<K extends string>({
   segments,
   value,
   onChange,
+  countInParens = false,
 }: {
+  /** Licznik jako „Wszystkie (8)” - makieta „Moduły” (D-348); domyślnie sama pogrubiona liczba. */
+  countInParens?: boolean;
   label: string;
   segments: Segment<K>[];
   value: K | null;
@@ -39,13 +42,17 @@ export default function SegmentFilter<K extends string>({
               if (active && segment.key === null) return;
               onChange(active ? null : segment.key);
             }}
-            className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-[8px] px-3.5 text-sm font-semibold ${FOCUS_RING} focus-visible:outline-offset-[-2px] ${
+            className={`inline-flex h-11 shrink-0 items-center ${countInParens ? 'gap-1 px-2 sm:px-3.5' : 'gap-2 px-3.5'} rounded-[8px] text-sm font-semibold ${FOCUS_RING} focus-visible:outline-offset-[-2px] ${
               // D-314: aktywny filtr neutralny (jaśniejsze tło), fiolet zostaje dla zakładek widoku (`Tabs`) i głównego CTA.
               active ? 'bg-hover text-ink' : 'text-muted hover:bg-raised hover:text-ink'
             }`}
           >
             {segment.label}{' '}
-            <span className="font-extrabold tabular-nums">{segment.count ?? '–'}</span>
+            {countInParens ? (
+              <span className="tabular-nums">{`(${segment.count ?? '–'})`}</span>
+            ) : (
+              <span className="font-extrabold tabular-nums">{segment.count ?? '–'}</span>
+            )}
           </button>
         );
       })}

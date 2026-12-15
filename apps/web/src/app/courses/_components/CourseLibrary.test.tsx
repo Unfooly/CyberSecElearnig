@@ -86,12 +86,12 @@ describe('CourseLibrary - filtrowanie klienckie po zakładkach', () => {
     render(<CourseLibrary courses={courses} contentBase="/content" />);
 
     expect(screen.getByRole('group', { name: 'Pokaż moduły' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Wszystkie 3' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Obowiązkowe 2' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Zaległe 1' }));
-    expect(screen.getByRole('button', { name: 'Zaległe 1' })).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(screen.getByRole('button', { name: 'Zaległe 1' }));
-    expect(screen.getByRole('button', { name: 'Wszystkie 3' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Wszystkie (3)' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Obowiązkowe (2)' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Zaległe (1)' }));
+    expect(screen.getByRole('button', { name: 'Zaległe (1)' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Zaległe (1)' }));
+    expect(screen.getByRole('button', { name: 'Wszystkie (3)' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('selektor kategorii filtruje TEN SAM zestaw danych (bez dodatkowego zapytania)', () => {

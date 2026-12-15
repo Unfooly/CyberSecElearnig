@@ -515,7 +515,7 @@ export default function SettingsClient({
               checked={draft.leaderboard}
               onChange={(next) => setField('leaderboard', next)}
               error={errors.leaderboard}
-              description="Pierwsza dziesiątka i własne miejsce (imię, inicjał nazwiska, XP), tylko w Twojej organizacji."
+              description="Pracownicy widzą pierwszą dwudziestkę i własne miejsce: imię i nazwisko, dział, poziom, XP (łącznie, z miesiąca i tygodnia), ukończone moduły i przypięte odznaki. Tylko w Twojej organizacji. Poinformuj o tym pracowników."
             />
           </SwitchList>
         </SettingsSection>

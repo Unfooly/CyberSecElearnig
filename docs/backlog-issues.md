@@ -2303,7 +2303,10 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   (7) zdanie „Otwarcie zapisuje się w dzienniku…” w ramce „Status pracowników” powtarza dymek „i” (minimum tekstu, D-313).
 - Akceptacja: punkty 1-6 poprawione z testami (kontrast pary, fokus po wczytaniu listy grup), punkt 7 rozstrzygnięty przez właściciela.
 
-### B-231 Paginacja rankingu osób (`/courses/ranking`) - API zwraca tylko pierwszą dziesiątkę (D-319)
+### B-231 Paginacja rankingu osób (`/courses/ranking`) - API zwraca tylko pierwszą dwudziestkę (D-319, D-346)
+- Stan po D-346: API zwraca dwudziestkę i `total` („#1 z 42”), makieta mówi „Top 20”, a wyszukiwarki nie ma - zgłoszenie aktualne tylko, jeśli
+  właściciel zechce całą listę. Przy okazji: indeks `(organizationId, status, completedAt)` na `course_assignments` pod XP okresu (dziś
+  wystarcza indeks po organizacji). Opis niżej jest sprzed D-346.
 - Etykiety: `P3`, `feature`, `mod:grywalizacja` · Źródło: D-319 (zlecenie właściciela: stopka tabeli „Wyświetlono 1–10 z X pracowników”,
   przyciski „Poprzednia / Następna”)
 - Opis: `GET /gamification/leaderboard` zwraca wyłącznie `top` (pierwsza dziesiątka) i `me` (własny wpis), bez łącznej liczby osób i bez

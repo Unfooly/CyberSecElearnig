@@ -6,7 +6,7 @@ import { requestAcceptLanguage } from '@/lib/bff';
 import { contentAssetBase } from '@/lib/content-assets';
 import { decodeJwtPayload } from '@/lib/jwt';
 import type { CourseAssignmentSummary, CourseCatalogItem } from '@/lib/courses-types';
-import { pinnedFromBadges, type Badge, type GamificationOverview, type Leaderboard } from '@/lib/gamification-types';
+import { pinnedFromBadges, type Badge, type GamificationOverview, type Leaderboard, type LearningStreak } from '@/lib/gamification-types';
 import type { MyLearningPath } from '@/lib/assignment-types';
 import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
@@ -29,7 +29,7 @@ export default async function CoursesPage() {
 
   // Ranking (D-340): druga makieta „Moduły” pokazuje miejsce w firmie - tylko własna pozycja z istniejącego GET /gamification/leaderboard
   // (wyłączony albo niedostępny ranking = bez statystyki). Pełny ranking dalej ma własną stronę (/courses/ranking).
-  const [coursesResult, catalogResult, gamificationResult, displayNameResult, pathsResult, badgesResult, leaderboardResult] = await Promise.all([
+  const [coursesResult, catalogResult, gamificationResult, displayNameResult, pathsResult, badgesResult, leaderboardResult, streakResult] = await Promise.all([
     fetchJson<CourseAssignmentSummary[]>(`${API_URL}/courses/my`, {
       headers: { Authorization: `Bearer ${accessToken}` },
       cache: 'no-store',
@@ -61,6 +61,11 @@ export default async function CoursesPage() {
       headers: { Authorization: `Bearer ${accessToken}` },
       cache: 'no-store',
     }),
+    // Dni nauki z rzędu (D-345) - tylko własne; błąd = profil bez licznika.
+    fetchJson<LearningStreak>(`${API_URL}/gamification/streak`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: 'no-store',
+    }),
   ]);
   const displayName = displayNameResult.ok ? displayNameResult.data : null;
   const badges = badgesResult.ok && Array.isArray(badgesResult.data) ? badgesResult.data : null;
@@ -85,6 +90,7 @@ export default async function CoursesPage() {
           firstName={firstNameOf(displayName)}
           lastInitial={lastInitialOf(displayName)}
           rank={rankOf(leaderboardResult.ok ? leaderboardResult.data : null)}
+          streak={streakOf(streakResult.ok ? streakResult.data : null)}
           contentBase={contentBase}
           paths={pathsResult.ok && Array.isArray(pathsResult.data) ? pathsResult.data : null}
         />
@@ -104,6 +110,12 @@ function lastInitialOf(data: unknown): string | null {
   const record = (data ?? {}) as { lastInitial?: unknown };
   const initial = typeof record.lastInitial === 'string' ? record.lastInitial.trim().charAt(0) : '';
   return initial.length > 0 ? initial.toUpperCase() : null;
+}
+
+/** Bieżąca seria dni nauki (D-345); 0, błąd albo nieznany kształt - null (bez licznika). */
+function streakOf(data: LearningStreak | null): number | null {
+  const current = data?.current;
+  return typeof current === 'number' && Number.isInteger(current) && current > 0 ? current : null;
 }
 
 /** Własne miejsce w rankingu organizacji - tylko gdy ranking włączony i dostępny (D-309); inaczej null (bez statystyki). */

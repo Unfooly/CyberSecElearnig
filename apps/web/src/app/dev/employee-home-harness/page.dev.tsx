@@ -78,6 +78,7 @@ export default function EmployeeHomeHarnessPage({ searchParams = {} }: { searchP
             { code: 'pierwsza-sprawa', title: 'Pierwszy moduł ukończony', icon: 'pl/osiagniecie-pierwsza-sprawa', rank: null },
           ]}
           firstName={HARNESS_EMPLOYEE.firstName}
+          streak={state === 'new' || state === 'empty' ? null : 4}
           contentBase="/dev/module-assets"
         />
       </PageContainer>

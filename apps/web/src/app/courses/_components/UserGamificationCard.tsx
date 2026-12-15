@@ -1,10 +1,11 @@
 import Link from 'next/link';
-import { ArrowRight, Award } from '@/components/icons';
+import { ArrowRight, Award, Flame } from '@/components/icons';
 import Card from '@/components/ui/Card';
 import { FOCUS_RING } from '@/components/ui/Button';
 import UiProgressBar from '@/components/ui/ProgressBar';
 import { achievementImage, type GamificationOverview, type PinnedAchievement } from '@/lib/gamification-types';
 import { levelName } from '@/lib/level-names';
+import { plural } from '@/lib/plural';
 import AvatarDisplay from './AvatarDisplay';
 
 export const XP = new Intl.NumberFormat('pl-PL');
@@ -32,13 +33,14 @@ export interface BadgeCount {
 
 // Karta „Twój profil” (D-306; wygląd wg drugiej makiety „Moduły”, D-340): awatar użytkownika (zamiast lisa z makiety - brak assetu,
 // decyzja właściciela), imię z inicjałem nazwiska, pigułka „Poziom N · nazwa” (`lib/level-names`), pasek statystyk tylko z danymi, które
-// są (miejsce w firmie - gdy ranking włączony i dostępny; XP; seria dni - osobny PR), pasek do następnego poziomu, „Osiągnięcia (X z Y)”
-// z przypiętymi odznakami (D-268) i linkiem.
+// są (miejsce w firmie - gdy ranking włączony i dostępny; XP), pod nim „N dni nauki z rzędu” (D-345, gdy seria trwa), pasek do
+// następnego poziomu, „Osiągnięcia (X z Y)” z przypiętymi odznakami (D-268) i linkiem.
 export default function UserGamificationCard({
   overview,
   pinned = [],
   name = null,
   rank = null,
+  streak = null,
   badges = null,
 }: {
   overview: GamificationOverview;
@@ -47,6 +49,8 @@ export default function UserGamificationCard({
   name?: string | null;
   /** Miejsce w rankingu organizacji; null - ranking wyłączony, niedostępny albo nie przyszedł (bez statystyki). */
   rank?: number | null;
+  /** Dni nauki z rzędu (D-345); null albo 0 - bez licznika. */
+  streak?: number | null;
   badges?: BadgeCount | null;
 }) {
   const percent = Math.round(Math.min(100, Math.max(0, overview.currentLevelProgressPercent)));
@@ -81,6 +85,13 @@ export default function UserGamificationCard({
             </div>
           ))}
         </dl>
+
+        {streak !== null && streak > 0 && (
+          <p className="mt-3 flex items-center justify-center gap-2 text-sm font-semibold tabular-nums" data-testid="profile-streak">
+            <Flame size={16} aria-hidden="true" className="shrink-0 text-muted" />
+            {`${streak} ${plural(streak, 'dzień', 'dni', 'dni')} nauki z rzędu`}
+          </p>
+        )}
 
         <div className="mt-4">
           <p className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 text-sm [font-variant-numeric:tabular-nums]">

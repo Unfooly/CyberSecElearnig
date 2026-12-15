@@ -27,7 +27,7 @@ function summaryOf(courses: CourseAssignmentSummary[] | null, gamification: Gami
 }
 
 // Start pracownika (D-306; układ wg drugiej makiety „Moduły”, D-340): powitanie z awatarem (zamiast lisa - brak assetu), podtytuł
-// i pigułki (miejsce w firmie - gdy ranking jest; XP; seria dni - osobny PR), dwie kolumny od xl: lewa (9/12) - „Aktualny moduł”
+// i pigułki (miejsce w firmie - gdy ranking jest; XP), dwie kolumny od xl: lewa (9/12) - „Aktualny moduł”
 // i „Twoje moduły”, prawa (3/12) - „Twój profil” i „Czy wiesz, że...?”. Pod nimi ścieżki z certyfikatem i katalog (makieta ich nie ma,
 // a działają). Bez „Misji tygodniowej” z makiety (B-236). Sam widok, bez pobierania danych - używa go strona /courses i podgląd
 // /dev/employee-home-harness. `null` = dane nie przyszły (błąd API).
@@ -39,6 +39,7 @@ export default function EmployeeHome({
   firstName,
   lastInitial = null,
   rank = null,
+  streak = null,
   badges = null,
   contentBase,
   paths = null,
@@ -55,6 +56,8 @@ export default function EmployeeHome({
   lastInitial?: string | null;
   /** Miejsce w rankingu organizacji (GET /gamification/leaderboard); null - ranking wyłączony, niedostępny albo nie przyszedł. */
   rank?: number | null;
+  /** Dni nauki z rzędu (GET /gamification/streak, D-345) do karty profilu; null - bez licznika. */
+  streak?: number | null;
   badges?: BadgeCount | null;
   contentBase: string;
 }) {
@@ -104,7 +107,7 @@ export default function EmployeeHome({
           {courses && courses.length > 0 && <CourseLibrary courses={courses} contentBase={contentBase} activeCourseId={active?.courseId ?? null} />}
         </div>
         <div className="min-w-0 space-y-5 xl:col-span-3">
-          {gamification && <UserGamificationCard overview={gamification} pinned={pinned ?? []} name={name} rank={rank} badges={badges} />}
+          {gamification && <UserGamificationCard overview={gamification} pinned={pinned ?? []} name={name} rank={rank} streak={streak} badges={badges} />}
           <DidYouKnowCard />
         </div>
       </div>

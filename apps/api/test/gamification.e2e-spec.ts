@@ -513,7 +513,7 @@ describe('Grywalizacja: XP, odznaki, leaderboard, avatar (e2e)', () => {
 
     it('admin organizacji wyłącza ranking: ranking B bez wpisów, ranking A bez zmian; ponowne włączenie przywraca', async () => {
       await request(app.getHttpServer()).patch('/organization/settings').set('Authorization', `Bearer ${orgBToken}`).send({ leaderboardEnabled: false }).expect(200);
-      expect((await board(orgBToken).expect(200)).body).toEqual({ enabled: false, available: false, top: [], me: null });
+      expect((await board(orgBToken).expect(200)).body).toEqual({ enabled: false, available: false, total: 0, departments: [], top: [], me: null });
       expect((await board(orgAUser1Token).expect(200)).body.enabled).toBe(true);
       const settings = await request(app.getHttpServer()).get('/organization/me').set('Authorization', `Bearer ${orgBToken}`).expect(200);
       expect(settings.body.leaderboardEnabled).toBe(false);

@@ -7,7 +7,7 @@ const SIZES = {
   // Widoki z tabelami (D-316, zastępuje dawne 1280 px).
   wide: 'max-w-[1440px]',
   // Strona główna dashboardu, Ustawienia organizacji (D-326, prośba właściciela; zastępuje 1440 px dashboardu i 6xl Ustawień z D-316/D-321)
-  // i Zespół (D-331): pełna szerokość ekranu obok paska bocznego.
+  // Zespół (D-331) i pakiet dowodów (D-344): pełna szerokość ekranu obok paska bocznego.
   full: 'max-w-none',
 } as const;
 

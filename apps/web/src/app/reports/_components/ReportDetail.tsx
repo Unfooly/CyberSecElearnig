@@ -72,11 +72,14 @@ export default function ReportDetail({ id }: { id: string }) {
   }, [load]);
 
   // Nowy stan z serwera (zapis, konflikt 409) zdejmuje wybór - przełącznik pokazuje faktyczny status. Bez wyboru zaznaczony jest status
-  // z serwera już w pierwszym renderze (bez efektu, który ustawiałby go z opóźnieniem).
+  // z serwera już w pierwszym renderze. Zerowanie w trakcie renderu, nie w efekcie: efekt biegnie po pokazaniu przełącznika i na wolnym
+  // komputerze kasował status kliknięty w tej przerwie.
   const currentStatus = report?.status ?? null;
-  useEffect(() => {
+  const [seenStatus, setSeenStatus] = useState<ReportStatus | null>(null);
+  if (seenStatus !== currentStatus) {
+    setSeenStatus(currentStatus);
     setSelected(null);
-  }, [currentStatus]);
+  }
   const choice = selected ?? currentStatus;
 
   async function send(path: string, payload: Record<string, unknown>): Promise<boolean> {

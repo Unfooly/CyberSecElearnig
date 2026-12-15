@@ -21,6 +21,12 @@ const MONTHS = DEMO_MONTHS;
 const series = demoSeries;
 const DEMO = DEMO_SUMMARY;
 
+const PHISHING_GAPS: DashboardSummary['phishingTrend'] = MONTHS.map((month, index) => ({
+  month,
+  clickRate: index === 8 ? 32.6 : index === 10 ? 17.5 : null,
+  reportRate: index === 8 ? 14 : index === 10 ? 35 : null,
+}));
+
 const SMALL: DashboardSummary = {
   periodDays: 90,
   people: 4,
@@ -228,7 +234,7 @@ const REACTIONS_PREVIEW: { data: RiskGroupReactions; history: ReactionHistoryEnt
 export default function DashboardHarnessPage({
   searchParams = {},
 }: {
-  searchParams?: { data?: string; days?: string; league?: string; difficulty?: string; reactions?: string; tab?: string };
+  searchParams?: { data?: string; days?: string; league?: string; difficulty?: string; reactions?: string; tab?: string; phishing?: string };
 }) {
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   const small = searchParams.data === 'small';
@@ -237,7 +243,8 @@ export default function DashboardHarnessPage({
     <AppShell userEmail={HARNESS_ADMIN.email} navPreview={HARNESS_ADMIN.nav} currentPath="/dashboard">
       <PageContainer size="full">
         <DashboardView
-          summary={{ ...(small ? SMALL : DEMO), periodDays: days }}
+          // `?phishing=gaps` - wykres phishingu z miesiącami bez symulacji (4 miesiące, dwa puste - jak u młodej organizacji).
+          summary={{ ...(small ? SMALL : DEMO), periodDays: days, ...(searchParams.phishing === 'gaps' ? { phishingTrend: PHISHING_GAPS } : {}) }}
           risk={small ? SMALL_RISK : DEMO_RISK}
           insights={{ ...(small ? SMALL_INSIGHTS : DEMO_INSIGHTS), periodDays: days }}
           // `?league=off` - ranking wyłączony w Ustawieniach (leaderboardEnabled = false).

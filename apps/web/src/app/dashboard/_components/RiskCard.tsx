@@ -2,9 +2,10 @@ import type { ReactNode } from 'react';
 import { FOCUS_RING } from '@/components/ui/Button';
 import type { RiskOverview } from '@/lib/dashboard-types';
 import Gauge from './Gauge';
-import { RISK_BANDS, riskTone, TONE_CHIP, TONE_FILL, TONE_TRACK } from './tone';
+import { RISK_BANDS, riskTone, TONE_CHIP, TONE_FILL, TONE_TEXT, TONE_TRACK } from './tone';
 import { formatMonthLabel, formatMonthShort } from '@/lib/datetime';
-import DashCard, { Bar, CARD_LINK } from './DashCard';
+import { ArrowRight } from '@/components/icons';
+import DashCard, { Bar, CARD_LINK, RiskBar } from './DashCard';
 import RiskPeople, { RiskPeopleLink, RiskPeopleResults, RiskPeopleScope } from './RiskPeople';
 import { LEVEL_LABEL } from './risk-labels';
 import { monthlyRisk } from './risk-trend';
@@ -31,7 +32,10 @@ function Line({ label, value }: { label: string; value: number | null }) {
 export function RiskHowWeCount({ risk }: { risk: RiskOverview }) {
   return (
     <details className="relative">
-      <summary className={`${CARD_LINK} cursor-pointer list-none ${FOCUS_RING}`}>Jak liczymy?</summary>
+      <summary className={`${CARD_LINK} cursor-pointer list-none ${FOCUS_RING}`}>
+        Jak liczymy?
+        <ArrowRight aria-hidden="true" size={15} strokeWidth={2} />
+      </summary>
       <p className="absolute right-0 top-full z-30 mt-2 w-[min(420px,calc(100vw-48px))] rounded-card bg-surface p-4 text-[13px] leading-snug text-ink shadow-[0_8px_24px_-12px_rgba(22,17,30,0.35)] ring-1 ring-border">
         0 to brak widocznego ryzyka, 100 najwyższe. Szkolenia: udział nieukończonych szkoleń obowiązkowych (zaległe liczą się półtora raza).
         Phishing: kliknięcia i wpisane dane z symulacji z ostatnich {risk.phishingWindowDays} dni, pomniejszone o zgłoszenia. Phishing waży
@@ -142,9 +146,10 @@ function ScoreLabel({ score, level, size = 'lg' }: { score: number; level: RiskO
   return (
     <>
       <span
-        className={`block font-extrabold leading-none tracking-[-0.03em] [font-variant-numeric:tabular-nums] ${size === 'lg' ? 'text-[46px]' : 'text-[40px]'}`}
+        className={`block font-extrabold leading-none tracking-[-0.03em] [font-variant-numeric:tabular-nums] ${size === 'lg' ? 'text-[46px]' : 'text-[38px]'}`}
       >
-        {score}
+        {/* Karta połączona (D-349): liczba w kolorze poziomu; poziom jest też słowem pod spodem. */}
+        <span className={size === 'md' ? TONE_TEXT[riskTone(score)] : ''}>{score}</span>
         <span className="text-base font-semibold tracking-normal text-muted">/100</span>
       </span>
       {level && (
@@ -154,17 +159,43 @@ function ScoreLabel({ score, level, size = 'lg' }: { score: number; level: RiskO
   );
 }
 
-/** Składowa w karcie połączonej (makieta 1:1): nazwa po lewej, liczba po prawej, bez paska. */
-function PlainLine({ label, value }: { label: string; value: number | null }) {
+/** Składowa w karcie połączonej (D-349, makieta 1:1): nazwa, pasek od żółci do koloru poziomu, liczba. */
+function ScoreLine({ label, value }: { label: string; value: number | null }) {
   return (
-    <div className="flex min-h-[42px] items-center justify-between gap-3 text-sm" data-risk-line={label}>
-      <span className="min-w-0">{label}</span>
+    <div className="grid min-h-[38px] grid-cols-[76px_minmax(0,1fr)_32px] items-center gap-3 text-sm" data-risk-line={label}>
+      <span>{label}</span>
       {value === null ? (
-        <span className="text-xs text-muted">brak danych</span>
+        <span className="col-span-2 text-right text-xs text-muted">brak danych</span>
       ) : (
-        <b className="font-extrabold [font-variant-numeric:tabular-nums]">{value}</b>
+        <>
+          <RiskBar value={value} tone={riskTone(value)} />
+          <b className="text-right font-bold [font-variant-numeric:tabular-nums]">{value}</b>
+        </>
       )}
     </div>
+  );
+}
+
+/** „Trend: ↓ −35 pkt (lis: 83 → gru: 48)” - mniej punktów = mniejsze ryzyko, więc spadek jest zielony. Pełne zdanie ma `TrendSentence`. */
+function TrendLine({ months }: { months: { month: string; score: number }[] }) {
+  if (months.length === 0) return null;
+  const [first, second] = months;
+  const label = (point: { month: string; score: number }) => `${formatMonthShort(point.month)}: ${point.score}`;
+  const diff = second ? second.score - first.score : null;
+  return (
+    <p aria-hidden="true" data-risk-trend className="mt-1.5 text-xs leading-relaxed text-muted tabular-nums">
+      Trend:{' '}
+      {diff === null ? (
+        label(first)
+      ) : (
+        <>
+          <span className={diff === 0 ? '' : diff < 0 ? 'text-success-ink' : 'text-danger-ink'}>
+            {diff === 0 ? 'bez zmian' : `${diff < 0 ? '↓ −' : '↑ +'}${Math.abs(diff)} pkt`}
+          </span>{' '}
+          ({label(first)} → {label(second)})
+        </>
+      )}
+    </p>
   );
 }
 
@@ -177,8 +208,8 @@ export const SIDE_BY_SIDE = {
 } as const;
 
 /**
- * Połączona karta „Ryzyko ludzkie & Postęp szkoleń” (D-314, układ D-342): zegar wypełniony do wyniku w kolorze poziomu, pod nim składowe
- * (nazwa i liczba), krótki trend dwóch miesięcy i „Osoby najbardziej narażone →”; obok (5/12 : 7/12), za pionową linią, wykres postępu
+ * Połączona karta „Ryzyko ludzkie & Postęp szkoleń” (D-314, układ D-342, wygląd D-349): zegar z pasmami bez przerw i kółkiem na wyniku, pod
+ * nim składowe z paskami, zmiana między dwoma ostatnimi miesiącami i „Osoby najbardziej narażone →”; obok (5/12 : 7/12), za pionową linią, wykres postępu
  * szkoleń obowiązkowych z linią celu. Obok siebie od md, ale przy xl (karta zajmuje wtedy 7/12 rzędu) jedno pod drugim - wykres miałby
  * ~170 px obszaru rysowania - i znów obok siebie od 2xl. Lista osób rozwija się pod całą kartą. Brak danych - komunikat w swojej części,
  * druga część działa.
@@ -210,20 +241,16 @@ export function RiskProgressCard({
                   {risk.organization.score === null ? (
                     <NoScore />
                   ) : (
-                    <Gauge value={risk.organization.score} bands={RISK_BANDS} fill={riskTone(risk.organization.score)} size={180} ends>
+                    <Gauge value={risk.organization.score} bands={RISK_BANDS} blend size={180} ends>
                       <ScoreLabel score={risk.organization.score} level={risk.organization.level} size="md" />
                     </Gauge>
                   )}
                 </div>
                 <div className="min-w-0">
-                  <PlainLine label="Szkolenia" value={risk.organization.trainingScore} />
-                  <PlainLine label="Phishing" value={risk.organization.phishingScore} />
-                  <PlainLine label="Zgłaszanie" value={reportingScore(risk)} />
-                  {lastMonths.length > 0 && (
-                    <p aria-hidden="true" className="text-xs leading-relaxed text-muted">
-                      Trend: {lastMonths.map((point) => `${formatMonthShort(point.month)} ${point.score}`).join(', ')}
-                    </p>
-                  )}
+                  <ScoreLine label="Szkolenia" value={risk.organization.trainingScore} />
+                  <ScoreLine label="Phishing" value={risk.organization.phishingScore} />
+                  <ScoreLine label="Zgłaszanie" value={reportingScore(risk)} />
+                  <TrendLine months={lastMonths} />
                   <TrendSentence months={lastMonths} />
                 </div>
                 <div className="print:hidden">

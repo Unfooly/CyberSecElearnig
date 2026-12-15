@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { TONE_STROKE, type Tone } from './tone';
+import { useId, type ReactNode } from 'react';
+import { TONE_STROKE, TONE_SVG_FILL, type Tone } from './tone';
 
 // Zegar (D-299, referencja właściciela „ISO Scoring”): łuk 240° podzielony na pasma w kolorach ocen, kółko na bieżącej wartości, w środku
 // liczba (treść HTML - czytnik ją odczytuje, rysunek jest `aria-hidden`). Brak wartości - szary łuk bez kółka.
@@ -61,33 +61,38 @@ export default function Gauge({
   bands,
   size,
   ends = false,
-  fill,
+  blend = false,
   children,
 }: {
   value: number | null;
   bands: readonly { to: number; tone: Tone }[];
   /**
-   * Tryb „wypełnienie” (D-314, makieta „new desig” Przegląd): szary tor na całym łuku i łuk od 0 do wartości w jednym kolorze (kolor
-   * poziomu wartości). Bez - łuk podzielony na pasma `bands`.
+   * Łuk ciągły (D-349, makieta „new desig” Przegląd): te same pasma bez przerw, środkowe przechodzi od żółci do pomarańczy, a kółko ma
+   * kolor poziomu wartości. Granice pasm bez zmian. Bez - pasma rozdzielone przerwą.
    */
-  fill?: Tone;
+  blend?: boolean;
   /** Szerokość w px (wysokość wynika z łuku). */
   size: number;
   /** Podpisy 0 i 100 przy końcach łuku. */
   ends?: boolean;
   children?: ReactNode;
 }) {
+  // React 18 daje „:r1:” - dwukropki w `url(#…)` nie są pewne we wszystkich silnikach SVG.
+  const gradientId = useId().replace(/:/g, '');
+  const gap = blend ? 0 : GAP;
   let from = 0;
   const segments = bands.map((band, index) => {
     const segment = {
       tone: band.tone,
-      start: angleOf(from) + (index === 0 ? 0 : GAP / 2),
-      end: angleOf(band.to) - (index === bands.length - 1 ? 0 : GAP / 2),
+      start: angleOf(from) + (index === 0 ? 0 : gap / 2),
+      end: angleOf(band.to) - (index === bands.length - 1 ? 0 : gap / 2),
     };
     from = band.to;
     return segment;
   });
   const knob = value === null ? null : point(angleOf(value));
+  const valueTone = value === null ? null : (bands.find((band) => value < band.to) ?? bands[bands.length - 1]).tone;
+  const last = segments.length - 1;
 
   return (
     // Same `span` (blokowe przez klasy): zegar bywa wewnątrz <button> (normy w „Zgodności”), gdzie wolno tylko treść frazową.
@@ -95,19 +100,35 @@ export default function Gauge({
       <svg viewBox="0 0 100 84" className="block w-full" aria-hidden="true" data-gauge="">
         {value === null ? (
           <path d={arc(START, START + SWEEP)} fill="none" strokeWidth={STROKE} strokeLinecap="round" className="stroke-border" />
-        ) : fill ? (
+        ) : blend ? (
           <>
-            <path d={arc(START, START + SWEEP)} fill="none" strokeWidth={STROKE} strokeLinecap="round" className="stroke-border" />
-            {value > 0 && (
-              <path
-                d={arc(START, angleOf(value))}
-                fill="none"
-                strokeWidth={STROKE}
-                strokeLinecap="round"
-                data-tone={fill}
-                className={TONE_STROKE[fill]}
-              />
-            )}
+            {segments.map((segment, index) => {
+              const middle = index > 0 && index < last;
+              const a = point(segment.start);
+              const b = point(segment.end);
+              return (
+                <g key={index}>
+                  {middle && (
+                    <linearGradient id={`${gradientId}-${index}`} gradientUnits="userSpaceOnUse" x1={a.x} y1={a.y} x2={b.x} y2={b.y}>
+                      <stop offset="0%" stopColor="rgb(var(--c-caution))" />
+                      <stop offset="100%" stopColor="rgb(var(--c-warning))" />
+                    </linearGradient>
+                  )}
+                  {/* Końce proste na granicach pasm; zaokrąglone tylko krańce skali (kółka niżej). */}
+                  <path
+                    d={arc(segment.start, segment.end)}
+                    fill="none"
+                    strokeWidth={STROKE}
+                    data-tone={segment.tone}
+                    {...(middle ? { stroke: `url(#${gradientId}-${index})` } : { className: TONE_STROKE[segment.tone] })}
+                  />
+                </g>
+              );
+            })}
+            {[0, last].map((index) => {
+              const end = point(index === 0 ? START : START + SWEEP);
+              return <circle key={index} cx={end.x} cy={end.y} r={STROKE / 2} className={TONE_SVG_FILL[segments[index].tone]} />;
+            })}
           </>
         ) : (
           segments.map((segment, index) => (
@@ -122,7 +143,16 @@ export default function Gauge({
             />
           ))
         )}
-        {knob && <circle cx={knob.x} cy={knob.y} r={5} strokeWidth={2.5} className="fill-surface stroke-ink" data-knob="" />}
+        {knob && (
+          <circle
+            cx={knob.x}
+            cy={knob.y}
+            r={5}
+            strokeWidth={2.5}
+            className={`${blend && valueTone ? TONE_SVG_FILL[valueTone] : 'fill-surface'} stroke-ink`}
+            data-knob=""
+          />
+        )}
         {ends && (
           <>
             <text x={point(START).x} y={83} textAnchor="middle" className="fill-muted" fontSize={7}>

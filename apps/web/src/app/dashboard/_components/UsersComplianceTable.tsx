@@ -149,17 +149,17 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
     >
       {/* Nagłówek jak w kartach dashboardu (makieta „new desig” Zgodność, D-314): tytuł z dymkiem „i” i szary podtytuł. Lista jest za
           przyciskiem „Pokaż osoby” (dane osobowe, każde otwarcie w dzienniku - D-279), więc przed kliknięciem karta pokazuje opis i przycisk. */}
-      <div className={`px-5 py-4 sm:px-6 sm:py-5 ${opened ? 'border-b border-border' : ''}`}>
+      <div className={`p-5 sm:p-6 ${opened ? 'border-b border-border' : ''}`}>
         <div className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1">
           {/* tabIndex=-1: po „Pokaż osoby” przycisk znika, fokus przechodzi na nagłówek sekcji (nie na <body>). */}
-          <h2 ref={headingRef} tabIndex={-1} id="users-status-heading" className="text-base font-semibold leading-tight tracking-[-0.01em] focus:outline-none">
+          <h2 ref={headingRef} tabIndex={-1} id="users-status-heading" className="text-lg font-semibold leading-tight tracking-[-0.01em] focus:outline-none">
             Status pracowników
           </h2>
           <InfoTip label="Status pracowników: zasady">
             Imiona, e-maile i postęp każdej osoby. Wymaga włączonych wyników osobowych, każde otwarcie zapisuje się w dzienniku.
           </InfoTip>
         </div>
-        <p className="mt-1 text-[13px] text-muted">Postęp szkoleń obowiązkowych każdej osoby</p>
+        <p className="mt-0.5 text-sm text-muted">Postęp szkoleń obowiązkowych każdej osoby</p>
         {!opened && !personalDisabled && (
           <div className="mt-5 flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-8 text-center print:hidden">
             <Users size={22} strokeWidth={1.75} aria-hidden="true" className="text-muted" />

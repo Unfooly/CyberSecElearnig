@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { FOCUS_RING } from '@/components/ui/Button';
+import { Trophy } from '@/components/icons';
 import InfoTip from '@/components/ui/InfoTip';
 import DashCard from './DashCard';
 import { plural } from '@/lib/plural';
@@ -49,7 +50,7 @@ export default function DepartmentLeagueCard({ league }: { league: DepartmentLea
             <ol className="flex flex-col" aria-label={`Ranking działów, ${league.quarter.label} ${league.quarter.year}`}>
               {league.departments.map((department, index) => (
                 // Makieta „new desig” 1:1 (D-314): „1. Księgowość ... 5 os. • 300 pkt/os” - miejsce i liczby szare, nazwa jasna.
-                // D-343: lider ligi na neutralnym tle (miejsce i nazwa półgrube) - wyróżnienie wspiera numer „1.”, nie zastępuje go.
+                // D-343: lider ligi na neutralnym tle (nazwa półgruba).
                 <li
                   key={department.departmentId}
                   data-leader={index === 0 || undefined}
@@ -58,7 +59,11 @@ export default function DepartmentLeagueCard({ league }: { league: DepartmentLea
                     index === 0 ? '-mx-2 rounded-btn bg-hover px-2 font-semibold text-ink' : index === 1 ? '' : 'border-t border-border'
                   }`}
                 >
-                  <span className={`w-6 shrink-0 tabular-nums ${index === 0 ? '' : 'text-muted'}`}>{index + 1}.</span>
+                  <span className="w-6 shrink-0 tabular-nums text-muted">
+                    {/* D-349: lider ma puchar zamiast numeru; czytnik dalej słyszy „1.”. */}
+                    {index === 0 && <Trophy aria-hidden="true" size={18} strokeWidth={2} className="text-caution-ink" />}
+                    <span className={index === 0 ? 'sr-only' : undefined}>{index + 1}.</span>
+                  </span>
                   <span className="min-w-0 flex-1 break-words">{department.name}</span>
                   <span className={`shrink-0 text-[13px] font-normal tabular-nums ${index === 0 ? '' : 'text-muted'}`}>
                     <span aria-hidden="true">

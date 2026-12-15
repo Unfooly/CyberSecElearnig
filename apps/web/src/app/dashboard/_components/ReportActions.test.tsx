@@ -65,5 +65,7 @@ describe('ReportActions - jedno fioletowe CTA (D-314)', () => {
     render(<ReportActions primary="evidence" days={30} />);
     expect(screen.getByRole('link', { name: 'Pobierz pakiet dowodów' })).toHaveAttribute('href', '/dashboard/evidence?days=30');
     expect(screen.queryByRole('button', { name: 'Raport dla zarządu' })).toBeNull();
+    // D-349: CSV jest w karcie „Materiały i raporty audytowe”.
+    expect(screen.queryByRole('button', { name: 'Eksport CSV' })).toBeNull();
   });
 });

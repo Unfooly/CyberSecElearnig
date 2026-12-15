@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { Download, ExternalLink, Printer } from '@/components/icons';
+import { Download } from '@/components/icons';
 import type { SummaryPeriodDays } from '@/lib/dashboard-summary-types';
 import { periodLabel } from '@/lib/dashboard-format';
 import DashCard, { SOFT_BUTTON } from './DashCard';
@@ -32,22 +32,30 @@ export default function AuditMaterialsCard({ days }: { days: SummaryPeriodDays }
   return (
     <DashCard title="Materiały i raporty audytowe" titleId="audit-materials-heading" subtitle="Dowody szkoleń i raporty do kontroli">
       <ul className="flex flex-col">
-        <Row title="Pakiet dowodów szkoleń" format={`PDF (wydruk) • ${periodLabel(days)}`}>
-          <Link href={`/dashboard/evidence?days=${days}`} className={`${SOFT_BUTTON} gap-2`}>
-            <ExternalLink {...ICON} />
-            Otwórz
+        {/* PDF powstaje w oknie wydruku przeglądarki („Zapisz jako PDF”): pakiet na własnej stronie, raport - wydruk dashboardu. Nazwa dla
+            czytnika mówi, którego materiału dotyczy przycisk. */}
+        <Row title="Pakiet dowodów szkoleń" format={`PDF · ${periodLabel(days)}`}>
+          <Link href={`/dashboard/evidence?days=${days}`} aria-label="Pobierz PDF: pakiet dowodów szkoleń" className={`${SOFT_BUTTON} gap-2`}>
+            <Download {...ICON} />
+            Pobierz PDF
           </Link>
         </Row>
-        <Row title="Raport organizacji" format="CSV • postęp każdej osoby">
-          <button type="button" onClick={() => void csv.download()} disabled={csv.busy} className={`${SOFT_BUTTON} gap-2 disabled:opacity-50`}>
+        <Row title="Raport organizacji" format="CSV · postęp każdej osoby">
+          <button
+            type="button"
+            onClick={() => void csv.download()}
+            disabled={csv.busy}
+            aria-label="Pobierz CSV: raport organizacji"
+            className={`${SOFT_BUTTON} gap-2 disabled:opacity-50`}
+          >
             <Download {...ICON} />
-            Pobierz
+            Pobierz CSV
           </button>
         </Row>
-        <Row title="Raport dla zarządu" format="PDF (wydruk dashboardu)">
-          <button type="button" onClick={() => window.print()} className={`${SOFT_BUTTON} gap-2`}>
-            <Printer {...ICON} />
-            Drukuj
+        <Row title="Raport dla zarządu" format="PDF · podsumowanie dashboardu">
+          <button type="button" onClick={() => window.print()} aria-label="Pobierz PDF: raport dla zarządu" className={`${SOFT_BUTTON} gap-2`}>
+            <Download {...ICON} />
+            Pobierz PDF
           </button>
         </Row>
       </ul>

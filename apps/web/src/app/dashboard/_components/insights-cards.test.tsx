@@ -214,7 +214,8 @@ describe('Kalendarz symulacji (D-239)', () => {
     expect(cells[2].querySelector('[data-shape]')).toHaveAttribute('data-shape', 'alert-icon');
     expect(cells[3].querySelector('[data-shape]')).toHaveAttribute('data-shape', 'dashed-bar');
     expect(screen.getByRole('link', { name: 'Zaplanuj kampanię' })).toHaveAttribute('href', '/dashboard/phishing/campaigns/new');
-    // Legenda, najbliższa kampania i opóźnienie - dopiero w dymku „i”.
+    // Najbliższa kampania (albo jej brak) widoczna na dole karty (D-349); legenda i opóźnienie - dopiero w dymku „i”.
+    expect(screen.getByText('Brak zaplanowanych symulacji')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Legenda kalendarza' })).toBeNull();
     expect(container).not.toHaveTextContent('Dane z opóźnieniem');
     fireEvent.click(screen.getByRole('button', { name: 'Kalendarz: jak czytać' }));
@@ -223,7 +224,6 @@ describe('Kalendarz symulacji (D-239)', () => {
     const legend = within(tip).getByRole('list', { name: 'Legenda kalendarza' });
     expect(legend).toHaveTextContent(/wysłana, bez kliknięć.*były kliknięcia.*wysłana do mniej niż 3 osób.*zaplanowana/);
     expect([...legend.querySelectorAll('[data-shape]')].map((mark) => mark.getAttribute('data-shape'))).toEqual(['check-icon', 'alert-icon', 'dashed-bar', 'outline-bar']);
-    expect(tip).toHaveTextContent('Brak zaplanowanej kampanii.');
     expect(tip).toHaveTextContent('Dane z opóźnieniem do 1 h.');
   });
 
@@ -249,19 +249,16 @@ describe('Kalendarz symulacji (D-239)', () => {
     expect(dayDescription(day('2026-12-04', 'CLICKS', true), '2026-12-10', 3)).toBe('4 grudnia: były kliknięcia, zaplanowana');
   });
 
-  it('najbliższa kampania (dymek „i”): nazwa, data w strefie, do 3 działów i „i N innych”, liczba osób; bez opóźnienia - bez notki', () => {
+  it('najbliższa kampania pod siatką (D-349): nazwa,data w strefie, do 3 działów i „i N innych”, liczba osób; bez opóźnienia - bez notki', () => {
     const next = { campaignId: 'c', name: 'Faktura od kuriera', sendAt: '2026-12-14T08:00:00.000Z', departments: ['Finanse', 'HR', 'IT'], moreDepartments: 2, withoutDepartment: false, people: 19 };
     render(<SimulationCalendarCard calendar={calendar({ nextCampaign: next })} timezone="Europe/Warsaw" delayMinutes={0} />);
-    expect(screen.queryByText(/Faktura od kuriera/)).toBeNull();
+    expect(screen.getByText('Najbliższa kampania: Faktura od kuriera, pon., 14 gru, 09:00, Finanse, HR, IT i 2 inne, 19 osób.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Kalendarz: jak czytać' }));
-    const tip = screen.getByRole('tooltip');
-    expect(tip).toHaveTextContent('Najbliższa kampania: Faktura od kuriera, pon., 14 gru, 09:00, Finanse, HR, IT i 2 inne, 19 osób.');
-    expect(tip).not.toHaveTextContent(/opóźnieniem/);
+    expect(screen.getByRole('tooltip')).not.toHaveTextContent(/opóźnieniem/);
   });
 
-  it('nextCampaignText: brak kampanii, tylko osoby bez działu, bez działów, 1 osoba', () => {
+  it('nextCampaignText: tylko osoby bez działu, bez działów, 1 osoba', () => {
     const base = { campaignId: 'c', name: 'Test', sendAt: '2026-12-14T08:00:00.000Z', departments: [], moreDepartments: 0, withoutDepartment: false, people: 1 };
-    expect(nextCampaignText(null, 'Europe/Warsaw')).toBe('Brak zaplanowanej kampanii.');
     expect(nextCampaignText({ ...base, withoutDepartment: true, people: 4 }, 'Europe/Warsaw')).toBe('Najbliższa kampania: Test, pon., 14 gru, 09:00, osoby bez działu, 4 osoby.');
     expect(nextCampaignText(base, 'Europe/Warsaw')).toBe('Najbliższa kampania: Test, pon., 14 gru, 09:00, 1 osoba.');
     expect(nextCampaignText({ ...base, departments: ['IT'], moreDepartments: 1 }, 'Europe/Warsaw')).toContain('IT i 1 inny,');

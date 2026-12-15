@@ -38,4 +38,12 @@ export const TONE_CHIP: Record<Tone, string> = {
   warn: 'bg-warning-soft text-warning-ink',
   bad: 'bg-danger-soft text-danger-ink',
 };
+/** Wypełnienie paska ryzyka (D-349): od żółci do koloru poziomu - kolor końca paska mówi to samo co liczba obok. */
+export const TONE_GRADIENT: Record<Tone, string> = {
+  good: 'bg-gradient-to-r from-caution to-success',
+  warn: 'bg-gradient-to-r from-caution to-warning',
+  bad: 'bg-gradient-to-r from-caution via-warning to-danger',
+};
+/** Wypełnienie kształtu SVG w kolorze oceny (kółko na zegarze). */
+export const TONE_SVG_FILL: Record<Tone, string> = { good: 'fill-success', warn: 'fill-warning', bad: 'fill-danger' };
 export const TONE_STROKE: Record<Tone, string> = { good: 'stroke-success', warn: 'stroke-warning', bad: 'stroke-danger' };

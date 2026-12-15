@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { DashboardCompliance, DashboardEvidence, DepartmentLeague } from '@/lib/dashboard-standing-types';
-import ComplianceCard from './ComplianceCard';
+import ComplianceCard, { trainingBadge } from './ComplianceCard';
 import DepartmentLeagueCard from './DepartmentLeagueCard';
 import EvidenceView from './EvidenceView';
 import {
@@ -96,17 +96,40 @@ describe('Liga działów (D-240)', () => {
 describe('Zgodność i audyt (D-240)', () => {
   const normButton = (name: RegExp) => within(screen.getByRole('list', { name: 'Normy i regulacje' })).getByRole('button', { name });
 
-  it('pięć norm jako przyciski (nazwa, odwołanie do przepisu i procent w pierścieniu - makieta 1:1, D-314), nic nie wybrane na starcie', () => {
-    render(<ComplianceCard compliance={compliance} />);
-    const buttons = within(screen.getByRole('list', { name: 'Normy i regulacje' })).getAllByRole('button');
-    expect(buttons.map((button) => button.textContent)).toEqual([
-      'NIS2 / KSCart. 20 ust. 2, art. 21 ust. 2 lit. g (szkolenia i świadomość)46%',
-      'RODOart. 32, art. 39 ust. 1 lit. b (szkolenia i świadomość)46%',
-      'ISO 27001załącznik A.6.3 (świadomość i edukacja)46%',
-      'DORAart. 13 ust. 6 (szkolenia ICT dla personelu)46%',
-      'Polityka wewnętrznacoroczne odświeżenie szkoleń46%',
+  it('plakietka normy mówi o szkoleniach, nigdy o zgodności (decyzja właściciela, D-349): 100% / od 81% / niżej', () => {
+    expect([0, 46, 80, 81, 99, 99.9, 100].map(trainingBadge)).toEqual([
+      'Braki w szkoleniach',
+      'Braki w szkoleniach',
+      'Braki w szkoleniach',
+      'Prawie komplet',
+      'Prawie komplet',
+      'Prawie komplet',
+      'Komplet szkoleń',
     ]);
-    for (const button of buttons) expect(button.querySelector('svg[data-ring]')).not.toBeNull();
+    render(<ComplianceCard compliance={compliance} />);
+    expect(document.body).not.toHaveTextContent(/niezgodn/i);
+  });
+
+  it('pięć norm (nazwa, odwołanie do przepisu, plakietka, procent w pierścieniu, liczba osób i przycisk „Szczegóły” - makieta 1:1, D-349), nic nie wybrane na starcie', () => {
+    render(<ComplianceCard compliance={compliance} />);
+    const list = within(screen.getByRole('list', { name: 'Normy i regulacje' }));
+    const people = '7/15 osób z kompletem szkoleń';
+    expect(list.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      `NIS2 / KSCart. 20 ust. 2, art. 21 ust. 2 lit. g (szkolenia i świadomość)Braki w szkoleniach46%${people}Kierownictwo: 3/5 ukończyły ścieżkę NIS2Szczegóły`,
+      `RODOart. 32, art. 39 ust. 1 lit. b (szkolenia i świadomość)Braki w szkoleniach46%${people}Szczegóły`,
+      `ISO 27001załącznik A.6.3 (świadomość i edukacja)Braki w szkoleniach46%${people}Szczegóły`,
+      `DORAart. 13 ust. 6 (szkolenia ICT dla personelu)Braki w szkoleniach46%${people}Szczegóły`,
+      `Polityka wewnętrznacoroczne odświeżenie szkoleńBraki w szkoleniach46%${people}Szczegóły`,
+    ]);
+    for (const item of list.getAllByRole('listitem')) expect(item.querySelector('svg[data-ring]')).not.toBeNull();
+    const buttons = list.getAllByRole('button');
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Szczegóły: NIS2 / KSC',
+      'Szczegóły: RODO',
+      'Szczegóły: ISO 27001',
+      'Szczegóły: DORA',
+      'Szczegóły: Polityka wewnętrzna',
+    ]);
     for (const button of buttons) {
       expect(button).toHaveAttribute('aria-expanded', 'false');
       expect(button).not.toHaveAttribute('aria-controls');
@@ -125,9 +148,11 @@ describe('Zgodność i audyt (D-240)', () => {
   it('brak danych - kreska dla oka i „brak danych” dla czytnika, bez procentu; opis paska po rozwinięciu; błąd API - komunikat', () => {
     render(<ComplianceCard compliance={{ ...compliance, scopePeople: 0, covered: 0, rate: null, norms: compliance.norms.map((norm) => ({ ...norm, rate: null })) }} />);
     const rodo = normButton(/RODO/);
-    expect(rodo).not.toHaveTextContent('%');
-    expect(within(rodo).getByText('brak danych')).toHaveClass('sr-only');
-    expect(within(rodo).getByText('–')).toHaveAttribute('aria-hidden', 'true');
+    const tile = rodo.closest('li')!;
+    expect(tile).not.toHaveTextContent('%');
+    expect(tile.querySelector('[data-training-badge]')).toBeNull();
+    expect(within(tile).getByText('brak danych')).toHaveClass('sr-only');
+    expect(within(tile).getByText('–')).toHaveAttribute('aria-hidden', 'true');
     fireEvent.click(rodo);
     expect(screen.getByRole('region', { name: 'RODO' })).toHaveTextContent(/Pasek pojawi się, gdy w organizacji będą aktywne osoby/);
     cleanup();
@@ -178,11 +203,21 @@ describe('Zgodność i audyt (D-240)', () => {
 
   it('wiersz kierownictwa (D-241) zawsze pod normami: X z Y; bez ścieżki zarządu - „Wskaż ścieżkę” do Przypisań; bez kierownictwa - do Zespołu; 1 osoba - „z 1 osoby”', () => {
     render(<ComplianceCard compliance={compliance} />);
-    expect(screen.getByText('Kierownictwo: 3 z 5 osób ukończyły ścieżkę „NIS2 dla zarządu”.')).toBeInTheDocument();
+    const line = () => document.querySelector('[data-management-line]');
+    expect(line()).toHaveTextContent('Kierownictwo: 3/5 ukończyły ścieżkę NIS2');
+    expect(line()).toHaveAttribute('data-management-line', 'open');
     fireEvent.click(normButton(/DORA/));
-    // Wiersz nie należy do szczegółów normy.
+    // Wiersz nie należy do szczegółów normy; pełne zdanie z nazwą ścieżki tylko w szczegółach NIS2 (D-349).
     expect(screen.getByRole('region', { name: 'DORA' })).not.toHaveTextContent('Kierownictwo:');
-    expect(screen.getByText(/^Kierownictwo: 3 z 5 osób/)).toBeInTheDocument();
+    expect(line()).toBeInTheDocument();
+    fireEvent.click(normButton(/NIS2/));
+    expect(screen.getByRole('region', { name: 'NIS2 i ustawa o KSC' })).toHaveTextContent('Kierownictwo: 3 z 5 osób ukończyły ścieżkę „NIS2 dla zarządu”.');
+    cleanup();
+
+    // Wszyscy ukończyli - wiersz zielony zamiast ostrzeżenia.
+    render(<ComplianceCard compliance={{ ...compliance, management: { boardPath: { id: 'p', name: 'Zarząd' }, people: 5, completed: 5 } }} />);
+    expect(line()).toHaveAttribute('data-management-line', 'done');
+    expect(line()).toHaveClass('text-success-ink');
     cleanup();
 
     render(<ComplianceCard compliance={{ ...compliance, management: { boardPath: null, people: 4, completed: 0 } }} />);
@@ -201,7 +236,9 @@ describe('Zgodność i audyt (D-240)', () => {
     cleanup();
 
     render(<ComplianceCard compliance={{ ...compliance, management: { boardPath: { id: 'p', name: 'Zarząd' }, people: 1, completed: 0 } }} />);
-    expect(screen.getByText('Kierownictwo: 0 z 1 osoby ukończyło ścieżkę „Zarząd”.')).toBeInTheDocument();
+    expect(line()).toHaveTextContent('Kierownictwo: 0/1 ukończyło ścieżkę NIS2');
+    fireEvent.click(normButton(/NIS2/));
+    expect(screen.getByRole('region', { name: 'NIS2 i ustawa o KSC' })).toHaveTextContent('Kierownictwo: 0 z 1 osoby ukończyło ścieżkę „Zarząd”.');
   });
 
   it('wiersz kierownictwa: czasownik zgadza się z liczbą ukończonych (1, 2-4, 5+, 12-14, 22)', () => {

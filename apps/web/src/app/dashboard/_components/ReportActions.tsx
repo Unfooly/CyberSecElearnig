@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Download, FileCheck2, Printer } from '@/components/icons';
+import { Download, Printer } from '@/components/icons';
 import Button, { ButtonLink, FOCUS_RING } from '@/components/ui/Button';
 import type { SummaryPeriodDays } from '@/lib/dashboard-summary-types';
 
@@ -80,20 +80,23 @@ export default function ReportActions({ primary = 'report', days }: { primary?: 
   const csv = useOrganizationCsv();
   return (
     <>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => void csv.download()}
-        disabled={csv.busy}
-        icon={<Download size={16} strokeWidth={2} aria-hidden="true" />}
-      >
-        Eksport CSV
-      </Button>
+      {/* W „Zgodności i audycie” CSV jest w karcie „Materiały i raporty audytowe” - nagłówek ma tylko pakiet dowodów (D-349, makieta). */}
+      {primary === 'report' && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void csv.download()}
+          disabled={csv.busy}
+          icon={<Download size={16} strokeWidth={2} aria-hidden="true" />}
+        >
+          Eksport CSV
+        </Button>
+      )}
       {primary === 'evidence' ? (
         <ButtonLink
           href={days ? `/dashboard/evidence?days=${days}` : '/dashboard/evidence'}
           size="sm"
-          icon={<FileCheck2 size={16} strokeWidth={2} aria-hidden="true" />}
+          icon={<Download size={16} strokeWidth={2} aria-hidden="true" />}
         >
           Pobierz pakiet dowodów
         </ButtonLink>

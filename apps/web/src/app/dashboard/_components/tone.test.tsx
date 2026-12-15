@@ -33,6 +33,19 @@ describe('Gauge', () => {
     expect(getByText('77%').closest('[aria-hidden]')).toBeNull();
   });
 
+  it('blend (D-349): środkowe pasmo przechodzi gradientem, każdy wskaźnik ma własny identyfikator gradientu', () => {
+    const { container } = render(
+      <>
+        <Gauge value={48} bands={SCORE_BANDS} size={150} blend />
+        <Gauge value={20} bands={SCORE_BANDS} size={150} blend />
+      </>,
+    );
+    const ids = Array.from(container.querySelectorAll('linearGradient')).map((gradient) => gradient.id);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
+    for (const id of ids) expect(container.querySelector(`[stroke="url(#${id})"]`)).not.toBeNull();
+  });
+
   it('geometria: 0 i 100 na końcach łuku (dół po bokach), 50 na szczycie; wartości spoza 0-100 przycięte', () => {
     const knobAt = (value: number) => {
       const { container } = render(<Gauge value={value} bands={SCORE_BANDS} size={150} />);

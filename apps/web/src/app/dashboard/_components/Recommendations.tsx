@@ -52,7 +52,7 @@ export function recommendationCopy(item: DashboardRecommendation): Copy {
     case 'LOW_COMPLETION':
       return {
         title: `Szkolenia obowiązkowe ukończone w ${formatPercent(value)}`,
-        action: { label: 'Szkolenia', href: '/dashboard/assignments' },
+        action: { label: 'Przejdź do szkoleń', href: '/dashboard/assignments' },
       };
     case 'ALL_GOOD':
       return { title: 'Nic pilnego na dziś', action: null };
@@ -61,30 +61,30 @@ export function recommendationCopy(item: DashboardRecommendation): Copy {
 
 const ACTION_LINK = `${CARD_LINK} shrink-0 whitespace-nowrap`;
 
-export type Severity = 'CRITICAL' | 'HIGH' | 'THREAT' | 'SUGGESTION';
+export type Severity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'INFO';
 
 /**
- * Tag ważności pozycji (D-314, makieta „new desig” Przegląd): stały dla rodzaju rekomendacji, niezależny od kolejności. Powtarzające się
- * kliknięcia - krytyczny; brak szkoleń obowiązkowych lub zaległości - wysoki; słaba zgłaszalność lub długo bez symulacji - zagrożenie;
- * niskie ukończenie - sugestia.
+ * Tag ważności pozycji (D-314, nazwy i kolory D-349 wg makiety „new desig” Przegląd): stały dla rodzaju rekomendacji, niezależny od
+ * kolejności. Powtarzające się kliknięcia - krytyczny; brak szkoleń obowiązkowych lub zaległości - wysoki; słaba zgłaszalność lub długo
+ * bez symulacji - średni; niskie ukończenie - info.
  */
 export const SEVERITY_BY_KIND: Record<Exclude<DashboardRecommendation['kind'], 'ALL_GOOD'>, Severity> = {
   REPEAT_CLICKERS: 'CRITICAL',
   OVERDUE: 'HIGH',
   NO_MANDATORY_TRAINING: 'HIGH',
-  LOW_REPORTING: 'THREAT',
-  NO_RECENT_SIMULATION: 'THREAT',
-  LOW_COMPLETION: 'SUGGESTION',
+  LOW_REPORTING: 'MEDIUM',
+  NO_RECENT_SIMULATION: 'MEDIUM',
+  LOW_COMPLETION: 'INFO',
 };
 
 const SEVERITY: Record<Severity, { label: string; className: string }> = {
   CRITICAL: { label: 'Krytyczny', className: 'bg-danger-soft text-danger-ink' },
   HIGH: { label: 'Wysoki', className: 'bg-warning-soft text-warning-ink' },
-  THREAT: { label: 'Zagrożenie', className: 'bg-danger-soft text-danger-ink' },
-  SUGGESTION: { label: 'Sugestia', className: 'border border-border bg-raised text-muted' },
+  MEDIUM: { label: 'Średni', className: 'bg-caution-soft text-caution-ink' },
+  INFO: { label: 'Info', className: 'bg-notice-soft text-notice-ink' },
 };
 
-// Wiersz (D-314): tag ważności wersalikami, tytuł i neutralny link „→ akcja” po prawej; bez zdania pod tytułem („bez dopisków”). Kolejność
+// Wiersz (D-314, D-349): tag ważności wersalikami, tytuł i fioletowy link „akcja →” po prawej; bez zdania pod tytułem („bez dopisków”). Kolejność
 // z API (priorytet), czytnik dostaje ją z <ol>, a ważność - z treści tagu (nie tylko z koloru, WCAG 1.3.1). „Nic pilnego” - ptaszek.
 export default function Recommendations({
   items,
@@ -109,8 +109,8 @@ export default function Recommendations({
             const severity = item.kind === 'ALL_GOOD' ? null : SEVERITY[SEVERITY_BY_KIND[item.kind]];
             const content = action && (
               <>
-                <ArrowRight aria-hidden="true" size={15} strokeWidth={2} />
                 {action.label}
+                <ArrowRight aria-hidden="true" size={15} strokeWidth={2} />
               </>
             );
             return (

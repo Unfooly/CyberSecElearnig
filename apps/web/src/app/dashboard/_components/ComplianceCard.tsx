@@ -82,7 +82,7 @@ export default function ComplianceCard({ compliance }: { compliance: DashboardCo
               return (
                 <li
                   key={item.code}
-                  className={`flex min-w-0 flex-col overflow-hidden rounded-xl border ${active ? 'border-border-strong bg-raised' : 'border-border bg-surface'}`}
+                  className={`flex min-w-0 flex-col overflow-hidden rounded-btn border ${active ? 'border-border-strong bg-raised' : 'border-border bg-surface'}`}
                 >
                   <button
                     id={tabId(item.code)}
@@ -90,7 +90,7 @@ export default function ComplianceCard({ compliance }: { compliance: DashboardCo
                     aria-expanded={active}
                     aria-controls={active ? DETAIL_ID : undefined}
                     onClick={() => setSelected(active ? null : item.code)}
-                    className={`flex min-w-0 flex-1 flex-col rounded-xl p-4 text-left hover:bg-raised focus-visible:outline-offset-[-2px] ${FOCUS_RING}`}
+                    className={`flex min-w-0 flex-1 flex-col rounded-btn p-4 text-left hover:bg-raised focus-visible:outline-offset-[-2px] ${FOCUS_RING}`}
                   >
                     <b className="text-[15px] font-semibold">{item.name}</b>
                     {/* Miejsce na dwie linie odwołania - pierścienie w rzędzie na tej samej wysokości. */}

@@ -194,6 +194,13 @@ describe('DashboardPage (D-238)', () => {
     expect(screen.getByRole('link', { name: 'Pobierz pakiet dowodów' })).toHaveAttribute('href', '/dashboard/evidence?days=30');
     expect(screen.queryByRole('button', { name: 'Raport dla zarządu' })).toBeNull();
     expect(screen.getByRole('link', { name: '90 dni' })).toHaveAttribute('href', '/dashboard?tab=zgodnosc&days=90');
+    // D-343: przełącznik segmentowy - aktywny okres biały z wyraźną ramką na szarym torze, bez fioletu; nieaktywny bez ramki.
+    const activePeriod = screen.getByRole('link', { name: '30 dni' });
+    expect(activePeriod).toHaveAttribute('aria-current', 'page');
+    expect(activePeriod).toHaveClass('bg-surface', 'border-border-strong', 'font-semibold');
+    expect(activePeriod.className).not.toMatch(/accent-soft|text-accent/);
+    expect(screen.getByRole('link', { name: '90 dni' })).toHaveClass('border-transparent');
+    expect(screen.getByRole('navigation', { name: 'Okres danych' })).toHaveClass('bg-hover');
     // Panel materiałów audytowych: tylko to, co platforma generuje.
     const materials = within(screen.getByRole('region', { name: 'Materiały i raporty audytowe' }));
     expect(materials.getByRole('link', { name: 'Otwórz' })).toHaveAttribute('href', '/dashboard/evidence?days=30');

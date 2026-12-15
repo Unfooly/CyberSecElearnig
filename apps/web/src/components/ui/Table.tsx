@@ -6,10 +6,11 @@ import type { HTMLAttributes, ReactNode, TdHTMLAttributes, ThHTMLAttributes } fr
  * w `RowList` wychodzi poza nią (zaokrąglenie rogów tła nagłówka i ostatniego wiersza dają klasy komórek). `Table` dokłada przycinanie
  * we własnym opakowaniu - przewija się w poziomie i nie ma menu wiersza.
  */
-export const TABLE_FRAME = 'rounded-xl border border-border bg-surface';
+// Promień z tokenu karty (D-343: jeden promień kart i tabel w panelu, 8 px).
+export const TABLE_FRAME = 'rounded-card border border-border bg-surface';
 
 /** Tło nagłówków kolumn (na komórkach, żeby objęło je zaokrąglenie rogów). */
-export const TABLE_HEAD_CELL = 'bg-raised first:rounded-tl-xl last:rounded-tr-xl';
+export const TABLE_HEAD_CELL = 'bg-raised first:rounded-tl-card last:rounded-tr-card';
 
 // Nagłówek 13 px zwykłym tekstem w kolorze wyciszonym (makiety „fiolet” 05-08, D-262), wiersze 14 px padding, podświetlenie wiersza,
 // ostatni wiersz bez dolnej krawędzi. `footer` - stopka w tej samej ramce (`TableFooter`: licznik i stronicowanie).

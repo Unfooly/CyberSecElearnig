@@ -85,7 +85,7 @@ describe('D-314: tabele w jednej ramce', () => {
       </Table>,
     );
     const frame = container.firstElementChild!;
-    expect(frame).toHaveClass('rounded-xl', 'border', 'border-border');
+    expect(frame).toHaveClass('rounded-card', 'border', 'border-border');
     expect(frame).toContainElement(screen.getByText('Wyświetlono 1-1 z 1'));
     expect(frame).toContainElement(screen.getByRole('navigation', { name: 'Strony' }));
   });
@@ -101,7 +101,7 @@ describe('D-314: tabele w jednej ramce', () => {
       />,
     );
     const frame = container.firstElementChild!;
-    expect(frame).toHaveClass('rounded-xl', 'border');
+    expect(frame).toHaveClass('rounded-card', 'border');
     const table = screen.getByRole('table');
     expect(table).not.toHaveClass('border-separate');
     const cell = screen.getByRole('cell', { name: 'a' });
@@ -115,7 +115,7 @@ describe('D-314: tabele w jednej ramce', () => {
       <RowList label="Lista" framed={false} rows={[{ id: 'a' }]} rowKey={(row) => row.id} columns={[{ key: 'id', header: 'Id', cell: (row) => row.id }]} />,
     );
     const wrapper = container.firstElementChild!;
-    expect(wrapper).not.toHaveClass('rounded-xl');
+    expect(wrapper).not.toHaveClass('rounded-card');
     expect(wrapper).not.toHaveClass('border');
     const header = screen.getByRole('columnheader', { name: 'Id' });
     expect(header).toHaveClass('bg-raised');

@@ -189,6 +189,10 @@ describe('PageHeader', () => {
     render(<PageHeader title="Zgłoszenia" info="Zgłoszenia symulacji nie trafiają do tej listy." />);
     expect(screen.queryByText('Zgłoszenia symulacji nie trafiają do tej listy.')).not.toBeInTheDocument();
     const button = screen.getByRole('button', { name: 'O tej stronie' });
+    // D-343: znak „i” neutralny - kółko z wyraźną ramką, bez fioletowego tła.
+    const dot = button.querySelector('span[aria-hidden="true"]');
+    expect(dot).toHaveClass('border-border-strong', 'text-muted');
+    expect(dot?.className).not.toMatch(/accent/);
     fireEvent.click(button);
     expect(screen.getByRole('tooltip')).toHaveTextContent('Zgłoszenia symulacji nie trafiają do tej listy.');
     expect(button).toHaveAttribute('aria-expanded', 'true');

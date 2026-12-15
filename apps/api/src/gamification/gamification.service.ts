@@ -4,6 +4,7 @@ import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { toResolved } from '../courses/course-versions';
 import { readProgress } from '../courses/progress';
 import { initialsFromEmail } from './initials.util';
+import { leaderboardPeriodStart, loadCompletedModules, loadPeriodXp, periodTopIds } from './leaderboard-queries';
 import { currentLevelProgressPercent, levelForXp, xpForNextLevel } from './level.util';
 import { Module2Facts, completionAchievements, easterEggAchievements, module2Facts, progressFacts, secretEndingAchievements } from './achievements';
 import {
@@ -30,7 +31,7 @@ import { BadgeListItemDto } from './dto/badge-list-item.dto';
 import { LeaderboardDto, LeaderboardEntryDto, PinnedAchievementDto } from './dto/leaderboard-entry.dto';
 import { DepartmentLeaderboardDto, DepartmentPeriod } from './dto/department-leaderboard.dto';
 import { buildLeague, leagueCompletions, quarterRange } from '../dashboard/dashboard-standing';
-import { safeTimeZone, zonedDayStart, zonedMonthStart, zonedWeekday } from '../common/zoned-day';
+import { safeTimeZone } from '../common/zoned-day';
 import { UserGamificationSummaryDto } from './dto/user-gamification-summary.dto';
 
 /** Data z postępu albo null (brak, śmieci albo data „zero” z formatu sprzed silnika - readProgress wstawia wtedy 1970). */
@@ -38,11 +39,6 @@ function validDate(value: unknown): Date | null {
   if (typeof value !== 'string') return null;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) || date.getTime() <= 0 ? null : date;
-}
-
-/** Początek okresu rankingu (D-346) w strefie organizacji: 1. dzień miesiąca albo poniedziałek, północ. */
-export function leaderboardPeriodStart(period: Exclude<LeaderboardPeriod, 'all'>, now: Date, timeZone: string): Date {
-  return period === 'month' ? zonedMonthStart(now, timeZone) : zonedDayStart(now, timeZone, -((zonedWeekday(now, timeZone) + 6) % 7));
 }
 
 export interface CourseCompletionResult {
@@ -563,11 +559,15 @@ export class GamificationService {
       } as const;
 
       // Okres (D-346): XP z bieżącego miesiąca/tygodnia zamiast sumy z konta; w rankingu tylko osoby, które coś w nim zdobyły.
-      const periodXp = period === 'all' ? null : await this.periodXp(tx, organizationId, scopeWhere, period, safeTimeZone(organization.timezone), filter.now ?? new Date());
+      const periodXp =
+        period === 'all'
+          ? null
+          : await loadPeriodXp(tx, organizationId, scopeWhere, leaderboardPeriodStart(period, filter.now ?? new Date(), safeTimeZone(organization.timezone)));
       const xpOf = (user: { id: string; xp: number }) => (periodXp ? (periodXp.get(user.id) ?? 0) : user.xp);
 
-      const topUsers = periodXp
-        ? await this.periodTop(tx, scopeWhere, periodXp, select)
+      const periodIds = periodXp ? await periodTopIds(tx, scopeWhere, periodXp) : null;
+      const topUsers = periodIds
+        ? (await tx.user.findMany({ where: { ...scopeWhere, id: { in: periodIds } }, select })).sort((a, b) => periodIds.indexOf(a.id) - periodIds.indexOf(b.id))
         : await tx.user.findMany({
             where: scopeWhere,
             // xp desc jako główne kryterium, createdAt asc jako deterministyczny
@@ -599,10 +599,12 @@ export class GamificationService {
       }
 
       const listed = meUser && !topUsers.includes(meUser) ? [...topUsers, meUser] : topUsers;
-      const modulesByUser = await this.modulesFor(
+      const catalogIds = await this.catalogModuleIds(tx);
+      const completedModules = await loadCompletedModules(
         tx,
         organizationId,
         listed.map((user) => user.id),
+        catalogIds,
       );
       const pinnedByUser = await this.pinnedFor(tx, organizationId, userId, listed, await this.viewerLocale(tx, organizationId, userId, acceptLanguage));
       const toEntry = (user: (typeof listed)[number], rank: number): LeaderboardEntryDto => {
@@ -619,7 +621,7 @@ export class GamificationService {
           department: user.departmentId && sizeOf.has(user.departmentId) ? (user.department?.name ?? null) : null,
           level: user.level,
           xp: xpOf(user),
-          modules: modulesByUser.get(user.id) ?? { completed: 0, total: 0 },
+          modules: { completed: completedModules.get(user.id) ?? 0, total: catalogIds.length },
           pinned: pinnedByUser.get(user.id) ?? [],
         };
       };
@@ -633,73 +635,6 @@ export class GamificationService {
         me: meUser ? toEntry(meUser, meRank) : null,
       };
     });
-  }
-
-  /**
-   * XP zdobyte w bieżącym miesiącu albo tygodniu (D-346), tylko osoby z wynikiem > 0. Dziennika XP nie ma - składamy je z tych samych
-   * dat i kwot co oś czasu (D-307): ukończone moduły (także powtórzone) z premią za 100% i odznaki z `xpReward`. Odznaka przyznana
-   * wstecznie (D-111) nie dała XP, a ma dawną datę zdobycia - wliczy się tylko, gdy ta data wypada w okresie. Liczy baza (groupBy),
-   * warunek na osobach ten sam co w rankingu, obok jawnego `organizationId`.
-   */
-  private async periodXp(
-    tx: Prisma.TransactionClient,
-    organizationId: string,
-    user: Prisma.UserWhereInput,
-    period: Exclude<LeaderboardPeriod, 'all'>,
-    timeZone: string,
-    now: Date,
-  ): Promise<Map<string, number>> {
-    const since = leaderboardPeriodStart(period, now, timeZone);
-    const completed = { organizationId, user, status: AssignmentStatus.COMPLETED, completedAt: { gte: since } };
-    const completions = await tx.courseAssignment.groupBy({ by: ['userId'], where: completed, _count: { _all: true } });
-    const perfect = await tx.courseAssignment.groupBy({ by: ['userId'], where: { ...completed, score: 100 }, _count: { _all: true } });
-    const unlocked = await tx.userBadge.findMany({
-      where: { organizationId, user, unlockedAt: { gte: since }, badge: { xpReward: { gt: 0 } } },
-      select: { userId: true, badge: { select: { xpReward: true } } },
-    });
-    const xp = new Map<string, number>();
-    const add = (id: string, amount: number) => xp.set(id, (xp.get(id) ?? 0) + amount);
-    completions.forEach((row) => add(row.userId, row._count._all * COURSE_COMPLETION_XP));
-    perfect.forEach((row) => add(row.userId, row._count._all * PERFECT_SCORE_XP));
-    unlocked.forEach((row) => add(row.userId, row.badge.xpReward));
-    return xp;
-  }
-
-  /** Pierwsze LEADERBOARD_LIMIT osób okresu w tym samym porządku co ranking całościowy (XP, data konta, id). */
-  private async periodTop<S extends Prisma.UserSelect>(
-    tx: Prisma.TransactionClient,
-    where: Prisma.UserWhereInput,
-    xp: Map<string, number>,
-    select: S,
-  ) {
-    const order = [...xp.values()].sort((a, b) => b - a);
-    const cutoff = order[Math.min(order.length, LEADERBOARD_LIMIT) - 1];
-    if (cutoff === undefined) return [];
-    // Osoby z XP co najmniej takim, jak ostatnie miejsce listy (przy remisie może ich być więcej niż limit); o kolejności remisu decyduje
-    // porządek z bazy - sortowanie w JS jest stabilne.
-    const ids = [...xp].filter(([, value]) => value >= cutoff).map(([id]) => id);
-    const users = await tx.user.findMany({ where: { ...where, id: { in: ids } }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], select });
-    const xpById = (user: unknown) => xp.get((user as { id: string }).id) ?? 0;
-    return users.sort((a, b) => xpById(b) - xpById(a)).slice(0, LEADERBOARD_LIMIT);
-  }
-
-  /** „3/8 modułów” przy wpisach (D-346): aktywne przypisania osoby i ile z tych kursów ukończyła kiedykolwiek (restart nie cofa, D-069). */
-  private async modulesFor(tx: Prisma.TransactionClient, organizationId: string, userIds: string[]): Promise<Map<string, { completed: number; total: number }>> {
-    if (userIds.length === 0) return new Map();
-    const rows = await tx.courseAssignment.findMany({
-      where: { organizationId, userId: { in: userIds }, OR: [{ archivedAt: null }, { status: AssignmentStatus.COMPLETED }] },
-      select: { userId: true, courseId: true, status: true, archivedAt: true },
-    });
-    const done = new Set(rows.filter((row) => row.status === AssignmentStatus.COMPLETED).map((row) => `${row.userId}:${row.courseId}`));
-    const result = new Map<string, { completed: number; total: number }>();
-    for (const row of rows) {
-      if (row.archivedAt !== null) continue;
-      const entry = result.get(row.userId) ?? { completed: 0, total: 0 };
-      entry.total += 1;
-      if (done.has(`${row.userId}:${row.courseId}`)) entry.completed += 1;
-      result.set(row.userId, entry);
-    }
-    return result;
   }
 
   /**

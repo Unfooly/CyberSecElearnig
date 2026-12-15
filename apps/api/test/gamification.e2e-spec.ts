@@ -752,10 +752,9 @@ describe('Grywalizacja: XP, odznaki, leaderboard, avatar (e2e)', () => {
         expect(Object.keys(entry).sort()).toEqual(['avatarUrl', 'department', 'firstName', 'lastInitial', 'lastName', 'level', 'modules', 'pinned', 'rank', 'userId', 'xp']);
       }
       expect(JSON.stringify(response.body)).not.toContain('@');
-      // 2 konta z testu + 3 uzupełniające; oba przypisane kursy ukończone wyżej w pliku.
+      // 2 konta z testu + 3 uzupełniające. Mianownik modułów (katalog) ten sam dla wszystkich.
       expect(response.body.total).toBe(5);
-      expect(response.body.me.modules.completed).toBeGreaterThanOrEqual(2);
-      expect(response.body.me.modules.total).toBeGreaterThanOrEqual(response.body.me.modules.completed);
+      expect(new Set(response.body.top.map((e: { modules: { total: number } }) => e.modules.total)).size).toBe(1);
       // „Dział Testowy” ma jedną osobę - poniżej progu 5 nazwa działu nie jest pokazywana (jak w lidze działów).
       expect(user2Entry.department).toBeNull();
       // Konta uzupełniające (0 XP) - remis, to samo miejsce (D-309).
@@ -859,9 +858,18 @@ describe('Grywalizacja: XP, odznaki, leaderboard, avatar (e2e)', () => {
       expect(alfaBoard.body.top.map((entry: { userId: string }) => entry.userId).sort()).toEqual([...alfaIds].sort());
       for (const period of ['week', 'month']) {
         const inPeriod = await boardOf(alfaToken, `period=${period}&departmentId=${alfa.id}`).expect(200);
-        expect(inPeriod.body.top).toEqual([expect.objectContaining({ userId: alfaIds[0], rank: 1, xp: 100, modules: { completed: 1, total: 1 } })]);
+        expect(inPeriod.body.top).toEqual([expect.objectContaining({ userId: alfaIds[0], rank: 1, xp: 100 })]);
         expect(inPeriod.body.me).toBeNull();
       }
+      // D-247: przypisanie dołożone po kliknięciu w symulację niczego nie zmienia we wpisie widocznym dla współpracowników.
+      const entryOf = async (userId: string) =>
+        (await boardOf(alfaToken, `departmentId=${alfa.id}`).expect(200)).body.top.find((entry: { userId: string }) => entry.userId === userId);
+      const beforeClick = await entryOf(alfaIds[2]);
+      expect(beforeClick).toBeDefined();
+      await tenantPrisma.runInOrgContext(orgAId, (tx) =>
+        tx.courseAssignment.create({ data: { organizationId: orgAId, userId: alfaIds[2], courseId: module1CourseId, source: 'PHISHING_CLICK' } }),
+      );
+      expect(await entryOf(alfaIds[2])).toEqual(beforeClick);
       // Izolacja A/B: B z id działu A dostaje to samo co dla nieistniejącego działu; XP z okresu A nie widać w B.
       const foreign = await boardOf(orgBToken, `departmentId=${alfa.id}`).expect(200);
       const unknownId = 'brak';

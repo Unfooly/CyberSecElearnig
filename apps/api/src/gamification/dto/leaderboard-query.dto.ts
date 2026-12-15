@@ -17,7 +17,8 @@ export class LeaderboardQueryDto {
 
   /**
    * Filtr działu (D-346). Id z listy `departments` odpowiedzi; serwis sprawdza je wobec działów organizacji z JWT od 5 aktywnych osób -
-   * cudzy, nieistniejący i zbyt mały dział dają tę samą odpowiedź (`available: false`).
+   * cudzy, nieistniejący i zbyt mały dział dają tę samą odpowiedź (`available: false`). Przy
+   * `scope=department` nie ma znaczenia: liczy się wyłącznie dział pytającego.
    */
   @IsOptional()
   @IsString()

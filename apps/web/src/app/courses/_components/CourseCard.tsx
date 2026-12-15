@@ -95,7 +95,7 @@ export default function CourseCard({ course, contentBase, active = false }: { co
           {hasCover ? (
             <CourseThumbnail contentBase={contentBase} thumbnail={course.thumbnail} title={course.title} className="h-full w-full object-cover" />
           ) : (
-            <span className={`grid h-14 w-14 place-items-center rounded-card ${completed ? 'bg-success-soft text-success-ink' : 'bg-hover text-ink'}`}>
+            <span className={`grid h-14 w-14 place-items-center rounded-card ${completed ? 'bg-success-soft text-success-ink' : 'border border-border bg-surface text-ink'}`} data-cover-icon>
               <Icon size={28} strokeWidth={1.8} />
             </span>
           )}

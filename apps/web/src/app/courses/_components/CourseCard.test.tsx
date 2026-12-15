@@ -42,6 +42,10 @@ describe('CourseCard - karta z wysuwanym opisem (D-340)', () => {
     expect(screen.getByText('Rozpocznij →')).toBeInTheDocument();
     expect(container.querySelector('img')).toBeNull();
     expect(container.querySelector('svg')).not.toBeNull();
+    // D-343: neutralny kafel ikony - biały z ramką (tło `hover` zlewałoby się z tłem okładki `raised`), bez miękkiego fioletu.
+    const tile = container.querySelector('[data-cover-icon]')!;
+    expect(tile).toHaveClass('border', 'bg-surface', 'text-ink');
+    expect(tile).not.toHaveClass('bg-accent-soft');
   });
 
   it('z miniaturą - obrazek ozdobny (bez alt) w górnej warstwie', () => {

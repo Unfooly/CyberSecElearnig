@@ -39,6 +39,12 @@ export class GamificationController {
     return this.gamificationService.getDepartmentLeaderboard(user.organizationId, user.userId, query.period ?? 'quarter');
   }
 
+  // Licznik „dni nauki z rzędu” WŁASNEGO profilu (D-345): użytkownik i organizacja wyłącznie z JWT, bez parametrów; same liczby.
+  @Get('streak')
+  getStreak(@CurrentUser() user: AuthenticatedUser) {
+    return this.gamificationService.getLearningStreak(user.organizationId, user.userId);
+  }
+
   // Przypięte osiągnięcia WŁASNEGO profilu (D-112): cała lista naraz, użytkownik i organizacja wyłącznie z JWT.
   @Put('pinned')
   setPinned(@CurrentUser() user: AuthenticatedUser, @Body() dto: SetPinnedAchievementsDto) {

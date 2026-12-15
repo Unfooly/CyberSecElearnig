@@ -31,7 +31,8 @@ import { BadgeListItemDto } from './dto/badge-list-item.dto';
 import { LeaderboardDto, LeaderboardEntryDto, PinnedAchievementDto } from './dto/leaderboard-entry.dto';
 import { DepartmentLeaderboardDto, DepartmentPeriod } from './dto/department-leaderboard.dto';
 import { buildLeague, leagueCompletions, quarterRange } from '../dashboard/dashboard-standing';
-import { safeTimeZone } from '../common/zoned-day';
+import { safeTimeZone, zonedDateKey } from '../common/zoned-day';
+import { LearningStreak, computeLearningStreak } from './streak';
 import { UserGamificationSummaryDto } from './dto/user-gamification-summary.dto';
 
 /** Data z postępu albo null (brak, śmieci albo data „zero” z formatu sprzed silnika - readProgress wstawia wtedy 1970). */
@@ -644,6 +645,34 @@ export class GamificationService {
    * ukończone szkolenie na osobę, działy od 5 aktywnych osób, liga od 2 działów), w kwartale (strefa organizacji) albo za cały czas.
    * Organizacja i pytający wyłącznie z JWT; odpowiedź bez id działów i osób - nazwa, liczba osób, punkty na osobę i „Twój dział”.
    */
+  /**
+   * Zapis dnia nauki (D-345) - woła go zapis postępu bloku W SWOJEJ transakcji (`tx` już w kontekście organizacji). Dzień w strefie
+   * organizacji. Idempotentny i odporny na wyścig: unikalny indeks (userId, day) + ON CONFLICT DO NOTHING (`skipDuplicates`), więc
+   * kolejne bloki tego samego dnia i równoległe zapisy nic nie dodają i nie rzucają.
+   */
+  async recordLearningDay(tx: Prisma.TransactionClient, organizationId: string, userId: string, now: Date = new Date()): Promise<void> {
+    // `organizations` bez RLS - jawny warunek na id organizacji z JWT.
+    const organization = await tx.organization.findUnique({ where: { id: organizationId }, select: { timezone: true } });
+    const day = new Date(`${zonedDateKey(now, safeTimeZone(organization?.timezone))}T00:00:00.000Z`);
+    await tx.userLearningDay.createMany({ data: [{ organizationId, userId, day }], skipDuplicates: true });
+  }
+
+  /**
+   * Licznik „dni nauki z rzędu” WŁASNEGO profilu (D-345): użytkownik i organizacja wyłącznie z JWT; zwraca same liczby. Reguły serii:
+   * `streak.ts`. Jawny filtr po `organizationId` i `userId` obok RLS.
+   */
+  async getLearningStreak(organizationId: string, userId: string, now: Date = new Date()): Promise<LearningStreak> {
+    return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
+      const organization = await tx.organization.findUnique({ where: { id: organizationId }, select: { timezone: true } });
+      const days = await tx.userLearningDay.findMany({ where: { organizationId, userId }, select: { day: true } });
+      // Kolumna DATE wraca jako północ UTC tego dnia - klucz to pierwsze 10 znaków ISO.
+      return computeLearningStreak(
+        days.map((row) => row.day.toISOString().slice(0, 10)),
+        zonedDateKey(now, safeTimeZone(organization?.timezone)),
+      );
+    });
+  }
+
   async getDepartmentLeaderboard(organizationId: string, userId: string, period: DepartmentPeriod, now: Date = new Date()): Promise<DepartmentLeaderboardDto> {
     return this.tenantPrisma.runInOrgContext(organizationId, async (tx) => {
       // `organizations` bez RLS - jawny warunek na id organizacji z JWT.

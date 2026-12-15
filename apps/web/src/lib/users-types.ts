@@ -37,7 +37,7 @@ export interface InviteUserResult extends UserListItem {
   inviteEmailSent: boolean;
 }
 
-/** Liczby całej organizacji do kart nad listą Zespół (D-329) - niezależne od wyszukiwania, filtrów i strony. */
+/** Liczby całej organizacji do paska nad listą Zespół (D-329) - niezależne od wyszukiwania, filtrów i strony. */
 export interface UsersSummary {
   total: number;
   active: number;

@@ -20,7 +20,7 @@ export function departmentsPreview(departments: readonly DepartmentOption[]): st
 }
 
 /**
- * Cztery karty nad listą Zespół (D-329, makieta „new desig”): wszyscy, aktywni z udziałem procentowym, oczekujące zaproszenia, działy.
+ * Cztery liczby w pasku nad listą Zespół (D-329; pasek zamiast kart D-343): wszyscy, aktywni z udziałem procentowym, oczekujące zaproszenia, działy.
  * Liczby osób z `summary` odpowiedzi listy (cała organizacja, bez filtrów i stronicowania - API); działy z listy działów organizacji.
  * `summary` null = jeszcze nie wczytano (kreska zamiast liczby).
  */

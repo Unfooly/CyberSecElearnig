@@ -9,7 +9,7 @@ import InitialsAvatar, { initialsFrom } from './InitialsAvatar';
 import Card, { CardHeader } from './Card';
 import PageContainer from './PageContainer';
 import PageHeader from './PageHeader';
-import StatCard, { StatGrid } from './StatCard';
+import StatCard, { StatGrid, StatGridSkeleton } from './StatCard';
 
 describe('Button', () => {
   it('primary domyślnie, type=button i reaguje na klik', () => {
@@ -187,6 +187,15 @@ describe('StatGrid / StatCard (D-343 etap 2)', () => {
     expect(cell.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     // Brak danych: kreska dla oka, „brak danych” dla czytnika.
     expect(screen.getByRole('group', { name: 'Zgłoszenia' })).toHaveTextContent('brak danych');
+  });
+
+  it('szkielet ładowania: ta sama ramka i linie co pasek, tyle komórek ile kolumn, ukryty przed czytnikiem', () => {
+    const { container } = render(<StatGridSkeleton columns={3} />);
+    const skeleton = container.querySelector('[data-stat-skeleton]')!;
+    expect(skeleton).toHaveAttribute('aria-hidden', 'true');
+    expect(skeleton).toHaveClass('gap-px', 'rounded-card', 'border', 'bg-border', 'sm:grid-cols-3');
+    expect(skeleton.children).toHaveLength(3);
+    expect(skeleton.children[0]).toHaveClass('bg-surface');
   });
 });
 

@@ -64,8 +64,9 @@ export function SettingsSection({
     >
       <div className="min-w-0 lg:col-span-4">
         {/* D-343 etap 2: mała ikona w linii tytułu zamiast osobnego kafelka z ramką nad tytułem. */}
-        <div className="flex items-center gap-2">
-          <Icon className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+        {/* `items-start` + przesunięcie ikony: przy tytule w dwóch liniach ikona stoi przy pierwszej, nie pośrodku. */}
+        <div className="flex items-start gap-2">
+          <Icon className="mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
           <Heading id={`${id}-tytul`} className="text-base font-semibold text-ink">
             {title}
           </Heading>

@@ -4,6 +4,7 @@ import Card from '@/components/ui/Card';
 import { FOCUS_RING } from '@/components/ui/Button';
 import UiProgressBar from '@/components/ui/ProgressBar';
 import { achievementImage, type GamificationOverview, type PinnedAchievement } from '@/lib/gamification-types';
+import { levelName } from '@/lib/level-names';
 import AvatarDisplay from './AvatarDisplay';
 
 export const XP = new Intl.NumberFormat('pl-PL');
@@ -30,7 +31,7 @@ export interface BadgeCount {
 }
 
 // Karta „Twój profil” (D-306; wygląd wg drugiej makiety „Moduły”, D-340): awatar użytkownika (zamiast lisa z makiety - brak assetu,
-// decyzja właściciela), imię z inicjałem nazwiska, pigułka „Poziom N” (nazwy poziomów - osobny PR), pasek statystyk tylko z danymi, które
+// decyzja właściciela), imię z inicjałem nazwiska, pigułka „Poziom N · nazwa” (`lib/level-names`), pasek statystyk tylko z danymi, które
 // są (miejsce w firmie - gdy ranking włączony i dostępny; XP; seria dni - osobny PR), pasek do następnego poziomu, „Osiągnięcia (X z Y)”
 // z przypiętymi odznakami (D-268) i linkiem.
 export default function UserGamificationCard({
@@ -68,7 +69,7 @@ export default function UserGamificationCard({
           </span>
           {name && <p className="mt-3 text-base font-bold">{name}</p>}
           <p className="mt-1.5 rounded border border-border px-2 py-0.5 text-sm font-semibold text-ink tabular-nums">
-            Poziom {overview.level}
+            Poziom {overview.level} · {levelName(overview.level)}
           </p>
         </div>
 

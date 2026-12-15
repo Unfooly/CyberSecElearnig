@@ -1,6 +1,7 @@
 import { ArrowRight } from '@/components/icons';
 import { ButtonLink } from '@/components/ui/Button';
 import type { GamificationOverview } from '@/lib/gamification-types';
+import { levelName } from '@/lib/level-names';
 import AvatarDisplay from '../../_components/AvatarDisplay';
 
 const XP = new Intl.NumberFormat('pl-PL');
@@ -33,8 +34,8 @@ export interface HeroStats {
  * Ciemny baner „Osiągnięć” wg makiety (D-341): awatar w pierścieniu, „Poziom N”, łączne XP, pasek do następnego poziomu
  * i jedyny pełny fioletowy przycisk strony - do następnego modułu (ten sam wybór co na Starcie); kafelki: odznaki,
  * najmocniejsza kategoria, miejsce w firmie (pod spodem, od 2xl po prawej). Baner jest zawsze ciemny (obie wersje motywu),
- * dlatego kolory wprost, nie z tokenów - to samo tło co „Aktualny moduł” na Modułach. Bez nazwy rangi - nazwy poziomów
- * to osobny PR (D-340, krok 4); bez danych poziomu - baner bez części o poziomie.
+ * dlatego kolory wprost, nie z tokenów - to samo tło co „Aktualny moduł” na Modułach. Obok numeru nazwa poziomu
+ * (D-340, krok 4); bez danych poziomu - baner bez części o poziomie.
  */
 export default function LevelCard({
   overview,
@@ -113,7 +114,7 @@ function LevelProgress({ overview }: { overview: LevelOverview }) {
   return (
     <>
       <h2 id="level-heading" className="text-2xl font-bold text-white">
-        Poziom {overview.level}
+        Poziom {overview.level} · {levelName(overview.level)}
       </h2>
       <p className="mt-0.5 text-sm text-zinc-400 tabular-nums">{XP.format(overview.xp)} XP</p>
       <div

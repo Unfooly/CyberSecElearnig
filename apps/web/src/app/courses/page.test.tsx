@@ -169,7 +169,7 @@ describe('CoursesPage', () => {
     render(await CoursesPage());
 
     expect(screen.getByRole('heading', { level: 2, name: 'Twój profil' })).toBeInTheDocument();
-    expect(screen.getByText('Poziom 2')).toBeInTheDocument();
+    expect(screen.getByText('Poziom 2 · Nowicjusz')).toBeInTheDocument();
     expect(screen.getByText(`${gamificationResponse.xp} XP`)).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Postęp do poziomu 3' })).toBeInTheDocument();
     expect(screen.queryByText('Ranking organizacji')).not.toBeInTheDocument();
@@ -271,7 +271,7 @@ describe('CoursesPage', () => {
 
     render(await CoursesPage());
 
-    expect(screen.getByText('Poziom 2')).toBeInTheDocument();
+    expect(screen.getByText('Poziom 2 · Nowicjusz')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Przypięte odznaki' })).not.toBeInTheDocument();
   });
 

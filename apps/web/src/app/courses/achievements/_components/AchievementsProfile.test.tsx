@@ -237,7 +237,7 @@ describe('AchievementsProfile (D-341: baner, Działania | Doświadczenie i Odzna
     const crumbs = within(screen.getByRole('navigation', { name: 'Ścieżka nawigacji' }));
     expect(crumbs.getByRole('link', { name: 'Szkolenia' })).toHaveAttribute('href', '/courses');
     expect(crumbs.getByText('Osiągnięcia')).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('heading', { level: 2, name: 'Poziom 2' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Poziom 2 · Nowicjusz' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Kontynuuj „Vishing”' })).toBeInTheDocument();
     expect(screen.getByText('#7')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Doświadczenie' })).toBeInTheDocument();

@@ -1097,8 +1097,8 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   (19) Ustawienia - **zakładki** (Organizacja / Działy / Prywatność / Powiadomienia / Integracje / Dziennik) i przycisk **„Zapisz zmiany”**
   (dziś każda zmiana zapisuje się od razu); (20) Ustawienia - przełączniki, których nie ma: minimalna wielkość działu, powiadomienie
   przełożonego o powtórnym kliknięciu, podsumowanie tygodnia, raport miesięczny dla zarządu, język domyślny.
-  Z makiety 04 (osiągnięcia, D-264): (21) **nazwy poziomów** („Poziom 3 / Młodszy detektyw”) - aplikacja ma tylko numer poziomu; lista
-  nazw to treść (PL i EN) i decyzja właściciela; (22) siatka **6 kolumn** - zostaje do 5 (D-261: rewers karty potrzebuje miejsca na opis
+  Z makiety 04 (osiągnięcia, D-264): (21) **nazwy poziomów** („Poziom 3 / Młodszy detektyw”) - zrobione po polsku (D-340, krok 4:
+  `apps/web/src/lib/level-names.ts`), zostają nazwy EN; (22) siatka **6 kolumn** - zostaje do 5 (D-261: rewers karty potrzebuje miejsca na opis
   i przycisk przypięcia).
   Z makiety 10 (logowanie, D-265): (23) link **„Umów demo”** pod kartą logowania (nie ma strony ani formularza demo; dziś pod kartą
   „Nie masz konta? Załóż organizację”; logowanie kontem Microsoft z tej makiety to pkt 3); (24) **obrys pól formularzy w ciemnym

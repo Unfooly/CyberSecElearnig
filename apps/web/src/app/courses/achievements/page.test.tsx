@@ -162,7 +162,7 @@ describe('AchievementsPage', () => {
 
     stub({ url: 'https://evil.example/x.png' });
     render(await AchievementsPage());
-    expect(screen.getByRole('heading', { name: 'Poziom 3' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Poziom 3 · Nowicjusz' })).toBeInTheDocument();
     expect(document.querySelector('img[src*="evil"]')).toBeNull();
     expect(screen.getByRole('img', { name: 'Twój avatar' }).querySelector('svg')).not.toBeNull();
   });

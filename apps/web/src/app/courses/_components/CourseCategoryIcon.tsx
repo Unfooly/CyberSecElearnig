@@ -19,7 +19,8 @@ export function categoryIcon(category: string): IconComponent {
 export type CourseIconTone = 'acc' | 'ok' | 'warn';
 
 const TONES: Record<CourseIconTone, string> = {
-  acc: 'bg-accent-soft text-accent-ink',
+  // D-343: domyślny ton neutralny (szary kafel), nie miękki fiolet; nazwa `acc` zostaje dla wołających.
+  acc: 'bg-hover text-ink',
   ok: 'bg-success-soft text-success',
   warn: 'bg-warning-soft text-warning',
 };

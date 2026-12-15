@@ -13,6 +13,10 @@ describe('LevelCard - ciemny baner „Osiągnięć” (D-341)', () => {
     // pl-PL nie grupuje liczb czterocyfrowych (1200), pięciocyfrowe tak (15 700).
     expect(banner).toHaveTextContent(/Do poziomu 14: 1200 XP/);
     expect(screen.getByRole('progressbar', { name: 'Postęp do poziomu 14' })).toHaveAttribute('aria-valuenow', '64');
+    // D-343: wypełnienie w kolorze akcentu ciemnego motywu (#8B5CF6), jednolite.
+    const fill = screen.getByRole('progressbar', { name: 'Postęp do poziomu 14' }).querySelector('[data-progress-fill]')!;
+    expect(fill).toHaveClass('bg-[#8B5CF6]');
+    expect(fill.className).not.toMatch(/gradient|purple/);
     expect(screen.getByRole('link', { name: 'Kontynuuj „Vishing”' })).toHaveAttribute('href', '/courses/c-1');
     expect(screen.getByRole('img', { name: 'Twój avatar' })).toBeInTheDocument();
   });

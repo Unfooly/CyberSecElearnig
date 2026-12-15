@@ -35,8 +35,8 @@ const catalogItem = (courseId: string, subtitle: string): CourseCatalogItem => (
   totalBlocks: 4,
 });
 
-describe('EmployeeHome - układ D-340 (druga makieta „Moduły”)', () => {
-  it('powitanie „Cześć, Imię!”, podtytuł „Masz X modułów do ukończenia · Zostało N XP do Poziomu L”, pigułki (miejsce, XP), dwie kolumny', () => {
+describe('EmployeeHome - układ wg makiety „Moduły” (D-348)', () => {
+  it('powitanie „Cześć, Imię!”, podtytuł „Masz X modułów do ukończenia · Zostało N XP do Poziomu L”, bez pigułek w nagłówku, dwie kolumny', () => {
     render(
       <EmployeeHome
         courses={[course('1', 'COMPLETED'), course('2', 'IN_PROGRESS', { subtitle: 'Odbierz podejrzany telefon.' }), course('3', 'NOT_STARTED')]}
@@ -52,11 +52,10 @@ describe('EmployeeHome - układ D-340 (druga makieta „Moduły”)', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Cześć, Jakub!' })).toBeInTheDocument();
     expect(screen.getByText(/^Masz 2 moduły do ukończenia · Zostało 1\s?150 XP do Poziomu 14$/)).toBeInTheDocument();
-    const pills = within(screen.getByRole('list', { name: 'Twoje statystyki' }));
-    expect(pills.getByText('#1 w firmie')).toBeInTheDocument();
-    expect(pills.getByText(/^15\s850 XP$/)).toBeInTheDocument();
-    // Awatar w powitaniu ozdobny - czytnik słyszy jeden „Twój avatar” (w „Twoim profilu”); inicjały w obu jak w profilu („JP”).
-    expect(screen.getAllByRole('img', { name: 'Twój avatar' })).toHaveLength(1);
+    // D-348: awatar, miejsce i XP tylko w „Twoim profilu”, bez powtórzenia w powitaniu.
+    expect(screen.getAllByText('JP')).toHaveLength(1);
+    expect(screen.getAllByText('#1')).toHaveLength(1);
+    expect(screen.getAllByText(/^15\s850$/)).toHaveLength(1);
 
     // Hero z opisem z API (D-340), karta profilu z imieniem i osiągnięciami, ciekawostki.
     const hero = screen.getByRole('heading', { level: 2, name: 'Moduł 2' }).closest('section') as HTMLElement;
@@ -94,9 +93,8 @@ describe('EmployeeHome - układ D-340 (druga makieta „Moduły”)', () => {
     expect(container.querySelector('h1 + p')).toBeNull();
   });
 
-  it('bez grywalizacji: bez pigułek XP i karty profilu; bez przypisań i grywalizacji - bez podtytułu', () => {
+  it('bez grywalizacji: bez karty profilu; bez przypisań i grywalizacji - bez podtytułu', () => {
     const { unmount } = render(<EmployeeHome courses={[course('1', 'COMPLETED')]} catalog={null} gamification={null} firstName={null} contentBase="/content" />);
-    expect(screen.queryByRole('list', { name: 'Twoje statystyki' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Twój profil' })).not.toBeInTheDocument();
     unmount();
 

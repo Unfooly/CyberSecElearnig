@@ -170,7 +170,7 @@ describe('CoursesPage', () => {
 
     expect(screen.getByRole('heading', { level: 2, name: 'Twój profil' })).toBeInTheDocument();
     expect(screen.getByText('Poziom 2 · Nowicjusz')).toBeInTheDocument();
-    expect(screen.getByText(`${gamificationResponse.xp} XP`)).toBeInTheDocument();
+    expect(screen.getByText(String(gamificationResponse.xp))).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Postęp do poziomu 3' })).toBeInTheDocument();
     expect(screen.queryByText('Ranking organizacji')).not.toBeInTheDocument();
     // Ranking nie przyszedł - bez statystyki miejsca.
@@ -195,7 +195,8 @@ describe('CoursesPage', () => {
     vi.stubGlobal('fetch', fetchMock);
     const { unmount } = render(await CoursesPage());
     expect(String(fetchMock.mock.calls[6][0])).toMatch(/\/gamification\/leaderboard$/);
-    expect(screen.getByText('#4 w firmie')).toBeInTheDocument();
+    expect(screen.getByText('#4')).toBeInTheDocument();
+    expect(screen.getByText('w firmie')).toBeInTheDocument();
     expect(screen.getByText('Jakub P.')).toBeInTheDocument();
     unmount();
 

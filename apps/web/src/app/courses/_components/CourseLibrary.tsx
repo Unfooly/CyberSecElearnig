@@ -20,8 +20,8 @@ function matchesTab(course: CourseAssignmentSummary, tab: Tab | null): boolean {
 // „Twoje moduły” wg makiety `start` (redesign saas, D-306): w nagłówku filtr Wszystkie / Obowiązkowe / Zaległe z licznikami (ten sam
 // SegmentFilter co listy admina) i kategoria. Filtrowanie po stronie klienta jednej, już pobranej listy przypisanych modułów - filtr
 // kategorii zawęża tę listę, nie odkrywa nowych kursów (te są w katalogu niżej).
-// Karty w siatce to białe karty z wysuwanym opisem (D-340, druga makieta „Moduły”; zastępuje okładki z D-339); aktywny moduł (ten z karty
-// „Aktualny moduł”) wyróżniony ramką. Siatka w lewej kolumnie (9/12 od xl): 4 karty w rzędzie dopiero od 2xl - przy xl kolumna ma ~720 px.
+// Siatka kafelków wg makiety właściciela (D-348): 3 w rzędzie na szerokim ekranie (od 1680 px - węższy nie mieści tekstu obok ilustracji),
+// 2 od md, 1 na telefonie; aktywny moduł (ten z karty „Aktualny moduł”) wyróżniony ramką.
 export default function CourseLibrary({
   courses,
   contentBase,
@@ -45,6 +45,7 @@ export default function CourseLibrary({
         <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
           <SegmentFilter
             label="Pokaż moduły"
+            countInParens
             value={tab}
             onChange={setTab}
             segments={[
@@ -75,7 +76,7 @@ export default function CourseLibrary({
           <EmptyState icon={Library} title="Brak modułów w tym widoku" description="Zmień filtr albo kategorię, żeby zobaczyć pozostałe szkolenia." />
         )
       ) : (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 min-[1680px]:grid-cols-3">
           {filtered.map((course) => (
             <li key={course.assignmentId} className="min-w-0">
               <CourseCard course={course} contentBase={contentBase} active={course.courseId === activeCourseId} />

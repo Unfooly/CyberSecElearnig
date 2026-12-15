@@ -30,6 +30,7 @@
   "CircleCheck": ["br", "check-circle"],
   "CircleDot": ["br", "dot-circle"],
   "ClipboardCheck": ["br", "clipboard-check"],
+  "Clock": ["br", "clock"],
   "ClosedCaption": ["br", "subtitles"],
   "Copy": ["br", "copy"],
   "Dog": ["br", "dog"],

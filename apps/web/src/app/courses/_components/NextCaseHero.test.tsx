@@ -62,6 +62,19 @@ describe('NextCaseHero (makieta „start”, D-306)', () => {
     expect(screen.queryByText('Odbierz podejrzany telefon.')).not.toBeInTheDocument();
   });
 
+  it('D-348: Vishing ma dużą ilustrację z makiety; moduł bez niej - swoją miniaturę', () => {
+    const { container, unmount } = render(
+      <NextCaseHero courses={[course('2', 'NOT_STARTED', { thumbnail: 'assets/glos-z-helpdesku/images/miniatura.1a2b3c4d.webp' })]} contentBase="/content" />,
+    );
+    expect(container.querySelector('img')).toHaveAttribute('src', '/modules/glos-z-helpdesku-baner.webp');
+    unmount();
+
+    const { container: other } = render(
+      <NextCaseHero courses={[course('3', 'NOT_STARTED', { thumbnail: 'assets/na-skroty/images/miniatura.1a2b3c4d.webp' })]} contentBase="/content" />,
+    );
+    expect(other.querySelector('img')?.getAttribute('src')).toMatch(/^\/content\//);
+  });
+
   it('rozpoczęty zaległy: „Kontynuuj naukę”, pigułka „Zaległy” i pasek z blokami', () => {
     render(<NextCaseHero courses={[course('9', 'OVERDUE')]} contentBase="/content" />);
 

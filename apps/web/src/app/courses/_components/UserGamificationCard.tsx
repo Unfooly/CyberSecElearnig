@@ -31,10 +31,9 @@ export interface BadgeCount {
   total: number;
 }
 
-// Karta „Twój profil” (D-306; wygląd wg drugiej makiety „Moduły”, D-340): awatar użytkownika (zamiast lisa z makiety - brak assetu,
-// decyzja właściciela), imię z inicjałem nazwiska, pigułka „Poziom N · nazwa” (`lib/level-names`), pasek statystyk tylko z danymi, które
-// są (miejsce w firmie - gdy ranking włączony i dostępny; XP), pod nim „N dni nauki z rzędu” (D-345, gdy seria trwa), pasek do
-// następnego poziomu, „Osiągnięcia (X z Y)” z przypiętymi odznakami (D-268) i linkiem.
+// Karta „Twój profil” (D-306; wygląd wg makiety właściciela, D-348): awatar użytkownika, imię z inicjałem nazwiska, „Poziom N · nazwa”
+// (`lib/level-names`), kafelki statystyk tylko z danymi, które są (miejsce w firmie - gdy ranking włączony i dostępny; XP), pod nimi
+// „N dni nauki z rzędu” (D-345, gdy seria trwa), pasek do następnego poziomu, „Osiągnięcia (X z Y)” z przypiętymi odznakami (D-268) i linkiem.
 export default function UserGamificationCard({
   overview,
   pinned = [],
@@ -72,16 +71,16 @@ export default function UserGamificationCard({
             <AvatarDisplay avatarUrl={overview.avatarUrl} size="lg" label="Twój avatar" initials={initialsOf(name)} />
           </span>
           {name && <p className="mt-3 text-base font-bold">{name}</p>}
-          <p className="mt-1.5 rounded border border-border px-2 py-0.5 text-sm font-semibold text-ink tabular-nums">
+          <p className="mt-0.5 text-sm text-muted tabular-nums">
             Poziom {overview.level} · {levelName(overview.level)}
           </p>
         </div>
 
-        <dl className={`mt-4 grid gap-2 rounded-btn bg-raised p-3 text-center ${stats.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        <dl className={`mt-4 grid gap-2.5 text-center ${stats.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
           {stats.map((stat) => (
-            <div key={stat.label} className="flex flex-col-reverse">
+            <div key={stat.label} className="flex flex-col-reverse rounded-btn border border-border bg-raised px-2 py-2.5">
               <dt className="text-xs text-muted">{stat.label}</dt>
-              <dd className="text-sm font-semibold [font-variant-numeric:tabular-nums]">{stat.value}</dd>
+              <dd className="text-base font-semibold [font-variant-numeric:tabular-nums]">{stat.value}</dd>
             </div>
           ))}
         </dl>
@@ -94,11 +93,11 @@ export default function UserGamificationCard({
         )}
 
         <div className="mt-4">
-          <p className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 text-sm [font-variant-numeric:tabular-nums]">
-            <span className="font-semibold">
+          <p className="mb-2 text-sm [font-variant-numeric:tabular-nums]">
+            <span className="block">
               Do Poziomu {overview.level + 1}: {XP.format(missing)} XP
             </span>
-            <span className="text-xs text-muted">
+            <span className="block text-xs text-muted">
               {XP.format(overview.xp)} / {XP.format(overview.nextLevelXp)} XP
             </span>
           </p>
@@ -106,8 +105,8 @@ export default function UserGamificationCard({
         </div>
 
         <div className="mt-5 border-t border-border pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <h3 className="text-sm font-semibold [font-variant-numeric:tabular-nums]">
+          <div>
+            <h3 className="text-base font-semibold [font-variant-numeric:tabular-nums]">
               Osiągnięcia{badges ? ` (${badges.unlocked} z ${badges.total})` : ''}
             </h3>
             <Link

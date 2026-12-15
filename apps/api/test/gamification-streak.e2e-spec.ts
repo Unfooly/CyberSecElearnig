@@ -177,11 +177,12 @@ describe('Licznik dni nauki /gamification/streak (e2e)', () => {
       ),
     ).rejects.toThrow();
 
-    // Brak polityk UPDATE/DELETE: we własnej organizacji zmiana i usunięcie trafiają w 0 wierszy.
+    // Tylko dopisywanie: rola aplikacji nie ma uprawnień UPDATE/DELETE (ani polityk) - także we własnej organizacji obie operacje są odrzucane.
     const total = await countDays(orgA, colleagueId);
-    const updated = await tenantPrisma.runInOrgContext(orgA.organizationId, (tx) => tx.userLearningDay.updateMany({ where: { userId: colleagueId }, data: { day: day('2020-01-01') } }));
-    const deleted = await tenantPrisma.runInOrgContext(orgA.organizationId, (tx) => tx.userLearningDay.deleteMany({ where: { userId: colleagueId } }));
-    expect([updated.count, deleted.count]).toEqual([0, 0]);
+    await expect(
+      tenantPrisma.runInOrgContext(orgA.organizationId, (tx) => tx.userLearningDay.updateMany({ where: { userId: colleagueId }, data: { day: day('2020-01-01') } })),
+    ).rejects.toThrow();
+    await expect(tenantPrisma.runInOrgContext(orgA.organizationId, (tx) => tx.userLearningDay.deleteMany({ where: { userId: colleagueId } }))).rejects.toThrow();
     expect(await countDays(orgA, colleagueId)).toBe(total);
   });
 

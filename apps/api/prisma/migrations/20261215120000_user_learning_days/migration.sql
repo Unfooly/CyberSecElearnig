@@ -8,8 +8,8 @@ CREATE TABLE "user_learning_days" (
     "id" TEXT NOT NULL,
     "organizationId" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
+    -- Sama data: godziny nauki celowo nie zapisujemy (minimalizacja danych) - bez kolumny createdAt.
     "day" DATE NOT NULL,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "user_learning_days_pkey" PRIMARY KEY ("id")
 );
@@ -35,5 +35,6 @@ CREATE POLICY "user_learning_days_select" ON "user_learning_days" FOR SELECT
 CREATE POLICY "user_learning_days_insert" ON "user_learning_days" FOR INSERT
   WITH CHECK ("organizationId" = current_setting('app.current_org_id', true));
 
--- TRUNCATE omija RLS - rola aplikacji go nie potrzebuje.
-REVOKE TRUNCATE ON TABLE "user_learning_days" FROM "cyberszkolo_app";
+-- Tabela tylko do dopisywania: obok braku polityk UPDATE/DELETE odbieramy też same uprawnienia (wzorzec organization_settings_audit);
+-- kaskady kluczy obcych działają dalej (wykonuje je właściciel tabeli). TRUNCATE omija RLS - rola aplikacji go nie potrzebuje.
+REVOKE UPDATE, DELETE, TRUNCATE ON TABLE "user_learning_days" FROM "cyberszkolo_app";

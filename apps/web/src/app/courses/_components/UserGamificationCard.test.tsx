@@ -23,10 +23,10 @@ describe('UserGamificationCard - „Twój profil” (D-340)', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Twój profil' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Twój avatar' })).toHaveTextContent('JP');
     expect(screen.getByText('Jakub P.')).toBeInTheDocument();
-    expect(screen.getByText('Poziom 13')).toBeInTheDocument();
+    expect(screen.getByText('Poziom 13 · Analityk')).toBeInTheDocument();
     // D-343 etap 3: neutralna pigułka z ramką; osobne klasy (sklejone „text-ink[...]” Tailwind po cichu pomija).
-    expect(screen.getByText('Poziom 13')).toHaveClass('border', 'text-ink', 'tabular-nums');
-    expect(screen.getByText('Poziom 13')).not.toHaveClass('bg-accent-soft');
+    expect(screen.getByText('Poziom 13 · Analityk')).toHaveClass('border', 'text-ink', 'tabular-nums');
+    expect(screen.getByText('Poziom 13 · Analityk')).not.toHaveClass('bg-accent-soft');
     // nextLevelXp to próg łączny: 18 000 - 15 700 = 2 300 (pl-PL nie grupuje liczb czterocyfrowych).
     expect(screen.getByText(/^Do Poziomu 14: 2\s?300 XP$/)).toBeInTheDocument();
     expect(screen.getByText(/^15\s700 \/ 18\s000 XP$/)).toBeInTheDocument();

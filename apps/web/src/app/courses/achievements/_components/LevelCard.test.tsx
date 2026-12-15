@@ -7,7 +7,7 @@ const stats: HeroStats = { badges: { unlocked: 9, total: 10 }, topCategory: { la
 describe('LevelCard - ciemny baner „Osiągnięć” (D-341)', () => {
   it('poziom, łączne XP po polsku, pasek i „Do poziomu N+1: X XP”; przycisk do następnego modułu jako jedyne pełne CTA', () => {
     render(<LevelCard overview={{ xp: 15700, level: 13, nextLevelXp: 16900, currentLevelProgressPercent: 64.4 }} next={{ courseId: 'c-1', title: 'Vishing' }} stats={stats} />);
-    expect(screen.getByRole('heading', { level: 2, name: 'Poziom 13' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Poziom 13 · Analityk' })).toBeInTheDocument();
     const banner = screen.getByTestId('level-card');
     expect(banner).toHaveTextContent(/15\s700 XP/);
     // pl-PL nie grupuje liczb czterocyfrowych (1200), pięciocyfrowe tak (15 700).

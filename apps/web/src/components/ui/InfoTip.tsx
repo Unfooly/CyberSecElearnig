@@ -85,7 +85,7 @@ export default function InfoTip({ children, label = 'Jak czytać tę kartę', al
         }}
         className={`-m-3 grid h-11 w-11 shrink-0 place-items-center rounded-full ${FOCUS_RING}`}
       >
-        <span aria-hidden="true" className="grid h-5 w-5 place-items-center rounded-full border border-border text-[11px] font-semibold italic leading-none text-muted">
+        <span aria-hidden="true" className="grid h-5 w-5 place-items-center rounded-full border border-border-strong text-[12px] font-semibold italic leading-none text-muted">
           i
         </span>
       </button>

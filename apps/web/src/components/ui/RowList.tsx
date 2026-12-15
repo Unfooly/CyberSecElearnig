@@ -7,7 +7,7 @@ import { TABLE_FRAME, TABLE_HEAD_CELL } from '@/components/ui/Table';
 
 /** Ostatni wiersz bez linii; bez stopki jego tło pod kursorem zaokrąglone jak ramka. */
 const BODY = '[&>tr:hover>td]:bg-raised [&>tr:last-child>td]:border-b-0';
-const BODY_ROUNDED_END = '[&>tr:last-child>td:first-child]:rounded-bl-xl [&>tr:last-child>td:last-child]:rounded-br-xl';
+const BODY_ROUNDED_END = '[&>tr:last-child>td:first-child]:rounded-bl-card [&>tr:last-child>td:last-child]:rounded-br-card';
 
 /**
  * Wspólny wzór listy (redesign saas, PROMPT-redesign-saas.md 2.7; obrys D-314): jedna ramka z wierszem nazw kolumn (klik = sortowanie,
@@ -198,7 +198,7 @@ export function RowListSkeleton({ label, rows = 6, toolbar }: { label: string; r
       </p>
       {toolbar}
       <ul aria-hidden="true" className={`divide-y divide-border ${toolbar ? '' : TABLE_FRAME}`}>
-        <li className={`h-11 bg-raised ${toolbar ? '' : 'rounded-t-xl'}`} />
+        <li className={`h-11 bg-raised ${toolbar ? '' : 'rounded-t-card'}`} />
         {Array.from({ length: rows }, (_, index) => (
           <li key={index} className="flex h-[62px] items-center gap-6 px-[22px]">
             <span className="h-[34px] w-[34px] shrink-0 animate-pulse rounded-full bg-raised motion-reduce:animate-none" />

@@ -116,6 +116,7 @@ model Organization {
   passwordResetTokens        PasswordResetToken[]
   emailVerificationTokens    EmailVerificationToken[]
   userBadges                 UserBadge[]
+  userLearningDays           UserLearningDay[]
   domains                    OrganizationDomain[]
   billingDetails             OrganizationBillingDetails?
   legalAcceptances           LegalAcceptance[]
@@ -937,6 +938,7 @@ model User {
   passwordResetTokens     PasswordResetToken[]
   emailVerificationTokens EmailVerificationToken[]
   unlockedBadges          UserBadge[]
+  learningDays            UserLearningDay[]
   legalAcceptances        LegalAcceptance[]
   refreshTokens           RefreshToken[]
   reportAddinTokens       ReportAddinToken[]
@@ -1278,6 +1280,26 @@ model UserBadge {
   @@index([organizationId])
   @@index([userId])
   @@map("user_badges")
+}
+
+// Dni nauki pracownika (D-345): jeden wiersz na osobę i dzień kalendarzowy w strefie organizacji, w którym zapisał postęp bloku modułu.
+// Źródło licznika „dni nauki z rzędu” (GET /gamification/streak) - tylko dla samego pracownika. Zapis w transakcji postępu
+// (GamificationService.recordLearningDay), bez zmian i usuwania przez aplikację (RLS: tylko SELECT i INSERT, FORCE, bez bypassu).
+model UserLearningDay {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String
+  // Dzień w strefie organizacji - data bez godziny.
+  day            DateTime @db.Date
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  // Złożony FK: użytkownik musi należeć do TEJ SAMEJ organizacji (FK omijają RLS).
+  user         User         @relation(fields: [organizationId, userId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([userId, day])
+  @@index([organizationId])
+  @@map("user_learning_days")
 }
 
 model PasswordResetToken {

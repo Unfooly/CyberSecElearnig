@@ -454,6 +454,7 @@ describe('CoursesService.submitBlockProgress / attemptBlock — hak grywalizacji
   let awardCourseCompletion: jest.Mock;
   let awardEasterEggAchievements: jest.Mock;
   let awardSecretEndingAchievements: jest.Mock;
+  let recordLearningDay: jest.Mock;
   let userFindFirst: jest.Mock;
 
   function assignmentFixture(overrides: Record<string, unknown> = {}) {
@@ -482,6 +483,7 @@ describe('CoursesService.submitBlockProgress / attemptBlock — hak grywalizacji
       .mockResolvedValue({ xpGained: 100, newLevel: 1, leveledUp: false, unlockedBadges: [] });
     awardEasterEggAchievements = jest.fn().mockResolvedValue([]);
     awardSecretEndingAchievements = jest.fn().mockResolvedValue([]);
+    recordLearningDay = jest.fn().mockResolvedValue(undefined);
     userFindFirst = jest.fn().mockResolvedValue({ noTimeLimits: false });
 
     // Kurs z treścią sprzed silnika nie ma jeszcze wersji: resolveVersion tworzy "wersję 1" z course.contentBlocks. Mock
@@ -511,7 +513,7 @@ describe('CoursesService.submitBlockProgress / attemptBlock — hak grywalizacji
       providers: [
         CoursesService,
         { provide: TenantPrismaService, useValue: tenantPrisma },
-        { provide: GamificationService, useValue: { awardCourseCompletion, awardEasterEggAchievements, awardSecretEndingAchievements } },
+        { provide: GamificationService, useValue: { awardCourseCompletion, awardEasterEggAchievements, awardSecretEndingAchievements, recordLearningDay } },
         configProvider,
       ],
     }).compile();
@@ -663,6 +665,21 @@ describe('CoursesService.submitBlockProgress / attemptBlock — hak grywalizacji
     await service.submitBlockProgress('org-1', 'user-1', 'course-1', { blockIndex: 0 });
 
     expect(awardCourseCompletion).not.toHaveBeenCalled();
+  });
+
+  it('D-345: zapisany postęp bloku zapisuje dzień nauki w tej samej transakcji (organizacja i użytkownik z wywołania); odrzucony zapis - nie', async () => {
+    findFirst.mockResolvedValue(
+      assignmentFixture({ course: { id: 'course-1', contentBlocks: [{ type: 'VIDEO' }, { type: 'VIDEO' }] } }),
+    );
+    await service.submitBlockProgress('org-1', 'user-1', 'course-1', { blockIndex: 0 });
+    expect(recordLearningDay).toHaveBeenCalledTimes(1);
+    expect(recordLearningDay).toHaveBeenCalledWith(expect.anything(), 'org-1', 'user-1');
+
+    // Wyścig: drugi zapis tego samego bloku trafia w 0 wierszy - konflikt, bez dnia nauki.
+    recordLearningDay.mockClear();
+    updateMany.mockResolvedValue({ count: 0 });
+    await expect(service.submitBlockProgress('org-1', 'user-1', 'course-1', { blockIndex: 0 })).rejects.toBeInstanceOf(ConflictException);
+    expect(recordLearningDay).not.toHaveBeenCalled();
   });
 
   it('przekazuje faktyczny wynik (score) do awardCourseCompletion, żeby PERFECT_SCORE mógł zadziałać', async () => {

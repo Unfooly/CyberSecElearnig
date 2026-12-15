@@ -473,6 +473,9 @@ export class CoursesService implements OnModuleInit {
         );
       }
 
+      // Dzień nauki (D-345): zapisany postęp bloku = dziś jest dniem nauki; w tej samej transakcji, idempotentnie.
+      await this.gamificationService.recordLearningDay(tx, organizationId, userId);
+
       // W TEJ SAMEJ transakcji co powyższy zapis - XP/level/odznaki muszą
       // być spójne z faktem ukończenia kursu, nie osobnym krokiem po fakcie
       // (patrz GamificationService.awardCourseCompletion i plan architektury

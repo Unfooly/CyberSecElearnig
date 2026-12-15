@@ -5,11 +5,13 @@ import { isUploadedAvatar, uploadedAvatarSrc } from '@/lib/avatar';
 const SIZE_CLASSES = {
   sm: 'h-8 w-8 text-xs',
   md: 'h-12 w-12 text-sm',
+  // card: karty miejsc 2-4 w rankingu (D-346).
+  card: 'h-[60px] w-[60px] text-xl',
   // lg: legitymacja gracza w odprawie (BriefingBlock, D-081).
   lg: 'h-20 w-20 text-2xl',
 } as const;
 
-const ICON_SIZES = { sm: 16, md: 24, lg: 40 } as const;
+const ICON_SIZES = { sm: 16, md: 24, card: 30, lg: 40 } as const;
 
 // Współdzielone między UserGamificationCard, ustawieniami konta, Topbar i
 // ranking (RankingBoard) - jeden punkt prawdy o tym, jak rysujemy avatar (preset
@@ -21,6 +23,7 @@ export default function AvatarDisplay({
   label,
   initials,
   userId,
+  neutral = false,
 }: {
   avatarUrl: string | null;
   size?: keyof typeof SIZE_CLASSES;
@@ -29,9 +32,12 @@ export default function AvatarDisplay({
   initials?: string;
   // Czyj to avatar - potrzebne dla wgranego obrazka (`upload:<hash>`). Pominięty = własny ("me").
   userId?: string | null;
+  // Inicjały na neutralnym kółku z szarą ramką zamiast fioletowego tła (ranking, D-346).
+  neutral?: boolean;
 }) {
   const PresetIcon = avatarUrl ? AVATAR_PRESETS[avatarUrl] : undefined;
-  const baseClasses = `flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent-soft font-bold text-accent-ink ${SIZE_CLASSES[size]}`;
+  const tone = neutral && !PresetIcon && !isUploadedAvatar(avatarUrl) ? 'border-2 border-border bg-raised text-ink' : 'bg-accent-soft text-accent-ink';
+  const baseClasses = `flex shrink-0 items-center justify-center overflow-hidden rounded-full font-bold ${tone} ${SIZE_CLASSES[size]}`;
 
   if (PresetIcon) {
     return (

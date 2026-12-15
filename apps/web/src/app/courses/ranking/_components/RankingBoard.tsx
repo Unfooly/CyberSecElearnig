@@ -1,242 +1,251 @@
-'use client';
-
-import { useId, useState } from 'react';
-import { Trophy } from '@/components/icons';
+import { BookOpen, Bolt, Flame, Trophy } from '@/components/icons';
 import Card from '@/components/ui/Card';
 import EmptyState from '@/components/ui/EmptyState';
-import { SearchInput } from '@/components/ui/Fields';
 import { initialsFrom } from '@/components/ui/InitialsAvatar';
 import Pill from '@/components/ui/Pill';
-import type { Leaderboard, LeaderboardEntry } from '@/lib/gamification-types';
+import type { Leaderboard, LeaderboardEntry, LeaderboardPeriod } from '@/lib/gamification-types';
+import { levelName } from '@/lib/level-names';
+import { plural } from '@/lib/plural';
 import AvatarDisplay from '../../_components/AvatarDisplay';
 import PinnedBadges from '../../_components/PinnedBadges';
+import Medal from './Medal';
 
-const XP = new Intl.NumberFormat('pl-PL');
+// „always”: odstęp także w liczbach czterocyfrowych („9 850 XP” pod „15 850 XP”, makieta) - domyślnie pl-PL pisze „9850”.
+const XP = new Intl.NumberFormat('pl-PL', { useGrouping: 'always' });
 
-const nameOf = (entry: LeaderboardEntry) => `${entry.firstName}${entry.lastInitial ? ` ${entry.lastInitial}.` : ''}`;
+/** Imię i pełne nazwisko (D-346); konto bez nazwiska - imię z inicjałem. */
+const nameOf = (entry: LeaderboardEntry) => {
+  if (entry.lastName) return `${entry.firstName} ${entry.lastName}`;
+  return entry.lastInitial ? `${entry.firstName} ${entry.lastInitial}.` : entry.firstName;
+};
+const levelOf = (entry: LeaderboardEntry) => `Poziom ${entry.level} · ${levelName(entry.level)}`;
 
-/** Dopasowanie wyszukiwarki: imię z inicjałem albo dział, bez wielkości liter i polskich znaków. */
-const fold = (text: string) =>
-  text
-    .toLocaleLowerCase('pl-PL')
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .replace(/ł/g, 'l');
-const matches = (entry: LeaderboardEntry, query: string) => fold(`${nameOf(entry)} ${entry.department ?? ''}`).includes(fold(query));
-
-// Puchar podium (D-319): złoty, srebrny, brązowy wg miejsca (remis = ten sam kolor). Ikona w miękkim kółku - kolor ikony >= 3:1 do tła
-// kółka w obu motywach (element graficzny, WCAG 1.4.11; jasny: złoty amber-700 na amber-50 ~4,8:1, srebrny zinc-500 na zinc-100 ~4,4:1,
-// brązowy amber-800 na orange-50 ~6,7:1); miejsce słownie dla czytnika obok.
-const TROPHY: Record<1 | 2 | 3, string> = {
-  1: 'bg-amber-50 text-amber-700 dark:bg-amber-400/15 dark:text-amber-400',
-  2: 'bg-zinc-100 text-zinc-500 dark:bg-zinc-400/15 dark:text-zinc-300',
-  3: 'bg-orange-50 text-amber-800 dark:bg-orange-400/15 dark:text-orange-300',
+const EMPTY: Record<LeaderboardPeriod, { title: string; description: string }> = {
+  all: { title: 'Ranking jest jeszcze pusty', description: 'Ukończ pierwszy moduł, żeby zdobyć XP i pojawić się w rankingu.' },
+  month: { title: 'W tym miesiącu nikt jeszcze nie zdobył XP', description: 'Ukończ moduł, żeby zająć pierwsze miejsce.' },
+  week: { title: 'W tym tygodniu nikt jeszcze nie zdobył XP', description: 'Ukończ moduł, żeby zająć pierwsze miejsce.' },
 };
 
-// Ranking osób (D-309, D-310; układ D-319): miejsca 1-3 jako trzy równe karty z pucharem, od 4. miejsca jedna tabela w karcie (nagłówek,
-// cienkie linie między wierszami, stopka z licznikiem) z wyszukiwarką nad nią. Własna pozycja wyróżniona tłem akcentu - osobny wiersz, gdy
-// jest poza dziesiątką. Remis XP = to samo miejsce (liczy API). API zwraca wyłącznie dziesiątkę i własny wpis - wyszukiwarka filtruje te
-// wiersze (bez żądań), a stopka nie ma paginacji, bo nie ma kolejnych stron. `currentUserId` (z JWT, server-side) służy wyłącznie do wyróżnienia.
-export default function RankingBoard({ leaderboard, currentUserId }: { leaderboard: Leaderboard; currentUserId: string }) {
-  const [query, setQuery] = useState('');
-  const searchId = useId();
-  const tableId = useId();
+/**
+ * Ranking osób wg makiety „Ranking firmowy” (D-346, zastępuje podium z D-319): pierwsza osoba w szerokiej karcie ze złotym medalem, trzy
+ * następne w kartach, od piątej tabela. Medal i numer wynikają z miejsca z API (remis = ten sam medal), układ - z kolejności na liście.
+ * Własny wpis ma pigułkę „Ty”; poza dwudziestką - osobny wiersz na końcu tabeli. `streak` - dni nauki z rzędu, tylko na własnej karcie
+ * pierwszego miejsca (decyzja właściciela: cudzej serii nie pokazujemy).
+ */
+export default function RankingBoard({
+  leaderboard,
+  currentUserId,
+  period = 'all',
+  streak = null,
+}: {
+  leaderboard: Leaderboard;
+  /** Z JWT, odczytane na serwerze - wyłącznie do wyróżnienia. */
+  currentUserId: string;
+  period?: LeaderboardPeriod;
+  streak?: number | null;
+}) {
   const { top, me } = leaderboard;
   if (top.length === 0) {
     return (
-      <Card>
-        <EmptyState icon={Trophy} title="Ranking jest jeszcze pusty" description="Ukończ pierwszy moduł, żeby zdobyć XP i pojawić się w rankingu." />
+      <Card data-testid="ranking-empty">
+        <h2 className="sr-only">Ranking osób</h2>
+        <EmptyState icon={Trophy} {...EMPTY[period]} />
       </Card>
     );
   }
-  const podium = top.slice(0, 3);
-  const rest = top.slice(3);
+  const [first, ...others] = top;
+  const cards = others.slice(0, 3);
+  const rows = others.slice(3);
   const meOutsideTop = me && !top.some((entry) => entry.userId === me.userId) ? me : null;
-  const total = rest.length + (meOutsideTop ? 1 : 0);
-  const trimmed = query.trim();
-  const shownRest = trimmed ? rest.filter((entry) => matches(entry, trimmed)) : rest;
-  const shownMe = meOutsideTop && (!trimmed || matches(meOutsideTop, trimmed)) ? meOutsideTop : null;
-  const shown = shownRest.length + (shownMe ? 1 : 0);
+  const isMe = (entry: LeaderboardEntry) => entry.userId === currentUserId;
 
   return (
-    <section aria-labelledby="ranking-people-title" className="min-w-0" data-testid="ranking-board">
+    <section aria-labelledby="ranking-people-title" className="min-w-0 space-y-6" data-testid="ranking-board">
       <h2 id="ranking-people-title" className="sr-only">
         Ranking osób
       </h2>
-      <ol className="grid grid-cols-1 gap-4 md:grid-cols-3" aria-label="Podium" data-testid="ranking-podium">
-        {podium.map((entry) => (
-          <PodiumCard key={entry.userId} entry={entry} isMe={entry.userId === currentUserId} />
+      {/* Trzy karty w rzędzie dopiero od xl: przy 1024 px obok menu karta ma ~220 px i XP z modułami się nie mieszczą. */}
+      <ol className="grid grid-cols-1 gap-x-5 gap-y-6 xl:grid-cols-3" aria-label="Pierwsze miejsca">
+        <LeaderCard entry={first} isMe={isMe(first)} streak={isMe(first) ? streak : null} />
+        {cards.map((entry) => (
+          <PlaceCard key={entry.userId} entry={entry} isMe={isMe(entry)} />
         ))}
       </ol>
-      {total > 0 && (
-        <>
-          {/* Wspólne pole wyszukiwania (Fields.tsx) - ta sama ramka, placeholder i fokus co na listach admina. */}
-          <label htmlFor={searchId} className="sr-only">
-            Szukaj pracownika
-          </label>
-          <SearchInput
-            id={searchId}
-            name="szukaj"
-            autoComplete="off"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Szukaj pracownika…"
-            aria-controls={tableId}
-            className="mt-6 max-w-xs"
-          />
-          {/* Jedna karta: tabela + stopka. Bez overflow-hidden - dymki przypiętych odznak wychodzą nad wiersz (od lg). Na telefonie tabela
-              w najgorszym razie przewija się w swoim pudełku (overflow tylko poniżej md - ucina też w pionie). */}
-          <Card className="mt-3">
-            <div className="max-md:overflow-x-auto max-md:rounded-t-card">
-              <table id={tableId} className="w-full text-sm" data-testid="ranking-table">
-                <caption className="sr-only">Miejsca od 4. w rankingu</caption>
-                <thead>
-                  <tr className="border-b border-border text-left text-[13px] font-medium text-muted">
-                    <th scope="col" className="w-12 px-4 py-2.5 sm:w-16 sm:px-5">
-                      #<span className="sr-only"> Miejsce</span>
-                    </th>
-                    <th scope="col" className="px-2 py-2.5">
-                      Pracownik
-                    </th>
-                    <th scope="col" className="hidden px-2 py-2.5 md:table-cell">
-                      Dział
-                    </th>
-                    <th scope="col" className="hidden px-2 py-2.5 sm:table-cell">
-                      Poziom
-                    </th>
-                    <th scope="col" className="hidden px-2 py-2.5 lg:table-cell">
-                      Odznaki
-                    </th>
-                    <th scope="col" className="px-4 py-2.5 text-right sm:px-5">
-                      XP
-                    </th>
+      {(rows.length > 0 || meOutsideTop) && (
+        // Bez overflow-hidden - dymki przypiętych odznak wychodzą nad wiersz.
+        <Card>
+          <table className="w-full text-sm" data-testid="ranking-table">
+            <caption className="sr-only">Dalsze miejsca w rankingu</caption>
+            <thead>
+              <tr className="border-b border-border text-left text-[13px] text-muted">
+                <th scope="col" className="w-12 px-3 py-3.5 font-medium sm:w-28 sm:px-6">
+                  <span className="max-sm:sr-only">Pozycja</span>
+                  <span aria-hidden="true" className="sm:hidden">
+                    #
+                  </span>
+                </th>
+                <th scope="col" className="px-2 py-3.5 font-medium">
+                  Pracownik
+                </th>
+                <th scope="col" className="hidden px-2 py-3.5 font-medium md:table-cell md:w-[19%]">
+                  Dział
+                </th>
+                <th scope="col" className="hidden px-2 py-3.5 font-medium sm:table-cell sm:w-[15%]">
+                  Moduły
+                </th>
+                <th scope="col" className="px-3 py-3.5 font-medium max-sm:text-right sm:w-[15%] sm:pr-6">
+                  Punkty XP
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {rows.map((entry) => (
+                <RankingRow key={entry.userId} entry={entry} isMe={isMe(entry)} />
+              ))}
+              {meOutsideTop && (
+                <>
+                  <tr aria-hidden="true">
+                    <td colSpan={5} className="py-1 text-center text-xs font-bold leading-none text-muted">
+                      ⋯
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {shownRest.map((entry) => (
-                    <RankingRow key={entry.userId} entry={entry} isMe={entry.userId === currentUserId} />
-                  ))}
-                  {shownMe && (
-                    <>
-                      {shownRest.length > 0 && (
-                        <tr aria-hidden="true">
-                          <td colSpan={6} className="py-1 text-center text-xs font-bold leading-none text-muted">
-                            ⋯
-                          </td>
-                        </tr>
-                      )}
-                      <RankingRow entry={shownMe} isMe />
-                    </>
-                  )}
-                  {shown === 0 && (
-                    <tr>
-                      <td colSpan={6} className="px-5 py-6 text-center text-muted">
-                        Nikt w tabeli nie pasuje do „{trimmed}”.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border px-5 py-3 text-[13px] text-muted">
-              <p role="status" aria-live="polite" className="tabular-nums" data-testid="ranking-count">
-                {trimmed ? `Wyświetlono ${shown} z ${total} w tabeli` : meOutsideTop ? 'Pierwsza dziesiątka organizacji i Twoje miejsce' : 'Pierwsza dziesiątka organizacji'}
-              </p>
-              <p>Ta sama liczba XP to to samo miejsce.</p>
-            </div>
-          </Card>
-        </>
+                  <RankingRow entry={meOutsideTop} isMe />
+                </>
+              )}
+            </tbody>
+          </table>
+        </Card>
       )}
     </section>
   );
 }
 
-function PodiumCard({ entry, isMe }: { entry: LeaderboardEntry; isMe: boolean }) {
-  const place = Math.min(Math.max(entry.rank, 1), 3) as 1 | 2 | 3;
-  // Mocniejsza neutralna ramka dla 1. miejsca i dla własnej karty („Ty” rozróżnia pigułka); pozostałe - zwykła ramka karty (D-343).
-  const highlighted = isMe || entry.rank === 1;
+function Name({ entry, isMe, className = '' }: { entry: LeaderboardEntry; isMe: boolean; className?: string }) {
+  return (
+    <p className={`flex min-w-0 items-center gap-2 font-semibold text-ink ${className}`}>
+      <span className="min-w-0 break-words" data-testid="leaderboard-name">
+        {nameOf(entry)}
+      </span>
+      {isMe && <Pill tone="acc">Ty</Pill>}
+    </p>
+  );
+}
+
+const initialsOf = (entry: LeaderboardEntry) => initialsFrom(entry.firstName, entry.lastName ?? entry.lastInitial, '');
+
+function modulesLabel({ modules }: LeaderboardEntry) {
+  return `${modules.completed}/${modules.total} ${plural(modules.total, 'modułu', 'modułów', 'modułów')}`;
+}
+
+function LeaderCard({ entry, isMe, streak }: { entry: LeaderboardEntry; isMe: boolean; streak: number | null }) {
   return (
     <li
-      className={`card-surface flex min-w-0 flex-col justify-between gap-4 rounded-card border bg-surface p-5 ${
-        highlighted ? 'border-border-strong' : 'border-border'
-      }`}
-      data-testid="podium-card"
+      className="card-surface relative flex min-w-0 flex-col gap-5 rounded-card border border-border bg-surface p-5 sm:p-6 xl:col-span-3 xl:flex-row xl:items-center xl:justify-between xl:pr-24"
+      data-testid="leader-card"
       data-me={isMe || undefined}
-      data-highlighted={highlighted || undefined}
     >
-      <div className="flex min-w-0 items-center gap-3">
-        {/* Bez cyfry (decyzja właściciela, D-319): miejsce w dymku po najechaniu (`title`) i słownie dla czytnika. */}
-        <span
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${TROPHY[place]}`}
-          title={`Miejsce ${entry.rank}`}
-          data-testid="podium-trophy"
-          data-place={place}
-        >
-          <Trophy className="h-5 w-5" aria-hidden="true" />
-          <span className="sr-only">Miejsce {entry.rank}</span>
+      <div className="flex min-w-0 items-center gap-4 sm:gap-6">
+        <Medal rank={entry.rank} size="lg" />
+        <span className="relative hidden shrink-0 rounded-full p-1 ring-2 ring-accent sm:block">
+          <AvatarDisplay avatarUrl={entry.avatarUrl} size="lg" initials={initialsOf(entry)} userId={entry.userId} />
+          <span aria-hidden="true" className="absolute bottom-0.5 right-0.5 h-5 w-5 rounded-full border-2 border-surface bg-accent" />
         </span>
-        <AvatarDisplay avatarUrl={entry.avatarUrl} size="sm" initials={initialsFrom(entry.firstName, entry.lastInitial, '')} userId={entry.userId} />
         <div className="min-w-0">
-          <p className="flex items-center gap-2 font-semibold">
-            <span className="truncate" data-testid="leaderboard-name">
-              {nameOf(entry)}
-            </span>
-            {isMe && <Pill tone="acc">Ty</Pill>}
-          </p>
-          {/* Dział tylko, gdy karty są jedna pod drugą (pełna szerokość, jak wiersze niżej); od md trzy w rzędzie - sam poziom (makieta). */}
-          <p className="truncate text-xs tabular-nums text-muted">
-            Poziom {entry.level}
-            {entry.department && <span className="md:hidden"> · {entry.department}</span>}
-          </p>
+          <Name entry={entry} isMe={isMe} className="text-xl" />
+          {entry.department && <p className="mt-0.5 break-words text-sm text-muted">{entry.department}</p>}
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-accent-soft px-2.5 py-1 text-sm font-semibold text-accent-ink">{levelOf(entry)}</span>
+            {/* Telefon: zawsze we własnej linii - obok poziomu dymek z nazwą wychodził poza ekran. */}
+            <PinnedBadges pinned={entry.pinned} className="max-sm:w-full" />
+          </div>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <p className="whitespace-nowrap text-2xl font-bold tabular-nums tracking-[-0.01em]" data-testid="podium-xp">
+      <ul className="flex flex-wrap items-center gap-x-7 gap-y-2 pr-16 text-base tabular-nums text-ink-2 sm:text-lg xl:shrink-0 xl:pr-0" aria-label="Wynik">
+        <li className="flex items-center gap-2 whitespace-nowrap font-semibold text-ink" data-testid="place-xp">
+          <Bolt size={20} aria-hidden="true" />
           {XP.format(entry.xp)} XP
-        </p>
+        </li>
+        <li className="flex items-center gap-2 whitespace-nowrap">
+          <BookOpen size={20} aria-hidden="true" />
+          {modulesLabel(entry)}
+        </li>
+        {streak !== null && streak > 0 && (
+          <li className="flex items-center gap-2 whitespace-nowrap" data-testid="leader-streak">
+            <Flame size={20} aria-hidden="true" />
+            {streak} {plural(streak, 'dzień', 'dni', 'dni')} serii
+          </li>
+        )}
+      </ul>
+      {/* Wstęga z koroną w rogu; własne pudełko z obcięciem, żeby karta nie ucinała dymków odznak. */}
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-card">
+        <svg viewBox="0 0 100 100" className="absolute bottom-0 right-0 h-20 w-20 text-accent xl:h-24 xl:w-24">
+          <path d="M0 100L100 0v66l-34 34z" fill="currentColor" />
+          <g transform="translate(66 66) rotate(-45)" fill="#fff">
+            <path d="M-11 4L-14-8l8 5 6-9 6 9 8-5-3 12z" strokeLinejoin="round" stroke="#fff" strokeWidth="1.5" />
+            <rect x="-11.5" y="7.5" width="23" height="3.5" rx="1.5" />
+          </g>
+        </svg>
+      </span>
+    </li>
+  );
+}
+
+function PlaceCard({ entry, isMe }: { entry: LeaderboardEntry; isMe: boolean }) {
+  return (
+    <li className="card-surface flex min-w-0 flex-col justify-between rounded-card border border-border bg-surface p-5 sm:p-6" data-testid="place-card" data-me={isMe || undefined}>
+      <div className="flex min-w-0 items-center gap-4">
+        <AvatarDisplay avatarUrl={entry.avatarUrl} size="card" initials={initialsOf(entry)} userId={entry.userId} neutral />
+        <div className="min-w-0 flex-1">
+          <Name entry={entry} isMe={isMe} />
+          <p className="mt-0.5 text-sm font-medium text-accent-ink">{levelOf(entry)}</p>
+          {entry.department && <p className="mt-0.5 break-words text-sm text-muted">{entry.department}</p>}
+        </div>
+        <Medal rank={entry.rank} />
+      </div>
+      <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4 font-semibold tabular-nums">
+        <span className="whitespace-nowrap" data-testid="place-xp">
+          {XP.format(entry.xp)} XP
+        </span>
         <PinnedBadges pinned={entry.pinned} />
+        <span className="whitespace-nowrap">{modulesLabel(entry)}</span>
       </div>
     </li>
   );
 }
 
 function RankingRow({ entry, isMe }: { entry: LeaderboardEntry; isMe: boolean }) {
-  // D-343: własny wiersz na neutralnym szarym tle (jak lider działów), nie na fioletowym.
+  // D-343: własny wiersz na neutralnym szarym tle, nie na fioletowym.
   const cell = isMe ? 'bg-hover' : '';
   return (
     <tr data-testid="ranking-row" data-me={isMe || undefined}>
-      <td className={`${cell} px-4 py-3 font-semibold tabular-nums text-muted sm:px-5`}>{entry.rank}</td>
-      {/* Poniżej md: max-w-0 + w-full - komórka bierze resztę szerokości i NIE rośnie do szerokości treści, więc druga linia (poziom ·
-          dział) skraca się wielokropkiem zamiast rozpychać tabelę poza ekran. Od md kolumny dzielą szerokość wg treści (makieta). */}
-      <td className={`${cell} px-2 py-3 max-md:w-full max-md:max-w-0`}>
-        <div className="flex min-w-0 items-center gap-2.5">
-          <AvatarDisplay avatarUrl={entry.avatarUrl} size="sm" initials={initialsFrom(entry.firstName, entry.lastInitial, '')} userId={entry.userId} />
-          <div className="min-w-0">
-            <p className="flex items-center gap-2 font-medium">
-              <span className="truncate" data-testid="leaderboard-name">
-                {nameOf(entry)}
+      <td className={`${cell} px-3 py-3.5 font-semibold tabular-nums text-muted sm:px-6`}>{entry.rank}</td>
+      <td className={`${cell} px-2 py-3.5`}>
+        <div className="flex min-w-0 items-center gap-3">
+          <AvatarDisplay avatarUrl={entry.avatarUrl} size="sm" initials={initialsOf(entry)} userId={entry.userId} neutral />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <Name entry={entry} isMe={isMe} />
+              <PinnedBadges pinned={entry.pinned} className="max-sm:hidden" />
+            </div>
+            <p className="mt-0.5 text-[13px] text-muted">{levelOf(entry)}</p>
+            {/* Telefon: dział i moduły pod nazwiskiem (kolumny są ukryte). */}
+            <p className="mt-0.5 break-words text-[13px] text-muted md:hidden">
+              {entry.department}
+              <span className="sm:hidden">
+                {entry.department ? ' · ' : ''}
+                {modulesLabel(entry)}
               </span>
-              {isMe && <Pill tone="acc">Ty</Pill>}
-            </p>
-            {/* Telefon: poziom i dział pod imieniem (kolumny są ukryte). */}
-            <p className="truncate text-xs text-muted md:hidden">
-              <span className="sm:hidden">Poziom {entry.level}</span>
-              {entry.department && (
-                <>
-                  <span className="sm:hidden"> · </span>
-                  {entry.department}
-                </>
-              )}
             </p>
           </div>
         </div>
       </td>
-      <td className={`${cell} hidden whitespace-nowrap px-2 py-3 text-ink-2 md:table-cell`}>{entry.department ?? '–'}</td>
-      <td className={`${cell} hidden px-2 py-3 tabular-nums sm:table-cell`}>{entry.level}</td>
-      <td className={`${cell} hidden whitespace-nowrap px-2 py-3 lg:table-cell`}>
-        <PinnedBadges pinned={entry.pinned} />
+      <td className={`${cell} hidden break-words px-2 py-3.5 text-ink-2 md:table-cell`}>{entry.department ?? '–'}</td>
+      <td className={`${cell} hidden whitespace-nowrap px-2 py-3.5 tabular-nums text-ink-2 sm:table-cell`}>
+        {entry.modules.completed} / {entry.modules.total}
       </td>
-      <td className={`${cell} whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums sm:px-5`}>{XP.format(entry.xp)}</td>
+      <td className={`${cell} whitespace-nowrap px-3 py-3.5 font-semibold tabular-nums max-sm:text-right sm:pr-6`} data-testid="place-xp">
+        {XP.format(entry.xp)} XP
+      </td>
     </tr>
   );
 }

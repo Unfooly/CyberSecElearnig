@@ -3520,10 +3520,11 @@ try {
     }
   }
 
-  // Ranking (D-310, /dev/ranking-harness): (k1) podium 3 karty, wiersze od 4. + separator + własny wiersz (Ty na 14.); w wariancie
-  // `podium` „Ty” w karcie 3. z ramką; (k2) przypięte odznaki 24 px, stuknięcie pokazuje nazwę w ekranie; (k3) liga działów - 4 wiersze,
-  // „Twój dział”, przełącznik okresu zmienia liczby, przyciski >= 44 px; (k4) karty podium i wiersze mieszczą się w szerokości (bez
-  // ucinania XP), strona bez poziomego przewijania; (k5) `unavailable` - komunikat zamiast rankingu osób; (k6) bez błędów konsoli.
+  // Ranking (D-346, /dev/ranking-harness): (k1) karta 1. miejsca, 3 karty następnych, tabela od 5. + separator + własny wiersz (Ty na 34.);
+  // w wariancie `leader` „Ty” w karcie 1. miejsca z serią; (k2) przypięte odznaki 24 px, stuknięcie pokazuje nazwę w ekranie; (k3) liga
+  // działów pod rankingiem - 4 wiersze, „Twój dział”, przełącznik okresu zmienia liczby, przyciski >= 44 px; (k4) karty, baner i wiersze
+  // mieszczą się w szerokości (bez ucinania nazwisk i XP), strona bez poziomego przewijania; (k5) `unavailable` i `empty` - komunikat
+  // zamiast rankingu osób; (k6) bez błędów konsoli.
   // Wszystkie widoki, także 1024x768 (lg z menu bocznym - tam pierwsza wersja się rozjeżdżała, przegląd PR 11b) i 1280x800 (xl).
   for (const viewport of runs('ranking') ? [...VIEWPORTS, { name: '1280x800', width: 1280, height: 800 }] : []) {
     const context = await browser.newContext({
@@ -3537,52 +3538,65 @@ try {
     page.on('console', (message) => {
       if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 200));
     });
-    for (const state of ['', 'podium', 'tie', 'unavailable']) {
+    for (const state of ['', 'leader', 'tie', 'empty', 'unavailable']) {
       consoleErrors = [];
       const label = `${viewport.name} / ranking${state ? ` (${state})` : ''}`;
       await page.goto(`${WEB}/dev/ranking-harness${state ? `?state=${state}` : ''}`);
       await page.getByTestId('department-league').waitFor();
       if (state === 'unavailable') {
         if (!(await page.getByTestId('ranking-unavailable').isVisible())) fail(`${label}: (k5) brak komunikatu „Ranking pojawi się wkrótce”.`);
-        if ((await page.getByTestId('podium-card').count()) > 0) fail(`${label}: (k5) podium mimo niedostępnego rankingu.`);
+        if ((await page.getByTestId('leader-card').count()) > 0) fail(`${label}: (k5) karta 1. miejsca mimo niedostępnego rankingu.`);
         if (!(await page.getByTestId('department-league-empty').isVisible())) fail(`${label}: (k5) liga działów nie pokazuje braku danych.`);
+      } else if (state === 'empty') {
+        if (!(await page.getByTestId('ranking-empty').isVisible())) fail(`${label}: (k5) brak komunikatu o pustym tygodniu.`);
+        if (!(await page.getByTestId('ranking-toolbar').isVisible())) fail(`${label}: (k5) pusty tydzień bez przełącznika okresu.`);
       } else {
-        const podium = page.getByTestId('podium-card');
-        if ((await podium.count()) !== 3) fail(`${label}: (k1) kart podium ${await podium.count()} zamiast 3.`);
+        const leader = page.getByTestId('leader-card');
+        const cards = page.getByTestId('place-card');
+        if ((await leader.count()) !== 1 || (await cards.count()) !== 3) fail(`${label}: (k1) kart ${await leader.count()}+${await cards.count()} zamiast 1+3.`);
         const rows = page.getByTestId('ranking-row');
-        const expectedRows = state === 'podium' ? 7 : 8;
+        const expectedRows = state === 'leader' ? 16 : 17;
         if ((await rows.count()) !== expectedRows) fail(`${label}: (k1) wierszy ${await rows.count()} zamiast ${expectedRows}.`);
-        const meHolder = state === 'podium' ? podium.nth(2) : rows.last();
+        const meHolder = state === 'leader' ? leader : rows.last();
         if ((await meHolder.getAttribute('data-me')) !== 'true') fail(`${label}: (k1) „Ty” nie tam, gdzie powinien.`);
+        if ((await page.getByTestId('leader-streak').count()) !== (state === 'leader' ? 1 : 0)) fail(`${label}: (k1) seria nie tylko na własnej karcie 1. miejsca.`);
         if (state === 'tie') {
-          const podiumRanks = await podium.evaluateAll((cards) => cards.map((card) => card.textContent?.match(/Miejsce\s*(\d+)/)?.[1]));
+          const places = await page.locator('[data-testid="medal"]').evaluateAll((medals) => medals.map((medal) => medal.getAttribute('data-place')));
           const firstRowRank = (await rows.first().locator('td').first().textContent())?.trim();
-          if (podiumRanks.join(',') !== '1,2,2' || firstRowRank !== '4') fail(`${label}: (k1) remis: podium ${podiumRanks.join(',')}, pierwszy wiersz ${firstRowRank}.`);
+          if (places.join(',') !== '1,2,2,4' || firstRowRank !== '5') fail(`${label}: (k1) remis: medale ${places.join(',')}, pierwszy wiersz ${firstRowRank}.`);
         }
-        // (k4) nic nie ucięte i nic nie wchodzi pod sąsiednią kolumnę: imiona w całości, XP na podium w jednej linii i w karcie, tabela
-        // nie szersza niż sekcja rankingu i (gdy liga stoi obok) kończy się przed ligą.
+        // (k4) nic nie ucięte: nazwiska w całości, XP w jednej linii i w karcie, treść banera w banerze i nie na pucharach, tabela nie
+        // szersza niż sekcja rankingu, liga pod rankingiem.
         const geometry = await page.evaluate(() => {
           const issues = [];
           const rect = (el) => el.getBoundingClientRect();
           for (const name of document.querySelectorAll('[data-testid="leaderboard-name"]')) {
-            if (name.scrollWidth > name.clientWidth + 1) issues.push(`imię ucięte: ${name.textContent}`);
+            if (name.scrollWidth > name.clientWidth + 1) issues.push(`nazwisko ucięte: ${name.textContent}`);
           }
-          for (const card of document.querySelectorAll('[data-testid="podium-card"]')) {
-            const xp = card.querySelector('[data-testid="podium-xp"]');
-            if (!xp) continue;
-            const lineHeight = parseFloat(getComputedStyle(xp).lineHeight);
-            if (rect(xp).height > lineHeight * 1.5) issues.push(`XP w dwóch liniach: ${xp.textContent}`);
-            if (rect(xp).right > rect(card).right + 1) issues.push(`XP poza kartą: ${xp.textContent}`);
+          for (const card of document.querySelectorAll('[data-testid="leader-card"], [data-testid="place-card"]')) {
+            // Wszystko w karcie (także medal, moduły i seria) mieści się w jej szerokości.
+            for (const el of card.querySelectorAll('[data-testid], span, p, li')) {
+              if (rect(el).width > 0 && (rect(el).right > rect(card).right + 1 || rect(el).left < rect(card).left - 1)) issues.push(`poza kartą: ${el.textContent?.slice(0, 40)}`);
+            }
           }
+          const banner = document.querySelector('[data-testid="ranking-banner"]');
+          const texts = [...banner.querySelectorAll('h1, p')].map((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return range.getBoundingClientRect();
+          });
+          for (const img of banner.querySelectorAll('img')) {
+            const r = rect(img);
+            if (r.width > 0 && texts.some((t) => t.left < r.right && t.right > r.left && t.top < r.bottom && t.bottom > r.top)) issues.push('tekst banera wchodzi na puchar');
+          }
+          if (texts.some((t) => t.left < rect(banner).left || t.right > rect(banner).right)) issues.push('tekst wychodzi poza baner');
           const board = document.querySelector('[data-testid="ranking-board"]');
           const table = document.querySelector('[data-testid="ranking-table"]');
           const league = document.querySelector('[data-testid="department-league"]');
           if (board && table) {
             if (table.scrollWidth > table.parentElement.clientWidth + 1) issues.push(`tabela szersza niż jej pudełko (${table.scrollWidth} > ${table.parentElement.clientWidth})`);
             if (rect(table).right > rect(board).right + 1) issues.push('tabela wychodzi poza sekcję rankingu');
-            if (league && rect(league).top < rect(board).bottom && rect(league).left > rect(board).left && rect(table).right > rect(league).left - 1) {
-              issues.push('tabela wchodzi pod ligę działów');
-            }
+            if (league && rect(league).top < rect(board).bottom) issues.push('liga działów nie stoi pod rankingiem');
           }
           return issues;
         });
@@ -3592,12 +3606,12 @@ try {
           imgs.filter((img) => img.getBoundingClientRect().width > 0).map((img) => img.getBoundingClientRect().width),
         );
         if (minis.length === 0 || minis.some((w) => Math.abs(w - 24) > 0.5)) fail(`${label}: (k2) miniatury: ${JSON.stringify(minis.slice(0, 4))}.`);
-        const firstBadge = podium.first().getByTestId('pinned-badge').first();
+        const firstBadge = leader.getByTestId('pinned-badge').first();
         await firstBadge.click();
-        const tip = await podium.first().getByRole('tooltip').boundingBox();
+        const tip = await leader.getByRole('tooltip').boundingBox();
         if (!tip || tip.x < -1 || tip.x + tip.width > viewport.width + 1) fail(`${label}: (k2) nazwa odznaki po stuknięciu poza ekranem.`);
         await page.keyboard.press('Escape');
-        // (k2) dymek odznaki w wierszu tabeli (kolumna Odznaki od lg): widoczny w całości, nie ucięty przez pudełko tabeli.
+        // (k2) dymek odznaki w wierszu tabeli (przy nazwisku od sm): widoczny w całości, nie ucięty przez pudełko tabeli.
         const rowBadge = rows.locator('[data-testid="pinned-badge"]').first();
         if (await rowBadge.isVisible()) {
           await rowBadge.click();
@@ -3623,6 +3637,8 @@ try {
         if (before === after) fail(`${label}: (k3) przełącznik „Cały czas” nie zmienił danych.`);
         await league.getByRole('button', { name: 'Q4 2026' }).click();
       }
+      // Zrzut od góry strony (baner i karty) - klikanie ligi działów przewinęło stronę na dół.
+      await page.evaluate(() => window.scrollTo(0, 0));
       await shot(page, `${viewport.name}-ranking${state ? `-${state}` : ''}`);
       const overflowX = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (overflowX > 1) fail(`${label}: (k4) strona przewija się w poziomie o ${overflowX}px.`);

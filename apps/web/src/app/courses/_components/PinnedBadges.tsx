@@ -53,7 +53,7 @@ export default function PinnedBadges({ pinned, className = '' }: { pinned: Pinne
               // na 844 px, D-319) i wyśrodkowany dymek wychodził poza ekran.
               <span
                 role="tooltip"
-                className={`absolute bottom-full z-20 mb-1 ${index === 0 ? 'left-0' : 'left-1/2 -translate-x-1/2'} whitespace-nowrap rounded-btn border border-border bg-surface px-2 py-1 text-xs font-semibold text-ink shadow-card`}
+                className={`absolute bottom-full z-20 mb-1 ${index === 0 ? 'left-0' : 'left-1/2 -translate-x-1/2'} w-max whitespace-nowrap rounded-btn border border-border bg-surface px-2 py-1 text-xs font-semibold text-ink shadow-card max-sm:max-w-[9rem] max-sm:whitespace-normal`}
               >
                 {badge.title}
               </span>

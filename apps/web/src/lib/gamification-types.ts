@@ -116,29 +116,49 @@ export function activityPageOf(data: unknown): ActivityPage | null {
   return { items, nextCursor: typeof record.nextCursor === 'string' ? record.nextCursor : null };
 }
 
-/** Wpis rankingu organizacji (D-112): imię i inicjał nazwiska, bez działu. */
+/** Wpis rankingu organizacji (D-112, D-346). */
 export interface LeaderboardEntry {
   rank: number;
   userId: string;
   firstName: string;
+  /** Pełne nazwisko (D-346); null - konto bez nazwiska (wtedy inicjał). */
+  lastName: string | null;
   lastInitial: string;
   avatarUrl: string | null;
   level: number;
+  /** XP w wybranym okresie (`all` - łączne). */
   xp: number;
+  /** Ukończone moduły z całego katalogu (mianownik ten sam dla wszystkich) - zawsze za cały czas. */
+  modules: { completed: number; total: number };
   pinned: PinnedAchievement[];
   /** Nazwa działu (D-309) - tylko dla działu od 5 aktywnych osób, inaczej null. */
   department: string | null;
 }
 
+/** Okres rankingu osób (D-346): cały czas, bieżący miesiąc, bieżący tydzień od poniedziałku (strefa organizacji). */
+export type LeaderboardPeriod = 'all' | 'month' | 'week';
+
 /**
- * Ranking: pierwsza dziesiątka + pozycja pytającego; `enabled: false` - admin organizacji wyłączył ranking; `available: false` -
- * organizacja (albo dział) poniżej 5 aktywnych osób (D-309). Remis XP = to samo miejsce.
+ * Ranking: pierwsza dwudziestka + pozycja pytającego; `enabled: false` - admin organizacji wyłączył ranking; `available: false` -
+ * organizacja (albo wybrany dział) poniżej 5 aktywnych osób (D-309). Remis XP = to samo miejsce. W miesiącu i tygodniu są tylko osoby,
+ * które zdobyły XP (`me: null` - pytający nie zdobył).
  */
 export interface Leaderboard {
   enabled: boolean;
   available: boolean;
+  /** Aktywne osoby w zakresie rankingu („#1 z 42”). */
+  total: number;
+  /** Działy do filtra - tylko od 5 aktywnych osób. */
+  departments: { id: string; name: string }[];
   top: LeaderboardEntry[];
   me: LeaderboardEntry | null;
+}
+
+/** Dni nauki z rzędu pytającego (GET /gamification/streak, D-345). */
+export interface LearningStreak {
+  current: number;
+  longest: number;
+  learnedToday: boolean;
 }
 
 export type DepartmentPeriod = 'quarter' | 'all';

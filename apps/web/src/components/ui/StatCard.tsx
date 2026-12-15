@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { IconComponent } from '@/components/icons';
 
 /**
- * Karta liczby nad listą (makiety „new desig” Zespół i Szkolenia, D-329): etykieta z neutralną ikoną w prawym rogu, duża liczba
+ * Liczba nad listą (makiety „new desig” Zespół i Szkolenia, D-329; układ D-343): etykieta z małą neutralną ikoną, liczba
  * (`tabular-nums`), obok opcjonalna pigułka, pod spodem opcjonalnie pasek (`extra`) i krótki opis. `value` null = jeszcze nie wczytano
  * (kreska, dla czytnika „brak danych”). Grupa z nazwą = etykieta, więc czytnik ogłasza „Aktywni, 41, 93,2% wszystkich”.
  */
@@ -23,13 +23,15 @@ export default function StatCard({
   detail?: ReactNode;
 }) {
   return (
-    <div role="group" aria-label={label} className="card-surface flex min-h-[112px] min-w-0 flex-col rounded-card border border-border bg-surface p-4 shadow-card sm:min-h-[124px] sm:p-5">
-      <p className="flex items-start justify-between gap-3 text-[13px] leading-snug text-muted">
+    // D-343 etap 2: komórka wspólnego paska (`StatGrid`), nie osobna karta - bez własnej ramki, promienia i stałej wysokości; mała ikona
+    // przy etykiecie zamiast ozdobnika w rogu.
+    <div role="group" aria-label={label} className="flex min-w-0 flex-col bg-surface px-4 py-3.5 sm:px-5 sm:py-4">
+      <p className="flex items-center gap-1.5 text-[13px] leading-snug text-muted">
+        <Icon size={15} aria-hidden="true" className="shrink-0 text-muted" />
         <span className="min-w-0">{label}</span>
-        <Icon size={18} aria-hidden="true" className="shrink-0 text-muted" />
       </p>
-      <p className="flex flex-wrap items-center gap-2.5 pt-3">
-        <span className="text-[26px] font-bold leading-none tracking-[-0.02em] [font-variant-numeric:tabular-nums]">
+      <p className="flex flex-wrap items-center gap-2.5 pt-2">
+        <span className="text-[22px] font-semibold leading-none tracking-[-0.02em] [font-variant-numeric:tabular-nums]">
           {value ?? (
             <>
               <span aria-hidden="true">–</span>
@@ -39,8 +41,8 @@ export default function StatCard({
         </span>
         {badge}
       </p>
-      {extra && <div className="mt-3">{extra}</div>}
-      {detail && <p className="mt-2.5 line-clamp-2 text-[13px] leading-snug text-muted">{detail}</p>}
+      {extra && <div className="mt-2.5">{extra}</div>}
+      {detail && <p className="mt-1.5 line-clamp-2 text-[13px] leading-snug text-muted">{detail}</p>}
     </div>
   );
 }
@@ -52,10 +54,13 @@ const GRID_COLUMNS = {
   3: 'grid-cols-1 sm:grid-cols-3',
 } as const;
 
-/** Siatka kart nad listą. */
+/**
+ * Pasek liczb nad listą (D-343 etap 2; wcześniej osobne karty): jedna ramka, komórki rozdzielone linią 1 px - linie to tło `border`
+ * widoczne w odstępach siatki (`gap-px`), więc działają tak samo przy 1, 2, 3 i 4 kolumnach.
+ */
 export function StatGrid({ label, columns = 4, children }: { label: string; columns?: keyof typeof GRID_COLUMNS; children: ReactNode }) {
   return (
-    <section aria-label={label} className={`mb-6 grid gap-3 sm:gap-4 ${GRID_COLUMNS[columns]}`}>
+    <section aria-label={label} className={`mb-6 grid gap-px overflow-hidden rounded-card border border-border bg-border ${GRID_COLUMNS[columns]}`}>
       {children}
     </section>
   );

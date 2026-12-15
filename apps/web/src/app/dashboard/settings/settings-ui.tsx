@@ -63,10 +63,9 @@ export function SettingsSection({
       className="grid grid-cols-1 gap-x-8 gap-y-4 py-8 first:pt-0 lg:grid-cols-12"
     >
       <div className="min-w-0 lg:col-span-4">
-        <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-raised text-muted">
-          <Icon className="h-4 w-4" aria-hidden="true" />
-        </span>
-        <div className="mt-3 flex items-center gap-2">
+        {/* D-343 etap 2: mała ikona w linii tytułu zamiast osobnego kafelka z ramką nad tytułem. */}
+        <div className="flex items-center gap-2">
+          <Icon className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
           <Heading id={`${id}-tytul`} className="text-base font-semibold text-ink">
             {title}
           </Heading>

@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { FOCUS_RING } from '@/components/ui/Button';
 import { contentAssetUrl } from '@/lib/content-assets';
 import type { CourseAssignmentSummary } from '@/lib/courses-types';
-import { plural } from '@/lib/plural';
 import { categoryIcon } from './CourseCategoryIcon';
 import CourseThumbnail from './CourseThumbnail';
 import { blocksProgress, isStarted } from './NextCaseHero';
@@ -45,11 +44,14 @@ function StatusPill({ course, text }: { course: CourseAssignmentSummary; text: s
   );
 }
 
-/** Wiersz metadanych: czas i bloki (moduł bez bloków - sam czas). */
+/** Wiersz metadanych: sam czas (liczba bloków zdjęta z karty - prośba właściciela 2026-12-15; postęp niesie pasek i pigułka statusu). */
 function metaText(course: CourseAssignmentSummary): string {
-  if (course.totalBlocks <= 0) return `${course.durationMinutes} min`;
-  const done = course.status === 'COMPLETED' ? course.totalBlocks : blocksProgress(course).done;
-  return `${course.durationMinutes} min · ${done} z ${course.totalBlocks} ${plural(course.totalBlocks, 'bloku', 'bloków', 'bloków')}`;
+  return `${course.durationMinutes} min`;
+}
+
+/** Podpis pod paskiem zamiast procentu (prośba właściciela 2026-12-15): czy moduł jest obowiązkowy - z przypisania (API). */
+function mandatoryText(course: CourseAssignmentSummary): string {
+  return course.mandatory ? 'Obowiązkowy' : 'Opcjonalny';
 }
 
 // Wysuwanie tylko z kursorem (hover: hover) i przy fokusie z klawiatury; na dotyku panel stoi w miejscu, a karta i tak otwiera moduł.
@@ -61,8 +63,8 @@ const EXPAND_DESCRIPTION = '[@media(hover:hover)]:group-hover:line-clamp-3 group
 
 /**
  * Karta modułu z wysuwanym opisem („slide-up reveal”, D-340 - prośba właściciela): cała karta to jeden link, stała wysokość. U góry szara
- * warstwa z miniaturą modułu albo ikoną tematu (na hover przygasa), w rogach pigułka statusu i „+X XP” (z API). Niżej biały panel: czas
- * i bloki, tytuł, opis w 1 linii, pasek i wiersz „X% · Kontynuuj →”; na hover (z kursorem) i przy fokusie panel wysuwa się prawie do góry
+ * warstwa z miniaturą modułu albo ikoną tematu (na hover przygasa), w rogach pigułka statusu i „+X XP” (z API). Niżej biały panel: czas,
+ * tytuł, opis w 1 linii, pasek i wiersz „Obowiązkowy/Opcjonalny · Kontynuuj →”; na hover (z kursorem) i przy fokusie panel wysuwa się prawie do góry
  * karty (pod pigułki), tytuł do 2 linii, opis do 3. Bez pełnego fioletu - jedyne pełne CTA jest w „Aktualnej misji”. Aktywny moduł z fioletową ramką.
  */
 export default function CourseCard({ course, contentBase, active = false }: { course: CourseAssignmentSummary; contentBase: string; active?: boolean }) {
@@ -76,12 +78,13 @@ export default function CourseCard({ course, contentBase, active = false }: { co
   // Ukończony moduł - bez „+X XP”: nagroda już zdobyta, pigułka sugerowałaby, że jest jeszcze do wzięcia.
   const xp = !completed && typeof course.completionXp === 'number' && course.completionXp > 0 ? course.completionXp : null;
   const meta = metaText(course);
+  const mandatory = mandatoryText(course);
   const hasCover = contentAssetUrl(contentBase, course.thumbnail, 'image') !== null;
 
   return (
     <Link
       href={`/courses/${course.courseId}`}
-      aria-label={`${course.title}. ${status}. ${meta}. ${action}`}
+      aria-label={`${course.title}. ${status}. ${meta}. ${mandatory}. ${action}`}
       aria-describedby={description ? `course-${course.assignmentId}-description` : undefined}
       data-active={active || undefined}
       className={`card-surface group relative block h-[248px] overflow-hidden rounded-card border bg-surface transition-colors ${FOCUS_RING} ${
@@ -122,7 +125,7 @@ export default function CourseCard({ course, contentBase, active = false }: { co
             {percent > 0 && <span className={`block h-full rounded-full ${completed ? 'bg-success' : 'bg-accent'}`} style={{ width: `${percent}%` }} />}
           </span>
           <span className="mt-2 flex items-center justify-between gap-2 text-xs">
-            <span className="font-medium text-muted [font-variant-numeric:tabular-nums]">{percent}%</span>
+            <span className="font-medium text-muted">{mandatory}</span>
             <span className={`font-semibold ${completed ? 'text-ink' : 'text-accent-ink'}`}>{action} →</span>
           </span>
         </span>

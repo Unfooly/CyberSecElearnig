@@ -2357,3 +2357,13 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
      na pierwszy nowo dociągnięty wiersz albo na panel okna, test.
   3. Okno historii zeruje padding panelu przez `panelClassName="... !p-0"`. Akceptacja: prop `Modal` (np. `padded={false}`) zamiast `!important`,
      gdy pojawi się drugie takie okno.
+
+### B-237 Domyślny limit 20 żądań na minutę na adres IP dzieli całe biuro klienta (D-347)
+- Etykiety: `P2`, `bug`, `ops` · Źródło: D-347 (zgłoszenie właściciela „Nie udało się załadować rankingu”)
+- Opis: D-347 podniosło limit tylko trzem odczytom rankingu. Pozostałe odczyty stron pracownika (m.in. `GET /courses/my`, `/courses/catalog`,
+  `/users/me/gamification`, `/users/me/display-name`, `/certificates/my-paths`, `/gamification/badges`) zostają na 20/min na adres IP, więc
+  szkolenie grupowe w jednym biurze może dostać np. „Nie udało się załadować listy kursów”. Bez `TRUST_PROXY=true` licznik jest wspólny dla
+  wszystkich klientów (API ostrzega o tym w logu startu). Strony nie zapisują statusu błędu z API, więc 429 nie da się odróżnić od 500
+  bez logów API. Powiązane: B-142 (3), B-231 (indeks pod XP okresu).
+- Akceptacja: odczyty z sesją liczone na użytkownika, z osobnym, wyższym limitem na adres IP; trasy publiczne i logowanie bez zmian; test
+  dwóch użytkowników za jednym adresem; status nieudanego odczytu w logu web (bez danych osobowych).

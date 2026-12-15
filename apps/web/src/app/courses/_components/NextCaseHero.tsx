@@ -28,7 +28,7 @@ export function isStarted(course: Pick<CourseAssignmentSummary, 'status' | 'curr
 
 // Karta „Aktualna misja” (D-306; wygląd wg drugiej makiety „Moduły”, D-340): matowo-ciemna (stałe kolory - jasny tekst ma ten sam kontrast
 // w obu motywach), pigułka „Aktualna misja · +X XP” (XP z API, bez danych - bez XP), tytuł, opis modułu z API (brak - bez linii), pasek
-// z gradientem, „N min · Y z Z bloków” i procent po prawej, jedyny pełny fioletowy przycisk na stronie; okładka po prawej wtopiona
+// postępu (jednolity, D-343), „N min · Y z Z bloków” i procent po prawej, jedyny pełny fioletowy przycisk na stronie; okładka po prawej wtopiona
 // gradientem (na telefonie nad tekstem). Wszystko ukończone - gratulacja bez przycisku.
 export default function NextCaseHero({ courses, contentBase }: { courses: CourseAssignmentSummary[]; contentBase: string }) {
   if (courses.length === 0) {

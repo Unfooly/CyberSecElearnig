@@ -67,7 +67,7 @@ export default function UserGamificationCard({
             <AvatarDisplay avatarUrl={overview.avatarUrl} size="lg" label="Twój avatar" initials={initialsOf(name)} />
           </span>
           {name && <p className="mt-3 text-base font-bold">{name}</p>}
-          <p className="mt-1.5 rounded border border-border px-2 py-0.5 text-sm font-semibold text-ink[font-variant-numeric:tabular-nums]">
+          <p className="mt-1.5 rounded border border-border px-2 py-0.5 text-sm font-semibold text-ink tabular-nums">
             Poziom {overview.level}
           </p>
         </div>

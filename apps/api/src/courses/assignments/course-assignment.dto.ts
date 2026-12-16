@@ -1,10 +1,10 @@
 import { AssignmentSource, AssignmentStatus, CourseCategory } from '@prisma/client';
-import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsISO8601, IsOptional, IsString, Matches, ValidateIf } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsISO8601, IsOptional, IsString, Matches, ValidateIf } from 'class-validator';
 
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 // maxListedUsers: lista identyfikatorów w ciele (limit ciała żądania 100 kB mieści ok. 3500 cuid); maxUsers: odbiorcy rozwiązani na serwerze.
-export const ASSIGNMENT_LIMITS = { maxUsers: 5000, maxListedUsers: 2000, maxDepartments: 200 } as const;
+export const ASSIGNMENT_LIMITS = { maxUsers: 5000, maxListedUsers: 2000, maxDepartments: 200, maxReminderCourses: 100 } as const;
 // Termin musi mieć jawną strefę (Z albo przesunięcie) - bez niej serwer czytałby go w swojej strefie.
 const WITH_ZONE = /(Z|[+-]\d{2}:\d{2})$/;
 export const ASSIGNMENT_AUDIENCES = ['ALL', 'DEPARTMENTS', 'USERS'] as const;
@@ -64,6 +64,19 @@ export class UpdateCourseAssignmentDto {
 export class UpdateReminderSettingsDto {
   @IsBoolean()
   remindersEnabled!: boolean;
+}
+
+/** Przypomnienie o zaległych szkoleniach wysyłane teraz (D-352); brak listy = wszystkie kursy. */
+export class SendOverdueRemindersDto {
+  // `null` też odrzucamy: nie może po cichu znaczyć „wszystkie kursy”.
+  @ValidateIf((_, value) => value !== undefined)
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(ASSIGNMENT_LIMITS.maxReminderCourses)
+  @ArrayUnique()
+  @IsString({ each: true })
+  @Matches(SAFE_ID, { each: true, message: 'Nieprawidłowy identyfikator.' })
+  courseIds?: string[];
 }
 
 export class ListCourseAssignmentsQueryDto {

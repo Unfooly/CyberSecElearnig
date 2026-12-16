@@ -9,7 +9,8 @@ import { SafeIdPipe } from '../../common/pipes/safe-id.pipe';
 import { AuthenticatedUser } from '../../auth/interfaces/jwt-payload.interface';
 import { TrainingReminderSettingsService } from '../reminders/training-reminder-settings.service';
 import { CourseAssignmentsService } from './course-assignments.service';
-import { AssignCourseDto, ListCourseAssignmentsQueryDto, UpdateCourseAssignmentDto, UpdateReminderSettingsDto } from './course-assignment.dto';
+import { ManualOverdueRemindersService } from '../reminders/manual-overdue-reminders.service';
+import { AssignCourseDto, ListCourseAssignmentsQueryDto, SendOverdueRemindersDto, UpdateCourseAssignmentDto, UpdateReminderSettingsDto } from './course-assignment.dto';
 
 // Przypisywanie kursów (D-232): wyłącznie ORG_ADMIN. DEPARTMENT_MANAGER nie ma jeszcze zawężenia do swojego działu (jak lista pracowników),
 // SUPER_ADMIN to operator platformy, nie administrator klienta.
@@ -20,6 +21,7 @@ export class CourseAssignmentsController {
   constructor(
     private readonly assignments: CourseAssignmentsService,
     private readonly settings: TrainingReminderSettingsService,
+    private readonly manualReminders: ManualOverdueRemindersService,
   ) {}
 
   @Get('courses')
@@ -37,6 +39,14 @@ export class CourseAssignmentsController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   updateReminderSettings(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateReminderSettingsDto) {
     return this.settings.set(user, dto.remindersEnabled);
+  }
+
+  // Przypomnienie o zaległych szkoleniach na żądanie (D-352): zlecenie wysyłki w tle, najwyżej jeden mail dziennie na osobę.
+  @Post('reminders')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @HttpCode(HttpStatus.OK)
+  sendReminders(@CurrentUser() user: AuthenticatedUser, @Body() dto: SendOverdueRemindersDto) {
+    return this.manualReminders.request(user.organizationId, dto.courseIds);
   }
 
   @Get()

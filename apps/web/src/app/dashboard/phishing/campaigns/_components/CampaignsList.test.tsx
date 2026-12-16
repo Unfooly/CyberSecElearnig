@@ -9,8 +9,11 @@ let rerenderApp: () => void = () => undefined;
 const originalPush = window.history.pushState.bind(window.history);
 const originalReplace = window.history.replaceState.bind(window.history);
 const routerPush = vi.fn();
+const routerRefresh = vi.fn();
+const downloadCsv = vi.fn();
+vi.mock('@/lib/csv', async (original) => ({ ...(await original<typeof import('@/lib/csv')>()), downloadCsv: (...args: unknown[]) => downloadCsv(...args) }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: routerPush }),
+  useRouter: () => ({ push: routerPush, refresh: routerRefresh }),
   usePathname: () => '/dashboard/phishing/campaigns',
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
@@ -67,6 +70,8 @@ function renderList(campaigns: Campaign[] = list, url = '/dashboard/phishing/cam
 
 beforeEach(() => {
   routerPush.mockReset();
+  routerRefresh.mockReset();
+  downloadCsv.mockReset();
   window.history.pushState = vi.fn((data: unknown, unused: string, url?: string | URL | null) => {
     originalPush(data, unused, url);
     void Promise.resolve().then(() => act(() => rerenderApp()));
@@ -81,15 +86,16 @@ const rows = () => within(table()).getAllByTestId('campaign-row');
 const rowNames = () => rows().map((row) => within(row).getAllByRole('link')[0].textContent);
 const byName = (name: string) => rows().find((row) => within(row).getAllByRole('link')[0].textContent === name) as HTMLElement;
 /** Komórki wiersza: Kampania, Odbiorcy, Okno, Kliknęło, Podało dane, Zgłosiło, Status, akcje. */
-const cells = (row: HTMLElement) => within(row).getAllByRole('cell');
+const cells = (row: HTMLElement) => within(row).getAllByRole('cell').slice(1); // bez pola wyboru (D-353)
+const headers = () => within(table()).getAllByRole('columnheader').slice(1);
 /** Zakładka statusu w pasku nad listą (D-333; dawniej przełącznik w nagłówku). */
 const segment = (label: RegExp) => within(screen.getByRole('navigation', { name: 'Status kampanii' })).getByRole('button', { name: label });
 
 describe('Lista kampanii (D-293, wygląd D-302, układ D-333)', () => {
-  it('nagłówek: ścieżka, tytuł, podtytuł i jedyne „Nowa kampania”; zakładki statusu z licznikami w ramce listy; kolumny jak w makiecie', () => {
+  it('nagłówek: tytuł, podtytuł (bez ścieżki nawigacji, D-353) i jedyne „Nowa kampania”; zakładki statusu z licznikami w ramce listy; kolumny jak w makiecie', () => {
     renderList();
     expect(screen.getByRole('heading', { level: 1, name: 'Kampanie' })).toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: 'Ścieżka nawigacji' })).toHaveTextContent('Symulacje/Kampanie');
+    expect(screen.queryByRole('navigation', { name: 'Ścieżka nawigacji' })).toBeNull();
     expect(screen.getByText('Planowanie symulacji phishingu, analiza kliknięć i zgłaszalności zagrożeń')).toBeInTheDocument();
     expect(segment(/^Wszystkie\s*\(4\)$/)).toHaveAttribute('aria-pressed', 'true');
     expect(segment(/^Trwające\s*\(1\)$/)).toHaveAttribute('aria-pressed', 'false');
@@ -103,7 +109,7 @@ describe('Lista kampanii (D-293, wygląd D-302, układ D-333)', () => {
     // „Szablony” są w menu bocznym - bez drugiego odnośnika w nagłówku (D-313).
     expect(screen.queryByRole('link', { name: 'Szablony' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Nowa kampania' })).toHaveAttribute('href', '/dashboard/phishing/campaigns/new');
-    expect(within(table()).getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+    expect(headers().map((header) => header.textContent)).toEqual([
       'Kampania',
       'Odbiorcy',
       'Okno wysyłki',
@@ -159,8 +165,8 @@ describe('Lista kampanii (D-293, wygląd D-302, układ D-333)', () => {
   it('liczby nad listą (D-333): liczba kampanii, wskaźniki z sum pokazanych wyników, pigułki tylko przy wartości > 0', () => {
     renderList();
     // Pokazane wyniki: Reset (40 dostarczonych: 7/3/13) i Faktura (12: 2/0/1) - ukryte progiem nie liczą się.
-    expect(screen.getByRole('group', { name: 'Kampanie' })).toHaveTextContent('41 trwająca · 1 zakończona');
-    expect(screen.getByRole('group', { name: 'Wskaźnik kliknięć' })).toHaveTextContent('17%9 z 52 dostarczonych');
+    expect(screen.getByRole('group', { name: 'Kampanie' })).toHaveTextContent('41 trwająca · 1 zaplanowana · 1 zakończona · 1 inna');
+    expect(screen.getByRole('group', { name: 'Wskaźnik kliknięć' })).toHaveTextContent('17%9 kliknięć9 z 52 dostarczonych');
     expect(screen.getByRole('group', { name: 'Podanie danych' })).toHaveTextContent('6%3 podaniaRyzyko przejęcia kont');
     expect(screen.getByRole('group', { name: 'Wskaźnik zgłoszeń' })).toHaveTextContent('27%14 zgłoszeńZgłoszone symulacje');
   });
@@ -170,19 +176,19 @@ describe('Lista kampanii (D-293, wygląd D-302, układ D-333)', () => {
     for (const name of ['Wskaźnik kliknięć', 'Podanie danych', 'Wskaźnik zgłoszeń']) {
       expect(screen.getByRole('group', { name })).toHaveTextContent('brak danychBrak wyników do policzenia');
     }
-    expect(screen.queryByText(/^\d+ (poda|zgłosze)/)).toBeNull();
+    expect(screen.queryByText(/^\d+ (poda|zgłosze|klikni)/)).toBeNull();
   });
 
   it('wynik zakończonej: sumy z procentem dostarczonych, odbiorcy, okno; wiersz prowadzi do szczegółów; status Zakończona', () => {
     renderList();
     const row = byName('Reset hasła do poczty – test jesienny');
     expect(cells(row).slice(1, 7).map((cell) => cell.textContent)).toEqual(['40', '16–19 lis 2026', '7 (18%)', '3 (8%)', '13 (33%)', 'Zakończona']);
-    // Podało dane > 0 w czerwieni, zgłosiło > 0 w zieleni; kliknęło neutralnie.
-    expect(cells(row)[4].firstElementChild).toHaveClass('text-danger');
-    expect(cells(row)[5].firstElementChild).toHaveClass('text-success');
-    expect(cells(row)[3].firstElementChild).toHaveClass('text-ink');
+    // Wartości > 0 w kolorze stanu (D-353): kliknęło pomarańcz, podało dane czerwień, zgłosiło zieleń.
+    expect(cells(row)[3].firstElementChild).toHaveClass('text-warning-ink');
+    expect(cells(row)[4].firstElementChild).toHaveClass('text-danger-ink');
+    expect(cells(row)[5].firstElementChild).toHaveClass('text-success-ink');
     // Zero podanych danych - bez czerwieni.
-    expect(cells(byName('Faktura - zimowa'))[4].firstElementChild).toHaveClass('text-ink');
+    expect(cells(byName('Faktura - zimowa'))[4].firstElementChild).toHaveClass('text-muted');
     expect(within(row).getByRole('link', { name: 'Reset hasła do poczty – test jesienny' })).toHaveAttribute('href', '/dashboard/phishing/campaigns/c1');
     expect(row).toHaveTextContent('Reset hasła do poczty firmowej');
   });
@@ -225,7 +231,7 @@ describe('Lista kampanii (D-293, wygląd D-302, układ D-333)', () => {
     fireEvent.click(within(table()).getByRole('button', { name: 'Kliknęło' }));
     await flush();
     expect(window.location.search).toBe('?sort=-clicked');
-    expect(within(table()).getAllByRole('columnheader')[3]).toHaveAttribute('aria-sort', 'descending');
+    expect(headers()[3]).toHaveAttribute('aria-sort', 'descending');
     expect(rowNames()).toEqual(['Reset hasła do poczty – test jesienny', 'Faktura - zimowa', 'Paczka - styczeń', 'testowa']);
 
     fireEvent.click(within(table()).getByRole('button', { name: 'Kampania' }));
@@ -281,6 +287,99 @@ describe('Lista kampanii (D-293, wygląd D-302, układ D-333)', () => {
     fireEvent.click(within(byName('testowa')).getByRole('button', { name: 'Akcje: testowa' }));
     fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Otwórz kampanię' }));
     expect(routerPush).toHaveBeenCalledWith('/dashboard/phishing/campaigns/c4');
+  });
+
+  it('„Test” = mniej odbiorców niż próg; „Ukryj testowe” chowa je, zmienia liczniki zakładek i adres (D-353)', async () => {
+    renderList();
+    expect(within(byName('testowa')).getByText('Test')).toBeInTheDocument();
+    expect(within(byName('Paczka - styczeń')).queryByText('Test')).toBeNull();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Ukryj testowe' }));
+    await flush();
+    expect(window.location.search).toBe('?testowe=ukryj');
+    expect(rowNames()).not.toContain('testowa');
+    expect(segment(/^Wszystkie\s*\(3\)$/)).toBeInTheDocument();
+    expect(segment(/^Nie wysłano\s*\(0\)$/)).toBeInTheDocument();
+    // Karty liczą dalej wszystkie kampanie organizacji.
+    expect(screen.getByRole('group', { name: 'Kampanie' })).toHaveTextContent(/4/);
+
+    // Pusta zakładka z ukrytymi testowymi: „Pokaż wszystkie” zdejmuje oba filtry.
+    fireEvent.click(segment(/Nie wysłano/));
+    await flush();
+    expect(screen.getByRole('heading', { level: 2, name: 'Brak kampanii pasujących do filtrów' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Pokaż wszystkie' }));
+    await flush();
+    expect(window.location.search).toBe('');
+    expect(rowNames()).toHaveLength(4);
+  });
+
+  it('zaznaczone kampanie: pasek, CSV z tym, co widać (ukryty wynik pusty), zmiana filtra czyści zaznaczenie', async () => {
+    renderList();
+    expect(screen.queryByRole('group', { name: 'Zaznaczone kampanie' })).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Zaznacz: testowa' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Zaznacz: Reset hasła do poczty – test jesienny' }));
+    const bar = screen.getByRole('group', { name: 'Zaznaczone kampanie' });
+    expect(bar).toHaveTextContent('Zaznaczono: 2 kampanie');
+    fireEvent.click(within(bar).getByRole('button', { name: 'Pobierz CSV' }));
+    const [filename, csv] = downloadCsv.mock.calls[0] as [string, string];
+    expect(filename).toMatch(/^kampanie-\d{4}-\d{2}-\d{2}\.csv$/);
+    const lines = csv.trim().split('\r\n');
+    expect(lines).toHaveLength(3);
+    expect(lines[1]).toMatch(/Zakończona,40,7,3,13$/);
+    expect(lines[2]).toMatch(/^testowa,.*,2,.*Nie wysłano,,,,$/);
+
+    fireEvent.click(segment(/Zakończone/));
+    await flush();
+    expect(screen.queryByRole('group', { name: 'Zaznaczone kampanie' })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Zaznacz: Reset hasła do poczty – test jesienny' })).not.toBeChecked();
+  });
+
+  it('CSV: wynik ukryty progiem zostaje pusty, nawet gdyby API przysłało liczby', () => {
+    renderList([campaign({ name: 'Mała', counts: { total: 2, pending: 0, sent: 2, failed: 0, uncertain: 0 }, results: results({ insufficientData: true, delivered: 2, clicked: 1, submitted: 1, reported: 1 }) })]);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Zaznacz: Mała' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pobierz CSV' }));
+    const csv = downloadCsv.mock.calls[0][1] as string;
+    expect(csv.trim().split('\r\n')[1]).toMatch(/Zakończona,,,,$/);
+  });
+
+  it('akcja wiersza: „Raport” przy wynikach, „Szczegóły” przy zaplanowanej i niewysłanej', () => {
+    renderList();
+    expect(within(byName('Faktura - zimowa')).getByRole('link', { name: 'Raport: Faktura - zimowa' })).toHaveAttribute('href', '/dashboard/phishing/campaigns/c2');
+    expect(within(byName('Paczka - styczeń')).getByRole('link', { name: 'Szczegóły: Paczka - styczeń' })).toBeInTheDocument();
+    expect(within(byName('testowa')).getByRole('link', { name: 'Szczegóły: testowa' })).toBeInTheDocument();
+  });
+
+  it('anulowanie z menu tylko dla aktywnej, po potwierdzeniu; błąd API w oknie, sukces odświeża listę', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, json: async () => ({ message: 'Kampania jest już zakończona lub anulowana.' }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({}) });
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      renderList();
+      fireEvent.click(screen.getByRole('button', { name: 'Akcje: testowa' }));
+      expect(screen.queryByRole('menuitem', { name: 'Anuluj kampanię' })).toBeNull();
+      fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Akcje: Paczka - styczeń' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Anuluj kampanię' }));
+      const dialog = screen.getByRole('dialog', { name: 'Anulować kampanię?' });
+      expect(dialog).toHaveTextContent('Paczka - styczeń');
+      expect(fetchMock).not.toHaveBeenCalled();
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Tak, anuluj kampanię' }));
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent('Kampania jest już zakończona lub anulowana.');
+      expect(routerRefresh).not.toHaveBeenCalled();
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Tak, anuluj kampanię' }));
+      expect(await screen.findByText('Kampania anulowana.')).toHaveAttribute('role', 'status');
+      expect(fetchMock).toHaveBeenLastCalledWith('/api/phishing/campaigns/c3/cancel', expect.objectContaining({ method: 'POST' }));
+      expect(routerRefresh).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      // Fokus wraca na „•••” wiersza, nie na początek strony.
+      expect(screen.getByRole('button', { name: 'Akcje: Paczka - styczeń' })).toHaveFocus();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('stronicowanie po stronie klienta: 25 na stronę, strona w adresie; strona spoza zakresu - ostatnia', async () => {
@@ -381,7 +480,7 @@ describe('Lista kampanii (D-293, wygląd D-302, układ D-333)', () => {
     renderList([]);
     expect(screen.getByRole('heading', { level: 2, name: /Nie masz jeszcze żadnej kampanii/ })).toBeInTheDocument();
     // Karty zostają (zera), wskaźniki z zachętą zamiast procentu.
-    expect(screen.getByRole('group', { name: 'Kampanie' })).toHaveTextContent('00 trwających · 0 zakończonych');
+    expect(screen.getByRole('group', { name: 'Kampanie' })).toHaveTextContent('0Brak kampanii');
     expect(screen.getByRole('group', { name: 'Wskaźnik kliknięć' })).toHaveTextContent('Wyniki pojawią się po pierwszej kampanii');
   });
 

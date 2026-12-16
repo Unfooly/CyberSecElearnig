@@ -7,6 +7,9 @@ import { nothingSent, percentOf, shownResult } from './campaign-results';
 
 export interface CampaignTotals {
   running: number;
+  scheduled: number;
+  cancelled: number;
+  notSent: number;
   /** Zakończone, z których wyszła choć jedna wiadomość („Nie wysłano” osobno - D-333). */
   completed: number;
   /** Sumy tylko z kampanii, których wynik lista pokazuje (próg minimalnej liczebności, migawka). */
@@ -22,10 +25,13 @@ export interface CampaignTotals {
  * zdradzają niczego, czego nie widać w wierszach.
  */
 export function campaignTotals(campaigns: readonly Campaign[]): CampaignTotals {
-  const totals: CampaignTotals = { running: 0, completed: 0, delivered: 0, clicked: 0, submitted: 0, reported: 0 };
+  const totals: CampaignTotals = { running: 0, scheduled: 0, cancelled: 0, notSent: 0, completed: 0, delivered: 0, clicked: 0, submitted: 0, reported: 0 };
   for (const campaign of campaigns) {
     if (campaign.status === 'RUNNING') totals.running += 1;
-    if (campaign.status === 'COMPLETED' && !nothingSent(campaign)) totals.completed += 1;
+    else if (campaign.status === 'SCHEDULED') totals.scheduled += 1;
+    else if (campaign.status === 'CANCELLED') totals.cancelled += 1;
+    else if (nothingSent(campaign)) totals.notSent += 1;
+    else totals.completed += 1;
     // Ten sam warunek co kolumny listy (campaign-results.ts) - ukryty wynik nie wchodzi do sumy.
     const result = shownResult(campaign);
     if (!result) continue;
@@ -43,9 +49,25 @@ export function rate(part: number, delivered: number): string | null {
   return percent === null ? null : `${percent}%`;
 }
 
+/** „1 trwająca · 4 zakończone” - stany, w których są kampanie (od czwartego razem jako „N innych”, żeby zmieściły się na karcie). */
+export function statusBreakdown({ running, scheduled, completed, notSent, cancelled }: CampaignTotals): string {
+  const parts: [number, string, string, string][] = [
+    [running, 'trwająca', 'trwające', 'trwających'],
+    [scheduled, 'zaplanowana', 'zaplanowane', 'zaplanowanych'],
+    [completed, 'zakończona', 'zakończone', 'zakończonych'],
+    [notSent, 'niewysłana', 'niewysłane', 'niewysłanych'],
+    [cancelled, 'anulowana', 'anulowane', 'anulowanych'],
+  ];
+  const present = parts.filter(([count]) => count > 0);
+  const others = present.slice(3).reduce((sum, [count]) => sum + count, 0);
+  const shown = present.slice(0, 3);
+  if (others > 0) shown.push([others, 'inna', 'inne', 'innych']);
+  return shown.length > 0 ? shown.map(([count, ...forms]) => `${count} ${plural(count, ...forms)}`).join(' · ') : 'Brak kampanii';
+}
+
 /**
- * Cztery liczby w pasku nad listą Kampanie (D-333; pasek zamiast kart D-343): liczba kampanii (trwające · zakończone), wskaźnik kliknięć, podanie danych
- * (czerwona pigułka z liczbą osób tylko > 0), wskaźnik zgłoszeń (zielona pigułka tylko > 0).
+ * Cztery karty nad listą Kampanie (D-333, makieta D-353): liczba kampanii ze stanami, wskaźnik kliknięć (pomarańczowa pigułka), podanie
+ * danych (czerwona) i wskaźnik zgłoszeń (zielona); pigułki tylko przy wartości > 0.
  */
 export default function CampaignStats({ campaigns }: { campaigns: readonly Campaign[] }) {
   const totals = campaignTotals(campaigns);
@@ -57,12 +79,13 @@ export default function CampaignStats({ campaigns }: { campaigns: readonly Campa
         label="Kampanie"
         icon={Send}
         value={campaigns.length}
-        detail={`${totals.running} ${plural(totals.running, 'trwająca', 'trwające', 'trwających')} · ${totals.completed} ${plural(totals.completed, 'zakończona', 'zakończone', 'zakończonych')}`}
+        detail={statusBreakdown(totals)}
       />
       <StatCard
         label="Wskaźnik kliknięć"
         icon={ExternalLink}
         value={rate(totals.clicked, totals.delivered)}
+        badge={totals.clicked > 0 && <Pill tone="warn">{`${totals.clicked} ${plural(totals.clicked, 'kliknięcie', 'kliknięcia', 'kliknięć')}`}</Pill>}
         detail={noResults ? noResultsDetail : `${totals.clicked} z ${totals.delivered} ${plural(totals.delivered, 'dostarczonej', 'dostarczonych', 'dostarczonych')}`}
       />
       <StatCard

@@ -7,11 +7,11 @@ export type PillTone = 'ok' | 'warn' | 'acc' | 'off' | 'danger';
 // miały ~3:1, więc tekst pigułki to ich ciemniejsze odcienie (tokeny `*-ink`: #17774F ~5:1, #8A5300 ~6:1, #A8342A ~5.6:1; w ciemnym motywie
 // jasne odcienie stanów - D-237, src/lib/theme-contrast.test.ts).
 const TONES: Record<PillTone, string> = {
-  ok: 'bg-success-soft text-success-ink',
-  warn: 'bg-warning-soft text-warning-ink',
-  acc: 'bg-accent-soft text-accent-ink',
-  off: 'border border-border bg-raised text-muted',
-  danger: 'bg-danger-soft text-danger-ink',
+  ok: 'border-success/30 bg-success-soft text-success-ink',
+  warn: 'border-warning/30 bg-warning-soft text-warning-ink',
+  acc: 'border-accent/30 bg-accent-soft text-accent-ink',
+  off: 'border-border bg-raised text-muted',
+  danger: 'border-danger/30 bg-danger-soft text-danger-ink',
 };
 
 export default function Pill({
@@ -25,8 +25,8 @@ export default function Pill({
 }) {
   return (
     <span
-      // D-314: prostokąt z promieniem 6 px i średnia grubość (zamiast pogrubionej pigułki) - spokojniejsza etykieta w tabelach.
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold ${TONES[tone]}`}
+      // D-351: pełne zaokrąglenie jak na makietach podstron z 2026-12-16 (zastępuje prostokąt 6 px z D-314).
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold ${TONES[tone]}`}
     >
       {dot && <span data-pill-dot aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />}
       {children}

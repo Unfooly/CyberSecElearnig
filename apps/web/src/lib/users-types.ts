@@ -20,6 +20,12 @@ export interface DepartmentOption {
   name: string;
 }
 
+/** Dział z listy GET /users/departments. */
+export interface DepartmentListItem extends DepartmentOption {
+  /** Liczba osób, także zaproszonych (D-351). Opcjonalne: starsze API go nie zwraca - wtedy kreska. */
+  people?: number;
+}
+
 export interface UserListItem {
   id: string;
   email: string;

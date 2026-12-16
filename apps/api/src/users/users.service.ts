@@ -31,6 +31,7 @@ import { processAvatarUpload, UPLOADED_AVATAR_PREFIX, uploadedAvatarValue } from
 import { InviteNoticeMailLimiter } from '../auth/registration-mail-limiter';
 import { recordSettingChange, SettingsAuditActor } from '../organizations/settings-audit/settings-audit';
 import { AddressClaimService } from './address-claim.service';
+import { selectDepartments } from './departments.service';
 import { INVITE_DAILY_LIMIT_PER_ORG } from './import/invite-pace';
 import { countInviteTraffic } from './invite-traffic';
 import { assertSeatsAvailable, lockSeats } from './seats';
@@ -184,7 +185,7 @@ export class UsersService {
   }
 
   async listDepartments(organizationId: string): Promise<DepartmentOptionDto[]> {
-    return this.tenantPrisma.runInOrgContext(organizationId, (tx) => this.selectDepartments(tx, organizationId));
+    return this.tenantPrisma.runInOrgContext(organizationId, (tx) => selectDepartments(tx, organizationId));
   }
 
   /**
@@ -238,15 +239,7 @@ export class UsersService {
           },
         );
       }
-      return this.selectDepartments(tx, organizationId);
-    });
-  }
-
-  private selectDepartments(tx: Prisma.TransactionClient, organizationId: string): Promise<DepartmentOptionDto[]> {
-    return tx.department.findMany({
-      where: { organizationId },
-      select: { id: true, name: true, simulationDifficulty: true },
-      orderBy: { name: 'asc' },
+      return selectDepartments(tx, organizationId);
     });
   }
 

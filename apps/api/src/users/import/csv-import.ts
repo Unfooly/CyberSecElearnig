@@ -1,5 +1,6 @@
 import { isEmail } from 'class-validator';
 import { parseCsv } from '../csv.util';
+import { DEPARTMENT_NAME_PATTERN, MAX_DEPARTMENT_LENGTH } from '../department-name';
 import { NAME_PATTERN } from '../name-pattern';
 
 // Import pracowników z CSV, krok 1 (podgląd): czyste funkcje bez bazy - dekodowanie pliku, wykrywanie separatora, mapowanie
@@ -9,7 +10,6 @@ import { NAME_PATTERN } from '../name-pattern';
 export const MAX_IMPORT_ROWS = 5000;
 export const MAX_IMPORT_BYTES = 1024 * 1024;
 export const MAX_NAME_LENGTH = 100;
-export const MAX_DEPARTMENT_LENGTH = 100;
 export const MAX_EMAIL_LENGTH = 254;
 /** Pole dłuższe niż to jest strukturalnie podejrzane (np. nieuciekany cudzysłów pochłaniający plik) - odrzucamy cały plik. */
 const MAX_RAW_FIELD_LENGTH = 1000;
@@ -155,11 +155,6 @@ export interface ParsedImport {
   skippedEmpty: number;
 }
 
-// Nazwa działu trafia do bazy i do raportów CSV: bez znaków sterujących/formatujących i bez znaku formuły na początku
-// (wstrzyknięcie formuły przy otwarciu raportu w Excelu - dodatkowo raport i tak escapuje komórki).
-const DEPARTMENT_FORBIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
-const FORMULA_START = /^[=+\-@|]/;
-
 /**
  * Cały plik -> wiersze z walidacją per wiersz (bez przerywania na pierwszym błędzie). Błąd STRUKTURALNY (kodowanie, niesparowany
  * cudzysłów, brak wymaganych kolumn, zbyt wiele wierszy) rzuca ImportFileError - takiego pliku nie da się wiarygodnie podzielić na
@@ -235,7 +230,7 @@ function validateRow(
   if (!isEmail(email, { allow_utf8_local_part: false })) return 'Nieprawidłowy format e-maila';
   if (!firstName || !lastName) return 'Brak imienia lub nazwiska';
   if (!NAME_PATTERN.test(firstName) || !NAME_PATTERN.test(lastName)) return 'Niedozwolone znaki w imieniu lub nazwisku';
-  if (departmentName && (DEPARTMENT_FORBIDDEN.test(departmentName) || FORMULA_START.test(departmentName))) {
+  if (departmentName && !DEPARTMENT_NAME_PATTERN.test(departmentName)) {
     return 'Niedozwolone znaki w nazwie działu (nie może zaczynać się od = + - @ ani zawierać znaków sterujących)';
   }
   const first = firstSeen.get(email);

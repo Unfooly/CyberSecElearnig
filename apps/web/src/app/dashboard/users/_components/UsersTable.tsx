@@ -7,6 +7,9 @@ import EmptyState from '@/components/ui/EmptyState';
 import InitialsAvatar, { initialsFrom } from '@/components/ui/InitialsAvatar';
 import Pill from '@/components/ui/Pill';
 import { RowList, RowListSkeleton, RowMenu, type RowColumn, type RowMenuItem } from '@/components/ui/RowList';
+import { Role } from '@cyberszkolo/shared';
+import type { UserStatusRow } from '@/lib/dashboard-types';
+import { formatActivity, formatDateTime } from '@/lib/datetime';
 import { ROLE_LABELS, type UserListItem } from '@/lib/users-types';
 
 const STATUS_LABELS: Record<UserListItem['status'], string> = {
@@ -16,9 +19,28 @@ const STATUS_LABELS: Record<UserListItem['status'], string> = {
 
 const fullNameOf = (user: UserListItem) => [user.firstName, user.lastName].filter(Boolean).join(' ');
 
-// Kolumny wg makiety „zespol” (redesign saas): Pracownik, E-mail, Dział, Rola, Status, „•••”. Poniżej md zostają Pracownik, Status
-// i akcje - e-mail i dział idą wtedy pod nazwiskiem (wiersz-karta w układzie pionowym).
-const COLUMNS: readonly RowColumn<UserListItem>[] = [
+/**
+ * Postęp i ostatnia aktywność osób (D-351) to wyniki osobowe: `off` - ukryte do kliknięcia „Pokaż postęp” (każde wczytanie trafia do
+ * dziennika, D-279), `loading` - w drodze, `ready` - dane osób z tej strony listy.
+ */
+export type PeopleProgress = { kind: 'off' } | { kind: 'loading' } | { kind: 'ready'; now: Date; rows: ReadonlyMap<string, UserStatusRow> };
+
+/** Wspólne stany obu kolumn; `ready` renderuje komórka. Brak wiersza (osoba usunięta w międzyczasie) = kreska. */
+function progressCell(progress: PeopleProgress, userId: string, render: (row: UserStatusRow, now: Date) => ReactNode): ReactNode {
+  if (progress.kind === 'loading') return <span className="block h-4 w-20 animate-pulse rounded bg-raised motion-reduce:animate-none" />;
+  const row = progress.kind === 'ready' ? progress.rows.get(userId) : undefined;
+  if (progress.kind === 'ready' && row) return render(row, progress.now);
+  return (
+    <span className="text-muted">
+      <span aria-hidden="true">–</span>
+      <span className="sr-only">{progress.kind === 'off' ? 'ukryte' : 'brak danych'}</span>
+    </span>
+  );
+}
+
+// Kolumny wg makiety „Zespół” z 2026-12-16 (D-351): Pracownik z e-mailem, Dział, Rola, Postęp szkoleń, Ostatnia aktywność, Status, „•••”.
+// Postęp i aktywność widać od 1360 px. Poniżej md zostają Pracownik, Status i akcje - dział i kierownictwo idą wtedy pod nazwisko.
+const columnsFor = (progress: PeopleProgress): readonly RowColumn<UserListItem>[] => [
   {
     key: 'name',
     header: 'Pracownik',
@@ -27,16 +49,19 @@ const COLUMNS: readonly RowColumn<UserListItem>[] = [
       const fullName = fullNameOf(user);
       return (
         <div className="flex min-w-0 items-center gap-3.5">
-          <InitialsAvatar initials={initialsFrom(user.firstName, user.lastName, user.email)} size={34} />
+          {/* Na telefonie bez awatara - obok pola wyboru zabierał miejsce nazwisku. */}
+          <span className="hidden shrink-0 sm:flex">
+            <InitialsAvatar initials={initialsFrom(user.firstName, user.lastName, user.email)} size={34} />
+          </span>
           <div className="min-w-0">
             <div className="truncate font-semibold" title={fullName || undefined}>
               {fullName ? fullName : <span className="font-medium text-muted">Nie uzupełniono</span>}
             </div>
-            {/* Telefon (kolumna Rola ukryta): oznaczenie kierownictwa idzie do drugiej linii. */}
-            <div className="truncate text-[13px] text-muted md:hidden">
-              {user.isManagement && <span className="font-semibold text-ink">Kierownictwo · </span>}
+            {/* Telefon (kolumny Dział i Rola ukryte): oznaczenie kierownictwa i dział idą do drugiej linii. */}
+            <div className="truncate text-[13px] text-muted" title={user.email}>
+              {user.isManagement && <span className="font-semibold text-ink md:hidden">Kierownictwo · </span>}
               {user.email}
-              {user.department && <span> · {user.department.name}</span>}
+              {user.department && <span className="md:hidden"> · {user.department.name}</span>}
             </div>
           </div>
         </div>
@@ -44,25 +69,11 @@ const COLUMNS: readonly RowColumn<UserListItem>[] = [
     },
   },
   {
-    key: 'email',
-    header: 'E-mail',
-    sortKey: 'email',
-    hideOnPhone: true,
-    className: 'md:w-[24%]',
-    cell: (user) => (
-      <span className="block truncate" title={user.email}>
-        {user.email}
-      </span>
-    ),
-  },
-  {
     key: 'department',
     header: 'Dział',
     sortKey: 'department',
     hideOnPhone: true,
-    className: 'md:w-[15%]',
-    // Kolumny drugorzędne (Dział, Rola; D-316): `font-medium text-ink-2` - słabsze od nazwiska, mocniejsze od tekstu pomocniczego.
-    cellClassName: 'font-medium text-ink-2',
+    className: 'md:w-[18%] [@media(min-width:1360px)]:w-[12%]',
     cell: (user) => (
       <span className="block truncate">{user.department ? user.department.name : <span className="text-muted">Brak działu</span>}</span>
     ),
@@ -72,29 +83,51 @@ const COLUMNS: readonly RowColumn<UserListItem>[] = [
     header: 'Rola',
     sortKey: 'role',
     hideOnPhone: true,
-    className: 'md:w-[22%]',
-    cellClassName: 'font-medium text-ink-2',
-    // Kierownictwo (D-241, liczone w szkoleniach NIS2 dla zarządu) obok roli, nie przy nazwisku (D-314) - neutralna pigułka w tej samej
-    // linii, gdy się mieści; długa rola („Administrator organizacji”) spycha pigułkę do drugiej linii zamiast obcinać nazwę roli.
+    className: 'md:w-[26%] [@media(min-width:1360px)]:w-[19%]',
+    // Role z dodatkowymi uprawnieniami w fioletowej pigułce, „Pracownik” zwykłym tekstem (makieta, D-351). Kierownictwo (D-241, liczone
+    // w szkoleniach NIS2 dla zarządu) w osobnej pomarańczowej pigułce obok; gdy się nie mieści, schodzi do drugiej linii.
     cell: (user) => (
-      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="min-w-0 truncate" title={ROLE_LABELS[user.role]}>
-          {ROLE_LABELS[user.role]}
-        </span>
-        {user.isManagement && (
-          <span className="shrink-0">
-            <Pill tone="off">Kierownictwo</Pill>
-          </span>
-        )}
+      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 py-1">
+        {user.role === Role.EMPLOYEE ? <span>{ROLE_LABELS[user.role]}</span> : <Pill tone="acc">{ROLE_LABELS[user.role]}</Pill>}
+        {user.isManagement && <Pill tone="warn">Kierownictwo · NIS2</Pill>}
       </span>
     ),
+  },
+  {
+    key: 'progress',
+    header: 'Postęp szkoleń',
+    wideOnly: true,
+    className: 'w-[14%]',
+    cell: (user) =>
+      progressCell(progress, user.id, (row) =>
+        row.completionPercentage === null ? (
+          <span className="text-muted">Brak obowiązkowych</span>
+        ) : (
+          <span className="flex items-center gap-3">
+            <span aria-hidden="true" className="h-2 min-w-0 max-w-[140px] flex-1 overflow-hidden rounded-full bg-ink/10">
+              <span className="block h-full rounded-full bg-accent" style={{ width: `${row.completionPercentage}%` }} />
+            </span>
+            <span className="w-10 shrink-0 tabular-nums">{row.completionPercentage}%</span>
+          </span>
+        ),
+      ),
+  },
+  {
+    key: 'activity',
+    header: 'Ostatnia aktywność',
+    wideOnly: true,
+    className: 'w-[13%]',
+    cell: (user) =>
+      progressCell(progress, user.id, (row, now) =>
+        row.lastActivityAt ? <span title={formatDateTime(row.lastActivityAt)}>{formatActivity(row.lastActivityAt, now)}</span> : <span className="text-muted">Brak</span>,
+      ),
   },
   {
     key: 'status',
     header: 'Status',
     sortKey: 'status',
     className: 'w-[112px] sm:w-[128px]',
-    cell: (user) => <Pill tone={user.status === 'ACTIVE' ? 'ok' : 'warn'}>{STATUS_LABELS[user.status]}</Pill>,
+    cell: (user) => <Pill dot tone={user.status === 'ACTIVE' ? 'ok' : 'warn'}>{STATUS_LABELS[user.status]}</Pill>,
   },
 ];
 
@@ -164,7 +197,14 @@ export default function UsersTable({
   toolbar,
   clearFiltersAction,
   error,
+  progress = { kind: 'off' },
+  selected,
+  onSelect,
 }: {
+  progress?: PeopleProgress;
+  /** Zaznaczone osoby (D-351); bez `onSelect` lista nie ma pól wyboru. */
+  selected?: ReadonlySet<string>;
+  onSelect?: (next: Set<string>) => void;
   users: UserListItem[];
   isLoading: boolean;
   onEdit: (user: UserListItem) => void;
@@ -218,7 +258,8 @@ export default function UsersTable({
     <div aria-busy={isLoading || undefined}>
       <RowList
         label="Pracownicy"
-        columns={COLUMNS}
+        columns={columnsFor(progress)}
+        selection={onSelect && { selected: selected ?? new Set(), onChange: onSelect, rowLabel: (user) => fullNameOf(user) || user.email }}
         rows={users}
         rowKey={(user) => user.id}
         sort={sort}

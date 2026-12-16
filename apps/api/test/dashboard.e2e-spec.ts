@@ -677,6 +677,21 @@ describe('Dashboard i raporty (e2e)', () => {
       }
     });
 
+    it('userIds (D-351): tylko wskazane osoby; cudzy identyfikator bez śladu w odpowiedzi; zły identyfikator => 400', async () => {
+      const get = (token: string, query: Record<string, string>) =>
+        request(app.getHttpServer()).get('/dashboard/users-status').query(query).set('Authorization', `Bearer ${token}`);
+      const idOf = async (token: string, email: string) => (await get(token, { search: email }).expect(200)).body.items[0].id as string;
+      const employee = await idOf(orgAAdminToken, emailOf(1));
+      const foreign = await idOf(orgBAdminToken, orgBEmail);
+
+      const own = await get(orgAAdminToken, { userIds: `${employee},${foreign}` }).expect(200);
+      expect(own.body.items.map((row: { id: string }) => row.id)).toEqual([employee]);
+      expect(own.body.total).toBe(1);
+      await get(orgAAdminToken, { userIds: '' }).expect(400);
+      await get(orgAAdminToken, { userIds: 'a,../b' }).expect(400);
+      await get(orgAAdminToken, { userIds: Array.from({ length: 101 }, (_, i) => `u${i}`).join(',') }).expect(400);
+    });
+
     it('sortuje po % ukończenia i stronicuje bez powtórzeń', async () => {
       const first = await request(app.getHttpServer())
         .get('/dashboard/users-status')

@@ -5,6 +5,7 @@ import { EmailModule } from '../email/email.module';
 import { JobsModule } from '../jobs/jobs.module';
 import { InviteNoticeMailLimiter } from '../auth/registration-mail-limiter';
 import { AddressClaimModule } from './address-claim.service';
+import { DepartmentsService } from './departments.service';
 import { InviteExpiryService } from './invite-expiry.service';
 import { UserImportController } from './import/user-import.controller';
 import { UserImportInviteService } from './import/user-import-invite.service';
@@ -23,6 +24,6 @@ import { UsersController } from './users.controller';
   controllers: [UsersController, UserImportController],
   // InviteNoticeMailLimiter: wiadomość "ktoś próbował dodać Cię" ma limit "jedna na skrzynkę na 10 minut" jak maile rejestracyjne,
   // ale w osobnej przestrzeni kluczy (nie zjada okna maila rejestracyjnego/aktywacyjnego właściciela).
-  providers: [UsersService, UserImportService, UserImportRetentionService, UserImportInviteService, InviteExpiryService, InviteNoticeMailLimiter],
+  providers: [UsersService, DepartmentsService, UserImportService, UserImportRetentionService, UserImportInviteService, InviteExpiryService, InviteNoticeMailLimiter],
 })
 export class UsersModule {}

@@ -73,6 +73,19 @@ export function formatDayHeading(iso: string | Date, now: Date, timeZone: string
   return new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }), timeZone }).format(new Date(iso));
 }
 
+/**
+ * Ostatnia aktywność na liście Zespół (D-351): „Dziś, 14:20”, „Wczoraj”, do 6 dni wstecz „3 dni temu”, dalej „12 gru 2026”. Dni liczone
+ * kalendarzowo w strefie, nie co 24 godziny.
+ */
+export function formatActivity(iso: string | Date, now: Date, timeZone: string = DEFAULT_TIMEZONE): string {
+  const utcDay = (value: string | Date) => Date.parse(`${zonedDayKey(value, timeZone)}T00:00:00Z`);
+  const days = Math.round((utcDay(now) - utcDay(iso)) / 86_400_000);
+  if (days === 0) return `Dziś, ${new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit', timeZone }).format(new Date(iso))}`;
+  if (days === 1) return 'Wczoraj';
+  if (days > 1 && days < 7) return `${days} dni temu`;
+  return new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone }).format(new Date(iso));
+}
+
 /** Rok kalendarzowy w strefie (stopka: przełom roku nie rozjeżdża SSR i klienta). */
 export function formatYear(iso: string | Date = new Date(), timeZone: string = DEFAULT_TIMEZONE): string {
   return new Intl.DateTimeFormat(LOCALE, { year: 'numeric', timeZone }).format(new Date(iso));

@@ -45,22 +45,19 @@ export function FilterChips({ chips, onClear }: { chips: readonly FilterChip[]; 
 }
 
 /**
- * Stronicowanie „< Poprzednia | 1 2 … 9 | Następna >” (D-314): wszystko neutralne (grafit z ramką 1 px), bieżąca strona wyróżniona
- * jaśniejszym tłem i mocniejszą ramką - bez fioletu. Na telefonie same strzałki (napisy od sm).
+ * Stronicowanie „‹ 1 2 3 … 6 ›” (D-351, makiety podstron z 2026-12-16; wcześniej ramki i napisy z D-314): neutralne, bez ramek, bieżąca
+ * strona na szarym tle i pełnym kolorem tekstu - bez fioletu.
  */
 export function Pagination({ page, pages, onPage, label }: { page: number; pages: number; onPage: (page: number) => void; label: string }) {
   const numbers = Array.from(new Set([1, page - 1, page, page + 1, pages].filter((value) => value >= 1 && value <= pages))).sort((a, b) => a - b);
-  const button = `inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-btn border px-2.5 text-[13px] font-semibold tabular-nums sm:h-9 sm:min-w-9 [@media(pointer:coarse)]:h-11 ${FOCUS_RING}`;
-  const idle = 'border-border bg-surface text-ink hover:bg-hover disabled:cursor-default disabled:opacity-40 disabled:hover:bg-surface';
+  const button = `inline-flex h-11 min-w-11 items-center justify-center rounded-btn px-2 text-sm font-medium tabular-nums sm:h-9 sm:min-w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:min-w-11 ${FOCUS_RING}`;
+  const idle = 'text-muted hover:bg-hover hover:text-ink disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent';
   return (
     <nav aria-label={label}>
       <ul className="flex items-center gap-1.5">
         <li>
           <button type="button" aria-label="Poprzednia strona" disabled={page <= 1} onClick={() => onPage(page - 1)} className={`${button} ${idle}`}>
-            <ChevronLeft size={16} aria-hidden="true" />
-            <span aria-hidden="true" className="hidden pr-1 sm:inline">
-              Poprzednia
-            </span>
+            <ChevronLeft size={14} aria-hidden="true" />
           </button>
         </li>
         {numbers.map((value, index) => (
@@ -71,7 +68,7 @@ export function Pagination({ page, pages, onPage, label }: { page: number; pages
               aria-label={`Strona ${value}`}
               aria-current={value === page ? 'page' : undefined}
               onClick={() => onPage(value)}
-              className={`${button} ${value === page ? 'border-border-strong bg-hover text-ink' : 'border-border bg-surface text-muted hover:bg-hover hover:text-ink'}`}
+              className={`${button} ${value === page ? 'bg-hover text-ink' : idle}`}
             >
               {value}
             </button>
@@ -79,10 +76,7 @@ export function Pagination({ page, pages, onPage, label }: { page: number; pages
         ))}
         <li>
           <button type="button" aria-label="Następna strona" disabled={page >= pages} onClick={() => onPage(page + 1)} className={`${button} ${idle}`}>
-            <span aria-hidden="true" className="hidden pl-1 sm:inline">
-              Następna
-            </span>
-            <ChevronRight size={16} aria-hidden="true" />
+            <ChevronRight size={14} aria-hidden="true" />
           </button>
         </li>
       </ul>

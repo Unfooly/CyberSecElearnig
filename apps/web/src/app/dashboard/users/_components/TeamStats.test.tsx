@@ -11,8 +11,8 @@ describe('TeamStats (D-329)', () => {
     expect(activeShare({ total: 0, active: 0, invited: 0 })).toBeNull();
   });
 
-  it('podgląd działów: pierwsze pięć nazw, reszta jako „+N”', () => {
-    expect(departmentsPreview(departments)).toBe('Zarząd, IT, Sprzedaż, HR, Obsługa +2');
+  it('podgląd działów: pierwsze cztery nazwy, reszta jako „+N”', () => {
+    expect(departmentsPreview(departments)).toBe('Zarząd, IT, Sprzedaż, HR +3');
     expect(departmentsPreview(departments.slice(0, 2))).toBe('Zarząd, IT');
     expect(departmentsPreview([])).toBe('');
   });
@@ -24,7 +24,7 @@ describe('TeamStats (D-329)', () => {
     expect(active).toHaveTextContent('41');
     expect(active).toHaveTextContent('93,2% wszystkich');
     expect(screen.getByRole('group', { name: 'Oczekujące zaproszenia' })).toHaveTextContent('3');
-    expect(screen.getByRole('group', { name: 'Działy' })).toHaveTextContent('7Zarząd, IT, Sprzedaż, HR, Obsługa +2');
+    expect(screen.getByRole('group', { name: 'Działy' })).toHaveTextContent('7Zarząd, IT, Sprzedaż, HR +3');
   });
 
   it('przed wczytaniem (albo przy błędzie): kreska zamiast liczby, bez pigułki i podglądu działów', () => {
@@ -37,7 +37,7 @@ describe('TeamStats (D-329)', () => {
 
   it('zero oczekujących zaproszeń to „0”, nie kreska', () => {
     render(<TeamStats summary={{ total: 5, active: 5, invited: 0 }} departments={[]} />);
-    expect(screen.getByRole('group', { name: 'Oczekujące zaproszenia' })).toHaveTextContent(/^Oczekujące zaproszenia0$/);
+    expect(screen.getByRole('group', { name: 'Oczekujące zaproszenia' })).toHaveTextContent(/^Oczekujące zaproszenia0Brak niezaakceptowanych$/);
     expect(screen.getByRole('group', { name: 'Działy' })).toHaveTextContent(/^Działy0$/);
   });
 });

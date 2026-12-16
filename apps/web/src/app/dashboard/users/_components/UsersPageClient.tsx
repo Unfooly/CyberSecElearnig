@@ -7,30 +7,38 @@ import {
   ASSIGNABLE_ROLES,
   ROLE_LABELS,
   type AssignableRole,
-  type DepartmentOption,
+  type DepartmentListItem,
   type InviteUserResult,
   type UserListItem,
   type UsersListResponse,
   type UsersSummary,
 } from '@/lib/users-types';
-import { Plus, Upload } from '@/components/icons';
-import Button from '@/components/ui/Button';
+import type { UsersStatusResponse } from '@/lib/dashboard-types';
+import { Eye, Plus, Upload } from '@/components/icons';
+import Button, { ButtonLink } from '@/components/ui/Button';
 import { SearchInput, SelectField } from '@/components/ui/Fields';
 import { Pagination } from '@/components/ui/ListControls';
 import PageHeader from '@/components/ui/PageHeader';
+import { WIDE_ONLY_MIN, useMinWidth } from '@/components/ui/RowList';
 import { TableFooter, TableToolbar } from '@/components/ui/Table';
+import Tabs from '@/components/ui/Tabs';
 import { plural } from '@/lib/plural';
+import BulkDepartmentBar from './BulkDepartmentBar';
+import DepartmentsPanel from './DepartmentsPanel';
 import TeamStats from './TeamStats';
-import UsersTable from './UsersTable';
+import UsersTable, { type PeopleProgress } from './UsersTable';
 import InviteUserModal from './InviteUserModal';
 import EditUserModal from './EditUserModal';
 import ImportUsersModal from './ImportUsersModal';
 
-const PAGE_SIZE = 20;
+// Osiem wierszy na stronie wg makiety (D-351) - karty, lista i stopka mieszczą się na jednym ekranie.
+const PAGE_SIZE = 8;
 
-/** „Wyświetlono 21–40 z 57 osób” - zakres bieżącej strony listy (D-314). */
+type View = 'pracownicy' | 'dzialy';
+
+/** „Wyświetlono 9–16 z 57 pracowników” - zakres bieżącej strony listy (D-314, D-351). */
 export function rangeSummary(page: number, pageSize: number, shown: number, total: number): string {
-  const unit = plural(total, 'osoby', 'osób', 'osób');
+  const unit = plural(total, 'pracownika', 'pracowników', 'pracowników');
   if (shown === 0) return `Wyświetlono 0 z ${total} ${unit}`;
   const from = (page - 1) * pageSize + 1;
   return `Wyświetlono ${from}–${from + shown - 1} z ${total} ${unit}`;
@@ -42,8 +50,8 @@ const SORTS = ['name', '-name', 'email', '-email', 'department', '-department', 
 
 // Filtry roli i statusu (D-329) - wartości zgodne z API (`role`, `status` w ListUsersQueryDto); inna wartość z adresu = brak filtra.
 const STATUS_OPTIONS: readonly { value: UserStatus; label: string }[] = [
-  { value: UserStatus.ACTIVE, label: 'Status: Aktywny' },
-  { value: UserStatus.INVITED, label: 'Status: Zaproszony' },
+  { value: UserStatus.ACTIVE, label: 'Aktywny' },
+  { value: UserStatus.INVITED, label: 'Zaproszony' },
 ];
 const oneOf = <T extends string>(value: string | null | undefined, allowed: readonly T[]): T | '' =>
   value && (allowed as readonly string[]).includes(value) ? (value as T) : '';
@@ -54,6 +62,7 @@ function readState(params: URLSearchParams | null) {
   const sort = params?.get('sort') ?? null;
   const page = Number(params?.get('strona'));
   return {
+    view: (params?.get('widok') === 'dzialy' ? 'dzialy' : 'pracownicy') as View,
     q: (params?.get('q') ?? '').trim().slice(0, 100),
     departmentId: params?.get('dzial') ?? '',
     role: oneOf(params?.get('rola'), ASSIGNABLE_ROLES),
@@ -68,7 +77,18 @@ export default function UsersPageClient() {
   const params = useSearchParams();
   const [initial] = useState(() => readState(params));
 
+  const [view, setView] = useState<View>(initial.view);
   const [users, setUsers] = useState<UserListItem[]>([]);
+  // Osoby z ostatniej odpowiedzi API (nie z `users`, skąd usunięty wiersz znika od razu) - klucz wczytania postępu: jedno usunięcie to
+  // jedno wczytanie i jeden wpis w dzienniku.
+  const [shownIds, setShownIds] = useState('');
+  // Zaznaczone osoby (D-351) - zawsze z wczytanej strony; po zmianie listy zostają tylko te, które dalej na niej są.
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  // Postęp osób (D-351): włączany kliknięciem i tylko na tę wizytę - każde wczytanie trafia do dziennika wyników osobowych (D-279).
+  const [showProgress, setShowProgress] = useState(false);
+  const [progress, setProgress] = useState<PeopleProgress>({ kind: 'off' });
+  const [progressProblem, setProgressProblem] = useState<'disabled' | 'error' | null>(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(initial.page);
   // Strona, z której pochodzą wyświetlane wiersze. `page` zmienia się od razu po kliknięciu, a dane dopiero po odpowiedzi API - licznik
@@ -80,10 +100,11 @@ export default function UsersPageClient() {
   const [role, setRole] = useState<AssignableRole | ''>(initial.role);
   const [status, setStatus] = useState<UserStatus | ''>(initial.status);
   const [sort, setSort] = useState<string | null>(initial.sort);
-  const [departments, setDepartments] = useState<DepartmentOption[]>([]);
+  const [departments, setDepartments] = useState<DepartmentListItem[]>([]);
   // Karty nad listą (D-329): null = jeszcze nie wczytano albo błąd - kreska zamiast liczby.
   const [summary, setSummary] = useState<UsersSummary | null>(null);
   const [departmentsLoaded, setDepartmentsLoaded] = useState(false);
+  const [departmentsFailed, setDepartmentsFailed] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -92,8 +113,15 @@ export default function UsersPageClient() {
   // Ponowne pobranie listy z BIEŻĄCYMI filtrami (licznik w zależnościach efektu) - handler zamknięty w starym renderze (np. DELETE
   // w toku, a w międzyczasie zmiana strony) nie pobierze nieaktualnej strony.
   const [reloadKey, setReloadKey] = useState(0);
-  const lastWrittenQuery = useRef<string | null>(null);
-  const reload = () => setReloadKey((value) => value + 1);
+  // Własne zapisy adresu, których `useSearchParams` jeszcze nie oddało. Lista, nie sam ostatni zapis: przy dwóch szybkich zmianach wraca
+  // najpierw starszy adres i wzięty za zmianę z zewnątrz cofałby stan w nieskończonej pętli.
+  const pendingQueries = useRef<string[]>([]);
+  const reloadUsers = () => setReloadKey((value) => value + 1);
+  // Zaproszenie, edycja, usunięcie i import zmieniają też liczby osób w działach.
+  const reload = () => {
+    reloadUsers();
+    loadDepartments();
+  };
   const noticeRef = useRef<HTMLParagraphElement>(null);
   const [focusNotice, setFocusNotice] = useState(false);
   // Numer ostatniego żądania - odpowiedź wolniejszego, starszego żądania nie
@@ -121,6 +149,7 @@ export default function UsersPageClient() {
   // Stan w adresie bez wpisu w historii (replaceState - Next 14.2 synchronizuje z nim useSearchParams, D-291) i bez rundy do serwera.
   useEffect(() => {
     const next = new URLSearchParams();
+    if (view === 'dzialy') next.set('widok', view);
     if (search.trim()) next.set('q', search.trim());
     if (departmentId) next.set('dzial', departmentId);
     if (role) next.set('rola', role);
@@ -129,17 +158,25 @@ export default function UsersPageClient() {
     if (page > 1) next.set('strona', String(page));
     const query = next.toString();
     const url = `${pathname}${query ? `?${query}` : ''}`;
-    lastWrittenQuery.current = query;
-    if (`${window.location.pathname}${window.location.search}` !== url) window.history.replaceState(window.history.state, '', url);
-  }, [pathname, search, departmentId, role, status, sort, page]);
+    if (`${window.location.pathname}${window.location.search}` === url) return;
+    pendingQueries.current.push(query);
+    window.history.replaceState(window.history.state, '', url);
+  }, [pathname, view, search, departmentId, role, status, sort, page]);
 
   // Adres zmieniony z zewnątrz (np. klik „Zespół” w menu na tej samej stronie, wstecz) - stan idzie za adresem. Zależność od tekstu
   // adresu, nie od obiektu: własny replaceState daje ten sam tekst co stan, więc nic się nie zmienia (bez pętli).
   const paramsText = params?.toString() ?? '';
   useEffect(() => {
-    // Echo własnego zapisu (także pośredni adres przy dwóch szybkich zmianach) - nie cofa stanu.
-    if (paramsText === lastWrittenQuery.current) return;
+    // Echo własnego zapisu (także pośredni adres przy dwóch szybkich zmianach) - nie cofa stanu. Starsze zapisy router mógł pominąć.
+    const echo = pendingQueries.current.indexOf(paramsText);
+    if (echo >= 0) {
+      pendingQueries.current.splice(0, echo + 1);
+      return;
+    }
+    // Zmiana z zewnątrz unieważnia zapisy, których router już nie odda.
+    pendingQueries.current = [];
     const next = readState(new URLSearchParams(paramsText));
+    if (next.view !== view) setView(next.view);
     if (next.q !== search.trim()) {
       setSearch(next.q);
       setSearchInput(next.q);
@@ -202,6 +239,8 @@ export default function UsersPageClient() {
         return;
       }
       setUsers(data.items);
+      setShownIds(data.items.map((item) => item.id).join(','));
+      setSelected((current) => new Set(data.items.map((item) => item.id).filter((id) => current.has(id))));
       setTotal(data.total);
       setSummary(data.summary ?? null);
       setLoadedPage(page);
@@ -228,15 +267,96 @@ export default function UsersPageClient() {
         return response.json();
       })
       .then((data) => {
-        setDepartments(data as DepartmentOption[]);
+        setDepartments(data as DepartmentListItem[]);
         setDepartmentsLoaded(true);
+        setDepartmentsFailed(false);
       })
-      .catch(() => undefined);
+      .catch(() => setDepartmentsFailed(true));
   }, []);
 
   useEffect(() => {
     loadDepartments();
   }, [loadDepartments]);
+
+  // Postęp dokładnie tych osób, które widać na stronie listy. Kolejna strona = kolejne wczytanie i kolejny wpis w dzienniku; poza
+  // zakładką z listą i w oknie za wąskim na te kolumny nic się nie wczytuje.
+  const wideEnough = useMinWidth(WIDE_ONLY_MIN);
+  const progressVisible = showProgress && view === 'pracownicy' && wideEnough;
+  useEffect(() => {
+    if (!progressVisible || !shownIds) return;
+    let cancelled = false;
+    setProgress({ kind: 'loading' });
+    setProgressProblem(null);
+    (async () => {
+      let problem: 'disabled' | 'error' = 'error';
+      try {
+        const response = await fetch(`/api/dashboard/users-status?${new URLSearchParams({ userIds: shownIds, pageSize: String(PAGE_SIZE) })}`);
+        const body = await response.json().catch(() => null);
+        if (cancelled) return;
+        if (response.ok && body) {
+          setProgress({ kind: 'ready', now: new Date(), rows: new Map((body as UsersStatusResponse).items.map((row) => [row.id, row])) });
+          return;
+        }
+        if (body?.code === 'PERSONAL_RESULTS_DISABLED') problem = 'disabled';
+      } catch {
+        if (cancelled) return;
+      }
+      setProgress({ kind: 'off' });
+      setShowProgress(false);
+      setProgressProblem(problem);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [progressVisible, shownIds]);
+
+  async function handleBulkDepartment(target: string | null) {
+    if (bulkBusy || selected.size === 0) return;
+    setBulkBusy(true);
+    setActionError(null);
+    setNotice(null);
+    try {
+      const response = await fetch('/api/users/bulk/department', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userIds: [...selected], departmentId: target }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        const message = Array.isArray(data?.message) ? data.message[0] : data?.message;
+        setActionError(message ?? 'Nie udało się zmienić działu.');
+        return;
+      }
+      const name = target === null ? null : departments.find((department) => department.id === target)?.name;
+      const people = `${selected.size} ${plural(selected.size, 'osoba', 'osoby', 'osób')}`;
+      setNotice({ kind: 'success', text: name ? `Zmieniono dział na ${name}: ${people}.` : `Usunięto przypisanie do działu: ${people}.` });
+      setSelected(new Set());
+      // Pasek zaznaczenia z fokusem znika - fokus na komunikat.
+      setFocusNotice(true);
+      reload();
+    } catch {
+      setActionError('Nie udało się połączyć z serwerem.');
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  /** Lista działów po zapisie w zakładce „Działy”: filtr po usuniętym dziale znika, lista osób dostaje nowe nazwy. */
+  function handleDepartmentsChanged(next: DepartmentListItem[]) {
+    setDepartments(next);
+    setDepartmentsLoaded(true);
+    if (departmentId && !next.some((department) => department.id === departmentId)) {
+      setDepartmentId('');
+      setPage(1);
+    }
+    reloadUsers();
+  }
+
+  function changeView(next: View) {
+    setView(next);
+    setNotice(null);
+    setActionError(null);
+  }
 
   async function handleDelete(user: UserListItem) {
     // Jedna akcja na wiersz naraz (B-190): podwójne kliknięcie nie wyśle drugiego DELETE (404) ani drugiego zaproszenia (limit dzienny).
@@ -387,23 +507,39 @@ export default function UsersPageClient() {
           }}
           className="sm:w-auto"
         >
-          <option value="">Status: Wszystkie</option>
+          <option value="">Wszystkie statusy</option>
           {STATUS_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
           ))}
         </SelectField>
+        {/* Kolumny postępu i aktywności są dopiero od 1360 px (`wideOnly`) - węziej przycisk wczytywałby (i zapisywał w dzienniku) dane, których nie widać. */}
+        <span className="hidden [@media(min-width:1360px)]:block">
+          <Button
+            variant="secondary"
+            aria-pressed={showProgress}
+            onClick={() => {
+              setProgressProblem(null);
+              if (showProgress) setProgress({ kind: 'off' });
+              setShowProgress(!showProgress);
+            }}
+            icon={<Eye size={16} aria-hidden="true" />}
+          >
+            Pokaż postęp
+          </Button>
+        </span>
       </div>
     </TableToolbar>
   );
 
   return (
-    <div>
-      {/* Nagłówek wg makiety „new desig” Zespół (D-329): ścieżka, tytuł z podtytułem, po prawej import i jedyny przycisk główny. */}
+    <div className="[--r-card:12px]">
+      {/* Nagłówek wg makiety „new desig” Zespół (D-351): tytuł z „i” i podtytułem, po prawej import i jedyny przycisk główny. */}
       <PageHeader
+        large
         title="Zespół"
-        breadcrumbs={[{ label: 'Organizacja' }, { label: 'Zespół' }]}
+        info="Postęp szkoleń i ostatnia aktywność to wyniki osobowe: zobaczysz je po kliknięciu „Pokaż postęp”, a każde wczytanie zapisuje się w dzienniku dostępu do wyników osobowych. Aktywność dotyczy szkoleń, nie logowania."
         subtitle="Zarządzanie pracownikami, działami, rolami i dostępem do platformy"
         actions={
           <>
@@ -415,7 +551,22 @@ export default function UsersPageClient() {
         }
       />
 
-      <TeamStats summary={summary} departments={departmentsLoaded ? departments : null} />
+      <Tabs
+        accentActive
+        label="Widok zespołu"
+        value={view}
+        onChange={changeView}
+        items={[
+          { key: 'pracownicy', label: 'Pracownicy' },
+          { key: 'dzialy', label: 'Działy', count: departmentsLoaded ? departments.length : '–' },
+        ]}
+      />
+
+      <TeamStats
+        summary={summary}
+        departments={departmentsLoaded ? departments : null}
+        onManageDepartments={view === 'dzialy' ? undefined : () => changeView('dzialy')}
+      />
 
       {notice && (
         <p
@@ -436,9 +587,37 @@ export default function UsersPageClient() {
         </p>
       )}
 
+      {progressProblem && view === 'pracownicy' && (
+        <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-btn bg-warning-soft px-4 py-3 text-sm font-semibold text-warning-ink">
+          <span>
+            {progressProblem === 'disabled'
+              ? 'Wyniki osobowe są wyłączone, więc nie pokazujemy postępu poszczególnych osób.'
+              : 'Nie udało się wczytać postępu szkoleń. Spróbuj ponownie.'}
+          </span>
+          {progressProblem === 'disabled' && (
+            <ButtonLink href="/dashboard/settings?sekcja=prywatnosc" variant="secondary" size="sm">
+              Przejdź do ustawień
+            </ButtonLink>
+          )}
+        </div>
+      )}
+
+      {view === 'dzialy' && (
+        <DepartmentsPanel
+          departments={departmentsLoaded ? departments : null}
+          failed={departmentsFailed}
+          onRetry={loadDepartments}
+          onChanged={handleDepartmentsChanged}
+        />
+      )}
+
       {/* Błąd ładowania pod paskiem w ramce listy (D-329), a nie zamiast niej: pole szukania i filtry zostają (fokus, zmiana filtra), a pod
           paskiem nie stoi pusty stan „Twój zespół jest jeszcze pusty” (B-190). */}
+      {view === 'pracownicy' && (
       <UsersTable
+        progress={progress}
+        selected={selected}
+        onSelect={setSelected}
         users={loadError ? [] : users}
         isLoading={isLoading}
         error={
@@ -457,7 +636,23 @@ export default function UsersPageClient() {
         busyUserId={busyUserId}
         isFiltered={isFiltered}
         emptyAction={inviteButton}
-        toolbar={toolbar}
+        toolbar={
+          <>
+            {toolbar}
+            {selected.size > 0 && !loadError && (
+              <BulkDepartmentBar
+                count={selected.size}
+                departments={departments}
+                busy={bulkBusy}
+                onApply={(target) => void handleBulkDepartment(target)}
+                onClear={() => {
+                  setSelected(new Set());
+                  document.getElementById(SEARCH_ID)?.focus();
+                }}
+              />
+            )}
+          </>
+        }
         clearFiltersAction={
           <Button variant="secondary" onClick={clearFilters}>
             Wyczyść filtry
@@ -480,6 +675,7 @@ export default function UsersPageClient() {
           />
         }
       />
+      )}
 
       {showInvite && <InviteUserModal departments={departments} onClose={() => setShowInvite(false)} onCreated={handleInvited} />}
 
@@ -498,11 +694,7 @@ export default function UsersPageClient() {
       {showImportCsv && (
         <ImportUsersModal
           onClose={() => setShowImportCsv(false)}
-          // Import zakłada brakujące działy - odświeżamy też listę działów (karta „Działy” i filtr).
-          onChanged={() => {
-            reload();
-            loadDepartments();
-          }}
+          onChanged={reload}
         />
       )}
     </div>

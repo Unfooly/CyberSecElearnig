@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import UsersTable from './UsersTable';
 import { Role, UserStatus } from '@cyberszkolo/shared';
+import type { UserStatusRow } from '@/lib/dashboard-types';
 import type { UserListItem } from '@/lib/users-types';
 
 const users: UserListItem[] = [
@@ -46,25 +47,75 @@ describe('UsersTable (wspólny wzór listy)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Ładowanie…');
   });
 
-  it('kolumny wg makiety „zespol”: Pracownik, E-mail, Dział, Rola, Status i akcje; statusy słowem', () => {
+  it('kolumny wg makiety „Zespół” (D-351); statusy słowem, e-mail pod nazwiskiem, postęp ukryty do wczytania', () => {
     render(<UsersTable users={users} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />);
     expect(screen.getByRole('table', { name: 'Pracownicy' })).toBeInTheDocument();
-    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Pracownik', 'E-mail', 'Dział', 'Rola', 'Status', 'Akcje']);
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+      'Pracownik',
+      'Dział',
+      'Rola',
+      'Postęp szkoleń',
+      'Ostatnia aktywność',
+      'Status',
+      'Akcje',
+    ]);
+    expect(screen.getByText('jan@test.pl').closest('td')).toHaveTextContent('Jan Kowalski');
+    expect(screen.getAllByText('ukryte')).toHaveLength(4);
     expect(screen.getByText('Aktywny')).toBeInTheDocument();
     expect(screen.getByText('Zaproszony')).toBeInTheDocument();
     expect(screen.getByText('Brak działu')).toBeInTheDocument();
   });
 
-  it('kierownictwo (D-241, D-314): neutralna pigułka w kolumnie Rola tylko przy oznaczonej osobie; na telefonie w drugiej linii', () => {
+  it('kierownictwo (D-241, D-351): pomarańczowa pigułka w kolumnie Rola tylko przy oznaczonej osobie; na telefonie w drugiej linii', () => {
     render(<UsersTable users={users} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />);
-    const pills = screen.getAllByText('Kierownictwo');
+    const pills = screen.getAllByText('Kierownictwo · NIS2');
     expect(pills).toHaveLength(1);
     expect(pills[0].closest('tr')).toHaveTextContent('Jan Kowalski');
     const roleCell = pills[0].closest('td');
-    expect(roleCell).toHaveTextContent(/^Pracownik\s*Kierownictwo$/);
+    expect(roleCell).toHaveTextContent(/^Pracownik\s*Kierownictwo · NIS2$/);
     expect(roleCell?.className.split(' ')).toEqual(expect.arrayContaining(['hidden', 'md:table-cell']));
-    expect(pills[0].className).not.toMatch(/accent/);
-    expect(screen.getByText(/Kierownictwo ·/).closest('.md\\:hidden')).toHaveTextContent('Kierownictwo · jan@test.pl · IT');
+    expect(pills[0]).toHaveClass('bg-warning-soft');
+    expect(screen.getByText('Kierownictwo ·')).toHaveClass('md:hidden');
+    // Rola z dodatkowymi uprawnieniami w fioletowej pigułce, zwykły pracownik bez pigułki.
+    expect(screen.getByText('Administrator organizacji')).toHaveClass('bg-accent-soft');
+  });
+
+  it('postęp i aktywność (D-351): dane tylko wczytanych osób; brak obowiązkowych kursów i brak wiersza opisane słowem', () => {
+    const now = new Date('2026-12-16T12:00:00.000Z');
+    const row = { id: 'u1', completionPercentage: 50, lastActivityAt: '2026-12-15T12:00:00.000Z' } as UserStatusRow;
+    const show = (rows: UserStatusRow[]) => (
+      <UsersTable
+        users={users}
+        isLoading={false}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        progress={{ kind: 'ready', now, rows: new Map(rows.map((item) => [item.id, item])) }}
+      />
+    );
+    const { rerender } = render(show([row]));
+    const jan = screen.getByText('Jan Kowalski').closest('tr') as HTMLElement;
+    expect(jan).toHaveTextContent('50%');
+    expect(jan).toHaveTextContent('Wczoraj');
+    expect(within(screen.getByText('Anna Nowak').closest('tr') as HTMLElement).getAllByText('brak danych')).toHaveLength(2);
+    rerender(show([{ ...row, completionPercentage: null, lastActivityAt: null }]));
+    expect(jan).toHaveTextContent('Brak obowiązkowych');
+  });
+
+  it('pola wyboru (D-351): pojedynczo i cała strona; stan pośredni w nagłówku', () => {
+    const onSelect = vi.fn();
+    const props = { users, isLoading: false, onEdit: vi.fn(), onDelete: vi.fn(), onSelect };
+    const { rerender } = render(<UsersTable {...props} selected={new Set()} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Zaznacz: Jan Kowalski' }));
+    expect(onSelect).toHaveBeenLastCalledWith(new Set(['u1']));
+    rerender(<UsersTable {...props} selected={new Set(['u1'])} />);
+    const all = screen.getByRole('checkbox', { name: 'Zaznacz wszystkie na tej stronie' }) as HTMLInputElement;
+    expect(all.indeterminate).toBe(true);
+    fireEvent.click(all);
+    expect(onSelect).toHaveBeenLastCalledWith(new Set(['u1', 'u2']));
+    rerender(<UsersTable {...props} selected={new Set(['u1', 'u2'])} />);
+    expect(all.checked).toBe(true);
+    fireEvent.click(all);
+    expect(onSelect).toHaveBeenLastCalledWith(new Set());
   });
 
   it('awatar z inicjałami jest neutralny (D-314): bez fioletu, z ramką', () => {
@@ -74,18 +125,16 @@ describe('UsersTable (wspólny wzór listy)', () => {
     expect(avatar?.className).not.toMatch(/accent/);
   });
 
-  it('poniżej md chowa E-mail, Dział i Rolę (nagłówek i komórki); e-mail i dział idą pod nazwisko', () => {
+  it('poniżej md chowa Dział i Rolę, poniżej 1360 px postęp i aktywność (nagłówek i komórki); dział idzie pod nazwisko', () => {
     render(<UsersTable users={users} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />);
-    for (const header of ['E-mail', 'Dział', 'Rola']) {
+    for (const [header, from] of [['Dział', 'md'], ['Rola', 'md'], ['Postęp szkoleń', '[@media(min-width:1360px)]'], ['Ostatnia aktywność', '[@media(min-width:1360px)]']]) {
       const classes = screen.getByRole('columnheader', { name: header }).className.split(' ');
-      expect(classes).toEqual(expect.arrayContaining(['hidden', 'md:table-cell']));
+      expect(classes).toEqual(expect.arrayContaining(['hidden', `${from}:table-cell`]));
     }
     const row = screen.getByText('Jan Kowalski').closest('tr') as HTMLElement;
     const cells = within(row).getAllByRole('cell');
-    expect(cells.filter((cell) => cell.className.split(' ').includes('hidden'))).toHaveLength(3);
-    const mobileLine = within(cells[0]).getByText('jan@test.pl', { exact: false });
-    expect(mobileLine.className.split(' ')).toContain('md:hidden');
-    expect(mobileLine).toHaveTextContent('jan@test.pl · IT');
+    expect(cells.filter((cell) => cell.className.split(' ').includes('hidden'))).toHaveLength(4);
+    expect(within(cells[0]).getByText('· IT')).toHaveClass('md:hidden');
   });
 
   it('sortowanie: aria-sort na nagłówkach, klik = rosnąco, drugi klik tej samej kolumny = malejąco', () => {

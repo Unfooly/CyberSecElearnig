@@ -2375,3 +2375,11 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   a zmieniają grupy w zestawieniach i zakres kierownika działu (tak samo jak dotychczasowa pojedyncza zmiana przez `PATCH /users/:id`).
 - Akceptacja: unikalny indeks na `lower(name)` (migracja z obsługą istniejących duplikatów), import dopasowuje dział bez względu na wielkość
   liter; wpisy w dzienniku z samymi identyfikatorami i liczbą osób.
+
+### B-239 Przypomnienia administratora: ślad zlecenia i informacja o nieudanej wysyłce (D-352)
+- Etykiety: `P3`, `enhancement` · Źródło: przeglądy D-352
+- Opis: (1) nie zapisujemy, kto i kiedy zlecił przypomnienie o zaległych szkoleniach - zostaje tylko znacznik dnia przy osobie (dziennik
+  zmian ustawień ma CHECK na rodzaj wpisu, więc wymaga migracji). (2) Gdy poczta nie działa przez wszystkie 3 próby zadania, reszta osób
+  nie dostaje maila, a administrator widział wcześniej „Wysyłamy przypomnienie do N osób”.
+- Akceptacja: wpis z id administratora, liczbą odbiorców i listą kursów (bez danych pracowników); administrator widzi, że wysyłka się nie
+  powiodła, i może ją ponowić.

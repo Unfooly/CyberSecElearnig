@@ -114,6 +114,12 @@ describe('InsightsService.getInsights (D-239)', () => {
     const waitingArgs = tx.threatReport.findMany.mock.calls[1][0];
     expect(waitingArgs).toMatchObject({ where: toReview, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take: 2 });
     expect(Object.keys(waitingArgs.select).sort()).toEqual(['contentPurgedAt', 'createdAt', 'id', 'status', 'subject']);
+    // Filtry listy (D-350): z okresu, tylko prawdziwe, te same pola co lista „Wszystkie”.
+    const inPeriod = { organizationId: 'org-a', kind: 'REAL', createdAt: { gte: new Date('2026-11-10T12:00:00Z'), lte: NOW } };
+    expect(tx.threatReport.findMany).toHaveBeenCalledTimes(4);
+    const [, , awaitingArgs, threatArgs] = tx.threatReport.findMany.mock.calls.map((call) => call[0]);
+    expect(awaitingArgs).toEqual({ ...listArgs, where: { ...inPeriod, status: { in: ['NEW', 'IN_REVIEW'] } } });
+    expect(threatArgs).toEqual({ ...listArgs, where: { ...inPeriod, status: 'THREAT' } });
   });
 
   it('opóźnienie widoczności z RESULTS_CACHE_TTL_SECONDS: zgłoszenia i kliknięcia tylko sprzed godziny', async () => {
@@ -143,9 +149,40 @@ describe('InsightsService.getInsights (D-239)', () => {
       realThreats: 1,
       awaitingReview: 1,
       recent: [{ id: 't1', subject: 'Faktura', contentPurged: false, createdAt: '2026-12-09T08:00:00.000Z', status: 'TO_REVIEW' }],
+      recentToReview: [{ id: 't1', subject: 'Faktura', contentPurged: false, createdAt: '2026-12-09T08:00:00.000Z', status: 'TO_REVIEW' }],
+      recentThreats: [{ id: 't1', subject: 'Faktura', contentPurged: false, createdAt: '2026-12-09T08:00:00.000Z', status: 'TO_REVIEW' }],
       toReviewNow: { count: 1, oldest: [{ id: 't1', subject: 'Faktura', contentPurged: false, createdAt: '2026-12-09T08:00:00.000Z', status: 'TO_REVIEW' }] },
     });
     expect(JSON.stringify(result)).not.toMatch(/@|u1|u2/);
+  });
+});
+
+describe('InsightsService.getCalendar (D-350)', () => {
+  it('wskazany miesiąc w strefie organizacji, tylko w kontekście organizacji z JWT i z filtrem organizationId', async () => {
+    const { insights, tenantPrisma, tx } = service();
+    const calendar = await insights.getCalendar('org-a', '2026-11', NOW);
+
+    expect(calendar).toMatchObject({ month: '2026-11', today: '2026-12-10', minCount: 3 });
+    expect(calendar.days).toHaveLength(30);
+    expect(tenantPrisma.runInOrgContext).toHaveBeenCalledTimes(1);
+    expect(tenantPrisma.runInOrgContext).toHaveBeenCalledWith('org-a', expect.any(Function), { maxWait: 5_000, timeout: 15_000 });
+    expect(tx.organization.findUnique).toHaveBeenCalledWith({ where: { id: 'org-a' }, select: { timezone: true } });
+    expect(tx.phishingCampaignRecipient.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { organizationId: 'org-a', sentAt: { gte: new Date('2026-10-31T23:00:00Z'), lt: new Date('2026-11-30T23:00:00Z') } } }),
+    );
+    for (const call of tx.phishingCampaign.findMany.mock.calls) expect(call[0]).toEqual(scoped);
+    // Sam kalendarz - bez grup ryzyka i zgłoszeń.
+    expect(tx.user.findMany).not.toHaveBeenCalled();
+    expect(tx.threatReport.findMany).not.toHaveBeenCalled();
+  });
+
+  it('zakres: 12 miesięcy wstecz i w przód; dalej 400 bez czytania kampanii', async () => {
+    const { insights, tx } = service();
+    expect((await insights.getCalendar('org-a', '2025-12', NOW)).month).toBe('2025-12');
+    expect((await insights.getCalendar('org-a', '2027-12', NOW)).month).toBe('2027-12');
+    tx.phishingCampaign.findMany.mockClear();
+    for (const month of ['2025-11', '2028-01']) await expect(insights.getCalendar('org-a', month, NOW)).rejects.toThrow('poza zakresem');
+    expect(tx.phishingCampaign.findMany).not.toHaveBeenCalled();
   });
 });
 

@@ -22,8 +22,10 @@ import {
   formatDayTimeShort,
   formatMonthLabel,
   formatMonthName,
+  formatMonthYear,
   formatYear,
   isoToZonedInput,
+  shiftMonth,
   weekdayFromMonday,
   zonedInputToIso,
 } from './datetime';
@@ -79,12 +81,20 @@ describe('formatDateTime: jawna strefa, niezależna od strefy procesu (SSR vs pr
     for (const zone of PROCESS_ZONES) {
       process.env.TZ = zone;
       expect(formatMonthName('2026-12')).toBe('grudzień');
+      expect(formatMonthYear('2026-12')).toBe('grudzień 2026');
       expect(formatDayMonth('2026-12-01')).toBe('1 grudnia');
       expect(weekdayFromMonday('2026-12-01')).toBe(1);
       expect(weekdayFromMonday('2026-12-06')).toBe(6);
       expect(weekdayFromMonday('2026-12-07')).toBe(0);
       expect(formatDayTimeShort('2026-12-14T08:00:00.000Z')).toBe('pon., 14 gru, 09:00');
     }
+  });
+
+  it('shiftMonth: w obie strony, także przez granicę roku', () => {
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01');
+    expect(shiftMonth('2027-01', -1)).toBe('2026-12');
+    expect(shiftMonth('2026-12', -12)).toBe('2025-12');
+    expect(shiftMonth('2026-09', 0)).toBe('2026-09');
   });
 });
 

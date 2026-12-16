@@ -7,6 +7,7 @@ import {
   managementEvidenceRows,
   personName,
   quarterRange,
+  trainingProgress,
 } from './dashboard-standing';
 
 const TZ = 'Europe/Warsaw';
@@ -126,9 +127,30 @@ describe('zgodność i audyt (D-240)', () => {
     expect(complianceCoverage(['a'], [{ userId: 'a', status: 'COMPLETED' }]).rate).toBe(100);
   });
 
+  it('postęp osób (D-350): ukończone = covered, w trakcie = coś zaczęte albo część ukończona, reszta nierozpoczęta albo bez obowiązkowych', () => {
+    const scope = ['done', 'partial', 'started', 'untouched', 'overdue', 'none'];
+    const assignments = [
+      { userId: 'done', status: 'COMPLETED' as const },
+      { userId: 'partial', status: 'COMPLETED' as const },
+      { userId: 'partial', status: 'NOT_STARTED' as const },
+      { userId: 'started', status: 'IN_PROGRESS' as const },
+      { userId: 'untouched', status: 'NOT_STARTED' as const },
+      { userId: 'overdue', status: 'OVERDUE' as const },
+      // Spoza zakresu - ignorowane.
+      { userId: 'x', status: 'IN_PROGRESS' as const },
+    ];
+    const progress = trainingProgress(scope, assignments);
+    expect(progress).toEqual({ completed: 1, inProgress: 2, notStarted: 2, withoutMandatory: 1 });
+    expect(progress.completed).toBe(complianceCoverage(scope, assignments).covered);
+    expect(Object.values(progress).reduce((sum, count) => sum + count, 0)).toBe(scope.length);
+    expect(trainingProgress([], [])).toEqual({ completed: 0, inProgress: 0, notStarted: 0, withoutMandatory: 0 });
+  });
+
   it('pusty zakres => rate null; ten sam procent dla każdej normy w kolejności kafelków', () => {
     expect(complianceCoverage([], [])).toEqual({ scopePeople: 0, covered: 0, rate: null });
-    const compliance = buildCompliance({ scopePeople: 3, covered: 2, rate: 66 }, { boardPath: null, people: 0, completed: 0 });
+    const progress = { completed: 2, inProgress: 1, notStarted: 0, withoutMandatory: 0 };
+    const compliance = buildCompliance({ scopePeople: 3, covered: 2, rate: 66 }, progress, { boardPath: null, people: 0, completed: 0 });
+    expect(compliance.progress).toEqual(progress);
     expect(compliance.norms).toEqual([
       { code: 'NIS2', rate: 66 },
       { code: 'RODO', rate: 66 },
@@ -144,7 +166,8 @@ describe('zgodność i audyt (D-240)', () => {
     const facts = { boardPathSet: true, members: [{ userId: 'a', completed: true }, { userId: 'b', completed: false }, { userId: 'c', completed: true }] };
     expect(managementCoverage({ id: 'p', name: 'NIS2' }, facts)).toEqual({ boardPath: { id: 'p', name: 'NIS2' }, people: 3, completed: 2 });
     expect(managementCoverage(null, { ...facts, boardPathSet: false })).toEqual({ boardPath: null, people: 3, completed: 0 });
-    expect(buildCompliance({ scopePeople: 1, covered: 1, rate: 100 }, { boardPath: null, people: 2, completed: 0 }).management.people).toBe(2);
+    const progress = { completed: 1, inProgress: 0, notStarted: 0, withoutMandatory: 0 };
+    expect(buildCompliance({ scopePeople: 1, covered: 1, rate: 100 }, progress, { boardPath: null, people: 2, completed: 0 }).management.people).toBe(2);
   });
 
   it('pakiet dowodów - kierownictwo (D-241): numer certyfikatu i data albo brak; e-mail tylko zamiast imienia i nazwiska', () => {

@@ -38,7 +38,17 @@ export interface ManagementCoverage {
   completed: number;
 }
 
+/** Osoby z zakresu wg aktywnych obowiązkowych szkoleń (D-350) - same liczby, suma = `scopePeople`. */
+export interface TrainingProgress {
+  completed: number;
+  inProgress: number;
+  notStarted: number;
+  withoutMandatory: number;
+}
+
 export interface DashboardCompliance extends ComplianceCoverage {
+  /** Opcjonalne: starsze API go nie zwraca (wdrożenie po kolei) - wtedy bez paska. */
+  progress?: TrainingProgress;
   norms: { code: ComplianceNormCode; rate: number | null }[];
   management: ManagementCoverage;
 }

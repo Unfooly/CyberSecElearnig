@@ -23,6 +23,7 @@ import {
   EvidenceManagementRow,
   LeagueDepartment,
   ManagementCoverage,
+  TrainingProgress,
 } from './dto/dashboard-standing.dto';
 
 /** Dział w lidze od tylu AKTYWNYCH osób (jak tabela działów, D-228). */
@@ -131,9 +132,32 @@ export function complianceCoverage(scope: readonly string[], assignments: readon
   return { scopePeople: inScope.size, covered, rate: inScope.size === 0 ? null : Math.floor((covered / inScope.size) * 100) };
 }
 
-// Linia kierownictwa obowiązkowa (bez domyślnej wartości): zapomniane przekazanie dałoby po cichu „brak ścieżki zarządu”.
-export function buildCompliance(coverage: ComplianceCoverage, management: ManagementCoverage): DashboardComplianceDto {
-  return { ...coverage, norms: COMPLIANCE_NORMS.map((code) => ({ code, rate: coverage.rate })), management };
+/**
+ * Podział osób z zakresu na ukończone / w trakcie / nierozpoczęte (D-350) - ta sama podstawa co `complianceCoverage` (`completed` =
+ * `covered`). Status OVERDUE nie mówi, czy szkolenie zaczęto, więc sam nie liczy się jako „w trakcie”.
+ */
+export function trainingProgress(scope: readonly string[], assignments: readonly MandatoryAssignment[]): TrainingProgress {
+  const people = new Map(scope.map((userId) => [userId, { total: 0, completed: 0, started: 0 }]));
+  for (const assignment of assignments) {
+    const person = people.get(assignment.userId);
+    if (!person) continue;
+    person.total += 1;
+    if (assignment.status === 'COMPLETED') person.completed += 1;
+    if (assignment.status === 'IN_PROGRESS') person.started += 1;
+  }
+  const progress: TrainingProgress = { completed: 0, inProgress: 0, notStarted: 0, withoutMandatory: 0 };
+  for (const person of people.values()) {
+    if (person.total === 0) progress.withoutMandatory += 1;
+    else if (person.completed === person.total) progress.completed += 1;
+    else if (person.completed + person.started > 0) progress.inProgress += 1;
+    else progress.notStarted += 1;
+  }
+  return progress;
+}
+
+// Postęp i linia kierownictwa obowiązkowe (bez domyślnych wartości): zapomniane przekazanie dałoby po cichu „brak ścieżki zarządu”.
+export function buildCompliance(coverage: ComplianceCoverage, progress: TrainingProgress, management: ManagementCoverage): DashboardComplianceDto {
+  return { ...coverage, progress, norms: COMPLIANCE_NORMS.map((code) => ({ code, rate: coverage.rate })), management };
 }
 
 /** Linia kierownictwa w panelu NIS2 (D-241): X z Y osób z kierownictwa z ukończoną ścieżką zarządu; bez ścieżki - X = 0. */

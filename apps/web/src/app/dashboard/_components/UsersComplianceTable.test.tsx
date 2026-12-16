@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import UsersComplianceTable, { type DepartmentFilterOption } from './UsersComplianceTable';
 
 const row = (over: Record<string, unknown>) => ({
@@ -51,6 +51,29 @@ describe('UsersComplianceTable', () => {
     expect(screen.getByRole('tooltip')).toHaveTextContent(/wymaga włączonych wyników osobowych, każde otwarcie zapisuje się w dzienniku/i);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.queryByText('Jan Kowalski')).not.toBeInTheDocument();
+  });
+
+  it('D-350: zbiorczy pasek postępu bez „Pokaż osoby” i bez pobierania listy; „bez obowiązkowych” tylko, gdy ktoś taki jest', () => {
+    const fetchMock = stubFetch([row({})]);
+    const { container, rerender } = render(<UsersComplianceTable departments={[]} progress={{ completed: 6, inProgress: 32, notStarted: 0, withoutMandatory: 0 }} />);
+    const items = () => within(screen.getByRole('list', { name: 'Postęp szkoleń obowiązkowych: liczba osób' })).getAllByRole('listitem').map((item) => item.textContent);
+    expect(items()).toEqual(['6 ukończyło', '32 w trakcie', '0 nie rozpoczęło']);
+    const segments = [...container.querySelectorAll<HTMLElement>('[data-segment]')];
+    expect(segments.map((segment) => [segment.dataset.segment, segment.style.flexGrow])).toEqual([
+      ['completed', '6'],
+      ['inProgress', '32'],
+    ]);
+    expect(segments[0].parentElement).toHaveAttribute('aria-hidden', 'true');
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    rerender(<UsersComplianceTable departments={[]} progress={{ completed: 1, inProgress: 0, notStarted: 2, withoutMandatory: 4 }} />);
+    expect(items()).toEqual(['1 ukończyło', '0 w trakcie', '2 nie rozpoczęło', '4 bez obowiązkowych szkoleń']);
+    // Brak danych (starsze API, błąd) albo nikogo w zakresie - karta bez paska.
+    for (const progress of [undefined, { completed: 0, inProgress: 0, notStarted: 0, withoutMandatory: 0 }]) {
+      rerender(<UsersComplianceTable departments={[]} progress={progress} />);
+      expect(container.querySelector('[data-segment]')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Pokaż osoby' })).toBeInTheDocument();
+    }
   });
 
   it('identyfikator nagłówka nie dubluje się z kartą zgodności (compliance-heading)', () => {

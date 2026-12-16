@@ -238,7 +238,7 @@ export default function DashboardView({
             {/* tabIndex=-1: „Zobacz zaległe” to zwykły link z kotwicą (pełne wczytanie strony, nie next/link), więc przeglądarka przewija
                 tutaj i stąd zaczyna kolejny Tab. */}
             <div id="status-pracownikow" tabIndex={-1} className={`${SPAN_7} scroll-mt-24 focus:outline-none`}>
-              <UsersComplianceTable departments={departmentOptions} />
+              <UsersComplianceTable departments={departmentOptions} progress={standing?.compliance.progress} />
             </div>
             <div className={SPAN_5}>
               <AuditMaterialsCard days={days} />

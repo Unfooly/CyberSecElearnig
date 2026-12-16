@@ -125,6 +125,16 @@ const DEMO_INSIGHTS: DashboardInsights = {
       { id: 'r3', subject: 'Newsletter: zimowa promocja', contentPurged: false, createdAt: '2026-11-27T10:00:00.000Z', status: 'SAFE' },
       { id: 'r4', subject: null, contentPurged: false, createdAt: '2026-11-20T07:30:00.000Z', status: 'TO_REVIEW' },
     ],
+    // Filtry listy (D-350): zagrożenia także spoza czterech najnowszych.
+    recentToReview: [
+      { id: 'r1', subject: 'Zmiana numeru konta - pilne', contentPurged: false, createdAt: '2026-12-01T08:42:00.000Z', status: 'TO_REVIEW' },
+      { id: 'r4', subject: null, contentPurged: false, createdAt: '2026-11-20T07:30:00.000Z', status: 'TO_REVIEW' },
+    ],
+    recentThreats: [
+      { id: 'r2', subject: 'Faktura VAT 11/2026 - korekta', contentPurged: false, createdAt: '2026-11-28T13:05:00.000Z', status: 'THREAT' },
+      { id: 'r5', subject: 'Twoja paczka czeka na dopłatę', contentPurged: false, createdAt: '2026-10-19T09:20:00.000Z', status: 'THREAT' },
+      { id: 'r6', subject: 'Aktywuj nowe hasło do poczty', contentPurged: false, createdAt: '2026-10-02T06:55:00.000Z', status: 'THREAT' },
+    ],
   },
 };
 
@@ -171,6 +181,7 @@ const DEMO_STANDING: DashboardStanding = {
     scopePeople: 48,
     covered: 37,
     rate: 77,
+    progress: { completed: 37, inProgress: 6, notStarted: 3, withoutMandatory: 2 },
     norms: (['NIS2', 'RODO', 'ISO27001', 'DORA', 'INTERNAL'] as const).map((code) => ({ code, rate: 77 })),
     management: { boardPath: { id: 'p3', name: 'NIS2 dla zarządu' }, people: 7, completed: 4 },
   },
@@ -183,6 +194,7 @@ const SMALL_STANDING: DashboardStanding = {
     scopePeople: 4,
     covered: 2,
     rate: 50,
+    progress: { completed: 2, inProgress: 1, notStarted: 1, withoutMandatory: 0 },
     norms: (['NIS2', 'RODO', 'ISO27001', 'DORA', 'INTERNAL'] as const).map((code) => ({ code, rate: 50 })),
     management: { boardPath: null, people: 0, completed: 0 },
   },

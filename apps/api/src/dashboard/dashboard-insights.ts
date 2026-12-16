@@ -182,9 +182,19 @@ export interface ActiveCampaign {
   windowStart: Date;
 }
 
-/** Zakres bieżącego miesiąca w strefie: [from, to) jako momenty UTC. */
-export function calendarRange(now: Date, timeZone: string): { from: Date; to: Date } {
-  return { from: zonedMonthStart(now, timeZone), to: zonedMonthStart(now, timeZone, 1) };
+/** Strzałki kalendarza (D-350): najdalej tyle miesięcy wstecz i w przód od bieżącego miesiąca organizacji. */
+export const CALENDAR_MONTHS_SPAN = 12;
+
+/** Zakres miesiąca chwili `at` (bieżący: `now`) w strefie: [from, to) jako momenty UTC. */
+export function calendarRange(at: Date, timeZone: string): { from: Date; to: Date } {
+  return { from: zonedMonthStart(at, timeZone), to: zonedMonthStart(at, timeZone, 1) };
+}
+
+/** O ile miesięcy `month` ('YYYY-MM', sprawdzone w DTO) różni się od bieżącego miesiąca w strefie (ujemne = wstecz). */
+export function calendarMonthOffset(month: string, now: Date, timeZone: string): number {
+  const [year, monthNumber] = month.split('-').map(Number);
+  const [currentYear, currentMonth] = zonedDateKey(now, timeZone).split('-').map(Number);
+  return (year - currentYear) * 12 + (monthNumber - currentMonth);
 }
 
 const isPending = (recipient: ActiveRecipient) => recipient.sentAt === null && recipient.failedAt === null;
@@ -192,9 +202,11 @@ const isPending = (recipient: ActiveRecipient) => recipient.sentAt === null && r
 export function buildCalendar(input: {
   now: Date;
   timeZone: string;
+  /** Miesiąc względem bieżącego (D-350): -1 = poprzedni, 1 = następny; domyślnie bieżący. */
+  monthOffset?: number;
   /** Kliknięcia późniejsze niż ta chwila nie zmieniają koloru dnia (opóźnienie widoczności). */
   visibleUntil?: Date;
-  /** Wiadomości wysłane w bieżącym miesiącu (sentAt w calendarRange). */
+  /** Wiadomości wysłane w pokazywanym miesiącu (sentAt w calendarRange). */
   sent: readonly CalendarSent[];
   /** Aktywne (SCHEDULED/RUNNING) kampanie organizacji i wszyscy ich odbiorcy. */
   campaigns: readonly ActiveCampaign[];
@@ -202,7 +214,7 @@ export function buildCalendar(input: {
 }): SimulationCalendarDto {
   const { now, timeZone } = input;
   const visibleUntil = input.visibleUntil ?? now;
-  const { from, to } = calendarRange(now, timeZone);
+  const { from, to } = calendarRange(zonedMonthStart(now, timeZone, input.monthOffset ?? 0), timeZone);
   // Zaplanowane pokazujemy od dzisiejszej północy w strefie organizacji (wcześniejsze niewysłane to zaległość kolejki, nie plan).
   const todayStart = zonedDayStart(now, timeZone);
   const scheduledFrom = todayStart > from ? todayStart : from;

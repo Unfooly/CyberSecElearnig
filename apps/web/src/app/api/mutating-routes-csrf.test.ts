@@ -76,6 +76,7 @@ const PROTECTED: Row[] = [
   { route: './users/departments/[id]/route.ts', method: 'PATCH', params: { id: 'd1' }, body: { name: 'HR' } },
   { route: './users/departments/[id]/route.ts', method: 'DELETE', params: { id: 'd1' } },
   { route: './users/bulk/department/route.ts', method: 'PATCH', body: { userIds: ['u1'], departmentId: null } },
+  { route: './course-assignments/reminders/route.ts', method: 'POST', body: { courseIds: ['c1'] } },
   // Trudność symulacji działów (D-242)
   { route: './users/departments/simulation-difficulty/route.ts', method: 'PUT', body: { items: [{ departmentId: 'd1', difficulty: 'HARD' }] } },
   { route: './dashboard/risk-groups/reactions/route.ts', method: 'PUT', body: { items: [{ group: 'OVERDUE_TRAINING', enabled: true }] } },

@@ -22,6 +22,22 @@ describe('AssignCourseModal (D-232)', () => {
     vi.unstubAllGlobals();
   });
 
+  it('bez kursu z listy (D-352): kurs wybiera się w oknie, bez wyboru nic nie wysyła', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ created: 1, updated: 0, skippedCompleted: 0 }) });
+    vi.stubGlobal('fetch', fetchMock);
+    const onAssigned = vi.fn();
+    render(<AssignCourseModal course={null} courses={[course]} departments={[]} onClose={() => {}} onAssigned={onAssigned} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Przypisz' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Wybierz kurs.');
+    expect(screen.getByRole('combobox', { name: 'Kurs do przypisania' })).toHaveAccessibleDescription('Wybierz kurs.');
+    expect(screen.getByRole('combobox', { name: 'Kurs do przypisania' })).toBeInvalid();
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Kurs do przypisania' }), { target: { value: 'c1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Przypisz' }));
+    await waitFor(() => expect(onAssigned).toHaveBeenCalledWith({ created: 1, updated: 0, skippedCompleted: 0 }, 'c1'));
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).courseId).toBe('c1');
+  });
+
   it('przypisuje całej organizacji z terminem na koniec wybranego dnia i obowiązkiem', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ created: 3, updated: 1, skippedCompleted: 0 }) });
     vi.stubGlobal('fetch', fetchMock);
@@ -31,7 +47,7 @@ describe('AssignCourseModal (D-232)', () => {
     fireEvent.change(screen.getByLabelText('Data terminu'), { target: { value: '2099-03-10' } });
     fireEvent.click(screen.getByRole('button', { name: 'Przypisz' }));
 
-    await waitFor(() => expect(onAssigned).toHaveBeenCalledWith({ created: 3, updated: 1, skippedCompleted: 0 }));
+    await waitFor(() => expect(onAssigned).toHaveBeenCalledWith({ created: 3, updated: 1, skippedCompleted: 0 }, 'c1'));
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('/api/course-assignments');
     // Koniec dnia 10.03 w Europe/Warsaw (CET, UTC+1) = 22:59:59.999 UTC.

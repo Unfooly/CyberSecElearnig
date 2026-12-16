@@ -26,6 +26,8 @@ export interface RowColumn<T> {
   hideOnPhone?: boolean;
   /** Kolumna widoczna dopiero od 1360 px (węziej ucinałaby nazwiska) - dodatkowa, jej treść nie idzie nigdzie indziej. */
   wideOnly?: boolean;
+  /** Jak `wideOnly`, ale od 1680 px - gdy reszta kolumn i przyciski zajmują więcej miejsca (Szkolenia, D-352). */
+  extraWideOnly?: boolean;
   /** Klasy tylko komórki (kolor tekstu itp.). */
   cellClassName?: string;
   cell: (row: T) => ReactNode;
@@ -116,6 +118,7 @@ export function RowList<T>({
   rowClassName,
   rowTestId,
   actionsClassName = 'w-[52px] sm:w-[60px]',
+  actionsHeaderClassName = 'sr-only',
   footer,
   toolbar,
   empty,
@@ -141,6 +144,8 @@ export function RowList<T>({
   rowTestId?: string;
   /** Szerokość kolumny akcji (domyślnie na samo „•••”; szerzej, gdy akcje to widoczne przyciski). */
   actionsClassName?: string;
+  /** Napis „Akcje” w nagłówku - domyślnie tylko dla czytnika; widoczny, gdy akcje to przyciski (makieta Szkolenia, D-352). */
+  actionsHeaderClassName?: string;
   /** Stopka w ramce listy (`TableFooter`: licznik wyników i stronicowanie). */
   footer?: ReactNode;
   /** Pasek nad nazwami kolumn w tej samej ramce (`TableToolbar`: szukanie, filtry - D-314). */
@@ -155,11 +160,16 @@ export function RowList<T>({
 }) {
   const tablet = useMinWidth(768);
   const desktop = useMinWidth(WIDE_ONLY_MIN);
+  const extraWide = useMinWidth(1680);
   // colSpan liczy także kolumny schowane przez `display:none` - za duży colSpan tworzy w `table-fixed` puste kolumny i zjada szerokość
   // widocznych (na telefonie nazwisko znikało przy otwartym potwierdzeniu). Liczymy więc tylko kolumny widoczne przy tej szerokości.
-  const visible = columns.filter((column) => (column.wideOnly ? desktop : column.hideOnPhone ? tablet : true));
+  const visible = columns.filter((column) => (column.extraWideOnly ? extraWide : column.wideOnly ? desktop : column.hideOnPhone ? tablet : true));
   const span = visible.length + (actions ? 1 : 0) + (selection ? 1 : 0);
-  const hideClass = (column: RowColumn<T>) => (column.wideOnly ? 'hidden [@media(min-width:1360px)]:table-cell' : column.hideOnPhone ? 'hidden md:table-cell' : '');
+  const hideClass = (column: RowColumn<T>) => {
+    if (column.extraWideOnly) return 'hidden [@media(min-width:1680px)]:table-cell';
+    if (column.wideOnly) return 'hidden [@media(min-width:1360px)]:table-cell';
+    return column.hideOnPhone ? 'hidden md:table-cell' : '';
+  };
   const keys = rows.map(rowKey);
   const selectedHere = selection ? keys.filter((key) => selection.selected.has(key)).length : 0;
   const allSelected = keys.length > 0 && selectedHere === keys.length;
@@ -222,7 +232,7 @@ export function RowList<T>({
           })}
           {actions && (
             <th scope="col" className={`border-b border-border ${headCell} ${actionsClassName}`}>
-              <span className="sr-only">Akcje</span>
+              <span className={actionsHeaderClassName}>Akcje</span>
             </th>
           )}
         </tr>

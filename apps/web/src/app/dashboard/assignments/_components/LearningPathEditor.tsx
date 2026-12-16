@@ -22,9 +22,12 @@ interface Row {
 export default function LearningPathEditor({
   path,
   courses,
+  initialCourseIds = [],
   onClose,
   onSaved,
 }: {
+  /** Nowa ścieżka z kursów wybranych na liście (D-352): w kolejności listy, terminy co 7 dni. */
+  initialCourseIds?: readonly string[];
   path: LearningPath | null;
   courses: CourseAssignmentOverview[];
   onClose: () => void;
@@ -36,7 +39,11 @@ export default function LearningPathEditor({
   const [description, setDescription] = useState(path?.description ?? '');
   const [isBoardPath, setIsBoardPath] = useState(path?.isBoardPath ?? false);
   const [rows, setRows] = useState<Row[]>(() =>
-    path ? path.courses.map((course) => newRow(course.courseId, course.dueInDays)) : [newRow(courses[0]?.courseId ?? '', 7)],
+    path
+      ? path.courses.map((course) => newRow(course.courseId, course.dueInDays))
+      : (initialCourseIds.length > 0 ? initialCourseIds.slice(0, MAX_COURSES) : [courses[0]?.courseId ?? '']).map((courseId, index) =>
+          newRow(courseId, 7 * (index + 1)),
+        ),
   );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);

@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import Button from '@/components/ui/Button';
+import { SelectField } from '@/components/ui/Fields';
 import Modal from '@/components/ui/Modal';
 import { isoToZonedInput, zonedInputToIso } from '@/lib/datetime';
 import { plural } from '@/lib/plural';
@@ -10,6 +11,7 @@ import { MAX_DUE_DAYS, endOfDayIso, type AssignCourseResult, type CourseAssignme
 import AudiencePicker, { EMPTY_AUDIENCE, audienceError, audiencePayload, type AudienceValue } from './AudiencePicker';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const NO_COURSE = 'Wybierz kurs.';
 const FIELD =
   'h-10 w-full rounded-btn border border-border-strong bg-surface px-3 text-sm font-normal focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40';
 
@@ -27,15 +29,20 @@ export function assignSummary(result: AssignCourseResult): string {
 
 export default function AssignCourseModal({
   course,
+  courses = [],
   departments,
   onClose,
   onAssigned,
 }: {
-  course: CourseAssignmentOverview;
+  /** null = kurs wybiera się w oknie („Przypisz kurs” w nagłówku strony, D-352). */
+  course: CourseAssignmentOverview | null;
+  /** Kursy do wyboru, gdy `course` jest null. */
+  courses?: readonly CourseAssignmentOverview[];
   departments: DepartmentOption[];
   onClose: () => void;
-  onAssigned: (result: AssignCourseResult) => void;
+  onAssigned: (result: AssignCourseResult, courseId: string) => void;
 }) {
+  const [courseId, setCourseId] = useState(course?.courseId ?? '');
   const [audience, setAudience] = useState<AudienceValue>(EMPTY_AUDIENCE);
   const [withDueDate, setWithDueDate] = useState(true);
   // Pole daty to dzień w strefie organizacji (lib/datetime.ts); termin = koniec tego dnia.
@@ -49,6 +56,10 @@ export default function AssignCourseModal({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    if (!courseId) {
+      setError(NO_COURSE);
+      return;
+    }
     const audienceProblem = audienceError(audience);
     if (audienceProblem) {
       setError(audienceProblem);
@@ -66,7 +77,7 @@ export default function AssignCourseModal({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          courseId: course.courseId,
+          courseId,
           ...audiencePayload(audience),
           ...(dueIso ? { dueDate: dueIso } : {}),
           mandatory,
@@ -77,7 +88,7 @@ export default function AssignCourseModal({
         setError(typeof data?.message === 'string' ? data.message : 'Nie udało się przypisać kursu.');
         return;
       }
-      onAssigned(data as AssignCourseResult);
+      onAssigned(data as AssignCourseResult, courseId);
     } catch {
       setError('Nie udało się połączyć z serwerem. Spróbuj ponownie.');
     } finally {
@@ -90,9 +101,23 @@ export default function AssignCourseModal({
       <h2 id="assign-course-title" className="text-lg font-bold tracking-[-0.01em]">
         Przypisz kurs
       </h2>
-      <p className="mb-4 mt-1 text-sm text-muted">{course.title}</p>
+      {course && <p className="mt-1 text-sm text-muted">{course.title}</p>}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
+        {!course && (
+          <SelectField
+            aria-label="Kurs do przypisania"
+            aria-invalid={error === NO_COURSE || undefined}
+            aria-describedby={error === NO_COURSE ? 'assign-course-error' : undefined}
+            value={courseId} onChange={(event) => setCourseId(event.target.value)}>
+            <option value="">Wybierz kurs…</option>
+            {courses.map((item) => (
+              <option key={item.courseId} value={item.courseId}>
+                {item.title}
+              </option>
+            ))}
+          </SelectField>
+        )}
         <AudiencePicker value={audience} onChange={setAudience} departments={departments} name="assign-audience" />
 
         <div className="space-y-2">
@@ -127,7 +152,7 @@ export default function AssignCourseModal({
         </p>
 
         {error && (
-          <p role="alert" className="rounded-btn bg-danger-soft px-3 py-2 text-sm text-danger">
+          <p id="assign-course-error" role="alert" className="rounded-btn bg-danger-soft px-3 py-2 text-sm text-danger">
             {error}
           </p>
         )}

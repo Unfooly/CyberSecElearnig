@@ -1,4 +1,5 @@
-import { BookOpen, CalendarClock, CircleCheck, Users } from '@/components/icons';
+import { BookOpen, CalendarClock, CircleCheck, Mail, Users } from '@/components/icons';
+import Button from '@/components/ui/Button';
 import Pill from '@/components/ui/Pill';
 import ProgressBar from '@/components/ui/ProgressBar';
 import StatCard, { StatGrid } from '@/components/ui/StatCard';
@@ -30,19 +31,29 @@ export function trainingTotals(courses: readonly CourseAssignmentOverview[]): Tr
 }
 
 /**
- * Cztery liczby w pasku nad listą Szkolenia (D-332; pasek zamiast kart D-343): kursy (z liczbą ścieżek), aktywne przypisania, średnie ukończenie
- * z paskiem, po terminie (czerwona pigułka „Wymagają uwagi” tylko przy wartości > 0). `courses` null = jeszcze nie wczytano.
+ * Cztery karty nad listą Szkolenia (D-332, makieta D-352): kursy i ścieżki, aktywne przypisania, średnie ukończenie z paskiem, po terminie
+ * (czerwona pigułka „Wymagają uwagi” i przypomnienie tylko przy wartości > 0). `courses` null = jeszcze nie wczytano.
  */
-export default function TrainingStats({ courses, pathCount }: { courses: readonly CourseAssignmentOverview[] | null; pathCount: number | null }) {
+export default function TrainingStats({
+  courses,
+  pathCount,
+  onRemind,
+}: {
+  courses: readonly CourseAssignmentOverview[] | null;
+  pathCount: number | null;
+  /** „Wyślij przypomnienie” do wszystkich osób po terminie. */
+  onRemind: () => void;
+}) {
   const totals = courses ? trainingTotals(courses) : null;
+  // Twarda spacja: na wąskim kafelku „8 kursów · 3 ścieżki” łamie się między członami, nie w środku („3 / ścieżki”).
+  const nbsp = String.fromCharCode(160);
+  const resources = courses && [
+    `${courses.length}${nbsp}${plural(courses.length, 'kurs', 'kursy', 'kursów')}`,
+    ...(pathCount !== null ? [`${pathCount}${nbsp}${plural(pathCount, 'ścieżka', 'ścieżki', 'ścieżek')}`] : []),
+  ];
   return (
     <StatGrid label="Podsumowanie szkoleń">
-      <StatCard
-        label="Kursy i ścieżki"
-        icon={BookOpen}
-        value={courses?.length ?? null}
-        detail={pathCount !== null ? `${pathCount} ${plural(pathCount, 'ścieżka', 'ścieżki', 'ścieżek')}` : undefined}
-      />
+      <StatCard label="Kursy i ścieżki" icon={BookOpen} value={resources ? resources.join(`${nbsp}· `) : null} detail={courses ? 'Wszystkie zasoby edukacyjne' : undefined} />
       <StatCard label="Aktywne przypisania" icon={Users} value={totals?.assigned ?? null} detail={totals ? 'Przypisane kursy w zespole' : undefined} />
       <StatCard
         label="Średnie ukończenie"
@@ -55,7 +66,18 @@ export default function TrainingStats({ courses, pathCount }: { courses: readonl
         label="Po terminie"
         icon={CalendarClock}
         value={totals?.overdue ?? null}
-        badge={totals && totals.overdue > 0 && <Pill tone="danger">Wymagają uwagi</Pill>}
+        badge={
+          totals &&
+          totals.overdue > 0 && (
+            <>
+              <Pill tone="danger">Wymagają uwagi</Pill>
+              <Button variant="secondary" size="sm" className="!h-auto min-h-8 max-w-full !whitespace-normal py-1 text-left 2xl:ml-auto" onClick={onRemind}>
+                Wyślij przypomnienie
+                <Mail size={14} aria-hidden="true" />
+              </Button>
+            </>
+          )
+        }
         detail={totals ? (totals.overdue > 0 ? 'Przekroczone terminy' : 'Wszystko w terminie') : undefined}
       />
     </StatGrid>

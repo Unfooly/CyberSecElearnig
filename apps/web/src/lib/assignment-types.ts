@@ -56,6 +56,13 @@ export interface AssignCourseResult {
   skippedCompleted: number;
 }
 
+/** Wynik zlecenia przypomnień o zaległych szkoleniach - POST /course-assignments/reminders (D-352). */
+export interface ManualReminderResult {
+  recipients: number;
+  alreadyToday: number;
+  unreachable: number;
+}
+
 /** Ścieżka szkoleń (D-235). */
 export interface LearningPath {
   id: string;

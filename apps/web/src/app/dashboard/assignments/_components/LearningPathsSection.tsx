@@ -18,7 +18,8 @@ export default function LearningPathsSection({
   departments,
   onAssigned,
   newPathRequest = 0,
-  onCount,
+  newPathCourseIds,
+  onPaths,
   query = '',
 }: {
   courses: CourseAssignmentOverview[];
@@ -26,15 +27,17 @@ export default function LearningPathsSection({
   onAssigned: (message: string) => void;
   /** Licznik kliknięć „Nowa ścieżka” w nagłówku strony - każda zmiana otwiera edytor nowej ścieżki. */
   newPathRequest?: number;
-  /** Liczba ścieżek po każdym wczytaniu - do etykiety zakładki „Ścieżki (N)” (D-314). Przekazuj stabilną funkcję (np. setter stanu). */
-  onCount?: (count: number) => void;
+  /** Kursy, od których zaczyna się nowa ścieżka (zaznaczone na liście kursów, D-352). */
+  newPathCourseIds?: readonly string[];
+  /** Ścieżki po każdym wczytaniu - etykieta zakładki, kolumna i filtr listy kursów (D-352). Przekazuj stabilną funkcję (np. setter stanu). */
+  onPaths?: (paths: LearningPath[]) => void;
   /** Fraza z paska nad listą (D-332): filtr po nazwie ścieżki i tytułach jej kursów, bez rozróżniania wielkości liter. */
   query?: string;
 }) {
   const [paths, setPaths] = useState<LearningPath[] | null>(null);
   useEffect(() => {
-    if (paths) onCount?.(paths.length);
-  }, [paths, onCount]);
+    if (paths) onPaths?.(paths);
+  }, [paths, onPaths]);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<LearningPath | 'new' | null>(null);
   const [assigning, setAssigning] = useState<LearningPath | null>(null);
@@ -166,6 +169,7 @@ export default function LearningPathsSection({
       {editing && (
         <LearningPathEditor
           path={editing === 'new' ? null : editing}
+          initialCourseIds={newPathCourseIds}
           courses={courses}
           onClose={() => setEditing(null)}
           onSaved={() => {

@@ -108,9 +108,9 @@ describe('Trudność symulacji działów (e2e)', () => {
   describe('migracja', () => {
     it('nowe działy mają MEDIUM; lista działów zwraca trudność', async () => {
       expect(await listDepartments(orgA)).toEqual([
-        { id: orgA.departments.Finanse, name: 'Finanse', simulationDifficulty: 'MEDIUM' },
-        { id: orgA.departments.Logistyka, name: 'Logistyka', simulationDifficulty: 'MEDIUM' },
-        { id: orgA.departments['Sprzedaż'], name: 'Sprzedaż', simulationDifficulty: 'MEDIUM' },
+        { id: orgA.departments.Finanse, name: 'Finanse', simulationDifficulty: 'MEDIUM', people: 5 },
+        { id: orgA.departments.Logistyka, name: 'Logistyka', simulationDifficulty: 'MEDIUM', people: 0 },
+        { id: orgA.departments['Sprzedaż'], name: 'Sprzedaż', simulationDifficulty: 'MEDIUM', people: 3 },
       ]);
     });
 
@@ -134,9 +134,9 @@ describe('Trudność symulacji działów (e2e)', () => {
       }).expect(200);
       expect(response.body).toEqual(
         expect.arrayContaining([
-          { id: orgA.departments.Finanse, name: 'Finanse', simulationDifficulty: 'HARD' },
-          { id: orgA.departments['Sprzedaż'], name: 'Sprzedaż', simulationDifficulty: 'EASY' },
-          { id: orgA.departments.Logistyka, name: 'Logistyka', simulationDifficulty: 'MEDIUM' },
+          { id: orgA.departments.Finanse, name: 'Finanse', simulationDifficulty: 'HARD', people: 5 },
+          { id: orgA.departments['Sprzedaż'], name: 'Sprzedaż', simulationDifficulty: 'EASY', people: 3 },
+          { id: orgA.departments.Logistyka, name: 'Logistyka', simulationDifficulty: 'MEDIUM', people: 0 },
         ]),
       );
       expect(await difficultyInDb(orgA, orgA.departments.Finanse)).toBe('HARD');

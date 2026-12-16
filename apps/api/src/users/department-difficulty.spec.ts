@@ -9,14 +9,14 @@ import { MAX_DIFFICULTY_ITEMS, SetDepartmentDifficultyDto } from './dto/departme
 const ADMIN = { organizationId: 'org-a', userId: 'admin-1', email: 'admin@test.pl' };
 
 function service(updatedCounts: Record<string, number>, lockedRows?: { id: string; name: string; simulationDifficulty: string }[]) {
-  const departments = [{ id: 'd1', name: 'Finanse', simulationDifficulty: 'HARD' }];
+  const departments = [{ id: 'd1', name: 'Finanse', simulationDifficulty: 'HARD', people: 5 }];
   const tx = {
     // Stan „przed” pod blokadą wierszy (domyślnie: wszystkie działy z żądania istnieją i mają poziom MEDIUM).
     $queryRaw: jest.fn(async () => lockedRows ?? ['d1', 'd2', 'd3'].map((id) => ({ id, name: `Dział ${id}`, simulationDifficulty: 'MEDIUM' }))),
     organizationSettingsAudit: { create: jest.fn().mockResolvedValue({}) },
     department: {
       updateMany: jest.fn(({ data }: { data: { simulationDifficulty: string } }) => Promise.resolve({ count: updatedCounts[data.simulationDifficulty] ?? 0 })),
-      findMany: jest.fn().mockResolvedValue(departments),
+      findMany: jest.fn().mockResolvedValue(departments.map(({ people, ...department }) => ({ ...department, _count: { users: people } }))),
     },
   };
   const tenantPrisma = { runInOrgContext: jest.fn((_organizationId: string, fn: (t: typeof tx) => unknown) => fn(tx)) };
@@ -44,7 +44,7 @@ describe('UsersService.setDepartmentDifficulty (D-242)', () => {
     // Stała kolejność poziomów (EASY przed HARD), niezależnie od kolejności w żądaniu - bez zakleszczeń przy równoległych zapisach.
     expect(tx.department.updateMany.mock.calls.map(([args]) => args.data.simulationDifficulty)).toEqual(['EASY', 'HARD']);
     expect(tx.department.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { organizationId: 'org-a' } }));
-    expect(result).toBe(departments);
+    expect(result).toEqual(departments);
     // Dziennik ustawień (B-199, D-246): wpis na każdy zmieniony dział, z nazwą działu, aktor z JWT.
     expect(tx.organizationSettingsAudit.create).toHaveBeenCalledTimes(3);
     expect(tx.organizationSettingsAudit.create).toHaveBeenCalledWith({

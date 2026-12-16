@@ -316,6 +316,7 @@ export class DashboardService {
       const users = await tx.user.findMany({
         where: {
           organizationId,
+          ...(query.userIds ? { id: { in: query.userIds } } : {}),
           ...(query.departmentId ? { departmentId: query.departmentId } : {}),
           ...(search
             ? {

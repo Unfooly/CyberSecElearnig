@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { Inbox } from '@/components/icons';
 import Button, { ButtonLink } from './Button';
 import Pill from './Pill';
@@ -170,33 +170,34 @@ describe('Card', () => {
   });
 });
 
-describe('StatGrid / StatCard (D-343 etap 2)', () => {
-  it('jeden pasek z liniami między komórkami: ramka i promień na siatce, komórki bez własnej ramki i cienia', () => {
+describe('StatGrid / StatCard (D-351)', () => {
+  it('osobne karty z ramką i promieniem z tokenu, bez cienia; akcja w rogu karty', () => {
     render(
       <StatGrid label="Podsumowanie">
-        <StatCard label="Kampanie" icon={Inbox} value={7} detail="1 trwająca" />
+        <StatCard label="Kampanie" icon={Inbox} value={7} detail="1 trwająca" action={<a href="/x">Zarządzaj</a>} />
         <StatCard label="Zgłoszenia" icon={Inbox} value={null} />
       </StatGrid>,
     );
     const grid = screen.getByRole('region', { name: 'Podsumowanie' });
-    expect(grid).toHaveClass('gap-px', 'overflow-hidden', 'rounded-card', 'border', 'bg-border');
+    expect(grid.className).not.toMatch(/border|bg-/);
     const cell = screen.getByRole('group', { name: 'Kampanie' });
-    expect(cell).toHaveClass('bg-surface');
-    expect(cell.className).not.toMatch(/rounded-|shadow-|border/);
+    expect(cell).toHaveClass('bg-surface', 'rounded-card', 'border');
+    expect(cell.className).not.toMatch(/shadow-/);
     expect(cell).toHaveTextContent('7');
+    expect(within(cell).getByRole('link', { name: 'Zarządzaj' })).toBeInTheDocument();
     expect(cell.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     // Brak danych: kreska dla oka, „brak danych” dla czytnika.
     expect(screen.getByRole('group', { name: 'Zgłoszenia' })).toHaveTextContent('brak danych');
   });
 
-  it('szkielet ładowania: ta sama ramka i linie co pasek, tyle komórek ile kolumn, ukryty przed czytnikiem', () => {
+  it('szkielet ładowania: ten sam układ co karty, tyle kart ile kolumn, ukryty przed czytnikiem', () => {
     const { container } = render(<StatGridSkeleton columns={3} />);
     const skeleton = container.querySelector('[data-stat-skeleton]')!;
     expect(skeleton).toHaveAttribute('aria-hidden', 'true');
-    expect(skeleton).toHaveClass('gap-px', 'rounded-card', 'border', 'bg-border', 'sm:grid-cols-3');
+    expect(skeleton).toHaveClass('gap-3', 'sm:gap-5', 'sm:grid-cols-3');
     expect(skeleton.children).toHaveLength(3);
-    // Wysokość komórki z liczbą i opisem - niższy szkielet oznacza przeskok listy po wczytaniu.
-    expect(skeleton.children[0]).toHaveClass('bg-surface', 'h-[100px]', 'sm:h-[104px]');
+    // Wysokość karty z liczbą i opisem - niższy szkielet oznacza przeskok listy po wczytaniu.
+    expect(skeleton.children[0]).toHaveClass('rounded-card', 'border', 'bg-surface', 'h-[120px]', 'sm:h-[128px]');
   });
 });
 

@@ -31,7 +31,9 @@ import { SafeIdPipe } from '../common/pipes/safe-id.pipe';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import { GamificationService } from '../gamification/gamification.service';
 import { MAX_AVATAR_UPLOAD_BYTES } from './avatar-image';
+import { DepartmentsService } from './departments.service';
 import { UsersService } from './users.service';
+import { BulkDepartmentDto, DepartmentNameDto } from './dto/department.dto';
 import { UpdateAvatarDto } from './dto/update-avatar.dto';
 import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { InviteUserDto } from './dto/invite-user.dto';
@@ -46,6 +48,7 @@ import { SetDepartmentDifficultyDto } from './dto/department-difficulty.dto';
 export class UsersController {
   constructor(
     private readonly usersService: UsersService,
+    private readonly departmentsService: DepartmentsService,
     private readonly gamificationService: GamificationService,
   ) {}
 
@@ -71,6 +74,37 @@ export class UsersController {
   @Roles(Role.ORG_ADMIN)
   setDepartmentDifficulty(@CurrentUser() user: AuthenticatedUser, @Body() dto: SetDepartmentDifficultyDto) {
     return this.usersService.setDepartmentDifficulty(user, dto);
+  }
+
+  // Zarządzanie działami (D-351). Każda odpowiedź = pełna lista działów po zapisie. Dział spoza organizacji z JWT - 404 jak nieistniejący.
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Post('departments')
+  @Roles(Role.ORG_ADMIN)
+  createDepartment(@CurrentUser() user: AuthenticatedUser, @Body() dto: DepartmentNameDto) {
+    return this.departmentsService.create(user.organizationId, dto.name);
+  }
+
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Patch('departments/:id')
+  @Roles(Role.ORG_ADMIN)
+  renameDepartment(@CurrentUser() user: AuthenticatedUser, @Param('id', SafeIdPipe) id: string, @Body() dto: DepartmentNameDto) {
+    return this.departmentsService.rename(user.organizationId, id, dto.name);
+  }
+
+  // Tylko pusty dział (409, gdy ma osoby).
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Delete('departments/:id')
+  @Roles(Role.ORG_ADMIN)
+  removeDepartment(@CurrentUser() user: AuthenticatedUser, @Param('id', SafeIdPipe) id: string) {
+    return this.departmentsService.remove(user.organizationId, id);
+  }
+
+  // Dział dla zaznaczonych osób naraz (D-351): wszystko albo nic.
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Patch('bulk/department')
+  @Roles(Role.ORG_ADMIN)
+  assignDepartment(@CurrentUser() user: AuthenticatedUser, @Body() dto: BulkDepartmentDto) {
+    return this.departmentsService.assignPeople(user.organizationId, dto);
   }
 
   // Twardszy limit niż globalny (20/min) - każde zaproszenie wysyła e-mail z

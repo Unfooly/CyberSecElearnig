@@ -24,23 +24,69 @@ export interface RowColumn<T> {
   className?: string;
   /** Kolumna schowana poniżej md (768 px); jej treść trzeba pokazać w komórce głównej. Jawne pole zamiast parsowania klas (colSpan). */
   hideOnPhone?: boolean;
+  /** Kolumna widoczna dopiero od 1360 px (węziej ucinałaby nazwiska) - dodatkowa, jej treść nie idzie nigdzie indziej. */
+  wideOnly?: boolean;
   /** Klasy tylko komórki (kolor tekstu itp.). */
   cellClassName?: string;
   cell: (row: T) => ReactNode;
 }
 
-/** Szerokość od `md` (768 px) - wtedy widać kolumny `hidden md:table-cell`. Przed pomiarem (SSR) zakładamy szeroki ekran. */
-function useWideScreen(): boolean {
+/** Próg kolumn `wideOnly` w px - ten sam co w klasie `[@media(min-width:1360px)]` (Tailwind wymaga jej dosłownie). */
+export const WIDE_ONLY_MIN = 1360;
+
+/** Szerokość okna od `min` px (768 - `hideOnPhone`, 1360 - `wideOnly`). Przed pomiarem (SSR) zakładamy szeroki ekran. */
+export function useMinWidth(min: number): boolean {
   const [wide, setWide] = useState(true);
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return;
-    const query = window.matchMedia('(min-width: 768px)');
+    const query = window.matchMedia(`(min-width: ${min}px)`);
     const update = () => setWide(query.matches);
     update();
     query.addEventListener('change', update);
     return () => query.removeEventListener('change', update);
-  }, []);
+  }, [min]);
   return wide;
+}
+
+/** Zaznaczanie wierszy (D-351): pole w pierwszej kolumnie i „zaznacz wszystkie” w nagłówku - tylko wiersze bieżącej strony. */
+export interface RowSelection<T> {
+  selected: ReadonlySet<string>;
+  onChange: (next: Set<string>) => void;
+  /** Nazwa wiersza dla czytnika: „Zaznacz: Jan Kowalski”. */
+  rowLabel: (row: T) => string;
+}
+
+function SelectBox({ label, checked, partial = false, onChange }: { label: string; checked: boolean; partial?: boolean; onChange: () => void }) {
+  return (
+    // Etykieta 44 px wokół pola 18 px - cel dotyku bez powiększania samego pola.
+    // Wygląd z makiety (puste pole = sama ramka) zamiast systemowego szarego; przy wymuszonych kolorach systemu wraca pole systemowe.
+    <label className="relative -ml-3 inline-flex size-11 cursor-pointer items-center justify-center">
+      <input
+        type="checkbox"
+        aria-label={label}
+        checked={checked}
+        ref={(element) => {
+          if (element) element.indeterminate = partial;
+        }}
+        onChange={onChange}
+        className={`size-[18px] cursor-pointer appearance-none rounded border border-border-strong checked:border-accent-solid checked:bg-accent-solid indeterminate:border-accent-solid indeterminate:bg-accent-solid forced-colors:appearance-auto ${FOCUS_RING}`}
+      />
+      {(checked || partial) && (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          className="pointer-events-none absolute size-3.5 text-white forced-colors:hidden"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.25"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d={partial ? 'M4 8h8' : 'M3.5 8.5l3 3 6-7'} />
+        </svg>
+      )}
+    </label>
+  );
 }
 
 /** Następny stan sortowania po kliknięciu nagłówka: nowa kolumna rosnąco, ta sama - odwrócenie kierunku. */
@@ -74,7 +120,10 @@ export function RowList<T>({
   toolbar,
   empty,
   framed = true,
+  selection,
 }: {
+  /** Zaznaczanie wierszy; brak = lista bez pól wyboru. */
+  selection?: RowSelection<T>;
   /** Podpis tabeli dla czytnika ekranu. */
   label: string;
   columns: readonly RowColumn<T>[];
@@ -104,11 +153,22 @@ export function RowList<T>({
    */
   framed?: boolean;
 }) {
-  const wide = useWideScreen();
-  // colSpan liczy także kolumny schowane przez `display:none` - na telefonie za duży colSpan tworzy w `table-fixed` puste kolumny
-  // i zjada szerokość widocznych (nazwisko znikało przy otwartym potwierdzeniu). Na telefonie liczymy więc tylko widoczne.
-  const span = (wide ? columns.length : columns.filter((column) => !column.hideOnPhone).length) + (actions ? 1 : 0);
-  const hideClass = (column: RowColumn<T>) => (column.hideOnPhone ? 'hidden md:table-cell' : '');
+  const tablet = useMinWidth(768);
+  const desktop = useMinWidth(WIDE_ONLY_MIN);
+  // colSpan liczy także kolumny schowane przez `display:none` - za duży colSpan tworzy w `table-fixed` puste kolumny i zjada szerokość
+  // widocznych (na telefonie nazwisko znikało przy otwartym potwierdzeniu). Liczymy więc tylko kolumny widoczne przy tej szerokości.
+  const visible = columns.filter((column) => (column.wideOnly ? desktop : column.hideOnPhone ? tablet : true));
+  const span = visible.length + (actions ? 1 : 0) + (selection ? 1 : 0);
+  const hideClass = (column: RowColumn<T>) => (column.wideOnly ? 'hidden [@media(min-width:1360px)]:table-cell' : column.hideOnPhone ? 'hidden md:table-cell' : '');
+  const keys = rows.map(rowKey);
+  const selectedHere = selection ? keys.filter((key) => selection.selected.has(key)).length : 0;
+  const allSelected = keys.length > 0 && selectedHere === keys.length;
+  const toggle = (key: string) => {
+    if (!selection) return;
+    const next = new Set(selection.selected);
+    if (!next.delete(key)) next.add(key);
+    selection.onChange(next);
+  };
   // Z paskiem narzędzi nagłówek kolumn nie jest już górną krawędzią ramki - bez zaokrąglenia rogów.
   const headCell = toolbar || !framed ? 'bg-raised' : TABLE_HEAD_CELL;
   return (
@@ -120,6 +180,16 @@ export function RowList<T>({
       <caption className="sr-only">{label}</caption>
       <thead>
         <tr>
+          {selection && (
+            <th scope="col" className={`w-[50px] border-b border-border py-0 pl-4 sm:w-[56px] sm:pl-[22px] ${headCell}`}>
+              <SelectBox
+                label="Zaznacz wszystkie na tej stronie"
+                checked={allSelected}
+                partial={selectedHere > 0 && !allSelected}
+                onChange={() => selection.onChange(allSelected ? new Set() : new Set(keys))}
+              />
+            </th>
+          )}
           {columns.map((column) => {
             const direction = column.sortKey ? sortDirection(sort, column.sortKey) : undefined;
             return (
@@ -163,6 +233,11 @@ export function RowList<T>({
           return (
             <Fragment key={rowKey(row)}>
               <tr className={rowClassName} data-testid={rowTestId}>
+                {selection && (
+                  <td className={CELL}>
+                    <SelectBox label={`Zaznacz: ${selection.rowLabel(row)}`} checked={selection.selected.has(rowKey(row))} onChange={() => toggle(rowKey(row))} />
+                  </td>
+                )}
                 {columns.map((column) => (
                   <td key={column.key} className={`${CELL} ${hideClass(column)} ${column.className ?? ''} ${column.cellClassName ?? ''}`}>
                     {column.cell(row)}

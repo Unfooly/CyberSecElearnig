@@ -148,12 +148,13 @@ describe('D-342: Tabs accentActive', () => {
 });
 
 describe('D-314: stronicowanie i filtr bez fioletu', () => {
-  it('Pagination: „Poprzednia”/„Następna” z napisem, bieżąca strona neutralna', () => {
+  it('Pagination (D-351): same strzałki z nazwą dla czytnika, bieżąca strona neutralna na szarym tle', () => {
     render(<Pagination page={2} pages={5} onPage={() => {}} label="Strony" />);
-    expect(screen.getByRole('button', { name: 'Poprzednia strona' })).toHaveTextContent('Poprzednia');
-    expect(screen.getByRole('button', { name: 'Następna strona' })).toHaveTextContent('Następna');
+    expect(screen.getByRole('button', { name: 'Poprzednia strona' })).toHaveTextContent(/^$/);
+    expect(screen.getByRole('button', { name: 'Następna strona' })).toHaveTextContent(/^$/);
     const current = screen.getByRole('button', { name: 'Strona 2' });
     expect(current).toHaveAttribute('aria-current', 'page');
+    expect(current).toHaveClass('bg-hover', 'text-ink');
     expect(current.className).not.toMatch(PURPLE);
   });
 

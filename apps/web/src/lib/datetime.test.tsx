@@ -14,6 +14,7 @@ import CampaignsList from '@/app/dashboard/phishing/campaigns/_components/Campai
 import type { Campaign } from '@/lib/phishing-types';
 import {
   DEFAULT_TIMEZONE,
+  formatActivity,
   formatDateLong,
   formatDateRange,
   formatDateTime,
@@ -88,6 +89,17 @@ describe('formatDateTime: jawna strefa, niezależna od strefy procesu (SSR vs pr
       expect(weekdayFromMonday('2026-12-07')).toBe(0);
       expect(formatDayTimeShort('2026-12-14T08:00:00.000Z')).toBe('pon., 14 gru, 09:00');
     }
+  });
+
+  it('formatActivity (D-351): dni kalendarzowe w strefie, nie doby', () => {
+    const now = new Date('2026-12-16T08:00:00.000Z');
+    expect(formatActivity('2026-12-16T07:20:00.000Z', now)).toBe('Dziś, 08:20');
+    // 23:30 UTC 15 grudnia to już 16 grudnia w Warszawie; 22:30 UTC to jeszcze 15.
+    expect(formatActivity('2026-12-15T23:30:00.000Z', now)).toBe('Dziś, 00:30');
+    expect(formatActivity('2026-12-15T22:30:00.000Z', now)).toBe('Wczoraj');
+    expect(formatActivity('2026-12-13T12:00:00.000Z', now)).toBe('3 dni temu');
+    expect(formatActivity('2026-12-10T12:00:00.000Z', now)).toBe('6 dni temu');
+    expect(formatActivity('2026-12-09T12:00:00.000Z', now)).toBe('9 gru 2026');
   });
 
   it('shiftMonth: w obie strony, także przez granicę roku', () => {

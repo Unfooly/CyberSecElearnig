@@ -2367,3 +2367,11 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   bez logów API. Powiązane: B-142 (3), B-231 (indeks pod XP okresu).
 - Akceptacja: odczyty z sesją liczone na użytkownika, z osobnym, wyższym limitem na adres IP; trasy publiczne i logowanie bez zmian; test
   dwóch użytkowników za jednym adresem; status nieudanego odczytu w logu web (bez danych osobowych).
+
+### B-238 Działy: nazwa niepowtarzalna bez względu na wielkość liter w bazie i dziennik zmian (D-351)
+- Etykiety: `P3`, `enhancement` · Źródło: przeglądy D-351
+- Opis: (1) unikalny indeks działów rozróżnia wielkość liter, więc dwa równoległe zapisy „IT” i „it” albo import CSV z inną wielkością liter
+  tworzą dwa działy. (2) Dodanie, zmiana nazwy i usunięcie działu oraz zbiorcza zmiana działu osób nie trafiają do dziennika zmian ustawień,
+  a zmieniają grupy w zestawieniach i zakres kierownika działu (tak samo jak dotychczasowa pojedyncza zmiana przez `PATCH /users/:id`).
+- Akceptacja: unikalny indeks na `lower(name)` (migracja z obsługą istniejących duplikatów), import dopasowuje dział bez względu na wielkość
+  liter; wpisy w dzienniku z samymi identyfikatorami i liczbą osób.

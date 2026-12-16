@@ -4,11 +4,11 @@ import UsersPageClient, { rangeSummary } from './UsersPageClient';
 
 describe('rangeSummary (D-314)', () => {
   it('zakres strony z odmianą; pusta lista', () => {
-    expect(rangeSummary(1, 20, 20, 57)).toBe('Wyświetlono 1–20 z 57 osób');
-    expect(rangeSummary(3, 20, 17, 57)).toBe('Wyświetlono 41–57 z 57 osób');
-    expect(rangeSummary(1, 20, 2, 2)).toBe('Wyświetlono 1–2 z 2 osób');
-    expect(rangeSummary(1, 20, 1, 1)).toBe('Wyświetlono 1–1 z 1 osoby');
-    expect(rangeSummary(1, 20, 0, 0)).toBe('Wyświetlono 0 z 0 osób');
+    expect(rangeSummary(1, 8, 8, 44)).toBe('Wyświetlono 1–8 z 44 pracowników');
+    expect(rangeSummary(6, 8, 4, 44)).toBe('Wyświetlono 41–44 z 44 pracowników');
+    expect(rangeSummary(1, 8, 2, 2)).toBe('Wyświetlono 1–2 z 2 pracowników');
+    expect(rangeSummary(1, 8, 1, 1)).toBe('Wyświetlono 1–1 z 1 pracownika');
+    expect(rangeSummary(1, 8, 0, 0)).toBe('Wyświetlono 0 z 0 pracowników');
   });
 });
 
@@ -33,8 +33,10 @@ vi.mock('./ImportUsersModal', async (importOriginal) => {
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/dashboard/users',
-  useSearchParams: () => new URLSearchParams(window.location.search),
+  useSearchParams: () => new URLSearchParams(lag.search ?? window.location.search),
 }));
+// Next oddaje zapisany adres z opóźnieniem - `lag.search` pozwala to odtworzyć; null = od razu bieżący adres.
+const lag = vi.hoisted(() => ({ search: null as string | null }));
 
 /** Usunięcie przez menu „•••” wiersza i potwierdzenie pod wierszem. */
 function deleteVia(name: string) {
@@ -91,7 +93,7 @@ describe('UsersPageClient', () => {
     vi.stubGlobal('fetch', mockFetch());
     render(<UsersPageClient />);
 
-    expect(await screen.findByRole('cell', { name: 'jan@test.pl' })).toBeInTheDocument();
+    expect(await screen.findByText('jan@test.pl')).toBeInTheDocument();
   });
 
   it('stronicowanie tylko przy więcej niż jednej stronie; stan listy z adresu trafia do API i zostaje w adresie', async () => {
@@ -104,20 +106,20 @@ describe('UsersPageClient', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<UsersPageClient />);
 
-    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    await screen.findByText('jan@test.pl');
     const query = new URLSearchParams(apiCalls(fetchMock)[0].split('?')[1]);
-    expect(Object.fromEntries(query)).toEqual({ page: '2', pageSize: '20', search: 'jan', departmentId: 'd1', sort: '-email' });
+    expect(Object.fromEntries(query)).toEqual({ page: '2', pageSize: '8', search: 'jan', departmentId: 'd1', sort: '-email' });
     expect(screen.getByRole('navigation', { name: 'Strony listy pracowników' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Strona 2' })).toHaveAttribute('aria-current', 'page');
     // D-314: stronicowanie w stopce ramki listy, obok licznika zakresu.
-    const footer = screen.getByText('Wyświetlono 21–21 z 45 osób').parentElement;
+    const footer = screen.getByText('Wyświetlono 9–9 z 45 pracowników').parentElement;
     expect(footer).toContainElement(screen.getByRole('navigation', { name: 'Strony listy pracowników' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Strona 3' }));
     await waitFor(() => expect(window.location.search).toBe('?q=jan&dzial=d1&sort=-email&strona=3'));
   });
 
-  it('nagłówek wg makiety (D-329): ścieżka, podtytuł; karty z liczbami całej organizacji z `summary` i działów', async () => {
+  it('nagłówek wg makiety (D-351): podtytuł bez ścieżki; karty z liczbami całej organizacji z `summary` i działów', async () => {
     const base = mockFetch();
     vi.stubGlobal(
       'fetch',
@@ -129,7 +131,7 @@ describe('UsersPageClient', () => {
     );
     render(<UsersPageClient />);
 
-    expect(screen.getByRole('navigation', { name: 'Ścieżka nawigacji' })).toHaveTextContent('Organizacja/Zespół');
+    expect(screen.queryByRole('navigation', { name: 'Ścieżka nawigacji' })).toBeNull();
     expect(screen.getByText('Zarządzanie pracownikami, działami, rolami i dostępem do platformy')).toBeInTheDocument();
     expect(await screen.findByRole('group', { name: 'Wszyscy pracownicy' })).toHaveTextContent('44');
     await waitFor(() => expect(screen.getByRole('group', { name: 'Aktywni' })).toHaveTextContent('41'));
@@ -147,10 +149,10 @@ describe('UsersPageClient', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<UsersPageClient />);
 
-    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    await screen.findByText('jan@test.pl');
     expect(Object.fromEntries(new URLSearchParams(apiCalls(fetchMock)[0].split('?')[1]))).toEqual({
       page: '2',
-      pageSize: '20',
+      pageSize: '8',
       role: 'DEPARTMENT_MANAGER',
       status: 'INVITED',
     });
@@ -167,7 +169,7 @@ describe('UsersPageClient', () => {
     const fetchMock = mockFetch();
     vi.stubGlobal('fetch', fetchMock);
     render(<UsersPageClient />);
-    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    await screen.findByText('jan@test.pl');
     expect(apiCalls(fetchMock)[0]).not.toMatch(/role=|status=/);
   });
 
@@ -180,7 +182,7 @@ describe('UsersPageClient', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
     render(<UsersPageClient />);
-    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    await screen.findByText('jan@test.pl');
     const searchBox = screen.getByRole('searchbox', { name: 'Szukaj pracowników po imieniu, nazwisku lub e-mailu' });
 
     fireEvent.change(screen.getByRole('combobox', { name: 'Filtruj po statusie' }), { target: { value: 'INVITED' } });
@@ -191,7 +193,7 @@ describe('UsersPageClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Wyczyść filtry' }));
     // Przycisk znika z pustym stanem - fokus na polu szukania, nie na `body`.
     expect(searchBox).toHaveFocus();
-    expect(await screen.findByRole('cell', { name: 'jan@test.pl' })).toBeInTheDocument();
+    expect(await screen.findByText('jan@test.pl')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Filtruj po statusie' })).toHaveValue('');
     await waitFor(() => expect(window.location.search).toBe(''));
   });
@@ -205,7 +207,7 @@ describe('UsersPageClient', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
     render(<UsersPageClient />);
-    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    await screen.findByText('jan@test.pl');
     const searchBox = screen.getByRole('searchbox', { name: 'Szukaj pracowników po imieniu, nazwisku lub e-mailu' });
     searchBox.focus();
 
@@ -217,7 +219,7 @@ describe('UsersPageClient', () => {
 
     // Poprawienie frazy (pusta) wraca do listy bez klikania „Spróbuj ponownie”.
     fireEvent.change(searchBox, { target: { value: '' } });
-    expect(await screen.findByRole('cell', { name: 'jan@test.pl' })).toBeInTheDocument();
+    expect(await screen.findByText('jan@test.pl')).toBeInTheDocument();
   });
 
   it('import CSV odświeża listę działów (karta „Działy” i filtr) - import zakłada brakujące działy', async () => {
@@ -262,13 +264,13 @@ describe('UsersPageClient', () => {
       }),
     );
     render(<UsersPageClient />);
-    expect(await screen.findByText('Wyświetlono 1–1 z 45 osób')).toBeInTheDocument();
+    expect(await screen.findByText('Wyświetlono 1–1 z 45 pracowników')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Strona 2' }));
     // Odpowiedź dla strony 2 jeszcze nie przyszła - licznik dalej opisuje wyświetlane wiersze.
-    expect(screen.getByText('Wyświetlono 1–1 z 45 osób')).toBeInTheDocument();
+    expect(screen.getByText('Wyświetlono 1–1 z 45 pracowników')).toBeInTheDocument();
     await waitFor(() => expect(releasePage2).not.toBeNull());
     releasePage2!();
-    expect(await screen.findByText('Wyświetlono 21–21 z 45 osób')).toBeInTheDocument();
+    expect(await screen.findByText('Wyświetlono 9–9 z 45 pracowników')).toBeInTheDocument();
   });
 
   it('jedna strona: bez stronicowania; klik w nagłówek sortuje w API i zapisuje sortowanie w adresie', async () => {
@@ -276,10 +278,10 @@ describe('UsersPageClient', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<UsersPageClient />);
 
-    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    await screen.findByText('jan@test.pl');
     expect(screen.queryByRole('navigation', { name: 'Strony listy pracowników' })).not.toBeInTheDocument();
     // Licznik zostaje także przy jednej stronie.
-    expect(screen.getByText('Wyświetlono 1–1 z 1 osoby')).toBeInTheDocument();
+    expect(screen.getByText('Wyświetlono 1–1 z 1 pracownika')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Pracownik' }));
     await waitFor(() => expect(apiCalls(fetchMock).at(-1)).toContain('sort=name'));
     expect(window.location.search).toBe('?sort=name');
@@ -308,7 +310,7 @@ describe('UsersPageClient', () => {
     expect(screen.queryByText(/0 pracowników/)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
-    expect(await screen.findByRole('cell', { name: 'jan@test.pl' })).toBeInTheDocument();
+    expect(await screen.findByText('jan@test.pl')).toBeInTheDocument();
   });
 
   it('403 z kodem organizacji PENDING przenosi na /onboarding (bez komunikatu o błędzie)', async () => {
@@ -342,7 +344,7 @@ describe('UsersPageClient', () => {
     vi.stubGlobal('fetch', mockFetch());
     render(<UsersPageClient />);
 
-    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    await screen.findByText('jan@test.pl');
     fireEvent.click(screen.getByRole('button', { name: 'Zaproś pracownika' }));
 
     expect(screen.getByRole('dialog', { name: /zaproś pracownika/i })).toBeInTheDocument();
@@ -352,7 +354,7 @@ describe('UsersPageClient', () => {
     vi.stubGlobal('fetch', mockFetch());
     render(<UsersPageClient />);
 
-    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    await screen.findByText('jan@test.pl');
     fireEvent.click(screen.getByRole('button', { name: 'Importuj CSV' }));
 
     expect(screen.getByRole('dialog', { name: /importuj z csv/i })).toBeInTheDocument();
@@ -376,7 +378,7 @@ describe('UsersPageClient', () => {
     );
     render(<UsersPageClient />);
 
-    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    await screen.findByText('jan@test.pl');
     deleteVia('Jan Kowalski');
 
     expect(await screen.findByText(/co najmniej jednego administratora/)).toBeInTheDocument();
@@ -389,17 +391,17 @@ describe('UsersPageClient', () => {
         return Promise.resolve({ ok: true, json: async () => [] });
       }
       const page = new URL(url, 'http://localhost').searchParams.get('page');
-      // Backend: total=20 (1 strona po 20), a klient prosi jeszcze o stronę 2.
+      // Backend: total=8 (1 strona po 8), a klient prosi jeszcze o stronę 2.
       return Promise.resolve({
         ok: true,
-        json: async () => ({ ...listResponse, total: 20, items: page === '1' ? listResponse.items : [] }),
+        json: async () => ({ ...listResponse, total: 8, items: page === '1' ? listResponse.items : [] }),
       });
     });
     vi.stubGlobal('fetch', fetchMock);
     window.history.replaceState(null, '', '/dashboard/users?strona=2');
     render(<UsersPageClient />);
 
-    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    await screen.findByText('jan@test.pl');
     expect(apiCalls(fetchMock).at(-1)).toContain('page=1');
     await waitFor(() => expect(window.location.search).toBe(''));
   });
@@ -420,7 +422,7 @@ describe('UsersPageClient', () => {
     );
     render(<UsersPageClient />);
 
-    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    await screen.findByText('jan@test.pl');
     fireEvent.click(screen.getByRole('button', { name: 'Zaproś pracownika' }));
     fireEvent.change(screen.getByLabelText('Imię'), { target: { value: 'Jan' } });
     fireEvent.change(screen.getByLabelText('Nazwisko'), { target: { value: 'K' } });
@@ -449,7 +451,7 @@ describe('UsersPageClient', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<UsersPageClient />);
 
-    await screen.findByRole('cell', { name: 'czeka@test.pl' });
+    await screen.findByText('czeka@test.pl');
     // Oba wiersze mają to samo imię (kopia danych) - pierwszy aktywny, drugi zaproszony.
     const [activeMenu, invitedMenu] = screen.getAllByRole('button', { name: 'Akcje: Jan Kowalski' });
     fireEvent.click(activeMenu);
@@ -493,7 +495,7 @@ describe('UsersPageClient', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<UsersPageClient />);
 
-    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    await screen.findByText('jan@test.pl');
     deleteVia('Jan Kowalski');
 
     await waitFor(() =>
@@ -514,7 +516,7 @@ describe('UsersPageClient', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
     render(<UsersPageClient />);
-    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    await screen.findByText('jan@test.pl');
     const before = apiCalls(fetchMock).length;
 
     const input = screen.getByRole('searchbox', { name: /Szukaj pracowników/ });
@@ -532,7 +534,7 @@ describe('UsersPageClient', () => {
     const fetchMock = mockFetch();
     vi.stubGlobal('fetch', fetchMock);
     render(<UsersPageClient />);
-    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    await screen.findByText('jan@test.pl');
     expect(apiCalls(fetchMock)[0]).not.toContain('sort=');
     expect(apiCalls(fetchMock)[0]).toContain('page=100000');
   });
@@ -542,7 +544,7 @@ describe('UsersPageClient', () => {
     const fetchMock = mockFetch();
     vi.stubGlobal('fetch', fetchMock);
     const view = render(<UsersPageClient />);
-    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    await screen.findByText('jan@test.pl');
     expect(apiCalls(fetchMock).at(-1)).toContain('departmentId=d1');
 
     window.history.replaceState(null, '', '/dashboard/users');
@@ -554,11 +556,150 @@ describe('UsersPageClient', () => {
     vi.stubGlobal('fetch', mockFetch());
     render(<UsersPageClient />);
 
-    await screen.findByRole('cell', { name: 'jan@test.pl' });
+    await screen.findByText('jan@test.pl');
     fireEvent.click(screen.getByRole('button', { name: 'Akcje: Jan Kowalski' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Usuń' }));
     expect(screen.getByRole('button', { name: 'Anuluj' })).toHaveFocus();
     fireEvent.click(screen.getByRole('button', { name: 'Anuluj' }));
     expect(screen.getByRole('button', { name: 'Akcje: Jan Kowalski' })).toHaveFocus();
+  });
+
+  it('dwie szybkie zmiany filtrów, a router oddaje najpierw starszy adres: stan się nie cofa i nie zapętla (D-351)', async () => {
+    lag.search = '';
+    try {
+      const fetchMock = mockFetch();
+      vi.stubGlobal('fetch', fetchMock);
+      const view = render(<UsersPageClient />);
+      await screen.findByText('jan@test.pl');
+      const roleSelect = screen.getByRole('combobox', { name: 'Filtruj po roli' });
+      const statusSelect = screen.getByRole('combobox', { name: 'Filtruj po statusie' });
+      fireEvent.change(roleSelect, { target: { value: 'DEPARTMENT_MANAGER' } });
+      fireEvent.change(statusSelect, { target: { value: 'ACTIVE' } });
+      for (const echo of ['?rola=DEPARTMENT_MANAGER', '?rola=DEPARTMENT_MANAGER&status=ACTIVE']) {
+        lag.search = echo;
+        view.rerender(<UsersPageClient />);
+        expect(roleSelect).toHaveValue('DEPARTMENT_MANAGER');
+        expect(statusSelect).toHaveValue('ACTIVE');
+      }
+      expect(window.location.search).toBe('?rola=DEPARTMENT_MANAGER&status=ACTIVE');
+      // Wczytanie na start i po jednym na każdą zmianę.
+      await waitFor(() => expect(apiCalls(fetchMock)).toHaveLength(3));
+    } finally {
+      lag.search = null;
+    }
+  });
+
+  describe('postęp osób (D-351, D-279)', () => {
+    const windowWidth = (wide: boolean) =>
+      vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: wide, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+    beforeEach(() => windowWidth(true));
+    const statusCalls = (fetchMock: ReturnType<typeof vi.fn>) => fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith('/api/dashboard/users-status'));
+    const withStatus = (reply: { ok: boolean; body: unknown }) => {
+      const base = mockFetch();
+      const fetchMock = vi.fn((input: RequestInfo | URL) =>
+        String(input).startsWith('/api/dashboard/users-status') ? Promise.resolve({ ok: reply.ok, json: async () => reply.body }) : base(input),
+      );
+      vi.stubGlobal('fetch', fetchMock);
+      return fetchMock;
+    };
+
+    it('nic nie wczytuje bez kliknięcia; po kliknięciu pyta tylko o osoby z bieżącej strony, drugie kliknięcie chowa dane', async () => {
+      const row = { id: 'u1', completionPercentage: 75, lastActivityAt: new Date().toISOString() };
+      const fetchMock = withStatus({ ok: true, body: { items: [row], total: 1, page: 1, pageSize: 8 } });
+      render(<UsersPageClient />);
+      await screen.findByText('jan@test.pl');
+      expect(statusCalls(fetchMock)).toHaveLength(0);
+
+      const toggle = screen.getByRole('button', { name: 'Pokaż postęp' });
+      fireEvent.click(toggle);
+      expect(await screen.findByText('75%')).toBeInTheDocument();
+      expect(screen.getByText(/^Dziś, /)).toBeInTheDocument();
+      expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      expect(statusCalls(fetchMock)).toEqual(['/api/dashboard/users-status?userIds=u1&pageSize=8']);
+
+      fireEvent.click(toggle);
+      expect(screen.queryByText('75%')).not.toBeInTheDocument();
+    });
+
+    it('usunięcie osoby i kolejna strona: jedno wczytanie na odpowiedź listy, zawsze o osoby z tej odpowiedzi', async () => {
+      const person = (id: string) => ({ ...listResponse.items[0], id, email: `${id}@test.pl`, lastName: id });
+      let pages: Record<string, string[]> = { '1': ['a', 'b'], '2': ['c'] };
+      const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        let body: unknown = [];
+        if (url.startsWith('/api/dashboard/users-status')) body = { items: [], total: 0, page: 1, pageSize: 8 };
+        else if (init?.method === 'DELETE') pages = { '1': ['b', 'd'], '2': ['c'] };
+        else if (url.startsWith('/api/users?')) body = { items: pages[new URLSearchParams(url.split('?')[1]).get('page')!].map(person), total: 10, page: 1, pageSize: 8 };
+        return Promise.resolve({ ok: true, json: async () => body });
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      render(<UsersPageClient />);
+      await screen.findByText('a@test.pl');
+      fireEvent.click(screen.getByRole('button', { name: 'Pokaż postęp' }));
+      deleteVia('Jan a');
+      await screen.findByText('d@test.pl');
+      fireEvent.click(screen.getByRole('button', { name: 'Strona 2' }));
+      await screen.findByText('c@test.pl');
+      const asked = () => statusCalls(fetchMock).map((url) => new URLSearchParams(url.split('?')[1]).get('userIds'));
+      await waitFor(() => expect(asked()).toEqual(['a,b', 'b,d', 'c']));
+    });
+
+    it('okno węższe niż kolumny postępu: nic się nie wczytuje', async () => {
+      windowWidth(false);
+      const fetchMock = withStatus({ ok: true, body: { items: [], total: 0, page: 1, pageSize: 8 } });
+      render(<UsersPageClient />);
+      await screen.findByText('jan@test.pl');
+      fireEvent.click(screen.getByRole('button', { name: 'Pokaż postęp' }));
+      expect(statusCalls(fetchMock)).toHaveLength(0);
+    });
+
+    it('wyniki osobowe wyłączone: komunikat z linkiem do ustawień, przycisk wraca do stanu wyłączonego', async () => {
+      withStatus({ ok: false, body: { code: 'PERSONAL_RESULTS_DISABLED' } });
+      render(<UsersPageClient />);
+      await screen.findByText('jan@test.pl');
+      fireEvent.click(screen.getByRole('button', { name: 'Pokaż postęp' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Wyniki osobowe są wyłączone');
+      expect(screen.getByRole('link', { name: 'Przejdź do ustawień' })).toHaveAttribute('href', '/dashboard/settings?sekcja=prywatnosc');
+      expect(screen.getByRole('button', { name: 'Pokaż postęp' })).toHaveAttribute('aria-pressed', 'false');
+    });
+  });
+
+  it('zmiana działu zaznaczonych osób (D-351): PATCH z identyfikatorami, odświeżona lista, zaznaczenie i pasek znikają', async () => {
+    const base = mockFetch();
+    const fetchMock = vi.fn((input: RequestInfo | URL, _init?: RequestInit) =>
+      String(input) === '/api/users/bulk/department' ? Promise.resolve({ ok: true, json: async () => ({ updated: 1 }) }) : base(input),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    render(<UsersPageClient />);
+    await screen.findByText('jan@test.pl');
+    await screen.findByRole('option', { name: 'IT' });
+    expect(screen.queryByRole('group', { name: 'Zaznaczone osoby' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Zaznacz: Jan Kowalski' }));
+    expect(screen.getByRole('group', { name: 'Zaznaczone osoby' })).toHaveTextContent('Zaznaczono: 1 osoba');
+    expect(screen.getByRole('button', { name: 'Zmień dział' })).toBeDisabled();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Nowy dział zaznaczonych osób' }), { target: { value: 'd1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Zmień dział' }));
+
+    const notice = await screen.findByText('Zmieniono dział na IT: 1 osoba.');
+    await waitFor(() => expect(notice).toHaveFocus());
+    const call = fetchMock.mock.calls.find(([url]) => url === '/api/users/bulk/department');
+    expect(call?.[1]?.method).toBe('PATCH');
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ userIds: ['u1'], departmentId: 'd1' });
+    expect(screen.queryByRole('group', { name: 'Zaznaczone osoby' })).toBeNull();
+    await waitFor(() => expect(apiCalls(fetchMock)).toHaveLength(2));
+  });
+
+  it('zakładka „Działy” (D-351): z adresu i z linku „Zarządzaj” na karcie', async () => {
+    vi.stubGlobal('fetch', mockFetch());
+    render(<UsersPageClient />);
+    await screen.findByText('jan@test.pl');
+    fireEvent.click(screen.getByRole('button', { name: 'Zarządzaj działami' }));
+    expect(await screen.findByRole('table', { name: 'Działy' })).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Pracownicy' })).toBeNull();
+    expect(window.location.search).toBe('?widok=dzialy');
+    fireEvent.click(screen.getByRole('button', { name: 'Pracownicy' }));
+    expect(await screen.findByRole('table', { name: 'Pracownicy' })).toBeInTheDocument();
+    expect(window.location.search).toBe('');
   });
 });

@@ -67,7 +67,8 @@ describe('JobsService - BullMQ (e2e, Redis)', () => {
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
     expect(handler).toHaveBeenCalled();
-  });
+    // Limit testu dłuższy niż wewnętrzne czekanie (8 s) - domyślne 5 s Jest przerywało test na wolniejszym runnerze CI.
+  }, 20_000);
 
   it('Redis niedostępny: bootstrap wraca natychmiast (API startuje), a zamknięcie nie wisi', async () => {
     const service = new JobsService(

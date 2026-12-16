@@ -1,6 +1,6 @@
 import type { CampaignStatus } from '@/lib/phishing-types';
 
-// Stan listy kampanii w adresie (D-293): `?status=&q=&strona=&ile=`. Wartości po polsku; domyślne (wszystkie, strona 1, 25) pomijane.
+// Stan listy kampanii w adresie (D-293): `?status=&q=&testowe=&strona=&ile=`. Wartości po polsku; domyślne (wszystkie, strona 1, 25) pomijane.
 // Lista ma najwyżej kilkaset pozycji (API: 500 najnowszych), więc filtr i stronicowanie liczą się po stronie klienta.
 
 /**
@@ -20,7 +20,6 @@ export const CAMPAIGN_SORTS = ['name', '-name', 'recipients', '-recipients', 'wi
 export type CampaignSort = (typeof CAMPAIGN_SORTS)[number];
 
 /** Nagłówek strony (D-333) - wspólny dla listy i stanu błędu strony serwerowej (stałe tutaj, nie w komponencie 'use client'). */
-export const CAMPAIGNS_BREADCRUMBS = [{ label: 'Symulacje' }, { label: 'Kampanie' }] as const;
 export const CAMPAIGNS_SUBTITLE = 'Planowanie symulacji phishingu, analiza kliknięć i zgłaszalności zagrożeń';
 /** Nagłówek kreatora (D-336). Bez linków pośrednich - w kreatorze każdy link w aplikacji przechodzi przez ostrzeżenie o niezapisanych danych. */
 export const NEW_CAMPAIGN_BREADCRUMBS = [{ label: 'Symulacje' }, { label: 'Kampanie' }, { label: 'Nowa kampania' }] as const;
@@ -37,6 +36,8 @@ export interface CampaignsState {
   pageSize: PageSize;
   /** Fraza w nazwie kampanii albo szablonu (`?q=`, D-314). */
   query: string;
+  /** „Ukryj testowe” (`?testowe=ukryj`, D-353). */
+  hideTests: boolean;
 }
 
 export function parseCampaignsState(params: URLSearchParams | null): CampaignsState {
@@ -51,6 +52,7 @@ export function parseCampaignsState(params: URLSearchParams | null): CampaignsSt
     page: Number.isInteger(page) && page >= 1 ? page : 1,
     pageSize: (PAGE_SIZES as readonly number[]).includes(size) ? (size as PageSize) : DEFAULT_PAGE_SIZE,
     query: (get('q') ?? '').slice(0, MAX_CAMPAIGN_QUERY_LENGTH),
+    hideTests: get('testowe') === 'ukryj',
   };
 }
 
@@ -60,6 +62,7 @@ export function campaignsSearch(state: CampaignsState): string {
   if (state.status) params.set('status', STATUS_PARAM[state.status]);
   const query = state.query.trim();
   if (query) params.set('q', query);
+  if (state.hideTests) params.set('testowe', 'ukryj');
   if (state.sort) params.set('sort', state.sort);
   if (state.page > 1) params.set('strona', String(state.page));
   if (state.pageSize !== DEFAULT_PAGE_SIZE) params.set('ile', String(state.pageSize));

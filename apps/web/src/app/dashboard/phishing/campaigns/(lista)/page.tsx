@@ -11,7 +11,7 @@ import PageContainer from '@/components/ui/PageContainer';
 import { buttonClasses } from '@/components/ui/Button';
 import PageHeader from '@/components/ui/PageHeader';
 import CampaignsList from '../_components/CampaignsList';
-import { CAMPAIGNS_BREADCRUMBS, CAMPAIGNS_SUBTITLE } from '../_components/campaigns-url';
+import { CAMPAIGNS_SUBTITLE } from '../_components/campaigns-url';
 
 // Kampanie symulacji phishingowych (ORG_ADMIN - middleware.ts /dashboard + apps/api RolesGuard).
 export default async function PhishingCampaignsPage() {
@@ -46,8 +46,8 @@ export default async function PhishingCampaignsPage() {
         ) : (
           <>
             <PageHeader
+              large
               title="Kampanie"
-              breadcrumbs={CAMPAIGNS_BREADCRUMBS}
               subtitle={CAMPAIGNS_SUBTITLE}
               actions={
                 <Link href="/dashboard/phishing/campaigns/new" className={buttonClasses('primary')}>

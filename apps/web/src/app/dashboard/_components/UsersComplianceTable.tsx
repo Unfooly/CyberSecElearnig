@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComplianceStatus, UsersStatusResponse, UsersStatusSortField } from '@/lib/dashboard-types';
+import type { TrainingProgress } from '@/lib/dashboard-standing-types';
 import { formatDateTime } from '@/lib/datetime';
 import { Users } from '@/components/icons';
 import { SearchInput, SelectField } from '@/components/ui/Fields';
@@ -44,10 +45,45 @@ const COLUMNS: { label: string; field: UsersStatusSortField | null }[] = [
   { label: 'Status', field: null },
 ];
 
+const PROGRESS_SEGMENTS: { key: keyof TrainingProgress; label: string; fill: string }[] = [
+  { key: 'completed', label: 'ukończyło', fill: 'bg-success' },
+  { key: 'inProgress', label: 'w trakcie', fill: 'bg-accent' },
+  { key: 'notStarted', label: 'nie rozpoczęło', fill: 'bg-muted' },
+  { key: 'withoutMandatory', label: 'bez obowiązkowych szkoleń', fill: 'bg-border-strong' },
+];
+
+/** Zbiorczy postęp szkoleń obowiązkowych (D-350): pasek i legenda z liczbami osób, bez nazwisk - widoczne bez „Pokaż osoby”. */
+function ProgressSummary({ progress }: { progress: TrainingProgress }) {
+  // „Bez obowiązkowych” tylko, gdy ktoś taki jest - pozostałe trzy stany zawsze, także z zerem.
+  const segments = PROGRESS_SEGMENTS.filter(({ key }) => key !== 'withoutMandatory' || progress[key] > 0);
+  return (
+    <div className="mt-5">
+      <div aria-hidden="true" className="flex h-3 gap-0.5 overflow-hidden rounded-full">
+        {segments.map(({ key, fill }) => progress[key] > 0 && <span key={key} data-segment={key} className={`min-w-1 ${fill}`} style={{ flexGrow: progress[key] }} />)}
+      </div>
+      <ul aria-label="Postęp szkoleń obowiązkowych: liczba osób" className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-muted">
+        {segments.map(({ key, label, fill }) => (
+          <li key={key} className="flex items-center gap-2">
+            <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${fill}`} />
+            {progress[key]} {label}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 // Status pracowników (D-279): imiona, e-maile i postęp każdej osoby - na tych samych zasadach co „Pokaż osoby” (RiskPeople, D-230).
 // Dane pobieramy DOPIERO na wyraźne kliknięcie, bo każde otwarcie (i każda strona tabeli) zapisuje się w dzienniku wyników osobowych;
 // bez włączonych wyników osobowych API zwraca 403 PERSONAL_RESULTS_DISABLED - pokazujemy, gdzie je włączyć.
-export default function UsersComplianceTable({ departments }: { departments: DepartmentFilterOption[] }) {
+export default function UsersComplianceTable({
+  departments,
+  progress,
+}: {
+  departments: DepartmentFilterOption[];
+  /** Zbiorczy postęp (GET /dashboard/standing); brak danych = karta bez paska. */
+  progress?: TrainingProgress;
+}) {
   const [opened, setOpened] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [personalDisabled, setPersonalDisabled] = useState(false);
@@ -160,6 +196,7 @@ export default function UsersComplianceTable({ departments }: { departments: Dep
           </InfoTip>
         </div>
         <p className="mt-0.5 text-sm text-muted">Postęp szkoleń obowiązkowych każdej osoby</p>
+        {progress && Object.values(progress).some((count) => count > 0) && <ProgressSummary progress={progress} />}
         {!opened && !personalDisabled && (
           <div className="mt-5 flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-8 text-center print:hidden">
             <Users size={22} strokeWidth={1.75} aria-hidden="true" className="text-muted" />

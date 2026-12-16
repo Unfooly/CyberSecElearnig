@@ -19,6 +19,7 @@ import {
   managementEvidenceRows,
   personName,
   quarterRange,
+  trainingProgress,
 } from './dashboard-standing';
 import { loadBoardPathStatus, managementFacts } from './board-path';
 import { DashboardEvidenceDto, DashboardStandingDto, DEFAULT_EVIDENCE_PERIOD, EvidencePeriodDays, EvidencePath } from './dto/dashboard-standing.dto';
@@ -66,6 +67,7 @@ export class StandingService {
         ]);
 
         const board = await loadBoardPathStatus(tx, organizationId);
+        const scope = members.map((member) => member.id);
 
         return {
           timezone: timeZone,
@@ -78,7 +80,8 @@ export class StandingService {
             completions: leagueCompletions(completions),
           }),
           compliance: buildCompliance(
-            complianceCoverage(members.map((member) => member.id), mandatory),
+            complianceCoverage(scope, mandatory),
+            trainingProgress(scope, mandatory),
             managementCoverage(board.boardPath, managementFacts(board)),
           ),
         };

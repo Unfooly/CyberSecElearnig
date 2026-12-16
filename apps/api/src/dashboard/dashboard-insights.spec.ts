@@ -4,6 +4,7 @@ import {
   ActiveRecipient,
   buildCalendar,
   buildRiskGroups,
+  calendarMonthOffset,
   GroupFacts,
   ManagementFacts,
   managementStatus,
@@ -223,6 +224,36 @@ describe('kalendarz symulacji (D-239)', () => {
     expect(utc.days[30].sent).toBe('NEUTRAL');
     // Początek grudnia w Warszawie, a w UTC jeszcze listopad: miesiąc kalendarza to grudzień.
     expect(buildCalendar({ now: new Date('2026-11-30T23:30:00Z'), timeZone: 'Europe/Warsaw', sent: [], campaigns: [], recipients: [] }).month).toBe('2026-12');
+  });
+
+  it('inny miesiąc (D-350): wysyłki i plan tylko z tego miesiąca, „dziś” i najbliższa kampania bez zmian; przejście roku', () => {
+    const base = {
+      now: NOW,
+      timeZone: 'Europe/Warsaw',
+      sent: [0, 1, 2].map(() => sentAt('2026-11-12T09:00:00Z', true)),
+      campaigns: [campaign('s', 'SCHEDULED')],
+      recipients: [pending('s', new Date('2027-01-05T08:00:00Z'))],
+    };
+    const november = buildCalendar({ ...base, monthOffset: -1 });
+    expect(november.month).toBe('2026-11');
+    expect(november.today).toBe('2026-12-10');
+    expect(november.days).toHaveLength(30);
+    expect(november.days[11]).toEqual({ date: '2026-11-12', sent: 'CLICKS', scheduled: false });
+    expect(november.days.some((day) => day.scheduled)).toBe(false);
+    const january = buildCalendar({ ...base, monthOffset: 1 });
+    expect(january.month).toBe('2027-01');
+    expect(january.days.filter((day) => day.scheduled).map((day) => day.date)).toEqual(['2027-01-05']);
+    expect(january.days.some((day) => day.sent)).toBe(false);
+    expect(january.nextCampaign).toEqual(november.nextCampaign);
+    expect(january.nextCampaign?.sendAt).toBe('2027-01-05T08:00:00.000Z');
+  });
+
+  it('odległość miesiąca od bieżącego w strefie organizacji (D-350)', () => {
+    expect(['2026-12', '2026-11', '2027-01', '2025-12'].map((month) => calendarMonthOffset(month, NOW, 'Europe/Warsaw'))).toEqual([0, -1, 1, -12]);
+    // 31.12 23:30 UTC w Warszawie to już styczeń.
+    const newYear = new Date('2026-12-31T23:30:00Z');
+    expect(calendarMonthOffset('2027-01', newYear, 'Europe/Warsaw')).toBe(0);
+    expect(calendarMonthOffset('2027-01', newYear, 'UTC')).toBe(1);
   });
 
   it('zaplanowane: niewysłane wiadomości kampanii SCHEDULED/RUNNING od dzisiejszej północy; wysłane, nieudane, przeszłe i zakończone - nie', () => {

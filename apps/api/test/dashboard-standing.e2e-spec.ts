@@ -304,6 +304,8 @@ describe('Dashboard B2 /dashboard/standing i /dashboard/evidence (e2e)', () => {
     // Zakres zgodności: admin + 16 aktywnych (zaproszona osoba poza zakresem) = 17; komplet obowiązkowych: big2, big3, big5-8, small1-3,
     // mini1, mini2 = 11 => 64% (zaokrąglenie w dół).
     expect(body.compliance).toMatchObject({ scopePeople: 17, covered: 11, rate: 64 });
+    // Pasek postępu (D-350), suma = zakres: big1 ma jedno z dwóch ukończone, big4 nic nie zaczęła; reszta bez obowiązkowych.
+    expect(body.compliance.progress).toEqual({ completed: 11, inProgress: 1, notStarted: 1, withoutMandatory: 4 });
     expect(body.compliance.norms.map((norm: { code: string; rate: number }) => [norm.code, norm.rate])).toEqual([
       ['NIS2', 64],
       ['RODO', 64],
@@ -329,6 +331,7 @@ describe('Dashboard B2 /dashboard/standing i /dashboard/evidence (e2e)', () => {
     expect(body.league).not.toHaveProperty('totals');
     // Admin + 10 osób (operator platformy poza zakresem); komplet ma tylko fin1 (jedyne obowiązkowe przypisanie, ukończone).
     expect(body.compliance).toMatchObject({ scopePeople: 11, covered: 1, rate: 9 });
+    expect(body.compliance.progress).toEqual({ completed: 1, inProgress: 0, notStarted: 0, withoutMandatory: 10 });
     expect(JSON.stringify(body)).not.toMatch(/Mały|Duży|Mini/);
   });
 

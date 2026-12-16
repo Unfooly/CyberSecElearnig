@@ -277,7 +277,7 @@ describe('DashboardPage (D-238)', () => {
     expect(within(groups).getByRole('tooltip')).toHaveTextContent('Dane z opóźnieniem do 1 h.');
     fireEvent.keyDown(document, { key: 'Escape' });
     const calendarCard = screen.getByRole('region', { name: 'Symulacje (Grudzień)' });
-    expect(within(calendarCard).getByText('Brak zaplanowanych symulacji')).toBeInTheDocument();
+    expect(within(calendarCard).getByText('Brak zaplanowanych symulacji w tym miesiącu')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Zgłoszenia od zespołu' })).toHaveTextContent(/Brak zgłoszeń prawdziwych wiadomości w tym okresie/);
 
     // Karty B2 (D-240): liga z pustym stanem, zgodność z procentem i ostrzeżeniem kierownictwa przy NIS2 (D-314).

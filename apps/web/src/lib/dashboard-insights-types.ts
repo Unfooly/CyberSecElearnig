@@ -74,6 +74,9 @@ export interface TeamReports {
   awaitingReview: number;
   /** Do 4 najnowszych PRAWDZIWYCH zgłoszeń. */
   recent: RecentReport[];
+  /** Filtry listy (D-350): do 4 najnowszych nieocenionych i zagrożeń z okresu. Opcjonalne: starsze API ich nie zwraca. */
+  recentToReview?: RecentReport[];
+  recentThreats?: RecentReport[];
 }
 
 export interface DashboardInsights {

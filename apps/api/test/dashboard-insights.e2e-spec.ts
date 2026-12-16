@@ -285,6 +285,9 @@ describe('Karty dashboardu B1 /dashboard/insights (e2e)', () => {
       { id: expect.any(String), status: 'THREAT', subject: null, contentPurged: true, createdAt: expect.any(String) },
       { id: expect.any(String), status: 'TO_REVIEW', subject: 'Faktura do zapłaty', contentPurged: false, createdAt: expect.any(String) },
     ]);
+    // Filtry listy (D-350): osobno nieocenione i zagrożenia z tego samego okresu.
+    expect(body.reports.recentToReview.map((report: { subject: string | null }) => report.subject)).toEqual(['Faktura do zapłaty']);
+    expect(body.reports.recentThreats.map((report: { status: string }) => report.status)).toEqual(['THREAT']);
     // „Czeka teraz” (D-280) niezależnie od okresu: zgłoszenie sprzed 60 dni, nadal nieocenione, liczy się przy okresie 30 dni - najstarsze
     // pierwsze; symulacja i ocenione poza.
     expect(body.reports.toReviewNow.count).toBe(2);
@@ -320,6 +323,8 @@ describe('Karty dashboardu B1 /dashboard/insights (e2e)', () => {
     // Zgłoszenie symulacji (kampania do jednej osoby) podnosi `total`, ale nie trafia na listę - ani temat, ani czas.
     expect(body.reports).toMatchObject({ total: 2, realThreats: 0, awaitingReview: 1 });
     expect(body.reports.recent).toEqual([{ id: expect.any(String), subject: 'Temat B', contentPurged: false, createdAt: expect.any(String), status: 'TO_REVIEW' }]);
+    expect(body.reports.recentToReview).toEqual(body.reports.recent);
+    expect(body.reports.recentThreats).toEqual([]);
     // „Czeka teraz” też tylko z B (zgłoszenia A sprzed 60 dni i z okresu nie przeciekają).
     expect(body.reports.toReviewNow).toEqual({
       count: 1,
@@ -366,6 +371,43 @@ describe('Karty dashboardu B1 /dashboard/insights (e2e)', () => {
   it('nieobsługiwany okres => 400', async () => {
     await get(orgA.adminToken, '/dashboard/insights?days=7').expect(400);
     await get(orgA.adminToken, '/dashboard/insights?days=abc').expect(400);
+  });
+
+  describe('kalendarz wskazanego miesiąca /dashboard/calendar (D-350)', () => {
+    const today = zonedDateKey(new Date(), 'Europe/Warsaw');
+    // Kampania „stara” (wysłana 40 dni temu) jest zawsze w innym miesiącu niż bieżący.
+    const oldMonth = zonedDateKey(new Date(sentNow.getTime() - 40 * DAY), 'Europe/Warsaw').slice(0, 7);
+    const withSent = (days: { date: string; sent: string | null }[]) => days.filter((day) => day.sent !== null).map((day) => day.sent);
+
+    it('A: dzień z kliknięciami w dawnym miesiącu, no-store; B w tym samym miesiącu nie widzi wysyłek ani kampanii A', async () => {
+      const a = await get(orgA.adminToken, `/dashboard/calendar?month=${oldMonth}`).expect(200);
+      expect(a.headers['cache-control']).toBe('no-store');
+      expect(a.body).toMatchObject({ month: oldMonth, today, minCount: 3 });
+      expect(withSent(a.body.days)).toEqual(['CLICKS']);
+      expect(a.body.nextCampaign).toMatchObject({ name: 'Kampania grudniowa', people: 2 });
+
+      const b = await get(orgB.adminToken, `/dashboard/calendar?month=${oldMonth}`).expect(200);
+      expect(withSent(b.body.days)).toEqual([]);
+      expect(b.body.nextCampaign).toBeNull();
+      expect(JSON.stringify(b.body)).not.toMatch(/Kampania|Dział a/);
+      for (const userId of Object.values(orgA.users)) expect(JSON.stringify(a.body)).not.toContain(userId);
+    });
+
+    it('bieżący miesiąc = ten sam kalendarz co w insights', async () => {
+      const month = today.slice(0, 7);
+      const { body } = await get(orgA.adminToken, `/dashboard/calendar?month=${month}`).expect(200);
+      const insights = await get(orgA.adminToken, '/dashboard/insights?days=30').expect(200);
+      expect(body).toEqual(insights.body.calendar);
+    });
+
+    it('brak miesiąca, zły format i miesiąc poza zakresem => 400; pracownik, kierownik działu i SUPER_ADMIN => 403; bez tokenu 401', async () => {
+      const year = Number(today.slice(0, 4));
+      for (const query of ['', '?month=2026-13', '?month=grudzien', `?month=${year + 2}-12`, `?month=${year - 2}-01`]) {
+        await get(orgA.adminToken, `/dashboard/calendar${query}`).expect(400);
+      }
+      for (const token of [employeeToken, managerToken, superAdminToken]) await get(token, `/dashboard/calendar?month=${oldMonth}`).expect(403);
+      await request(app.getHttpServer()).get(`/dashboard/calendar?month=${oldMonth}`).expect(401);
+    });
   });
 
   it('pracownik, kierownik działu i SUPER_ADMIN => 403 na obu endpointach', async () => {

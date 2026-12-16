@@ -106,6 +106,18 @@ export function formatMonthName(month: string): string {
   return new Intl.DateTimeFormat(LOCALE, { month: 'long', timeZone: 'UTC' }).format(dayToUtc(month));
 }
 
+/** 'YYYY-MM' -> „grudzień 2026” (strzałki miesięcy w kalendarzu symulacji, D-350). */
+export function formatMonthYear(month: string): string {
+  return new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(dayToUtc(month));
+}
+
+/** 'YYYY-MM' przesunięte o `months` miesięcy (ujemne = wstecz). */
+export function shiftMonth(month: string, months: number): string {
+  const [year, monthNumber] = month.split('-').map(Number);
+  const index = year * 12 + (monthNumber - 1) + months;
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
+}
+
 /** 'YYYY-MM-DD' -> „1 grudnia” (opis dnia kalendarza dla czytnika ekranu). */
 export function formatDayMonth(day: string): string {
   return new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(dayToUtc(day));

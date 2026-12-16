@@ -1,13 +1,18 @@
+'use client';
+
+import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, CalendarDays, Check, Info } from '@/components/icons';
+import { AlertTriangle, CalendarDays, Check, ChevronLeft, ChevronRight, Info } from '@/components/icons';
+import { FOCUS_RING } from '@/components/ui/Button';
 import InfoTip from '@/components/ui/InfoTip';
 import DashCard, { SOFT_BUTTON } from './DashCard';
-import { formatDayMonth, formatDayTimeShort, formatMonthName, weekdayFromMonday } from '@/lib/datetime';
+import { formatDayMonth, formatDayTimeShort, formatMonthName, formatMonthYear, shiftMonth, weekdayFromMonday } from '@/lib/datetime';
 import { plural } from '@/lib/plural';
 import { visibilityDelayNote } from '@/lib/dashboard-format';
 import type { CalendarDay, NextCampaign, SimulationCalendar } from '@/lib/dashboard-insights-types';
 
-// „Symulacje · <miesiąc>” (D-239, etap B1): bieżący miesiąc w strefie organizacji (dni wylicza API), siatka pon.-niedz. Stan dnia ma
+// „Symulacje · <miesiąc>” (D-239, etap B1): bieżący miesiąc w strefie organizacji (dni wylicza API), strzałki do miesięcy wstecz i w przód
+// (D-350 - inny miesiąc dociągany z /api/dashboard/calendar, bez przeładowania strony), siatka pon.-niedz. Stan dnia ma
 // WŁASNY KSZTAŁT, nie tylko kolor (WCAG 1.4.1): były kliknięcia = trójkąt z wykrzyknikiem, bez kliknięć = ptaszek, wysłana do mniej niż
 // `minCount` osób (bez informacji o kliknięciach - jedna osoba byłaby rozpoznawalna) = pasek przerywany, zaplanowana = pusty pasek z obrysem.
 // Ten sam znacznik jest w legendzie, a każdy dzień ma opis dla czytnika ekranu. Kliknięcia z opóźnieniem widoczności (API).
@@ -84,18 +89,96 @@ export function nextCampaignText(campaign: NextCampaign, timezone: string): stri
   return `Najbliższa kampania: ${campaign.name}, ${formatDayTimeShort(campaign.sendAt, timezone)}${departments ? `, ${departments}` : ''}, ${campaign.people} ${plural(campaign.people, 'osoba', 'osoby', 'osób')}.`;
 }
 
+const capitalize = (text: string) => `${text.charAt(0).toLocaleUpperCase('pl')}${text.slice(1)}`;
+
+/** Strzałki: najdalej tyle miesięcy od bieżącego (jak CALENDAR_MONTHS_SPAN w API). */
+const MONTHS_SPAN = 12;
+
+function MonthArrow({ direction, onClick, blocked }: { direction: 'prev' | 'next'; onClick: () => void; blocked: boolean }) {
+  const Icon = direction === 'prev' ? ChevronLeft : ChevronRight;
+  return (
+    // `aria-disabled` zamiast `disabled`: na końcu zakresu przycisk nie gubi fokusu.
+    <button
+      type="button"
+      aria-label={direction === 'prev' ? 'Poprzedni miesiąc' : 'Następny miesiąc'}
+      aria-disabled={blocked || undefined}
+      onClick={() => !blocked && onClick()}
+      className={`inline-flex size-7 items-center justify-center rounded-md text-muted [@media(pointer:coarse)]:size-11 print:hidden ${blocked ? 'cursor-not-allowed opacity-40' : 'hover:bg-hover hover:text-ink'} ${FOCUS_RING}`}
+    >
+      <Icon aria-hidden="true" size={12} />
+    </button>
+  );
+}
+
 // Wygląd wg makiety „new desig” Aktywność 1:1 (D-314): tytuł „Symulacje (<Miesiąc>)”, przycisk „Zaplanuj kampanię”, siatka 7 kolumn
 // (dziś - pełny fiolet, pozostałe dni bez tła - D-349), znaczniki wysyłek pod numerem dnia, najbliższa kampania pod siatką. Legenda
 // i opóźnienie widoczności - w dymku „i”.
-export default function SimulationCalendarCard({ calendar, timezone, delayMinutes }: { calendar: SimulationCalendar | null; timezone: string; delayMinutes: number }) {
-  // Makieta „new desig” 1:1 (D-314): „Symulacje (Grudzień)” - nazwa bieżącego miesiąca wielką literą.
-  const monthName = calendar ? formatMonthName(calendar.month) : '';
-  const title = calendar ? `Symulacje (${monthName.charAt(0).toLocaleUpperCase('pl')}${monthName.slice(1)})` : 'Symulacje';
+export default function SimulationCalendarCard({
+  calendar: current,
+  timezone,
+  delayMinutes,
+}: {
+  /** Bieżący miesiąc (z GET /dashboard/insights); null = błąd API. */
+  calendar: SimulationCalendar | null;
+  timezone: string;
+  delayMinutes: number;
+}) {
+  // Miesiąc wybrany strzałkami; null = bieżący z propsów (świeże dane po przełączeniu okresu).
+  const [other, setOther] = useState<SimulationCalendar | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // Synchroniczna blokada: dwa szybkie kliknięcia w jednej klatce widzą jeszcze stary stan `loading`.
+  const busy = useRef(false);
+  const calendar = current === null ? null : (other ?? current);
+
+  async function showMonth(month: string) {
+    if (busy.current || current === null) return;
+    setFailed(false);
+    if (month === current.month) {
+      setOther(null);
+      return;
+    }
+    busy.current = true;
+    setLoading(true);
+    try {
+      const response = await fetch(`/api/dashboard/calendar?month=${month}`);
+      if (!response.ok) throw new Error(String(response.status));
+      setOther((await response.json()) as SimulationCalendar);
+    } catch {
+      setFailed(true);
+    } finally {
+      busy.current = false;
+      setLoading(false);
+    }
+  }
+
+  // Makieta „new desig” 1:1 (D-314): „Symulacje (Grudzień)” - nazwa pokazywanego miesiąca wielką literą.
+  const title = calendar ? `Symulacje (${capitalize(formatMonthName(calendar.month))})` : 'Symulacje';
   const delay = visibilityDelayNote(delayMinutes);
   return (
     <DashCard
       title={title}
       titleId="calendar-heading"
+      subtitle={
+        calendar &&
+        current && (
+          <span className="-ml-2 flex items-center gap-1">
+            <MonthArrow
+              direction="prev"
+              blocked={calendar.month <= shiftMonth(current.month, -MONTHS_SPAN)}
+              onClick={() => void showMonth(shiftMonth(calendar.month, -1))}
+            />
+            <span aria-live="polite" className="print:ml-2">
+              {capitalize(formatMonthYear(calendar.month))}
+            </span>
+            <MonthArrow
+              direction="next"
+              blocked={calendar.month >= shiftMonth(current.month, MONTHS_SPAN)}
+              onClick={() => void showMonth(shiftMonth(calendar.month, 1))}
+            />
+          </span>
+        )
+      }
       action={
         <>
           {calendar && (
@@ -123,8 +206,16 @@ export default function SimulationCalendarCard({ calendar, timezone, delayMinute
         <p className="text-sm text-muted">Nie udało się wczytać kalendarza symulacji. Odśwież stronę za chwilę.</p>
       ) : (
         <>
-        <table className="-m-[3px] w-[calc(100%+6px)] table-fixed border-separate border-spacing-[3px] text-center text-[13.5px]">
-          <caption className="sr-only">Kalendarz symulacji phishingu - {formatMonthName(calendar.month)}</caption>
+        {failed && (
+          <p role="alert" className="mb-3 text-[13px] text-danger-ink">
+            Nie udało się wczytać tego miesiąca. Spróbuj ponownie.
+          </p>
+        )}
+        <table
+          aria-busy={loading}
+          className={`-m-[3px] w-[calc(100%+6px)] table-fixed border-separate border-spacing-[3px] text-center text-[13.5px] transition-opacity ${loading ? 'opacity-50' : ''}`}
+        >
+          <caption className="sr-only">Kalendarz symulacji phishingu - {formatMonthYear(calendar.month)}</caption>
           <thead>
             <tr>
               {WEEKDAYS.map((weekday) => (
@@ -164,7 +255,7 @@ export default function SimulationCalendarCard({ calendar, timezone, delayMinute
         {/* D-349 (makieta): najbliższa kampania albo jej brak na dole karty, widoczne bez otwierania dymka. */}
         <p className="mt-auto flex items-start gap-2 pt-5 text-[13px] leading-snug text-muted">
           <Info aria-hidden="true" size={15} strokeWidth={2} className="mt-px shrink-0" />
-          {calendar.nextCampaign ? nextCampaignText(calendar.nextCampaign, timezone) : 'Brak zaplanowanych symulacji'}
+          {calendar.nextCampaign ? nextCampaignText(calendar.nextCampaign, timezone) : 'Brak zaplanowanych symulacji w tym miesiącu'}
         </p>
         </>
       )}

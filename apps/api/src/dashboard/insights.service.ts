@@ -1,15 +1,17 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AssignmentStatus, PhishingCampaignStatus, Prisma, Role } from '@prisma/client';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { PhishingResultsService } from '../phishing/results/phishing-results.service';
 import { resolveResultsCacheTtlMs } from '../phishing/results/results-snapshot-cache';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
-import { safeTimeZone } from '../common/zoned-day';
+import { safeTimeZone, zonedMonthStart } from '../common/zoned-day';
 import { DAY_MS } from './dashboard-summary';
 import {
   buildCalendar,
   buildRiskGroups,
+  CALENDAR_MONTHS_SPAN,
+  calendarMonthOffset,
   calendarRange,
   CLICK_HISTORY_DAYS,
   COUNTABLE_GROUPS,
@@ -27,7 +29,7 @@ import {
 import { loadBoardPathStatus, managementFacts } from './board-path';
 import { workingReactionGroups } from './reactions/risk-group-reactions';
 import { loadReactionGates } from './reactions/reaction-gates';
-import { DashboardInsightsDto, RiskGroupKind, RiskGroupPerson, RiskGroupsPeopleDto } from './dto/dashboard-insights.dto';
+import { DashboardInsightsDto, RiskGroupKind, RiskGroupPerson, RiskGroupsPeopleDto, SimulationCalendarDto } from './dto/dashboard-insights.dto';
 import { DEFAULT_SUMMARY_PERIOD, SummaryPeriodDays } from './dto/dashboard-summary.dto';
 
 /** Górny limit wierszy odbiorców w jednym odczycie (jak w podsumowaniu). */
@@ -61,7 +63,6 @@ export class InsightsService {
       async (tx) => {
         const organization = await tx.organization.findUnique({ where: { id: organizationId }, select: { timezone: true } });
         const timeZone = safeTimeZone(organization?.timezone);
-        const month = calendarRange(now, timeZone);
 
         const facts = await this.loadGroupFacts(tx, organizationId, now, visibleUntil);
         const board = await loadBoardPathStatus(tx, organizationId);
@@ -72,30 +73,7 @@ export class InsightsService {
           select: { group: true, enabled: true, courseId: true, pathId: true },
         });
         const reactionGates = reactions.length > 0 ? await loadReactionGates(tx, organizationId) : null;
-        const [sent, campaigns] = await Promise.all([
-          tx.phishingCampaignRecipient.findMany({
-            where: { organizationId, sentAt: { gte: month.from, lt: month.to } },
-            select: { sentAt: true, clickedAt: true },
-            orderBy: [{ sentAt: 'desc' }, { id: 'asc' }],
-            take: MAX_RECIPIENT_ROWS,
-          }),
-          tx.phishingCampaign.findMany({
-            where: { organizationId, status: { in: [PhishingCampaignStatus.SCHEDULED, PhishingCampaignStatus.RUNNING] } },
-            select: { id: true, name: true, status: true, windowStart: true },
-            orderBy: [{ windowStart: 'asc' }, { id: 'asc' }],
-          }),
-        ]);
-        // Wszyscy odbiorcy aktywnych kampanii (dni zaplanowane, najbliższa kampania: działy i liczba osób). Kolejność deterministyczna
-        // (najwcześniejsze wysyłki pierwsze) - przy przekroczeniu limitu obcinane są najpóźniejsze, nie przypadkowe wiersze.
-        const recipients =
-          campaigns.length === 0
-            ? []
-            : await tx.phishingCampaignRecipient.findMany({
-                where: { organizationId, campaignId: { in: campaigns.map((campaign) => campaign.id) } },
-                select: { campaignId: true, scheduledAt: true, sentAt: true, failedAt: true, departmentName: true },
-                orderBy: [{ scheduledAt: 'asc' }, { id: 'asc' }],
-                take: MAX_RECIPIENT_ROWS,
-              });
+        const calendar = await this.loadCalendar(tx, organizationId, { now, timeZone, visibleUntil, monthOffset: 0 });
 
         // Zgłoszenia z okresu i sprzed opóźnienia widoczności: liczby w bazie (wszystkie rodzaje), do listy tylko PRAWDZIWE - temat, czas,
         // status (symulacja z tematem i czasem wskazałaby odbiorcę małej kampanii; dział - zgłaszającego w małym dziale).
@@ -103,16 +81,20 @@ export class InsightsService {
         // „Czeka teraz” (D-280): bez okresu - nieocenione zgłoszenie sprzed 40 dni czeka tak samo przy okresie 30 dni. Opóźnienie
         // widoczności zostaje (to samo, co dla listy i liczb okresu).
         const toReview = { organizationId, kind: 'REAL' as const, status: { in: ['NEW' as const, 'IN_REVIEW' as const] }, createdAt: { lte: visibleUntil } };
-        const [total, realThreats, awaitingReview, latest, toReviewCount, toReviewOldest] = await Promise.all([
-          tx.threatReport.count({ where: period }),
-          tx.threatReport.count({ where: { ...period, kind: 'REAL', status: 'THREAT' } }),
-          tx.threatReport.count({ where: { ...period, kind: 'REAL', status: { in: ['NEW', 'IN_REVIEW'] } } }),
+        const threats = { ...period, kind: 'REAL' as const, status: 'THREAT' as const };
+        const awaiting = { ...period, kind: 'REAL' as const, status: { in: ['NEW' as const, 'IN_REVIEW' as const] } };
+        const newest = (where: Prisma.ThreatReportWhereInput & { organizationId: string }) =>
           tx.threatReport.findMany({
-            where: { ...period, kind: 'REAL' },
+            where,
             select: { id: true, status: true, subject: true, contentPurgedAt: true, createdAt: true },
             orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
             take: RECENT_REPORTS,
-          }),
+          });
+        const [total, realThreats, awaitingReview, latest, toReviewCount, toReviewOldest, latestToReview, latestThreats] = await Promise.all([
+          tx.threatReport.count({ where: period }),
+          tx.threatReport.count({ where: threats }),
+          tx.threatReport.count({ where: awaiting }),
+          newest({ ...period, kind: 'REAL' }),
           tx.threatReport.count({ where: toReview }),
           tx.threatReport.findMany({
             where: toReview,
@@ -120,6 +102,9 @@ export class InsightsService {
             orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
             take: WAITING_REPORTS,
           }),
+          // Filtry listy „Do oceny” i „Prawdziwe zagrożenia” (D-350).
+          newest(awaiting),
+          newest(threats),
         ]);
 
         return {
@@ -128,25 +113,78 @@ export class InsightsService {
           visibilityDelayMinutes: Math.round(this.visibilityDelayMs / 60_000),
           riskGroups: buildRiskGroups(facts.users.length, facts, now, visibleUntil, managementFacts(board)),
           riskGroupReactions: reactionGates ? workingReactionGroups(reactions, reactionGates) : [],
-          calendar: buildCalendar({
-            now,
-            timeZone,
-            visibleUntil,
-            sent: sent.flatMap((message) => (message.sentAt ? [{ sentAt: message.sentAt, clickedAt: message.clickedAt }] : [])),
-            campaigns,
-            recipients,
-          }),
+          calendar,
           reports: {
             total,
             realThreats,
             awaitingReview,
             recent: recentReports(latest),
+            recentToReview: recentReports(latestToReview),
+            recentThreats: recentReports(latestThreats),
             toReviewNow: { count: toReviewCount, oldest: toReviewOldest.map(toRecentReport) },
           },
         };
       },
       INSIGHTS_TX_OPTIONS,
     );
+  }
+
+  /**
+   * Kalendarz symulacji wskazanego miesiąca (D-350, strzałki na karcie): te same dane, progi i opóźnienie widoczności co w `getInsights`,
+   * tylko inny miesiąc. Miesiąc dalej niż CALENDAR_MONTHS_SPAN od bieżącego (w strefie organizacji) = 400.
+   */
+  async getCalendar(organizationId: string, month: string, now: Date = new Date()): Promise<SimulationCalendarDto> {
+    const visibleUntil = new Date(now.getTime() - this.visibilityDelayMs);
+    return this.tenantPrisma.runInOrgContext(
+      organizationId,
+      async (tx) => {
+        const organization = await tx.organization.findUnique({ where: { id: organizationId }, select: { timezone: true } });
+        const timeZone = safeTimeZone(organization?.timezone);
+        const monthOffset = calendarMonthOffset(month, now, timeZone);
+        if (Math.abs(monthOffset) > CALENDAR_MONTHS_SPAN) throw new BadRequestException('Miesiąc poza zakresem kalendarza.');
+        return this.loadCalendar(tx, organizationId, { now, timeZone, visibleUntil, monthOffset });
+      },
+      INSIGHTS_TX_OPTIONS,
+    );
+  }
+
+  /** Kalendarz miesiąca (w transakcji wołającego, z jawnym filtrem organizationId). */
+  private async loadCalendar(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    input: { now: Date; timeZone: string; visibleUntil: Date; monthOffset: number },
+  ): Promise<SimulationCalendarDto> {
+    const month = calendarRange(zonedMonthStart(input.now, input.timeZone, input.monthOffset), input.timeZone);
+    const [sent, campaigns] = await Promise.all([
+      tx.phishingCampaignRecipient.findMany({
+        where: { organizationId, sentAt: { gte: month.from, lt: month.to } },
+        select: { sentAt: true, clickedAt: true },
+        orderBy: [{ sentAt: 'desc' }, { id: 'asc' }],
+        take: MAX_RECIPIENT_ROWS,
+      }),
+      tx.phishingCampaign.findMany({
+        where: { organizationId, status: { in: [PhishingCampaignStatus.SCHEDULED, PhishingCampaignStatus.RUNNING] } },
+        select: { id: true, name: true, status: true, windowStart: true },
+        orderBy: [{ windowStart: 'asc' }, { id: 'asc' }],
+      }),
+    ]);
+    // Wszyscy odbiorcy aktywnych kampanii (dni zaplanowane, najbliższa kampania: działy i liczba osób). Kolejność deterministyczna
+    // (najwcześniejsze wysyłki pierwsze) - przy przekroczeniu limitu obcinane są najpóźniejsze, nie przypadkowe wiersze.
+    const recipients =
+      campaigns.length === 0
+        ? []
+        : await tx.phishingCampaignRecipient.findMany({
+            where: { organizationId, campaignId: { in: campaigns.map((campaign) => campaign.id) } },
+            select: { campaignId: true, scheduledAt: true, sentAt: true, failedAt: true, departmentName: true },
+            orderBy: [{ scheduledAt: 'asc' }, { id: 'asc' }],
+            take: MAX_RECIPIENT_ROWS,
+          });
+    return buildCalendar({
+      ...input,
+      sent: sent.flatMap((message) => (message.sentAt ? [{ sentAt: message.sentAt, clickedAt: message.clickedAt }] : [])),
+      campaigns,
+      recipients,
+    });
   }
 
   /**

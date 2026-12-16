@@ -12,6 +12,7 @@ import { RiskService } from './risk.service';
 import { InsightsService } from './insights.service';
 import { StandingService } from './standing.service';
 import { ExportQueryDto } from './dto/export-query.dto';
+import { CalendarQueryDto } from './dto/dashboard-insights.dto';
 import { DEFAULT_EVIDENCE_PERIOD, EvidenceQueryDto } from './dto/dashboard-standing.dto';
 import { DashboardSummaryQueryDto, DEFAULT_SUMMARY_PERIOD } from './dto/dashboard-summary.dto';
 import { UsersStatusQueryDto } from './dto/users-status-query.dto';
@@ -53,6 +54,15 @@ export class DashboardController {
   @Roles(Role.ORG_ADMIN)
   getInsights(@CurrentUser() user: AuthenticatedUser, @Query() query: DashboardSummaryQueryDto) {
     return this.insightsService.getInsights(user.organizationId, query.days ?? DEFAULT_SUMMARY_PERIOD);
+  }
+
+  // Kalendarz symulacji wskazanego miesiąca (D-350, strzałki na karcie): te same stany dni i próg co w insights - bez osób.
+  @Get('calendar')
+  @Roles(Role.ORG_ADMIN)
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Header('Cache-Control', 'no-store') // dane organizacji - bez cache przeglądarki i pośredników
+  getCalendar(@CurrentUser() user: AuthenticatedUser, @Query() query: CalendarQueryDto) {
+    return this.insightsService.getCalendar(user.organizationId, query.month);
   }
 
   // Osoby w grupach ryzyka (D-239): tylko przy włączonych wynikach osobowych, każdy odczyt w dzienniku wglądów (zakres RISK_GROUPS).

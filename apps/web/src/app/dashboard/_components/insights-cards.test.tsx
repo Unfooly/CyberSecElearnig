@@ -215,7 +215,7 @@ describe('Kalendarz symulacji (D-239)', () => {
     expect(cells[3].querySelector('[data-shape]')).toHaveAttribute('data-shape', 'dashed-bar');
     expect(screen.getByRole('link', { name: 'Zaplanuj kampanię' })).toHaveAttribute('href', '/dashboard/phishing/campaigns/new');
     // Najbliższa kampania (albo jej brak) widoczna na dole karty (D-349); legenda i opóźnienie - dopiero w dymku „i”.
-    expect(screen.getByText('Brak zaplanowanych symulacji')).toBeInTheDocument();
+    expect(screen.getByText('Brak zaplanowanych symulacji w tym miesiącu')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Legenda kalendarza' })).toBeNull();
     expect(container).not.toHaveTextContent('Dane z opóźnieniem');
     fireEvent.click(screen.getByRole('button', { name: 'Kalendarz: jak czytać' }));
@@ -272,7 +272,62 @@ describe('Kalendarz symulacji (D-239)', () => {
     expect(screen.getByText(/Nie udało się wczytać kalendarza/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Symulacje' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Kalendarz: jak czytać' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Poprzedni miesiąc' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Zaplanuj kampanię' })).toBeInTheDocument();
+  });
+
+  describe('strzałki miesięcy (D-350)', () => {
+    const november = calendar({ month: '2026-11', days: [day('2026-11-01'), day('2026-11-02', 'CLICKS')] });
+    const answer = (body: SimulationCalendar) => ({ ok: true, status: 200, json: async () => body });
+    const arrow = (name: 'Poprzedni miesiąc' | 'Następny miesiąc') => screen.getByRole('button', { name });
+
+    it('poprzedni miesiąc dociągany z API; powrót na bieżący bez żądania; w trakcie wczytywania drugie kliknięcie nic nie robi', async () => {
+      let resolve: (value: unknown) => void = () => undefined;
+      const fetchMock = vi.fn().mockReturnValue(new Promise((done) => (resolve = done)));
+      vi.stubGlobal('fetch', fetchMock);
+      render(<SimulationCalendarCard calendar={calendar()} timezone="Europe/Warsaw" delayMinutes={0} />);
+      expect(screen.getByText('Grudzień 2026')).toBeInTheDocument();
+
+      fireEvent.click(arrow('Poprzedni miesiąc'));
+      fireEvent.click(arrow('Poprzedni miesiąc'));
+      expect(fetchMock.mock.calls).toEqual([['/api/dashboard/calendar?month=2026-11']]);
+      expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
+      resolve(answer(november));
+      expect(await screen.findByRole('heading', { level: 2, name: 'Symulacje (Listopad)' })).toBeInTheDocument();
+      expect(screen.getByText('Listopad 2026')).toBeInTheDocument();
+      expect(screen.getByText('2 listopada: były kliknięcia')).toBeInTheDocument();
+      expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'false');
+
+      fireEvent.click(arrow('Następny miesiąc'));
+      expect(screen.getByRole('heading', { level: 2, name: 'Symulacje (Grudzień)' })).toBeInTheDocument();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('błąd - komunikat, miesiąc bez zmian, można ponowić', async () => {
+      const fetchMock = vi.fn().mockResolvedValueOnce({ ok: false, status: 502 }).mockResolvedValueOnce(answer(november));
+      vi.stubGlobal('fetch', fetchMock);
+      render(<SimulationCalendarCard calendar={calendar()} timezone="Europe/Warsaw" delayMinutes={0} />);
+      fireEvent.click(arrow('Poprzedni miesiąc'));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Nie udało się wczytać tego miesiąca. Spróbuj ponownie.');
+      expect(screen.getByRole('heading', { level: 2, name: 'Symulacje (Grudzień)' })).toBeInTheDocument();
+      fireEvent.click(arrow('Poprzedni miesiąc'));
+      expect(await screen.findByText('Listopad 2026')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('koniec zakresu (12 miesięcy): strzałka nieaktywna, ale zachowuje fokus', async () => {
+      const fetchMock = vi.fn().mockImplementation(async (url: string) => answer(calendar({ month: url.slice(-7), days: [day(`${url.slice(-7)}-01`)] })));
+      vi.stubGlobal('fetch', fetchMock);
+      render(<SimulationCalendarCard calendar={calendar()} timezone="Europe/Warsaw" delayMinutes={0} />);
+      for (const name of ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień']) {
+        fireEvent.click(arrow('Następny miesiąc'));
+        expect(await screen.findByText(`${name} 2027`)).toBeInTheDocument();
+      }
+      expect(arrow('Następny miesiąc')).toHaveAttribute('aria-disabled', 'true');
+      expect(arrow('Następny miesiąc')).not.toBeDisabled();
+      fireEvent.click(arrow('Następny miesiąc'));
+      expect(fetchMock).toHaveBeenCalledTimes(12);
+    });
   });
 });
 
@@ -292,9 +347,9 @@ describe('Zgłoszenia od zespołu (D-239)', () => {
   it('liczby z okresu („Wszystkie”), tylko prawdziwe zgłoszenia: temat, czas, status - bez działu i punktów; notka o opóźnieniu', () => {
     render(<TeamReportsCard reports={reports} days={90} timezone="Europe/Warsaw" delayMinutes={60} />);
     const card = screen.getByRole('region', { name: 'Zgłoszenia od zespołu' });
-    expect(card).toHaveTextContent(/64\s*Wszystkie/);
-    expect(card).toHaveTextContent(/3\s*Prawdziwe zagrożenia/);
-    expect(card).toHaveTextContent(/2\s*Czeka na ocenę/);
+    const filters = within(within(card).getByRole('group', { name: 'Filtr zgłoszeń' })).getAllByRole('button');
+    expect(filters.map((button) => button.textContent)).toEqual(['Wszystkie64', 'Do oceny2', 'Prawdziwe zagrożenia3']);
+    expect(filters.map((button) => button.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
     const items = within(screen.getByRole('list', { name: 'Najnowsze zgłoszenia' })).getAllByRole('listitem');
     expect(items[0]).toHaveTextContent(/Zmiana numeru konta.*wt\., 1 gru, 10:42.*Do oceny/);
     expect(items[0]).not.toHaveTextContent('„');
@@ -311,6 +366,23 @@ describe('Zgłoszenia od zespołu (D-239)', () => {
     expect(tip).toHaveTextContent('ostatnie 90 dni.');
     expect(tip).toHaveTextContent('rozpoznane symulacje liczą się w „Wszystkie”. Dane z opóźnieniem do 1 h.');
     expect(tip).not.toHaveTextContent(/pkt|dział/i);
+  });
+
+  it('filtry (D-350): osobne listy z API, także zgłoszenia spoza czterech najnowszych; pusty filtr - wyjaśnienie; starsze API - filtr na najnowszych', () => {
+    const old = { id: 'r9', subject: 'Dopłata do paczki', contentPurged: false, createdAt: '2026-10-02T08:15:00.000Z', status: 'THREAT' as const };
+    const card = (extra: Partial<TeamReports>) => <TeamReportsCard reports={{ ...reports, ...extra }} days={90} timezone="Europe/Warsaw" delayMinutes={0} />;
+    const { rerender } = render(card({ recentToReview: [], recentThreats: [reports.recent[1], old] }));
+    const subjects = () => within(screen.getByRole('list', { name: 'Najnowsze zgłoszenia' })).getAllByRole('listitem').map((item) => item.querySelector('[title]')?.textContent);
+
+    fireEvent.click(screen.getByRole('button', { name: /Prawdziwe zagrożenia/ }));
+    expect(screen.getByRole('button', { name: /Prawdziwe zagrożenia/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(subjects()).toEqual(['Treść usunięta po 90 dniach', 'Dopłata do paczki']);
+    fireEvent.click(screen.getByRole('button', { name: /Do oceny/ }));
+    expect(screen.queryByRole('list', { name: 'Najnowsze zgłoszenia' })).toBeNull();
+    expect(screen.getByText('Żadne zgłoszenie z tego okresu nie czeka na ocenę.')).toBeInTheDocument();
+
+    rerender(card({}));
+    expect(subjects()).toEqual(['Zmiana numeru konta', 'Bez tematu']);
   });
 
   it('brak zgłoszeń - wyjaśnienie; błąd API - komunikat', () => {

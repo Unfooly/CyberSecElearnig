@@ -1,3 +1,4 @@
+import { Matches } from 'class-validator';
 import type { SummaryPeriodDays } from './dashboard-summary.dto';
 
 // Kontrakt GET /dashboard/insights?days=30|90|365 (dashboard etap B1, D-239) i GET /dashboard/risk-groups/people. Ręcznie odwzorowany
@@ -56,7 +57,7 @@ export interface NextCampaign {
 }
 
 export interface SimulationCalendarDto {
-  /** 'YYYY-MM' - bieżący miesiąc w strefie organizacji. */
+  /** 'YYYY-MM' w strefie organizacji - w insights bieżący, w GET /dashboard/calendar wskazany. */
   month: string;
   /** 'YYYY-MM-DD' - dziś w strefie organizacji. */
   today: string;
@@ -65,6 +66,12 @@ export interface SimulationCalendarDto {
   /** Wszystkie dni miesiąca, rosnąco. */
   days: CalendarDay[];
   nextCampaign: NextCampaign | null;
+}
+
+/** GET /dashboard/calendar?month=YYYY-MM (D-350) - strzałki miesięcy; zakres (12 miesięcy wstecz i w przód) sprawdza serwis. */
+export class CalendarQueryDto {
+  @Matches(/^20\d{2}-(0[1-9]|1[0-2])$/, { message: 'Nieprawidłowy miesiąc (YYYY-MM).' })
+  month!: string;
 }
 
 export type ReportCardStatus = 'TO_REVIEW' | 'THREAT' | 'SAFE';
@@ -89,6 +96,9 @@ export interface TeamReportsDto {
   awaitingReview: number;
   /** Do 4 najnowszych PRAWDZIWYCH zgłoszeń z okresu. */
   recent: RecentReport[];
+  /** Filtry listy (D-350): do 4 najnowszych nieocenionych i do 4 najnowszych zagrożeń z okresu - osobno, bo `recent` mogłoby ich nie mieć. */
+  recentToReview: RecentReport[];
+  recentThreats: RecentReport[];
   /**
    * Stan „teraz”, NIEZALEŻNY od okresu (D-280, „Czeka na Ciebie” i licznik przy zakładce): prawdziwe zgłoszenia nowe albo w trakcie
    * oceny, sprzed opóźnienia widoczności; `oldest` - do 2 najdłużej czekających (najstarsze pierwsze).

@@ -54,7 +54,19 @@ export interface ManagementCoverage {
   completed: number;
 }
 
+/**
+ * Pasek „Status pracowników” (D-350): osoby z zakresu wg AKTYWNYCH obowiązkowych przypisań - same liczby, suma = `scopePeople`.
+ * `completed` = `covered`; `inProgress` - coś zaczęte albo część ukończona; `notStarted` - nic niezaczęte; `withoutMandatory` - bez obowiązkowych.
+ */
+export interface TrainingProgress {
+  completed: number;
+  inProgress: number;
+  notStarted: number;
+  withoutMandatory: number;
+}
+
 export interface DashboardComplianceDto extends ComplianceCoverage {
+  progress: TrainingProgress;
   /** Dziś ten sam zakres dla każdej normy (wybór zakresu per norma - wkrótce); kolejność kafelków. */
   norms: { code: ComplianceNormCode; rate: number | null }[];
   /** Kierownictwo i ścieżka NIS2 dla zarządu (panel NIS2). */

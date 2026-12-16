@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { cookies } from 'next/headers';
+import { GET as getCalendar } from './calendar/route';
 import { GET as getUsersStatus } from './users-status/route';
 import { GET as getExport } from './export/route';
 import { GET as getRiskPeople } from './risk/people/route';
@@ -47,6 +48,33 @@ describe('BFF /api/dashboard/*', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     expect((await getUsersStatus(new NextRequest('http://localhost/api/dashboard/users-status'))).status).toBe(502);
+  });
+
+  it('calendar (D-350): 401 bez cookie; przekazuje tylko `month` i Bearer; status backendu 1:1; 502 przy awarii; zawsze no-store', async () => {
+    const request = () => new NextRequest('http://localhost/api/dashboard/calendar?month=2026-11%26x%3D1&organizationId=inna');
+    mockCookie(undefined);
+    const unused = vi.fn();
+    vi.stubGlobal('fetch', unused);
+    const anonymous = await getCalendar(request());
+    expect(anonymous.status).toBe(401);
+    expect(anonymous.headers.get('cache-control')).toBe('no-store');
+    expect(unused).not.toHaveBeenCalled();
+
+    mockCookie('tok');
+    const fetchMock = vi.fn().mockResolvedValue({ status: 400, json: async () => ({ message: 'Nieprawidłowy miesiąc' }) });
+    vi.stubGlobal('fetch', fetchMock);
+    const rejected = await getCalendar(request());
+    expect(rejected.status).toBe(400);
+    expect(rejected.headers.get('cache-control')).toBe('no-store');
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toMatch(/\/dashboard\/calendar\?month=2026-11%26x%3D1$/);
+    expect(init.headers.Authorization).toBe('Bearer tok');
+
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const down = await getCalendar(request());
+    expect(down.status).toBe(502);
+    expect(down.headers.get('cache-control')).toBe('no-store');
   });
 
   it('risk/people (D-230): 401 bez cookie i bez backendu; stała ścieżka z Bearer; 403 z kodem przekazany; zawsze no-store', async () => {

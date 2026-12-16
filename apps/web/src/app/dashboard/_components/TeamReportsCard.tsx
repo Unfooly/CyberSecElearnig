@@ -1,5 +1,9 @@
+'use client';
+
+import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from '@/components/icons';
+import { FOCUS_RING } from '@/components/ui/Button';
 import InfoTip from '@/components/ui/InfoTip';
 import { formatDayTimeShort } from '@/lib/datetime';
 import DashCard, { ACCENT_LINK } from './DashCard';
@@ -10,6 +14,8 @@ import type { RecentReport, ReportCardStatus, TeamReports } from '@/lib/dashboar
 // „Zgłoszenia od zespołu” (D-239, etap B1): liczby z wybranego okresu i 4 najnowsze PRAWDZIWE zgłoszenia - temat, czas, status. Bez działu,
 // imion i e-maili; zgłoszenia symulacji tylko w liczbie „Wszystkie” (temat i czas wskazałyby odbiorcę małej kampanii). Dane z opóźnieniem
 // widoczności jak wyniki kampanii (API: visibilityDelayMinutes). Za zgłoszenia nie ma punktów. Pełna skrzynka zgłoszeń: /reports.
+// Liczby są jednocześnie filtrami listy (D-350, makieta): każdy filtr ma własne 4 najnowsze zgłoszenia z API, więc zagrożenie sprzed
+// tygodnia widać także wtedy, gdy nowsze cztery są bezpieczne.
 
 // Status jako plakietka wg makiety „new desig” Aktywność 1:1 (D-314, D-349): do oceny - pomarańcz (czeka na działanie), zagrożenie -
 // czerwień, bezpieczne - zieleń (ta sama nazwa co w skrzynce); zawsze ze słowem.
@@ -24,13 +30,33 @@ export function reportSubject(report: RecentReport): { text: string; quoted: boo
   return report.subject ? { text: report.subject, quoted: true } : { text: 'Bez tematu', quoted: false };
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="min-w-0">
-      <b className="block text-2xl font-extrabold leading-[1.1] [font-variant-numeric:tabular-nums]">{value}</b>
-      <span className="block text-[13px] text-muted">{label}</span>
-    </div>
-  );
+type ReportFilter = 'ALL' | 'TO_REVIEW' | 'THREAT';
+
+const FILTERS: { key: ReportFilter; label: string; dot?: string; count: string; empty: string }[] = [
+  {
+    key: 'ALL',
+    label: 'Wszystkie',
+    count: 'bg-hover text-ink',
+    empty:
+      'Brak zgłoszeń prawdziwych wiadomości w tym okresie. Pracownicy zgłaszają podejrzane wiadomości przyciskiem „Zgłoś podejrzany mail” w menu - tu pojawią się najnowsze.',
+  },
+  { key: 'TO_REVIEW', label: 'Do oceny', dot: 'bg-warning', count: 'bg-warning-soft text-warning-ink', empty: 'Żadne zgłoszenie z tego okresu nie czeka na ocenę.' },
+  {
+    key: 'THREAT',
+    label: 'Prawdziwe zagrożenia',
+    dot: 'bg-danger',
+    count: 'bg-danger-soft text-danger-ink',
+    empty: 'Żadnego zgłoszenia z tego okresu nie oceniono jako prawdziwe zagrożenie.',
+  },
+];
+
+const countFor = (reports: TeamReports, filter: ReportFilter) =>
+  filter === 'ALL' ? reports.total : filter === 'TO_REVIEW' ? reports.awaitingReview : reports.realThreats;
+
+/** Lista filtra; bez osobnych list (starsze API) - filtr na czterech najnowszych. */
+function rowsFor(reports: TeamReports, filter: ReportFilter): RecentReport[] {
+  if (filter === 'ALL') return reports.recent;
+  return (filter === 'TO_REVIEW' ? reports.recentToReview : reports.recentThreats) ?? reports.recent.filter((report) => report.status === filter);
 }
 
 export default function TeamReportsCard({
@@ -44,18 +70,12 @@ export default function TeamReportsCard({
   timezone: string;
   delayMinutes: number;
 }) {
+  const [filter, setFilter] = useState<ReportFilter>('ALL');
+  const rows = reports === null ? [] : rowsFor(reports, filter);
   const delay = visibilityDelayNote(delayMinutes);
   return (
     <DashCard
       title="Zgłoszenia od zespołu"
-      badge={
-        reports !== null &&
-        reports.awaitingReview > 0 && (
-          <span className="rounded-md border border-border bg-raised px-2 py-0.5 text-[12px] font-medium text-muted">
-            {reports.awaitingReview} do oceny
-          </span>
-        )
-      }
       titleId="reports-heading"
       action={
         <>
@@ -74,19 +94,33 @@ export default function TeamReportsCard({
         <p className="text-sm text-muted">Nie udało się wczytać zgłoszeń. Odśwież stronę za chwilę.</p>
       ) : (
         <>
-          <div className="mb-4 flex flex-wrap gap-x-[34px] gap-y-3">
-            <Stat label="Wszystkie" value={reports.total} />
-            <Stat label="Prawdziwe zagrożenia" value={reports.realThreats} />
-            <Stat label="Czeka na ocenę" value={reports.awaitingReview} />
+          <div role="group" aria-label="Filtr zgłoszeń" className="mb-4 flex flex-wrap gap-2">
+            {FILTERS.map((item) => {
+              const active = item.key === filter;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFilter(item.key)}
+                  className={`inline-flex min-h-9 items-center gap-2 rounded-full border px-3.5 text-[13px] font-medium transition-colors [@media(pointer:coarse)]:min-h-11 ${FOCUS_RING} ${
+                    active ? 'border-accent bg-accent-soft text-ink' : 'border-border text-ink hover:bg-hover'
+                  }`}
+                >
+                  {item.dot && <span aria-hidden="true" className={`size-2 rounded-full ${item.dot}`} />}
+                  {item.label}
+                  <span className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums ${item.count}`}>
+                    {countFor(reports, item.key)}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          {reports.recent.length === 0 ? (
-            <p className="rounded-btn bg-raised p-5 text-sm text-muted">
-              Brak zgłoszeń prawdziwych wiadomości w tym okresie. Pracownicy zgłaszają podejrzane wiadomości przyciskiem „Zgłoś podejrzany mail” w menu -
-              tu pojawią się najnowsze.
-            </p>
+          {rows.length === 0 ? (
+            <p className="rounded-btn bg-raised p-5 text-sm text-muted">{FILTERS.find((item) => item.key === filter)?.empty}</p>
           ) : (
             <ul className="flex flex-col divide-y divide-border" aria-label="Najnowsze zgłoszenia">
-              {reports.recent.map((report) => {
+              {rows.map((report) => {
                 const status = STATUS[report.status];
                 const subject = reportSubject(report);
                 return (

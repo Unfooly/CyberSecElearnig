@@ -1259,7 +1259,8 @@ describe('CoursePlayer: bloki eksploracyjne', () => {
     fireEvent.click(next);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     // Drugi NARRATIVE (też "od razu gotowy") musi zdążyć zarejestrować SWOJĄ gotowość po przejściu - "Dalej" znów aktywne.
+    // Czekamy na przycisk, nie tylko na tekst: rejestracja gotowości to osobny efekt po wyrenderowaniu bloku (niestabilne na CI).
     await screen.findByText('Drugi blok.');
-    expect(screen.getByRole('button', { name: /^Dalej$/ })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Dalej$/ })).toBeEnabled());
   });
 });

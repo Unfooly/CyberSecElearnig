@@ -49,6 +49,7 @@ const ROUTES = [
   { name: 'ustawienia-pracownicy', path: '/dev/settings-harness?sekcja=pracownicy' },
   { name: 'ustawienia-powiadomienia', path: '/dev/settings-harness?sekcja=powiadomienia' },
   { name: 'ustawienia-prywatnosc', path: '/dev/settings-harness?sekcja=prywatnosc' },
+  { name: 'ustawienia-bezpieczenstwo', path: '/dev/settings-harness?sekcja=bezpieczenstwo' },
   { name: 'ustawienia-konto', path: '/dev/settings-harness?sekcja=konto' },
   { name: 'elementy-panelu', path: '/dev/admin-theme-harness' },
   { name: 'elementy-panelu-okno', path: '/dev/admin-theme-harness?modal=1' },

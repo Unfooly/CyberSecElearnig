@@ -9,7 +9,7 @@ import { DEFAULT_TIMEZONE } from '@/lib/datetime';
 import type { OrganizationOverview } from '@/lib/organization';
 import type { PersonalResultsSettings, VisibilityAuditEntry } from '@/lib/phishing-types';
 import type { SettingsHistoryPage } from '@/lib/settings-history';
-import { Bell, Building2, CalendarClock, KeyRound, LogOut, Mail, MonitorSmartphone, ShieldCheck, UserRound, Users } from '@/components/icons';
+import { Bell, Building2, CalendarClock, KeyRound, Lock, LogOut, Mail, MonitorSmartphone, ShieldCheck, Upload, UserRound, Users } from '@/components/icons';
 import Pill from '@/components/ui/Pill';
 import { Role } from '@cyberszkolo/shared';
 import { ROLE_LABELS } from '@/lib/users-types';
@@ -28,19 +28,11 @@ import {
   SettingsFooter,
   SwitchList,
   SwitchRow,
-  type IconType,
   type LiveMessage,
 } from './settings-ui';
 
 const COUNTRY_NAMES: Record<string, string> = { PL: 'Polska' };
 const TIMEZONE_CHOICES = ['Europe/Warsaw', 'Europe/Berlin', 'Europe/London', 'Europe/Kyiv', 'UTC'];
-const SECTION_ICONS: Record<SectionId, IconType> = {
-  organizacja: Building2,
-  pracownicy: Users,
-  powiadomienia: Bell,
-  prywatnosc: ShieldCheck,
-  konto: UserRound,
-};
 /** Stały harmonogram przypomnień (D-233; zadanie w API, bez ustawienia). */
 const REMINDER_SCHEDULE = ['Tydzień przed terminem', 'Dzień przed', 'Dzień po terminie'];
 
@@ -56,8 +48,10 @@ type Field = keyof Values;
 
 const SECTION_FIELDS: Partial<Record<SectionId, Field[]>> = {
   organizacja: ['timezone'],
-  pracownicy: ['selfJoin', 'leaderboard', 'ai'],
+  pracownicy: ['selfJoin', 'leaderboard'],
   powiadomienia: ['reminders'],
+  // Ocena maila przez AI jest przełącznikiem w karcie dodatku Outlooka (D-356: zakładka „Bezpieczeństwo i integracje”).
+  bezpieczenstwo: ['ai'],
 };
 /** Pola zapisywane jednym PATCH /organization/settings (API przyjmuje kilka naraz). Przypomnienia mają osobny PUT. */
 const ORG_API_FIELD: Partial<Record<Field, string>> = {
@@ -106,7 +100,7 @@ const ROLE_NAMES: Record<Role, string> = {
 };
 
 /**
- * Ustawienia organizacji (D-291, układ D-314): zakładki z ikonami pod tytułem (`?sekcja=`), każda część sekcji w osobnej karcie i osobna
+ * Ustawienia organizacji (D-291, układ D-314, makieta D-356): zakładki bez ikon pod tytułem (`?sekcja=`), każda część sekcji w osobnej karcie i osobna
  * karta „Historia zmian”. Zmiany przełączników i strefy czasowej zostają lokalne do „Zapisz zmiany” (karta ze stopką); „Wyloguj wszędzie”, włączenie wyników
  * osobowych i odłączenie dodatku to akcje natychmiastowe z oknem potwierdzenia. Wyjście z sekcji albo ze strony z niezapisanymi zmianami
  * pyta o potwierdzenie (nawigacja w sekcjach, wstecz/dalej, linki strony, zamknięcie karty).
@@ -376,18 +370,40 @@ export default function SettingsClient({
         id="dane-organizacji"
         icon={Building2}
         title="Dane organizacji"
-        description="Dane firmy z rejestracji, domena i strefa czasowa."
+        description="Dane firmy z rejestracji, logo, domena i strefa czasowa."
         footer={section === 'organizacja' ? footer : undefined}
       >
         <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+          {/* Makieta D-356: nazwa i logo w jednym wierszu. Nazwa tylko do odczytu, a własne logo jeszcze niedostępne (B-242) - na jego
+              miejscu inicjały z nazwy, tak jak pokazujemy organizację dziś. */}
           <ReadOnlyField
             id="ustawienia-nazwa"
             name="nazwaWyswietlana"
             label="Nazwa wyświetlana"
             value={organization.name}
             // D-318: bez danych firmy jedno zdanie pod polem zamiast samotnego tekstu obok i osobnej linii „napisz do nas”.
-            hint={billing ? undefined : 'Brak danych firmy. Aby je uzupełnić, napisz do nas.'}
+            hint={billing ? undefined : 'Brak danych rejestrowych. Aby je uzupełnić, napisz do nas.'}
           />
+          <div className="min-w-0" role="group" aria-labelledby="ustawienia-logo-tytul">
+            {/* Etykieta bez znacznika - ta sama wysokość co etykieta pola obok (pola w jednej linii). */}
+            <p id="ustawienia-logo-tytul" className="mb-1.5 text-[13px] font-medium text-ink-2">
+              Logo organizacji
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-btn border border-border bg-raised text-sm font-bold">
+                {organizationInitials(organization.name)}
+              </span>
+              {/* Opis czytnika to zdanie pod spodem - znacznik „Wkrótce” mówi to samo, więc nie jest drugim opisem. */}
+              <Button variant="secondary" disabled aria-describedby="ustawienia-logo-opis">
+                <Upload className="h-4 w-4" aria-hidden="true" />
+                Prześlij logo
+              </Button>
+              <Pill tone="off">Wkrótce</Pill>
+            </div>
+            <p id="ustawienia-logo-opis" className="mt-1.5 text-[13px] leading-relaxed text-muted">
+              Własne logo w raportach PDF dodamy wkrótce.
+            </p>
+          </div>
           {billing && (
             <>
               <ReadOnlyField id="ustawienia-pelna-nazwa" name="pelnaNazwa" label="Pełna nazwa firmy" value={billing.legalName} />
@@ -423,9 +439,10 @@ export default function SettingsClient({
                       value={domain.name}
                       title={domain.name}
                       aria-describedby="ustawienia-domena-stan"
-                      // Miejsce na znacznik stanu po prawej (najdłuższy, „czeka na weryfikację”, ~170 px).
-                      className={`${FIELD_CLASS} truncate ${domain.verified ? 'pr-36' : 'pr-48'}`}
+                      // Miejsce na kłódkę po lewej (domeny nie zmienia się tutaj) i znacznik stanu po prawej (najdłuższy ~170 px).
+                      className={`${FIELD_CLASS} truncate pl-10 ${domain.verified ? 'pr-36' : 'pr-48'}`}
                     />
+                    <Lock aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
                     <span id="ustawienia-domena-stan" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
                       <Pill tone={domain.verified ? 'ok' : 'warn'} dot>
                         {domain.verified ? 'zweryfikowana' : 'czeka na weryfikację'}
@@ -477,16 +494,13 @@ export default function SettingsClient({
     ),
     pracownicy: (
       <>
-        {/* Logowanie kontem Microsoft (D-322, D-325): pierwsza karta, poza kartami zapisywanymi wspólną stopką „Zapisz zmiany” - jej akcje
-            działają od razu. Po weryfikacji domeny (API odrzuca organizację PENDING). */}
-        {isPending ? (
-          <SettingsSection id="logowanie-microsoft" icon={KeyRound} title="Logowanie kontem Microsoft">
-            <p className="text-sm text-muted">Logowanie kontem Microsoft będzie dostępne po zweryfikowaniu domeny.</p>
-          </SettingsSection>
-        ) : (
-          sso !== undefined && <MicrosoftSsoSettings initialStatus={sso} timezone={timezoneForDates} />
-        )}
-        <SettingsSection id="dolaczanie-widocznosc" icon={Users} title="Dołączanie i widoczność" description="Jak pracownicy trafiają do organizacji i co widzą.">
+        <SettingsSection
+          id="dolaczanie-widocznosc"
+          icon={Users}
+          title="Dołączanie i widoczność"
+          description="Jak pracownicy trafiają do organizacji i co widzą."
+          footer={section === 'pracownicy' ? footer : undefined}
+        >
           <SwitchList>
             <SwitchRow
               id={FIELD_INPUT_ID.selfJoin}
@@ -519,6 +533,19 @@ export default function SettingsClient({
             />
           </SwitchList>
         </SettingsSection>
+      </>
+    ),
+    bezpieczenstwo: (
+      <>
+        {/* Logowanie kontem Microsoft (D-322, D-325): pierwsza karta, poza kartami zapisywanymi stopką „Zapisz zmiany” - jej akcje
+            działają od razu. Po weryfikacji domeny (API odrzuca organizację PENDING). */}
+        {isPending ? (
+          <SettingsSection id="logowanie-microsoft" icon={KeyRound} title="Logowanie kontem Microsoft">
+            <p className="text-sm text-muted">Logowanie kontem Microsoft będzie dostępne po zweryfikowaniu domeny.</p>
+          </SettingsSection>
+        ) : (
+          sso !== undefined && <MicrosoftSsoSettings initialStatus={sso} timezone={timezoneForDates} />
+        )}
         {/* Dodatek Outlook (D-285): po weryfikacji domeny (API nie wydaje tokenów organizacji PENDING). */}
         {isPending ? (
           <SettingsSection id="outlook" icon={Mail} title="Przycisk „Zgłoś phishing” w Outlooku">
@@ -527,11 +554,11 @@ export default function SettingsClient({
         ) : (
           <OutlookAddinSettings aiEnabled={draft.ai} onAiChange={(next) => setField('ai', next)} aiError={errors.ai} />
         )}
-        {/* Przełączniki z dwóch kart zapisuje jeden przycisk - osobny pasek pod kartami sekcji. Na telefonie przyklejony do dołu ekranu
-            przez całą sekcję (rodzicem jest kontener ze wszystkimi kartami, więc sticky ma gdzie się przesuwać). */}
+        {/* Przełącznik oceny AI (w karcie dodatku) zapisuje przycisk w osobnym pasku pod kartami - karta dodatku ma własną treść i akcje
+            natychmiastowe. Na telefonie przyklejony do dołu ekranu. Przed weryfikacją domeny nie ma czego zapisywać. */}
         {/* D-318: pod kolumną kart (od `lg` 8/12 po prawej), bez linii nad sobą (linie rysują się tylko między częściami).
             Odstęp pod paskiem dopiero od md - na telefonie padding elementu sticky podniósłby pasek nad dolną krawędź ekranu. */}
-        {section === 'pracownicy' && (
+        {section === 'bezpieczenstwo' && !isPending && (
           <div className="md:pb-8 max-md:sticky max-md:bottom-0 max-md:z-10 lg:grid lg:grid-cols-12 lg:gap-x-8">
             <div className="rounded-card border border-border bg-surface lg:col-span-8 lg:col-start-5 [&>div]:rounded-t-card [&>div]:border-t-0">
               {footer}
@@ -603,24 +630,20 @@ export default function SettingsClient({
 
   // „Historia zmian” (D-246) dotyczy ustawień organizacji - osobna karta pod sekcjami organizacji (nie pod „Twoje konto” ani „Prywatność
   // wyników”, która ma własny dziennik wglądów).
-  const showHistory = section === 'organizacja' || section === 'pracownicy' || section === 'powiadomienia';
+  const showHistory = section === 'organizacja' || section === 'pracownicy' || section === 'powiadomienia' || section === 'bezpieczenstwo';
 
   return (
     // data-settings-v3: zaczepienie stylów strony (scroll-padding pod przyklejoną stopką, touch-action) w globals.css.
-    <div data-settings-v3>
-      {/* D-314, makieta D-320: ścieżka, tytuł z podtytułem, pod nim poziome zakładki z ikonami (aktywna - fiolet i podkreślenie); linki
+    // Karty z promieniem 12 px jak pozostałe strony wg makiet (D-351..D-356).
+    <div data-settings-v3 className="[--r-card:12px]">
+      {/* Makieta D-356: duży tytuł z podtytułem bez ścieżki, pod nim poziome zakładki bez ikon (aktywna - fiolet i podkreślenie); linki
           z `?sekcja=` (nawigacja, nie filtr). */}
-      <PageHeader
-        title="Ustawienia"
-        subtitle="Zarządzanie kontem organizacji, domenami, integracjami i bezpieczeństwem."
-        breadcrumbs={[{ label: 'Administracja' }, { label: 'Ustawienia' }]}
-      />
+      <PageHeader large title="Ustawienia" subtitle="Zarządzanie kontem organizacji, domenami, integracjami i bezpieczeństwem." />
       {/* Wygląd jak wspólne `Tabs` (D-314), ale zwykłe <a> z własną obsługą kliknięcia: przejście między sekcjami pyta o niezapisane zmiany. */}
       <nav aria-label="Sekcje ustawień" data-settings-nav className="mb-8 overflow-x-auto border-b border-border">
         <ul className="flex gap-7">
           {SECTIONS.map((item) => {
             const active = item.id === section;
-            const Icon = SECTION_ICONS[item.id];
             return (
               <li key={item.id} className="shrink-0">
                 <a
@@ -634,7 +657,6 @@ export default function SettingsClient({
                       : 'text-ink-2 hover:text-ink'
                   }`}
                 >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
                   {item.label}
                 </a>
               </li>
@@ -671,8 +693,8 @@ export default function SettingsClient({
 
         {showHistory && (history || !isPending) && (
           // Linia jak między częściami; `pt-8` zastępuje górny margines sekcji (ta jest tu pierwsza, więc `first:pt-0`).
-          // W Pracownikach na telefonie przyklejona stopka nie ma odstępu pod sobą (sticky) - odstęp nad linią daje ta sekcja.
-          <div className={`border-t border-border pt-8 ${section === 'pracownicy' ? 'max-md:mt-8' : ''}`}>
+          // W „Bezpieczeństwie i integracjach” na telefonie przyklejona stopka nie ma odstępu pod sobą (sticky) - odstęp nad linią daje ta sekcja.
+          <div className={`border-t border-border pt-8 ${section === 'bezpieczenstwo' ? 'max-md:mt-8' : ''}`}>
             {history ? (
               // key = najnowszy wpis: po zapisie (router.refresh) nowa pierwsza strona zastępuje stan listy (także dociągnięte starsze).
               <SettingsHistory key={history.items[0]?.id ?? 'pusto'} initial={history} timezone={timezoneForDates} />
@@ -700,6 +722,13 @@ export default function SettingsClient({
       )}
     </div>
   );
+}
+
+/** Inicjały organizacji z nazwy wyświetlanej (do dwóch liter: pierwsze litery dwóch pierwszych słów). */
+export function organizationInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const letters = words.length > 1 ? `${[...words[0]][0]}${[...words[1]][0]}` : [...(words[0] ?? '')].slice(0, 2).join('');
+  return letters.toLocaleUpperCase('pl');
 }
 
 function ReadOnlyField({

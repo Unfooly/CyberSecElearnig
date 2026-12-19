@@ -14,7 +14,7 @@ import { isSsoStatus, type SsoStatus } from '@/lib/sso-status';
 import { parseSection } from './sections';
 import { isSettingsHistoryPage, type SettingsHistoryPage } from '@/lib/settings-history';
 
-// Ustawienia organizacji v3 (ORG_ADMIN - middleware.ts + API; D-291). Sekcja w adresie: `?sekcja=organizacja|pracownicy|powiadomienia|
+// Ustawienia organizacji v3 (ORG_ADMIN - middleware.ts + API; D-291). Sekcja w adresie: `?sekcja=organizacja|pracownicy|powiadomienia|bezpieczenstwo|
 // prywatnosc|konto` (nieznana albo brak → organizacja). Działają także dla organizacji PENDING (API: /organization/* oznaczone
 // @AllowPendingOrganization); sekcje zależne od ACTIVE pokazują wtedy wyjaśnienie zamiast przełączników.
 export default async function SettingsPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
@@ -66,7 +66,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Rec
       ) : (
         <>
           {/* Ten sam nagłówek co po wczytaniu (D-320) - przy błędzie nic nie „skacze”. */}
-          <PageHeader title="Ustawienia" breadcrumbs={[{ label: 'Administracja' }, { label: 'Ustawienia' }]} />
+          <PageHeader large title="Ustawienia" subtitle="Zarządzanie kontem organizacji, domenami, integracjami i bezpieczeństwem." />
           <p role="alert" className="rounded-card border border-border bg-danger-soft p-4 text-sm text-danger">
             Nie udało się załadować ustawień. Spróbuj odświeżyć stronę za chwilę.
           </p>

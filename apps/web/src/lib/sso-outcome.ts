@@ -4,7 +4,7 @@
 export type SsoOutcome = 'podlaczono' | 'blad' | 'niedostepne' | 'anulowano' | 'sesja';
 
 /** Sekcja ustawień z kartą „Logowanie kontem Microsoft”. */
-export const SSO_SETTINGS_PATH = '/dashboard/settings?sekcja=pracownicy';
+export const SSO_SETTINGS_PATH = '/dashboard/settings?sekcja=bezpieczenstwo';
 
 const LOGIN_MESSAGES: Record<Exclude<SsoOutcome, 'podlaczono' | 'sesja'>, string> = {
   blad: 'Nie udało się zalogować kontem Microsoft. Jeśli Twoja firma korzysta z tego logowania, a problem się powtarza, skontaktuj się z administratorem.',

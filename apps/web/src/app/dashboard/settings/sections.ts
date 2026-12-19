@@ -4,6 +4,8 @@ export const SECTIONS = [
   { id: 'pracownicy', label: 'Pracownicy' },
   { id: 'powiadomienia', label: 'Powiadomienia' },
   { id: 'prywatnosc', label: 'Prywatność wyników' },
+  // D-356 (makieta): logowanie kontem Microsoft i dodatek Outlooka - wcześniej w „Pracownikach”.
+  { id: 'bezpieczenstwo', label: 'Bezpieczeństwo i integracje' },
   { id: 'konto', label: 'Twoje konto' },
 ] as const;
 

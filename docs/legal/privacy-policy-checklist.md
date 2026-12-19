@@ -165,15 +165,18 @@ i `/bezpieczenstwo` nie mogą mieć placeholderów `[DO UZUPEŁNIENIA]` ani `noi
   obsługuje zgłoszeń), bez zgłaszającego, treści i notatek; z opóźnieniem godziny i tylko dla działów z >= 3 innymi osobami niż on sam
   (mniej: bez listy); pełny adres nadawcy i temat widzi wyłącznie `ORG_ADMIN`; **eksport listy do pliku CSV (D-355)**: tylko `ORG_ADMIN`,
   do 5000 zgłoszeń naraz (limit 10 żądań na minutę), te same pola co lista - temat, nadawca i jego domena (dane osób trzecich), źródło,
-  data, status - **bez treści, nagłówków, komentarza i bez zgłaszającego**; eksport nie jest zapisywany w dzienniku (ślad eksportu:
-  backlog B-241), a **pobrany plik wychodzi poza naszą 90-dniową retencję tematu i nadawcy** - uwzględnić w informacji dla klienta
+  data, status - **bez treści, nagłówków, komentarza i bez zgłaszającego**; każdy eksport jest zapisywany w dzienniku
+  (`threat_report_exports`, D-359, patrz punkt 4), a **pobrany plik wychodzi poza naszą 90-dniową retencję tematu i nadawcy** - uwzględnić w informacji dla klienta
   (administrator danych odpowiada za przechowywanie pobranego pliku);
   (2) dziennik zdarzeń zgłoszenia (`threat_report_events`) zawiera **kopię e-maila admina** (autor zmiany statusu/notatki), która
   przeżywa usunięcie jego konta - do czasu usunięcia organizacji (jak audyty modułu, patrz sekcja 5); **treść notatek jest czyszczona po
   90 dniach** razem z treścią zgłoszenia; (3) powiadomienia mailowe do adminów (zbiorczo, max 1 / 15 min) **nie zawierają treści zgłoszeń ani
   danych zgłaszających**, tylko liczbę i link - mail idzie przez dostawcę poczty transakcyjnej (MailerSend); (4) **każdy wgląd ORG_ADMIN w szczegóły zgłoszenia jest
   audytowany** (`threat_report_views`: kto, kiedy, które zgłoszenie - jak wgląd w wyniki osobowe; kopia e-maila admina przeżywa usunięcie
-  konta do czasu usunięcia organizacji, patrz sekcja 5); (5) agregaty wyników są odświeżane co godzinę (migawka w Redisie: same liczby per dział, bez
+  konta do czasu usunięcia organizacji, patrz sekcja 5); **każdy eksport listy zgłoszeń (do 5000 tematów i nadawców naraz, bez treści i
+  zgłaszających) zostawia wpis** (`threat_report_exports`, D-359: kto, kiedy, filtry statusu / źródła / okresu, liczba wierszy; **szukana
+  fraza nie jest zapisywana** - tylko to, że była; kopia e-maila admina i retencja jak wyżej; wpisy widzą administratorzy organizacji);
+  (5) agregaty wyników są odświeżane co godzinę (migawka w Redisie: same liczby per dział, bez
   danych osobowych) - ograniczenie kanału różnicowania w czasie.
 - [ ] **Zgłaszanie podejrzanych wiadomości**: cel (bezpieczeństwo organizacji, uzasadniony interes / wykonanie umowy), zakres
   (patrz sekcja 2 i 5), dostęp (skrzynka zgłoszeń: ORG_ADMIN; kierownik działu - ograniczony widok bez tożsamości zgłaszającego

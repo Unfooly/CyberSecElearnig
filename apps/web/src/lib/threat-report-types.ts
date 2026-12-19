@@ -67,6 +67,38 @@ export interface AdminInboxExport {
   truncated: boolean;
 }
 
+/** Wpis dziennika eksportów listy (B-241, D-359): kto, kiedy, filtry (bez szukanej frazy - tylko to, że była) i liczba wierszy. */
+export interface ReportExportEntry {
+  id: string;
+  createdAt: string;
+  actorEmail: string;
+  status: string | null;
+  source: string | null;
+  period: string;
+  searchUsed: boolean;
+  rowCount: number;
+  truncated: boolean;
+}
+
+/** Strażnik odpowiedzi dziennika eksportów - BFF przekazuje ciało API bez sprawdzania kształtu. */
+export function isReportExportList(value: unknown): value is { items: ReportExportEntry[]; total: number } {
+  const { items, total } = (value as { items?: unknown; total?: unknown } | null) ?? {};
+  return (
+    typeof total === 'number' &&
+    Array.isArray(items) &&
+    items.every((item) => {
+      const entry = item as Partial<ReportExportEntry> | null;
+      return (
+        typeof entry?.id === 'string' &&
+        typeof entry.createdAt === 'string' &&
+        typeof entry.actorEmail === 'string' &&
+        typeof entry.period === 'string' &&
+        typeof entry.rowCount === 'number'
+      );
+    })
+  );
+}
+
 export interface ReportEvent {
   id: string;
   type: 'STATUS_CHANGED' | 'NOTE_ADDED';

@@ -2394,12 +2394,9 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 - Akceptacja: administrator wgrywa i usuwa logo (PNG/JPEG do ustalonego rozmiaru, bez SVG), logo widać w raportach PDF; zmiana nazwy
   wyświetlanej z wpisem w „Historii zmian”; testy izolacji A/B.
 
-### B-241 Zgłoszenia: ślad eksportu listy w dzienniku (D-355)
-- Etykiety: `P2`, `security` · Źródło: przegląd bezpieczeństwa D-355
-- Opis: `GET /threat-reports/inbox/export` oddaje do 5000 tematów i nadawców naraz i nie zostawia śladu (eksport wyników kampanii jest
-  zapisywany). Przejęta sesja administratora albo odchodzący administrator wynosi listę bez wiedzy organizacji. Wpis wymaga nowej tabeli
-  albo rodzaju zdarzenia (migracja); nie może to być wpis wglądu, bo ten oznacza dostęp do tożsamości zgłaszającego.
-- Akceptacja: wpis „eksport” (kto, kiedy, filtry, liczba wierszy) widoczny dla administratorów organizacji; test izolacji A/B.
+### B-241 Zgłoszenia: ślad eksportu listy w dzienniku (D-355) - ZROBIONE (D-359)
+- Zrobione w D-359: każdy eksport listy zostawia wpis (kto, kiedy, filtry, liczba wierszy) w `threat_report_exports`, widoczny dla
+  administratorów pod „Historia eksportów” na stronie Zgłoszenia; test izolacji A/B.
 
 ### B-240 Szablony: kategoria i trudność własnych szablonów oraz szkice kampanii (D-353, D-354)
 - Etykiety: `P3`, `enhancement` · Źródło: makiety właściciela z 2026-12-16

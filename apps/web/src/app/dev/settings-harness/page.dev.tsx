@@ -48,6 +48,8 @@ export default function SettingsHarnessPage({
           userEmail={HARNESS_ADMIN.email}
           userRole={Role.ORG_ADMIN}
           remindersEnabled={pending ? null : true}
+          // Karta „Logowanie kontem Microsoft” w zakładce „Bezpieczeństwo i integracje” (D-356) - stan przed podłączeniem.
+          sso={pending ? null : { available: true, connected: false, requireSso: false, connectedAt: null }}
           personalResults={
             pending
               ? null

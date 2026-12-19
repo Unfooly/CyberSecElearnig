@@ -17,7 +17,7 @@ const STEPS = [
 ];
 
 /**
- * Dodatek „Zgłoś phishing” w Outlooku (D-285) w sekcji „Pracownicy” - dwie karty (D-314): instrukcja wdrożenia krok po kroku z plikiem
+ * Dodatek „Zgłoś phishing” w Outlooku (D-285) w sekcji „Bezpieczeństwo i integracje” (D-356) - dwie karty (D-314): instrukcja wdrożenia krok po kroku z plikiem
  * dodatku oraz „Funkcje i analiza AI”: przełącznik oceny maila przez AI (D-288, domyślnie wyłączony; zapisywany razem z sekcją przyciskiem
  * „Zapisz zmiany” - stan trzyma strona) i strefa niebezpieczna z awaryjnym odłączeniem dodatku u wszystkich (akcja natychmiastowa z oknem
  * potwierdzenia, D-291).

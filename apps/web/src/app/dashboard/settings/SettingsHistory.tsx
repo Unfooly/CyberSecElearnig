@@ -45,22 +45,29 @@ export default function SettingsHistory({ initial, timezone }: { initial: Settin
   }
 
   const latest = items[0];
+  const latestChange = latest ? describeSettingsChange(latest) : null;
+  const latestText = latestChange ? `${latestChange.subject}: ${latestChange.change}` : '';
 
   return (
     // Osobna karta pod sekcją (D-314); na stronie tylko ostatnia zmiana i przycisk okna (D-328), zakres dziennika w dymku „i”.
     <HistoryCard>
       <div className="flex flex-col gap-3 px-5 py-4 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6">
         {latest ? (
-          <p className="min-w-0 [overflow-wrap:anywhere]">
-            <span className="text-muted">Ostatnia zmiana: </span>
-            <HistoryLine entry={latest} timezone={timezone} />
-          </p>
+          // Makieta D-356: zmiana pogrubiona, data i osoba w drugiej linii.
+          <div className="min-w-0 [overflow-wrap:anywhere]">
+            <p>
+              <span className="text-muted">Ostatnia zmiana: </span>
+              <strong className="font-semibold text-ink">{latestText}</strong>
+            </p>
+            <p className="mt-0.5 text-[13px] text-muted">
+              <time dateTime={latest.createdAt}>{formatDateTime(latest.createdAt, timezone)}</time> · {latest.actorEmail}
+            </p>
+          </div>
         ) : (
           <p className="text-muted">Nikt jeszcze nie zmieniał tych ustawień.</p>
         )}
         {latest && (
-          <Button variant="secondary" size="sm" onClick={() => setOpen(true)} aria-haspopup="dialog" className="shrink-0 self-start sm:self-auto">
-            <History size={16} aria-hidden="true" />
+          <Button variant="secondary" onClick={() => setOpen(true)} aria-haspopup="dialog" className="shrink-0 self-start sm:self-auto">
             Wyświetl historię zmian
           </Button>
         )}
@@ -87,7 +94,7 @@ export default function SettingsHistory({ initial, timezone }: { initial: Settin
               {items.map((entry) => (
                 // Wiersz wg makiety (D-304): zdarzenie po lewej, data i osoba po prawej.
                 <li key={entry.id} className="flex flex-col gap-0.5 px-5 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 sm:px-6">
-                  <HistoryLine entry={entry} timezone={timezone} split />
+                  <HistoryLine entry={entry} timezone={timezone} />
                 </li>
               ))}
             </ul>
@@ -115,27 +122,17 @@ export default function SettingsHistory({ initial, timezone }: { initial: Settin
   );
 }
 
-/** Jeden wpis: „zdarzenie: zmiana” i „data · osoba”; `split` - dwie kolumny wiersza listy, inaczej jedna linia (podsumowanie na karcie). */
-function HistoryLine({ entry, timezone, split = false }: { entry: SettingsHistoryEntry; timezone?: string; split?: boolean }) {
+/** Jeden wpis listy w oknie: „zdarzenie: zmiana” po lewej, „data · osoba” po prawej. */
+function HistoryLine({ entry, timezone }: { entry: SettingsHistoryEntry; timezone?: string }) {
   const { subject, change } = describeSettingsChange(entry);
-  const meta = (
-    <>
-      <time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt, timezone)}</time> · {entry.actorEmail}
-    </>
-  );
-  if (!split) {
-    return (
-      <>
-        {subject}: {change} <span className="text-[13px] text-muted">({meta})</span>
-      </>
-    );
-  }
   return (
     <>
       <span className="min-w-0 [overflow-wrap:anywhere]">
         {subject}: {change}
       </span>
-      <span className="shrink-0 text-[13px] text-muted [overflow-wrap:anywhere] sm:text-right">{meta}</span>
+      <span className="shrink-0 text-[13px] text-muted [overflow-wrap:anywhere] sm:text-right">
+        <time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt, timezone)}</time> · {entry.actorEmail}
+      </span>
     </>
   );
 }

@@ -13,7 +13,7 @@ import { ConfirmDialog, LiveRegion, SettingsSection, SwitchList, SwitchRow, type
 const CONNECTION_ERROR = 'Nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie.';
 
 /**
- * „Logowanie kontem Microsoft” (D-322) w sekcji „Pracownicy”. Podłączenie dzierżawy: administrator loguje się kontem Microsoft 365 firmy
+ * „Logowanie kontem Microsoft” (D-322) w sekcji „Bezpieczeństwo i integracje” (D-356). Podłączenie dzierżawy: administrator loguje się kontem Microsoft 365 firmy
  * (adres w zweryfikowanej domenie) - wynik wraca adresem `?sso=` z /auth/microsoft/callback. Przełącznik „Wymagaj” i odłączenie działają
  * od razu (bez „Zapisz zmiany” - jak odłączenie dodatku Outlook), odłączenie z oknem potwierdzenia.
  */

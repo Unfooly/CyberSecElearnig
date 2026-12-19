@@ -61,7 +61,7 @@ describe('GET /auth/microsoft/callback (D-322)', () => {
     });
     const response = await GET(internal);
     expect(response.status).toBe(303);
-    expect(response.headers.get('location')).toBe('/dashboard/settings?sekcja=pracownicy&sso=podlaczono');
+    expect(response.headers.get('location')).toBe('/dashboard/settings?sekcja=bezpieczenstwo&sso=podlaczono');
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(response.headers.get('referrer-policy')).toBe('no-referrer');
     expect(flowCleared(response)).toBe(true);
@@ -120,7 +120,7 @@ describe('GET /auth/microsoft/callback (D-322)', () => {
     const fetchMock = vi.fn().mockResolvedValue(apiResponse(200, { connected: true }));
     vi.stubGlobal('fetch', fetchMock);
     const response = await GET(request(`?code=k&state=${STATE}`, { [ENTRA_FLOW_COOKIE]: `connect.${TICKET}`, access_token: 'tok-admina' }));
-    expect(response.headers.get('location')).toBe('/dashboard/settings?sekcja=pracownicy&sso=podlaczono');
+    expect(response.headers.get('location')).toBe('/dashboard/settings?sekcja=bezpieczenstwo&sso=podlaczono');
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toMatch(/\/organization\/sso\/connect\/callback$/);
     expect(init.headers.Authorization).toBe('Bearer tok-admina');
@@ -137,11 +137,11 @@ describe('GET /auth/microsoft/callback (D-322)', () => {
   it('podłączenie nieudane albo anulowane: wynik w ustawieniach', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(apiResponse(400, { code: 'SSO_CONNECT_FAILED' })));
     const failed = await GET(request(`?code=k&state=${STATE}`, { [ENTRA_FLOW_COOKIE]: `connect.${TICKET}`, access_token: 't' }));
-    expect(failed.headers.get('location')).toBe('/dashboard/settings?sekcja=pracownicy&sso=blad');
+    expect(failed.headers.get('location')).toBe('/dashboard/settings?sekcja=bezpieczenstwo&sso=blad');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(apiResponse(401, { message: 'Unauthorized' })));
     const expired = await GET(request(`?code=k&state=${STATE}`, { [ENTRA_FLOW_COOKIE]: `connect.${TICKET}`, access_token: 'stary' }));
-    expect(expired.headers.get('location')).toBe('/dashboard/settings?sekcja=pracownicy&sso=sesja');
+    expect(expired.headers.get('location')).toBe('/dashboard/settings?sekcja=bezpieczenstwo&sso=sesja');
     const cancelled = await GET(request('?error=access_denied', { [ENTRA_FLOW_COOKIE]: `connect.${TICKET}`, access_token: 't' }));
-    expect(cancelled.headers.get('location')).toBe('/dashboard/settings?sekcja=pracownicy&sso=anulowano');
+    expect(cancelled.headers.get('location')).toBe('/dashboard/settings?sekcja=bezpieczenstwo&sso=anulowano');
   });
 });

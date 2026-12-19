@@ -72,6 +72,10 @@ describe('SettingsHistory (B-199, D-246)', () => {
     );
     const card = screen.getByRole('region', { name: 'Historia zmian' });
     expect(card).toHaveTextContent('Ostatnia zmiana: Samodzielne dołączanie pracowników: wyłączono');
+    // Makieta D-356: sama zmiana pogrubiona, data i osoba w osobnej linii pod spodem.
+    const change = within(card).getByText('Samodzielne dołączanie pracowników: wyłączono');
+    expect(change.tagName).toBe('STRONG');
+    expect(change.closest('p')?.nextElementSibling?.querySelector('time')).not.toBeNull();
     expect(card).not.toHaveTextContent('Ranking pracowników');
     expect(screen.queryByRole('dialog')).toBeNull();
 

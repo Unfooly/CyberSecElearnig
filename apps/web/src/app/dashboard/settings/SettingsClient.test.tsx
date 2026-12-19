@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
-import SettingsClient, { type SettingsClientProps } from './SettingsClient';
+import SettingsClient, { organizationInitials, type SettingsClientProps } from './SettingsClient';
 import type { OrganizationOverview } from '@/lib/organization';
 import { Role } from '@cyberszkolo/shared';
 
@@ -45,6 +45,9 @@ function renderSettings(props: Partial<SettingsClientProps> = {}) {
     <SettingsClient organization={BASE} initialSection="organizacja" remindersEnabled={true} personalResults={null} history={null} {...props} />,
   );
 }
+
+/** Zakładki wg makiety D-356. */
+const TAB_LABELS = ['Organizacja', 'Pracownicy', 'Powiadomienia', 'Prywatność wyników', 'Bezpieczeństwo i integracje', 'Twoje konto'];
 
 const ok = (body: unknown) => ({ ok: true, json: async () => body });
 const fail = (body: unknown) => ({ ok: false, json: async () => body });
@@ -169,21 +172,37 @@ describe('SettingsClient v3: zapis', () => {
   });
 
   it('Pracownicy: przełączniki zapisane jednym PATCH po „Zapisz” (API zapisuje kilka pól naraz)', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(ok({ selfJoinEnabled: true, leaderboardEnabled: false, mailAnalysisAiEnabled: true }));
+    const fetchMock = vi.fn().mockResolvedValue(ok({ selfJoinEnabled: true, leaderboardEnabled: false }));
     vi.stubGlobal('fetch', fetchMock);
     renderSettings({ initialSection: 'pracownicy' });
     // B-190: samodzielne dołączanie jeszcze nie działa - opis musi to mówić (D-313).
     expect(screen.getByRole('switch', { name: 'Pozwól pracownikom dołączać samodzielnie' })).toHaveAccessibleDescription(/Zacznie działać wkrótce/);
+    // D-356: logowanie Microsoft i dodatek Outlooka (z oceną AI) są w „Bezpieczeństwie i integracjach”.
+    const section = screen.getByRole('region', { name: 'Pracownicy' });
+    expect(within(section).queryByRole('switch', { name: 'Ocena AI w „Sprawdź maila”' })).toBeNull();
 
     fireEvent.click(screen.getByRole('switch', { name: 'Pozwól pracownikom dołączać samodzielnie' }));
     fireEvent.click(screen.getByRole('switch', { name: 'Pokazuj ranking organizacji' }));
-    fireEvent.click(screen.getByRole('switch', { name: 'Ocena AI w „Sprawdź maila”' }));
     expect(fetchMock).not.toHaveBeenCalled();
     save();
 
     expect(await screen.findByText('Zapisano')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ selfJoinEnabled: true, leaderboardEnabled: false, mailAnalysisAiEnabled: true });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ selfJoinEnabled: true, leaderboardEnabled: false });
+  });
+
+  it('Bezpieczeństwo i integracje: ocena AI zapisywana po „Zapisz” (tylko to pole)', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(ok({ mailAnalysisAiEnabled: true }));
+    vi.stubGlobal('fetch', fetchMock);
+    renderSettings({ initialSection: 'bezpieczenstwo' });
+    fireEvent.click(screen.getByRole('switch', { name: 'Ocena AI w „Sprawdź maila”' }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    save();
+
+    expect(await screen.findByText('Zapisano')).toBeInTheDocument();
+    const patches = fetchMock.mock.calls.filter(([url]) => url === '/api/organization/settings');
+    expect(patches).toHaveLength(1);
+    expect(JSON.parse(patches[0][1].body)).toEqual({ mailAnalysisAiEnabled: true });
   });
 
   it('podczas zapisu „Zapisywanie…”, drugi klik nie wysyła drugiego żądania', async () => {
@@ -467,8 +486,49 @@ describe('SettingsClient v3: treść sekcji', () => {
     renderSettings({ organization: { ...BASE, billing: null } });
     // D-318: jedno zdanie jako opis pola „Nazwa wyświetlana”, bez osobnej linii „Zmiana danych firmy”.
     expect(screen.getByLabelText('Nazwa wyświetlana')).toHaveValue('Acme');
-    expect(screen.getByLabelText('Nazwa wyświetlana')).toHaveAccessibleDescription('Brak danych firmy. Aby je uzupełnić, napisz do nas.');
+    expect(screen.getByLabelText('Nazwa wyświetlana')).toHaveAccessibleDescription('Brak danych rejestrowych. Aby je uzupełnić, napisz do nas.');
     expect(screen.queryByText('Zmiana danych firmy: napisz do nas.')).toBeNull();
+  });
+
+  it('Organizacja (D-356): nazwa tylko do odczytu, logo - inicjały i nieaktywne „Prześlij logo” z „Wkrótce”', () => {
+    renderSettings({ organization: { ...BASE, name: 'Firma Demo' } });
+    expect(screen.getByLabelText('Nazwa wyświetlana')).toHaveAttribute('readonly');
+    expect(screen.getByText('FD')).toHaveAttribute('aria-hidden', 'true');
+    const upload = screen.getByRole('button', { name: 'Prześlij logo' });
+    expect(upload).toBeDisabled();
+    expect(upload).toHaveAccessibleDescription('Własne logo w raportach PDF dodamy wkrótce.');
+    expect(within(screen.getByRole('group', { name: 'Logo organizacji' })).getByText('Wkrótce')).toBeInTheDocument();
+  });
+
+  it('Pracownicy (D-356): „Zapisz zmiany” w karcie „Dołączanie i widoczność”', () => {
+    renderSettings({ initialSection: 'pracownicy' });
+    const card = screen.getByRole('heading', { level: 3, name: 'Dołączanie i widoczność' }).closest('[data-settings-section]') as HTMLElement;
+    expect(within(card).getByRole('button', { name: 'Zapisz zmiany' })).toBeInTheDocument();
+  });
+
+  it('Bezpieczeństwo i integracje: niezapisana ocena AI → inna zakładka pyta; „Odrzuć zmiany” cofa przełącznik', () => {
+    renderSettings({ initialSection: 'bezpieczenstwo' });
+    fireEvent.click(screen.getByRole('switch', { name: 'Ocena AI w „Sprawdź maila”' }));
+    fireEvent.click(nav('Pracownicy'));
+    expect(screen.getByRole('dialog', { name: 'Masz niezapisane zmiany' })).toHaveTextContent('„Bezpieczeństwo i integracje”');
+    fireEvent.click(screen.getByRole('button', { name: 'Odrzuć zmiany' }));
+    expect(nav('Pracownicy')).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(nav('Bezpieczeństwo i integracje'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('switch', { name: 'Ocena AI w „Sprawdź maila”' })).not.toBeChecked();
+  });
+
+  it.each([
+    ['Firma Demo', 'FD'],
+    ['  acme  ', 'AC'],
+    ['Żabka i Spółka', 'ŻI'],
+    ['X', 'X'],
+    ['a\tb', 'AB'],
+    // Znak spoza BMP (para surogatów) nie jest przecinany w połowie.
+    ['𝐀cme Corp', '𝐀C'],
+    ['', ''],
+  ])('inicjały organizacji: „%s” → „%s”', (name, initials) => {
+    expect(organizationInitials(name)).toBe(initials);
   });
 
   it('domena niezweryfikowana: przełącznik dołączania zablokowany, link do weryfikacji, wyjaśnienie', () => {
@@ -531,21 +591,26 @@ describe('SettingsClient v3: treść sekcji', () => {
     expect(field).toHaveAttribute('translate', 'no');
   });
 
-  it('nagłówek wg makiety (D-304): tytuł i sekcje jako przełącznik; historia zmian jako osobna karta poza sekcją', () => {
+  it('nagłówek wg makiety (D-356): tytuł bez ścieżki i sekcje jako zakładki; historia zmian jako osobna karta poza sekcją', () => {
     const { unmount } = renderSettings({ history: { items: [], nextCursor: null } });
     expect(screen.getByRole('heading', { level: 1, name: 'Ustawienia' })).toBeInTheDocument();
-    // Makieta (D-320): ścieżka „Administracja / Ustawienia”, aktywna zakładka w kolorze akcentu.
-    expect(screen.getByRole('navigation', { name: 'Ścieżka nawigacji' })).toHaveTextContent('Administracja/Ustawienia');
+    expect(screen.getByText('Zarządzanie kontem organizacji, domenami, integracjami i bezpieczeństwem.')).toBeInTheDocument();
+    // Makieta D-356: bez ścieżki „Administracja / Ustawienia”, aktywna zakładka w kolorze akcentu.
+    expect(screen.queryByRole('navigation', { name: 'Ścieżka nawigacji' })).toBeNull();
     const nav = screen.getByRole('navigation', { name: 'Sekcje ustawień' });
     expect(within(nav).getByRole('link', { name: 'Organizacja' })).toHaveClass('text-accent');
-    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Organizacja', 'Pracownicy', 'Powiadomienia', 'Prywatność wyników', 'Twoje konto']);
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(TAB_LABELS);
     expect(within(nav).getByRole('link', { name: 'Organizacja' })).toHaveAttribute('aria-current', 'page');
     const history = screen.getByRole('region', { name: 'Historia zmian' });
     expect(screen.getByRole('region', { name: 'Organizacja' })).not.toContainElement(history);
     unmount();
     // „Twoje konto” to ustawienia osoby, nie organizacji - bez karty historii.
-    renderSettings({ initialSection: 'konto', history: { items: [], nextCursor: null } });
+    const account = renderSettings({ initialSection: 'konto', history: { items: [], nextCursor: null } });
     expect(screen.queryByRole('region', { name: 'Historia zmian' })).toBeNull();
+    account.unmount();
+    // Logowanie Microsoft i ocena AI trafiają do historii - karta historii także pod nową zakładką.
+    renderSettings({ initialSection: 'bezpieczenstwo', history: { items: [], nextCursor: null } });
+    expect(screen.getByRole('region', { name: 'Historia zmian' })).toBeInTheDocument();
   });
 
   const privacy = (enabled: boolean) => ({
@@ -559,6 +624,7 @@ describe('SettingsClient v3: treść sekcji', () => {
     ['prywatnosc', null],
     ['prywatnosc', privacy(false)],
     ['prywatnosc', privacy(true)],
+    ['bezpieczenstwo', null],
     ['konto', null],
   ] as const)(
     'układ dwukolumnowy (D-318), sekcja %s (wyniki osobowe: %o): każda część to opis 4/12 i karta 8/12; najwyżej jedno pełne fioletowe CTA',
@@ -630,13 +696,13 @@ describe('SettingsClient v3: „Wyloguj wszędzie”', () => {
 });
 
 describe('SettingsClient: układ D-314 (zakładki, karty)', () => {
-  it('zakładki pod tytułem z ikonami, aktywna podkreślona fioletem; sekcja w kartach z nagłówkiem h3', () => {
+  it('zakładki pod tytułem bez ikon (D-356), aktywna podkreślona fioletem; sekcja w kartach z nagłówkiem h3', () => {
     renderSettings();
     const tabs = screen.getByRole('navigation', { name: 'Sekcje ustawień' });
     expect(screen.getByRole('heading', { level: 1, name: 'Ustawienia' }).compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const links = within(tabs).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Organizacja', 'Pracownicy', 'Powiadomienia', 'Prywatność wyników', 'Twoje konto']);
-    links.forEach((link) => expect(link.querySelector('svg')).not.toBeNull());
+    expect(links.map((link) => link.textContent)).toEqual(TAB_LABELS);
+    links.forEach((link) => expect(link.querySelector('svg')).toBeNull());
     expect(nav('Organizacja')).toHaveAttribute('aria-current', 'page');
     expect(nav('Organizacja').className).toMatch(/after:bg-accent/);
     expect(nav('Pracownicy').className).not.toMatch(/after:bg-accent/);
@@ -666,26 +732,34 @@ describe('SettingsClient: układ D-314 (zakładki, karty)', () => {
 describe('SettingsClient: karta „Logowanie kontem Microsoft” (D-322, D-325)', () => {
   const SSO = { available: true, connected: false, requireSso: false, connectedAt: null };
 
-  it('pierwsza karta sekcji „Pracownicy”, przed kartami zapisywanymi stopką', () => {
-    renderSettings({ initialSection: 'pracownicy', sso: SSO });
-    const headings = screen.getAllByRole('heading').map((heading) => heading.textContent);
+  it('pierwsza karta sekcji „Bezpieczeństwo i integracje” (D-356), przed dodatkiem Outlooka; nie ma jej w „Pracownikach”', () => {
+    renderSettings({ initialSection: 'bezpieczenstwo', sso: SSO });
+    const section = screen.getByRole('region', { name: 'Bezpieczeństwo i integracje' });
+    const headings = within(section)
+      .getAllByRole('heading')
+      .map((heading) => heading.textContent ?? '');
     const sso = headings.indexOf('Logowanie kontem Microsoft');
     expect(sso).toBeGreaterThanOrEqual(0);
-    expect(sso).toBeLessThan(headings.indexOf('Dołączanie i widoczność'));
-    expect(screen.getByRole('button', { name: 'Podłącz Microsoft 365' })).toBeInTheDocument();
+    expect(sso).toBeLessThan(headings.findIndex((text) => text.includes('Outlooku')));
+    expect(within(section).getByRole('button', { name: 'Podłącz Microsoft 365' })).toBeInTheDocument();
+    // Ukryta zakładka „Pracownicy” nie ma już tej karty.
+    const employees = document.getElementById('ustawienia-pracownicy-naglowek')?.closest('section');
+    expect(employees).toHaveTextContent('Dołączanie i widoczność');
+    expect(employees).not.toHaveTextContent('Logowanie kontem Microsoft');
   });
 
-  it('organizacja PENDING: wyjaśnienie zamiast przycisków; bez propa sso karta ukryta', () => {
+  it('organizacja PENDING: wyjaśnienie zamiast przycisków i bez stopki „Zapisz zmiany”; bez propa sso karta ukryta', () => {
     const { unmount } = renderSettings({
-      initialSection: 'pracownicy',
+      initialSection: 'bezpieczenstwo',
       sso: null,
       organization: { ...BASE, status: 'PENDING_DOMAIN_VERIFICATION', domain: { ...BASE.domain!, verified: false, verifiedAt: null } },
     });
     expect(screen.getByText('Logowanie kontem Microsoft będzie dostępne po zweryfikowaniu domeny.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Podłącz Microsoft 365' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Zapisz zmiany' })).not.toBeInTheDocument();
     unmount();
 
-    renderSettings({ initialSection: 'pracownicy' });
+    renderSettings({ initialSection: 'bezpieczenstwo' });
     expect(screen.queryByRole('heading', { name: 'Logowanie kontem Microsoft' })).not.toBeInTheDocument();
   });
 });

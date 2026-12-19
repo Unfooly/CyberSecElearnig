@@ -2384,6 +2384,16 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 - Akceptacja: wpis z id administratora, liczbą odbiorców i listą kursów (bez danych pracowników); administrator widzi, że wysyłka się nie
   powiodła, i może ją ponowić.
 
+### B-242 Ustawienia: własne logo organizacji i zmiana nazwy wyświetlanej (D-356)
+- Etykiety: `P3`, `enhancement` · Źródło: makieta właściciela z 2026-12-16
+- Opis: makieta Ustawień ma przycisk „Prześlij logo” („Widoczne w raportach PDF”) i pole nazwy wyglądające na edytowalne. Dziś (1) logo
+  nie istnieje w API ani w raportach - przycisk jest nieaktywny z etykietą „Wkrótce”, a na jego miejscu są inicjały z nazwy; (2) API
+  przyjmuje `name` w `PATCH /organization/settings`, ale BFF celowo go nie przepuszcza, a zmiana nazwy nie ma rodzaju wpisu w „Historii
+  zmian” (CHECK w bazie). Obie rzeczy wymagają migracji (logo: przechowywanie pliku z kontrolą typu i rozmiaru, tylko obraz rastrowy;
+  nazwa: nowy rodzaj wpisu), więc PR scala człowiek.
+- Akceptacja: administrator wgrywa i usuwa logo (PNG/JPEG do ustalonego rozmiaru, bez SVG), logo widać w raportach PDF; zmiana nazwy
+  wyświetlanej z wpisem w „Historii zmian”; testy izolacji A/B.
+
 ### B-241 Zgłoszenia: ślad eksportu listy w dzienniku (D-355)
 - Etykiety: `P2`, `security` · Źródło: przegląd bezpieczeństwa D-355
 - Opis: `GET /threat-reports/inbox/export` oddaje do 5000 tematów i nadawców naraz i nie zostawia śladu (eksport wyników kampanii jest

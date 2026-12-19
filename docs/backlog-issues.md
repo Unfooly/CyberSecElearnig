@@ -2383,3 +2383,11 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   nie dostaje maila, a administrator widział wcześniej „Wysyłamy przypomnienie do N osób”.
 - Akceptacja: wpis z id administratora, liczbą odbiorców i listą kursów (bez danych pracowników); administrator widzi, że wysyłka się nie
   powiodła, i może ją ponowić.
+
+### B-240 Szablony: kategoria i trudność własnych szablonów oraz szkice kampanii (D-353, D-354)
+- Etykiety: `P3`, `enhancement` · Źródło: makiety właściciela z 2026-12-16
+- Opis: (1) kategorię i trudność mają tylko szablony globalne i ich kopie (stałe w API); szablon napisany od zera albo ze zrzutu maila
+  pokazuje „Bez kategorii” i kreskę. (2) Makieta Kampanii ma zakładkę „Szkice” i akcję „Edytuj →” - dziś kreator trzyma stan tylko
+  w przeglądarce. Obie rzeczy wymagają migracji (kolumny w `phishing_templates`, tabela szkiców kampanii z RLS), więc PR scala człowiek.
+- Akceptacja: administrator ustawia kategorię i trudność własnego szablonu w edytorze; szkic kampanii zapisuje się na serwerze, jest
+  widoczny na liście kampanii i da się go dokończyć albo usunąć; testy izolacji A/B.

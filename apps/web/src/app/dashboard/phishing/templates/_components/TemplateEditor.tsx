@@ -49,7 +49,7 @@ function PreviewFrame({ title, html, background = MAIL_BG, className = 'h-56' }:
 }
 
 /**
- * Edytor szablonu. Tryb `create` (D-284): szkic z generatora ze zrzutu - nic jeszcze nie jest zapisane, „Zapisz”
+ * Edytor szablonu. Tryb `create` (D-284, D-354): szkic z generatora ze zrzutu albo pusty „Nowy szablon” - nic jeszcze nie jest zapisane, „Zapisz”
  * tworzy szablon (POST) i przechodzi do jego strony; bez usuwania i historii, a wyjście ostrzega od początku.
  */
 export default function TemplateEditor({

@@ -16,7 +16,15 @@ export interface PhishingTemplate {
   senderAddress: string | null;
   sourceTemplateId: string | null;
   updatedAt: string;
+  // Pola listy szablonów (D-354; strona jednego szablonu ich nie ma): opis szablonu globalnego (klon dziedziczy; null = brak opisu)
+  // i użycie w kampaniach organizacji. `clickRate` liczy serwer wyłącznie z kampanii z widocznym wynikiem.
+  category?: string | null;
+  difficulty?: TemplateDifficulty | null;
+  usedCount?: number;
+  clickRate?: number | null;
 }
+
+export type TemplateDifficulty = 'EASY' | 'MEDIUM' | 'HARD';
 
 export interface PhishingTemplateEdit {
   id: string;

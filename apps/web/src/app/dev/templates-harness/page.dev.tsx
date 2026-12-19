@@ -47,6 +47,19 @@ const TEMPLATES: PhishingTemplate[] = [
   ),
 ];
 
+// Opis i użycie jak z API listy (D-354), w kolejności TEMPLATES; ostatni (własny od zera) bez kategorii i trudności.
+const LIST_FIELDS: Pick<PhishingTemplate, 'category' | 'difficulty' | 'usedCount' | 'clickRate'>[] = [
+  { category: 'Prezes / Kadra zarządzająca', difficulty: 'HARD', usedCount: 3, clickRate: 32.6 },
+  { category: 'Finanse / Rozliczenia', difficulty: 'MEDIUM', usedCount: 1, clickRate: 27.5 },
+  { category: 'Kadry / HR', difficulty: 'EASY', usedCount: 1, clickRate: 12 },
+  { category: 'Wsparcie IT', difficulty: 'MEDIUM', usedCount: 0, clickRate: null },
+  { category: 'Logistyka / Kurier', difficulty: 'EASY', usedCount: 0, clickRate: null },
+  { category: 'Bezpieczeństwo IT', difficulty: 'HARD', usedCount: 1, clickRate: 17.5 },
+  { category: 'Logistyka / Kurier', difficulty: 'MEDIUM', usedCount: 1, clickRate: null },
+  { category: null, difficulty: null, usedCount: 0, clickRate: null },
+];
+const LISTED: PhishingTemplate[] = TEMPLATES.map((item, index) => ({ ...item, ...LIST_FIELDS[index] }));
+
 const GENERATOR: TemplateGeneratorStatus = { enabled: true, limit: 5, remaining: 3, resetsAt: null };
 
 export default function TemplatesHarnessPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
@@ -56,7 +69,7 @@ export default function TemplatesHarnessPage({ searchParams }: { searchParams: R
   return (
     <AppShell userEmail={HARNESS_ADMIN.email} navPreview={set === 'bez-danych-menu' ? undefined : HARNESS_ADMIN.nav} currentPath="/dashboard/phishing/templates">
       <PageContainer size="full">
-        <TemplatesGallery templates={set === 'pusty' || set === 'blad' ? [] : TEMPLATES} generator={generator} loadError={set === 'blad'} />
+        <TemplatesGallery templates={set === 'pusty' || set === 'blad' ? [] : LISTED} generator={generator} loadError={set === 'blad'} />
       </PageContainer>
     </AppShell>
   );

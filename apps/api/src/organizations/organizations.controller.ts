@@ -1,5 +1,9 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, HttpCode, HttpStatus, NotFoundException, Patch, Post, Query, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
+import type { Response } from 'express';
+import { MAX_LOGO_UPLOAD_BYTES } from './organization-logo';
+import { OrganizationLogoService } from './organization-logo.service';
 import { Role } from '@cyberszkolo/shared';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
@@ -24,6 +28,7 @@ export class OrganizationsController {
     private readonly organizationsService: OrganizationsService,
     private readonly domainVerification: DomainVerificationService,
     private readonly settingsHistory: SettingsHistoryService,
+    private readonly logo: OrganizationLogoService,
   ) {}
 
   @Get('me')
@@ -42,6 +47,38 @@ export class OrganizationsController {
   @Patch('settings')
   updateSettings(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateOrganizationSettingsDto) {
     return this.organizationsService.updateSettings(user, dto);
+  }
+
+  // Własne logo organizacji (B-242, D-358). Limit rozmiaru egzekwuje Multer PRZED wczytaniem treści; żadnych pól tekstowych
+  // (`fields: 0`) i najwyżej 2 części multipart. Throttle, bo każde żądanie to dekodowanie i przeskalowanie obrazu (koszt CPU).
+  // Dostępne także dla organizacji PENDING (jak reszta tego kontrolera): logo to część profilu firmy, niczego nie odblokowuje.
+  @Post('logo')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_LOGO_UPLOAD_BYTES, files: 1, fields: 0, parts: 2 } }))
+  uploadLogo(@CurrentUser() user: AuthenticatedUser, @UploadedFile() file?: Express.Multer.File) {
+    return this.logo.upload(user, file);
+  }
+
+  @Delete('logo')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async deleteLogo(@CurrentUser() user: AuthenticatedUser): Promise<void> {
+    await this.logo.remove(user);
+  }
+
+  // Obraz logo WŁASNEJ organizacji (organizationId wyłącznie z tokenu - nie ma parametru, którym dałoby się wskazać cudzą).
+  @Get('logo')
+  @Header('Cache-Control', 'private, max-age=300')
+  async getLogo(@CurrentUser() user: AuthenticatedUser, @Res() res: Response): Promise<void> {
+    const image = await this.logo.get(user.organizationId);
+    if (!image) {
+      throw new NotFoundException('Organizacja nie ma logo.');
+    }
+    res.setHeader('Content-Type', image.mimeType);
+    res.setHeader('ETag', `"${image.hash}"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.end(image.bytes);
   }
 
   // „Historia zmian” ustawień (B-199, D-246): dziennik organizacji z JWT, stronami; e-mail administratora w odpowiedzi - bez cache (BFF).

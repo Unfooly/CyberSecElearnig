@@ -102,13 +102,25 @@ export interface AdminInbox extends Page<AdminInboxItem> {
 
 const DAY_MS = 24 * 3_600_000;
 // Zawsze z id na końcu - stabilna kolejność przy równych datach i statusach (stronicowanie bez duplikatów).
-const ORDER_BY: Record<InboxSort, Prisma.ThreatReportOrderByWithRelationInput[]> = {
+const ORDER_BY: Record<Exclude<InboxSort, 'triage'>, Prisma.ThreatReportOrderByWithRelationInput[]> = {
   '-createdAt': [{ createdAt: 'desc' }, { id: 'desc' }],
   createdAt: [{ createdAt: 'asc' }, { id: 'asc' }],
   // Enum w Postgresie sortuje się w kolejności deklaracji: NEW, IN_REVIEW, THREAT, SAFE.
   status: [{ status: 'asc' }, { createdAt: 'desc' }, { id: 'desc' }],
   '-status': [{ status: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
 };
+
+/** Statusy „do weryfikacji” - w sortowaniu `triage` idą przed rozstrzygniętymi (D-355). */
+const OPEN_STATUSES: ReportStatus[] = ['NEW', 'IN_REVIEW'];
+/** Limit wierszy eksportu listy (D-355); powyżej odpowiedź ma `truncated: true`. */
+export const MAX_EXPORT_ROWS = 5000;
+
+/** Eksport listy ORG_ADMIN: te same pola co wiersz listy (bez treści i zgłaszającego), wszystkie strony naraz. */
+export interface AdminInboxExport {
+  items: AdminInboxItem[];
+  total: number;
+  truncated: boolean;
+}
 
 const RECENT_VIEWS = 50;
 
@@ -181,28 +193,10 @@ export class ThreatReportInboxService {
     const { page, pageSize } = this.paging(query);
     return this.tenantPrisma.runInOrgContext(user.organizationId, async (tx) => {
       await this.requireAdmin(tx, user);
-      const base: Prisma.ThreatReportWhereInput = { organizationId: user.organizationId, kind: 'REAL' };
-      const period = query.period && query.period !== 'all' ? { createdAt: { gte: new Date(now.getTime() - Number(query.period) * DAY_MS) } } : {};
-      const needle = query.q ? escapeLike(query.q) : '';
-      const search = needle
-        ? {
-            OR: [
-              { subject: { contains: needle, mode: 'insensitive' as const } },
-              { senderText: { contains: needle, mode: 'insensitive' as const } },
-              { senderDomain: { contains: needle, mode: 'insensitive' as const } },
-            ],
-          }
-        : {};
-      const where: Prisma.ThreatReportWhereInput = {
-        ...base,
-        ...period,
-        ...search,
-        ...(query.status ? { status: query.status } : {}),
-        ...(query.source ? { source: query.source } : {}),
-      };
+      const { base, period, where } = this.adminWhere(user, query, now);
       const [total, rows, grouped, any] = await Promise.all([
         tx.threatReport.count({ where }),
-        tx.threatReport.findMany({ where, orderBy: ORDER_BY[query.sort ?? '-createdAt'], skip: (page - 1) * pageSize, take: pageSize, select: LIST_SELECT }),
+        this.adminRows(tx, where, query.sort ?? '-createdAt', (page - 1) * pageSize, pageSize),
         tx.threatReport.groupBy({ by: ['status'], where: { ...base, ...period }, _count: { _all: true } }),
         tx.threatReport.findFirst({ where: base, select: { id: true } }),
       ]);
@@ -210,6 +204,63 @@ export class ThreatReportInboxService {
       for (const group of grouped) counts[group.status] = group._count._all;
       return { items: rows.map((row) => this.adminItem(row)), total, page, pageSize, counts, hasAny: any !== null };
     });
+  }
+
+  /**
+   * Eksport listy ORG_ADMIN (D-355): wszystkie zgłoszenia pasujące do filtrów (te same co na liście), do MAX_EXPORT_ROWS wierszy.
+   * Te same pola co wiersz listy - BEZ treści i BEZ zgłaszającego, więc jak lista nie zostawia wpisu wglądu.
+   */
+  async exportForAdmin(user: AuthenticatedUser, query: AdminInboxQueryDto, now = new Date()): Promise<AdminInboxExport> {
+    return this.tenantPrisma.runInOrgContext(user.organizationId, async (tx) => {
+      await this.requireAdmin(tx, user);
+      const { where } = this.adminWhere(user, query, now);
+      const total = await tx.threatReport.count({ where });
+      const rows = await this.adminRows(tx, where, query.sort ?? '-createdAt', 0, MAX_EXPORT_ROWS);
+      return { items: rows.map((row) => this.adminItem(row)), total, truncated: total > rows.length };
+    });
+  }
+
+  /** Warunki listy i eksportu: zawsze jawna organizacja i tylko zgłoszenia prawdziwe; `period` osobno (liczniki kart). */
+  private adminWhere(user: AuthenticatedUser, query: AdminInboxQueryDto, now: Date) {
+    const base: Prisma.ThreatReportWhereInput = { organizationId: user.organizationId, kind: 'REAL' };
+    const period = query.period && query.period !== 'all' ? { createdAt: { gte: new Date(now.getTime() - Number(query.period) * DAY_MS) } } : {};
+    const needle = query.q ? escapeLike(query.q) : '';
+    const search = needle
+      ? {
+          OR: [
+            { subject: { contains: needle, mode: 'insensitive' as const } },
+            { senderText: { contains: needle, mode: 'insensitive' as const } },
+            { senderDomain: { contains: needle, mode: 'insensitive' as const } },
+          ],
+        }
+      : {};
+    const where: Prisma.ThreatReportWhereInput = {
+      ...base,
+      ...period,
+      ...search,
+      ...(query.status ? { status: query.status } : {}),
+      ...(query.source ? { source: query.source } : {}),
+    };
+    return { base, period, where };
+  }
+
+  /**
+   * Wiersze listy w zadanej kolejności. `triage`: dwie grupy (do weryfikacji, potem rozstrzygnięte), każda od najnowszych -
+   * stronicowanie przechodzi z pierwszej grupy do drugiej (Prisma nie sortuje po wyrażeniu, stąd dwa zapytania).
+   */
+  private async adminRows(tx: Prisma.TransactionClient, where: Prisma.ThreatReportWhereInput, sort: InboxSort, skip: number, take: number) {
+    if (sort !== 'triage') {
+      return tx.threatReport.findMany({ where, orderBy: ORDER_BY[sort], skip, take, select: LIST_SELECT });
+    }
+    const newest = ORDER_BY['-createdAt'];
+    const openWhere: Prisma.ThreatReportWhereInput = { AND: [where, { status: { in: OPEN_STATUSES } }] };
+    const closedWhere: Prisma.ThreatReportWhereInput = { AND: [where, { status: { notIn: OPEN_STATUSES } }] };
+    const openCount = await tx.threatReport.count({ where: openWhere });
+    const open = skip < openCount ? await tx.threatReport.findMany({ where: openWhere, orderBy: newest, skip, take, select: LIST_SELECT }) : [];
+    const rest = take - open.length;
+    const closed =
+      rest > 0 ? await tx.threatReport.findMany({ where: closedWhere, orderBy: newest, skip: Math.max(0, skip - openCount), take: rest, select: LIST_SELECT }) : [];
+    return [...open, ...closed];
   }
 
   /**

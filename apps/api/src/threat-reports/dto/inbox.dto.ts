@@ -32,8 +32,11 @@ export const REPORT_SOURCES = ['WEB', 'OUTLOOK_ADDIN'] as const;
 /** Okres listy w dniach albo „all” (domyślnie - zgodność wsteczna: bez parametru lista jak dotąd obejmuje wszystko). */
 export const INBOX_PERIODS = ['30', '90', '365', 'all'] as const;
 export type InboxPeriod = (typeof INBOX_PERIODS)[number];
-/** Sortowanie: data zgłoszenia malejąco (domyślne) / rosnąco, status w kolejności NEW → SAFE / odwrotnie. */
-export const INBOX_SORTS = ['-createdAt', 'createdAt', 'status', '-status'] as const;
+/**
+ * Sortowanie: data zgłoszenia malejąco (domyślne) / rosnąco, status w kolejności NEW → SAFE / odwrotnie, `triage` (D-355) -
+ * najpierw zgłoszenia do weryfikacji (nowe i w analizie), potem rozstrzygnięte; w obu grupach od najnowszych.
+ */
+export const INBOX_SORTS = ['-createdAt', 'createdAt', 'status', '-status', 'triage'] as const;
 export type InboxSort = (typeof INBOX_SORTS)[number];
 export const SEARCH_MAX_LENGTH = 100;
 

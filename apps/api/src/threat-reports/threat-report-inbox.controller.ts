@@ -26,6 +26,15 @@ export class ThreatReportInboxController {
     return this.inbox.listForAdmin(user, query);
   }
 
+  // Eksport listy (D-355): te same filtry i pola co lista (bez treści i zgłaszającego), wszystkie strony naraz. Przed `inbox/:id`.
+  @Get('inbox/export')
+  @Roles(Role.ORG_ADMIN)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Header('Cache-Control', 'no-store')
+  export(@CurrentUser() user: AuthenticatedUser, @Query() query: AdminInboxQueryDto) {
+    return this.inbox.exportForAdmin(user, query);
+  }
+
   // Każdy wgląd jest audytowany (wpis w dzienniku wglądów) - limit chroni dziennik przed zalaniem odświeżaniem.
   @Get('inbox/:id')
   @Roles(Role.ORG_ADMIN)

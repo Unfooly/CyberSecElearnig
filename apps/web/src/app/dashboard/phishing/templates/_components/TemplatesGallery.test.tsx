@@ -30,12 +30,18 @@ const base: PhishingTemplate = {
   senderAddress: 'powiadomienia@symulacje.example.test',
   sourceTemplateId: null,
   updatedAt: '2027-01-01T00:00:00.000Z',
+  category: 'Logistyka / Kurier',
+  difficulty: 'EASY',
+  usedCount: 2,
+  clickRate: 25,
 };
 const templates: PhishingTemplate[] = [
   base,
-  { ...base, id: 'g2', key: 'faktura', name: 'Faktura do zapłaty', subject: 'Przeterminowana faktura FV/0412', senderName: 'Dział Rozliczeń' },
-  { ...base, id: 'o1', scope: 'ORGANIZATION', key: null, name: 'Żółta kartka – własny', subject: 'Zmiana regulaminu', senderName: 'Dział HR' },
+  { ...base, id: 'g2', key: 'faktura', name: 'Faktura do zapłaty', subject: 'Przeterminowana faktura FV/0412', senderName: 'Dział Rozliczeń', category: 'Finanse / Rozliczenia', difficulty: 'MEDIUM', usedCount: 1, clickRate: 32.6 },
+  { ...base, id: 'o1', scope: 'ORGANIZATION', key: null, name: 'Żółta kartka – własny', subject: 'Zmiana regulaminu', senderName: 'Dział HR', category: null, difficulty: null, usedCount: 0, clickRate: null },
 ];
+const downloadCsv = vi.fn();
+vi.mock('@/lib/csv', async (original) => ({ ...(await original<typeof import('@/lib/csv')>()), downloadCsv: (...args: unknown[]) => downloadCsv(...args) }));
 const generator: TemplateGeneratorStatus = { enabled: true, limit: 5, remaining: 3, resetsAt: null };
 
 function renderGallery(url = '/dashboard/phishing/templates', gen: TemplateGeneratorStatus | null = generator, list = templates) {
@@ -60,6 +66,7 @@ afterEach(() => {
   window.history.pushState = originalPush;
   window.history.replaceState = originalReplace;
   pushMock.mockReset();
+  downloadCsv.mockReset();
 });
 
 const rowNames = () => screen.getAllByTestId('template-name').map((name) => name.textContent);
@@ -116,21 +123,117 @@ describe('Szablony symulacji - lista wspólnym wzorem (D-295, D-311)', () => {
     expect(rowNames()).toHaveLength(3);
   });
 
-  it('wiersz: kolumny Nazwa, Typ, Nadawca (część przed @, pełny adres w title), Temat; HTML szablonu nigdy nie jest renderowany', () => {
+  it('wiersz (D-354): kolumny Nazwa i kategoria, Typ, Trudność, Nadawca (nazwa i pełny adres), Temat, Użyto; HTML szablonu nigdy nie jest renderowany', () => {
     const { container } = renderGallery();
-    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Nazwa', 'Typ', 'Nadawca', 'Temat', 'Akcje']);
+    expect(screen.getAllByRole('columnheader').slice(1).map((header) => header.textContent)).toEqual([
+      'Nazwa i kategoria',
+      'Typ',
+      'Trudność',
+      'Nadawca (symulowany)',
+      'Temat wiadomości',
+      'Użyto',
+      'Akcje',
+    ]);
     const row = rowOf(base.name);
-    const [nameCell, typeCell, senderCell, subjectCell] = within(row).getAllByRole('cell');
-    expect(within(nameCell).getByText('Szybka Paczka')).toBeInTheDocument();
+    const [, nameCell, typeCell, difficultyCell, senderCell, subjectCell, usedCell] = within(row).getAllByRole('cell');
+    expect(nameCell).toHaveTextContent('Kategoria: Logistyka / Kurier');
     expect(typeCell).toHaveTextContent(/^Globalny$/);
-    expect(within(senderCell).getByTitle('powiadomienia@symulacje.example.test')).toHaveTextContent(/^Adres nadawcy: powiadomienia$/);
+    expect(difficultyCell).toHaveTextContent(/^Łatwy$/);
+    expect(senderCell).toHaveTextContent('Nazwa nadawcy: Szybka Paczka');
+    expect(within(senderCell).getByTitle('powiadomienia@symulacje.example.test')).toHaveTextContent(/^Adres nadawcy: <powiadomienia@symulacje\.example\.test>$/);
     expect(subjectCell).toHaveTextContent(new RegExp(`^${base.subject}$`));
-    // Poniżej `xl` typ i temat są w komórce głównej (kolumny schowane CSS-em).
+    expect(usedCell).toHaveTextContent(/^2 razy$/);
+    // Poniżej `xl` typ, trudność i temat są w komórce głównej (kolumny schowane CSS-em).
     expect(within(nameCell).getByText('Globalny')).toBeInTheDocument();
+    expect(within(nameCell).getByText('Łatwy')).toBeInTheDocument();
     expect(container.innerHTML).not.toContain('ZNACZNIK-HTML');
     expect(container.innerHTML).not.toContain('@domena');
     expect(container.querySelector('img, iframe')).toBeNull();
-    expect(within(rowOf('Żółta kartka – własny')).getAllByRole('cell')[1]).toHaveTextContent(/^Własny$/);
+
+    // Własny szablon bez źródła: „Bez kategorii”, trudność nieokreślona (kreska z opisem dla czytnika), „0 razy”.
+    const own = within(rowOf('Żółta kartka – własny')).getAllByRole('cell');
+    expect(own[1]).toHaveTextContent('Kategoria: Bez kategorii');
+    expect(own[2]).toHaveTextContent(/^Własny$/);
+    expect(own[3]).toHaveTextContent(/^–Trudność nieokreślona$/);
+    expect(own[6]).toHaveTextContent(/^0 razy$/);
+    expect(within(rowOf('Faktura do zapłaty')).getAllByRole('cell')[6]).toHaveTextContent(/^1 raz$/);
+  });
+
+  it('filtry kategorii i trudności (D-354): stan w adresie, łączą się z typem; nieznana kategoria z adresu nie chowa listy', async () => {
+    renderGallery();
+    const category = screen.getByRole('combobox', { name: 'Filtruj szablony po kategorii' });
+    expect(within(category).getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Kategoria: Wszystkie',
+      'Finanse / Rozliczenia',
+      'Logistyka / Kurier',
+      'Bez kategorii',
+    ]);
+    fireEvent.change(category, { target: { value: 'Finanse / Rozliczenia' } });
+    await flush();
+    expect(window.location.search).toBe('?kategoria=Finanse+%2F+Rozliczenia');
+    expect(rowNames()).toEqual(['Faktura do zapłaty']);
+
+    fireEvent.change(category, { target: { value: 'brak' } });
+    await flush();
+    expect(window.location.search).toBe('?kategoria=brak');
+    expect(rowNames()).toEqual(['Żółta kartka – własny']);
+
+    fireEvent.change(category, { target: { value: '' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Filtruj szablony po trudności' }), { target: { value: 'EASY' } });
+    await flush();
+    expect(window.location.search).toBe('?trudnosc=latwy');
+    expect(rowNames()).toEqual([base.name]);
+    fireEvent.click(filter('Własne'));
+    await flush();
+    expect(window.location.search).toBe('?typ=wlasne&trudnosc=latwy');
+    expect(screen.getByTestId('templates-empty')).toHaveTextContent('Zmień filtr albo frazę.');
+    fireEvent.click(screen.getByRole('button', { name: 'Wyczyść filtry' }));
+    await flush();
+    expect(window.location.search).toBe('');
+    expect(rowNames()).toHaveLength(3);
+  });
+
+  it('nieznana kategoria i trudność z adresu nie filtrują (stary albo ręcznie wpisany adres)', () => {
+    renderGallery('/dashboard/phishing/templates?kategoria=Nie+ma+takiej&trudnosc=kosmiczny');
+    expect(rowNames()).toHaveLength(3);
+    expect(screen.getByRole('combobox', { name: 'Filtruj szablony po kategorii' })).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: 'Filtruj szablony po trudności' })).toHaveValue('');
+  });
+
+  it('zaznaczone szablony (D-354): pasek, CSV bez treści maila, zmiana filtra czyści zaznaczenie', async () => {
+    renderGallery();
+    expect(screen.queryByRole('group', { name: 'Zaznaczone szablony' })).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: `Zaznacz: ${base.name}` }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Zaznacz: Żółta kartka – własny' }));
+    const bar = screen.getByRole('group', { name: 'Zaznaczone szablony' });
+    expect(bar).toHaveTextContent('Zaznaczono: 2 szablony');
+    fireEvent.click(within(bar).getByRole('button', { name: 'Pobierz CSV' }));
+    const [filename, csv] = downloadCsv.mock.calls[0] as [string, string];
+    expect(filename).toMatch(/^szablony-\d{4}-\d{2}-\d{2}\.csv$/);
+    const lines = csv.trim().split('\r\n');
+    expect(lines).toHaveLength(3);
+    expect(lines[1]).toBe(`${base.name},Logistyka / Kurier,Globalny,Łatwy,Szybka Paczka,powiadomienia@symulacje.example.test,${base.subject},2`);
+    expect(lines[2]).toBe('Żółta kartka – własny,,Własny,,Dział HR,powiadomienia@symulacje.example.test,Zmiana regulaminu,0');
+    expect(csv).not.toContain('ZNACZNIK-HTML');
+
+    fireEvent.click(filter('Globalne'));
+    await flush();
+    expect(screen.queryByRole('group', { name: 'Zaznaczone szablony' })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: `Zaznacz: ${base.name}` })).not.toBeChecked();
+  });
+
+  it('karta „Najwyższa skuteczność”: najwyższy współczynnik z nazwą szablonu; bez wyników - kreska i wyjaśnienie', () => {
+    const { unmount } = renderGallery();
+    expect(screen.getByRole('group', { name: 'Najwyższa skuteczność' })).toHaveTextContent('32,6%Faktura do zapłaty – współczynnik kliknięć');
+    unmount();
+    renderGallery('/dashboard/phishing/templates', generator, [{ ...base, clickRate: null }]);
+    expect(screen.getByRole('group', { name: 'Najwyższa skuteczność' })).toHaveTextContent('brak danychBrak kampanii z widocznym wynikiem');
+  });
+
+  it('„Nowy szablon” w nagłówku prowadzi do pustego edytora; „Podgląd” w wierszu do podglądu szablonu', () => {
+    renderGallery('/dashboard/phishing/templates', null);
+    expect(screen.getByRole('link', { name: 'Nowy szablon' })).toHaveAttribute('href', '/dashboard/phishing/templates/new');
+    expect(within(rowOf(base.name)).getByRole('link', { name: `Podgląd: ${base.name}` })).toHaveAttribute('href', '/dashboard/phishing/templates/g1#podglad');
   });
 
   it('akcje: „Użyj” prowadzi do kreatora z ?szablon=; pod „•••” globalny - Podgląd, Klonuj; własny - Podgląd, Edytuj', () => {
@@ -217,13 +320,13 @@ describe('Szablony symulacji - lista wspólnym wzorem (D-295, D-311)', () => {
 
   it('„Szablon ze zrzutu maila” jako przycisk w nagłówku; limit w dymku „i”; generator wyłączony - bez przycisku', () => {
     const { unmount } = renderGallery('/dashboard/phishing/templates', { ...generator, remaining: 0 });
-    expect(screen.getByRole('link', { name: 'Szablon ze zrzutu maila' })).toHaveAttribute('href', '/dashboard/phishing/templates/generate');
+    expect(screen.getByRole('link', { name: 'Szablon ze zrzutu maila (AI)' })).toHaveAttribute('href', '/dashboard/phishing/templates/generate');
     fireEvent.click(screen.getByRole('button', { name: 'O tej stronie' }));
     expect(document.body.textContent).toMatch(/limit 5 generowań w ciągu 24 godzin jest wykorzystany/);
     unmount();
 
     renderGallery('/dashboard/phishing/templates', null);
-    expect(screen.queryByRole('link', { name: 'Szablon ze zrzutu maila' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Szablon ze zrzutu maila/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'O tej stronie' }));
     expect(document.body.textContent).not.toMatch(/generowań/);
   });
@@ -256,15 +359,15 @@ describe('Szablony symulacji - lista wspólnym wzorem (D-295, D-311)', () => {
     expect(screen.queryByRole('navigation', { name: 'Rodzaj szablonu' })).toBeNull();
   });
 
-  it('D-334: ścieżka i podtytuł; karty z liczbami; „Szablon ze zrzutu maila” jedynym fioletowym przyciskiem, bez generatora - bez niego', async () => {
+  it('D-334, D-354: podtytuł bez ścieżki nawigacji; karty z liczbami; „Szablon ze zrzutu maila (AI)” jedynym fioletowym przyciskiem, bez generatora - bez niego', async () => {
     const { unmount } = renderGallery('/dashboard/phishing/templates', generator);
-    expect(screen.getByRole('navigation', { name: 'Ścieżka nawigacji' })).toHaveTextContent('Symulacje/Szablony');
+    expect(screen.queryByRole('navigation', { name: 'Ścieżka nawigacji' })).toBeNull();
     expect(screen.getByText('Biblioteka scenariuszy phishingowych i generator własnych szablonów AI')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Wszystkie szablony' })).toHaveTextContent('3Gotowe do użycia w kampaniach');
     expect(screen.getByRole('group', { name: 'Szablony globalne' })).toHaveTextContent('2Przygotowane przez unfooly.');
     expect(screen.getByRole('group', { name: 'Własne szablony' })).toHaveTextContent('1AI / EdytowalneUtworzone przez organizację');
     const solid = [...document.querySelectorAll('a, button')].filter((element) => /(^|\s)bg-accent-solid(\s|$)/.test(element.className));
-    expect(solid.map((element) => element.textContent)).toEqual(['Szablon ze zrzutu maila']);
+    expect(solid.map((element) => element.textContent)).toEqual(['Szablon ze zrzutu maila (AI)']);
     unmount();
 
     renderGallery('/dashboard/phishing/templates', null, [base]);
@@ -290,18 +393,25 @@ describe('Szablony symulacji - lista wspólnym wzorem (D-295, D-311)', () => {
 
 describe('templates-url', () => {
   it('parsuje i składa adres; nieznany typ = wszystkie; fraza przycięta do limitu', () => {
-    expect(parseTemplatesState(new URLSearchParams('typ=wlasne&q=faktura'))).toEqual({ type: 'ORGANIZATION', query: 'faktura', page: 1 });
-    expect(parseTemplatesState(new URLSearchParams('typ=cokolwiek&strona=0'))).toEqual({ type: null, query: '', page: 1 });
+    const none = { category: null, difficulty: null };
+    expect(parseTemplatesState(new URLSearchParams('typ=wlasne&q=faktura'))).toEqual({ ...none, type: 'ORGANIZATION', query: 'faktura', page: 1 });
+    expect(parseTemplatesState(new URLSearchParams('typ=cokolwiek&strona=0&trudnosc=x'))).toEqual({ ...none, type: null, query: '', page: 1 });
+    expect(parseTemplatesState(new URLSearchParams('kategoria=Kadry+%2F+HR&trudnosc=trudny'))).toMatchObject({ category: 'Kadry / HR', difficulty: 'HARD' });
     expect(parseTemplatesState(new URLSearchParams('strona=3')).page).toBe(3);
-    expect(parseTemplatesState(new URLSearchParams(`q=${'a'.repeat(300)}`)).query).toHaveLength(100);
-    expect(templatesSearch({ type: 'GLOBAL', query: '  ', page: 1 })).toBe('?typ=globalne');
-    expect(templatesSearch({ type: null, query: '', page: 2 })).toBe('?strona=2');
-    expect(templatesSearch({ type: null, query: '', page: 1 })).toBe('');
+    expect(parseTemplatesState(new URLSearchParams(`q=${'a'.repeat(300)}&kategoria=${'b'.repeat(300)}`))).toMatchObject({ query: 'a'.repeat(100), category: 'b'.repeat(100) });
+    expect(templatesSearch({ ...none, type: 'GLOBAL', query: '  ', page: 1 })).toBe('?typ=globalne');
+    expect(templatesSearch({ type: 'GLOBAL', category: 'brak', difficulty: 'MEDIUM', query: 'x', page: 2 })).toBe('?typ=globalne&kategoria=brak&trudnosc=sredni&q=x&strona=2');
+    expect(templatesSearch({ ...none, type: null, query: '', page: 2 })).toBe('?strona=2');
+    expect(templatesSearch({ ...none, type: null, query: '', page: 1 })).toBe('');
   });
 
-  it('filtr łączy typ i frazę; normalizacja usuwa ogonki i wielkość liter', () => {
+  it('filtr łączy typ, kategorię, trudność i frazę; normalizacja usuwa ogonki i wielkość liter', () => {
+    const none = { category: null, difficulty: null };
     expect(normalizeForSearch('ŻÓŁTA Łódź')).toBe('zolta lodz');
-    expect(filterTemplates(templates, { type: 'GLOBAL', query: 'zolta', page: 1 })).toEqual([]);
-    expect(filterTemplates(templates, { type: 'ORGANIZATION', query: 'regulamin', page: 1 }).map((t) => t.id)).toEqual(['o1']);
+    expect(filterTemplates(templates, { ...none, type: 'GLOBAL', query: 'zolta', page: 1 })).toEqual([]);
+    expect(filterTemplates(templates, { ...none, type: 'ORGANIZATION', query: 'regulamin', page: 1 }).map((t) => t.id)).toEqual(['o1']);
+    expect(filterTemplates(templates, { type: null, category: 'Logistyka / Kurier', difficulty: 'EASY', query: '', page: 1 }).map((t) => t.id)).toEqual(['g1']);
+    expect(filterTemplates(templates, { type: null, category: 'Logistyka / Kurier', difficulty: 'HARD', query: '', page: 1 })).toEqual([]);
+    expect(filterTemplates(templates, { type: null, category: 'brak', difficulty: null, query: '', page: 1 }).map((t) => t.id)).toEqual(['o1']);
   });
 });

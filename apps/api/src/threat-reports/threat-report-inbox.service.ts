@@ -122,6 +122,20 @@ export interface AdminInboxExport {
   truncated: boolean;
 }
 
+/** Wpis dziennika eksportów listy (B-241, D-359): kto, kiedy, filtry (bez szukanej frazy) i liczba wierszy w pliku. */
+export interface ReportExportEntry {
+  id: string;
+  createdAt: Date;
+  actorEmail: string;
+  status: string | null;
+  source: string | null;
+  period: string;
+  searchUsed: boolean;
+  rowCount: number;
+  truncated: boolean;
+}
+export const RECENT_EXPORTS = 50;
+
 const RECENT_VIEWS = 50;
 
 /**
@@ -212,11 +226,43 @@ export class ThreatReportInboxService {
    */
   async exportForAdmin(user: AuthenticatedUser, query: AdminInboxQueryDto, now = new Date()): Promise<AdminInboxExport> {
     return this.tenantPrisma.runInOrgContext(user.organizationId, async (tx) => {
-      await this.requireAdmin(tx, user);
+      const actor = await this.requireAdmin(tx, user);
       const { where } = this.adminWhere(user, query, now);
       const total = await tx.threatReport.count({ where });
       const rows = await this.adminRows(tx, where, query.sort ?? '-createdAt', 0, MAX_EXPORT_ROWS);
-      return { items: rows.map((row) => this.adminItem(row)), total, truncated: total > rows.length };
+      const truncated = total > rows.length;
+      // Ślad eksportu (B-241, D-359) w tej samej transakcji co odczyt: brak wpisu = brak danych. Szukanej frazy nie zapisujemy
+      // (bywa nazwiskiem nadawcy) - tylko to, że była.
+      await tx.threatReportExport.create({
+        data: {
+          organizationId: user.organizationId,
+          actorUserId: user.userId,
+          actorEmail: actor.email,
+          status: query.status ?? null,
+          source: query.source ?? null,
+          period: query.period ?? 'all',
+          searchUsed: Boolean(query.q),
+          rowCount: rows.length,
+          truncated,
+        },
+      });
+      return { items: rows.map((row) => this.adminItem(row)), total, truncated };
+    });
+  }
+
+  /** Dziennik eksportów listy (B-241, D-359): ostatnie RECENT_EXPORTS wpisów organizacji, od najnowszych - dla każdego ORG_ADMIN. */
+  async listExports(user: AuthenticatedUser): Promise<{ items: ReportExportEntry[]; total: number }> {
+    return this.tenantPrisma.runInOrgContext(user.organizationId, async (tx) => {
+      await this.requireAdmin(tx, user);
+      // Łączna liczba wpisów: seria pustych eksportów wypycha starsze wpisy z listy, ale nie ukryje, że było ich więcej.
+      const total = await tx.threatReportExport.count({ where: { organizationId: user.organizationId } });
+      const rows = await tx.threatReportExport.findMany({
+        where: { organizationId: user.organizationId },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: RECENT_EXPORTS,
+        select: { id: true, createdAt: true, actorEmail: true, status: true, source: true, period: true, searchUsed: true, rowCount: true, truncated: true },
+      });
+      return { items: rows, total };
     });
   }
 

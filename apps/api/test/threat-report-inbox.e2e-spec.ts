@@ -271,6 +271,59 @@ describe('Skrzynka zgłoszeń (e2e)', () => {
       await get(orgA.people['mgr-sales'].token, '/threat-reports/department?q=faktura').expect(400);
     });
 
+    it('sortowanie triage (D-355): najpierw nowe i w analizie, potem rozstrzygnięte, w obu grupach od najnowszych; strony przechodzą między grupami', async () => {
+      const safe = await insertFor(orgA, { subject: 'Bezpieczne', status: 'SAFE', ageDays: 1 });
+      const review = await insertFor(orgA, { subject: 'W analizie', status: 'IN_REVIEW', ageDays: 5 });
+      const threat = await insertFor(orgA, { subject: 'Zagrożenie', status: 'THREAT', ageDays: 2 });
+      const fresh = await insertFor(orgA, { subject: 'Nowe', status: 'NEW', ageDays: 3 });
+      const expected = [fresh.id, review.id, safe.id, threat.id];
+
+      expect(ids((await get(orgA.adminToken, '/threat-reports/inbox?sort=triage').expect(200)).body)).toEqual(expected);
+      expect((await get(orgA.adminToken, '/threat-reports/inbox?sort=triage&page=2&pageSize=1').expect(200)).body.total).toBe(4);
+      // Strony po 3 i po 1: granica grup wypada w środku strony i dokładnie między stronami - bez duplikatów i dziur.
+      const pageOf = async (page: number, pageSize: number) => ids((await get(orgA.adminToken, `/threat-reports/inbox?sort=triage&page=${page}&pageSize=${pageSize}`).expect(200)).body);
+      expect([...(await pageOf(1, 3)), ...(await pageOf(2, 3))]).toEqual(expected);
+      expect([await pageOf(1, 1), await pageOf(2, 1), await pageOf(3, 1), await pageOf(4, 1), await pageOf(5, 1)]).toEqual([[fresh.id], [review.id], [safe.id], [threat.id], []]);
+      // Filtr statusu działa razem z triage (jedna grupa pusta).
+      expect(ids((await get(orgA.adminToken, '/threat-reports/inbox?sort=triage&status=THREAT').expect(200)).body)).toEqual([threat.id]);
+      expect(ids((await get(orgA.adminToken, '/threat-reports/inbox?sort=triage&status=NEW').expect(200)).body)).toEqual([fresh.id]);
+    });
+
+    it('eksport (D-355): wszystkie pasujące zgłoszenia z filtrami listy, bez treści i zgłaszającego, bez wpisu wglądu; izolacja A/B i role', async () => {
+      await insertFor(orgA, { subject: 'Stare A', status: 'SAFE', ageDays: 120 });
+      const reported = await insertReport(orgA, 's1', 'Sales', { subject: 'Zgłoszone przez s1', status: 'THREAT', ageMs: DAY });
+      const fresh = await insertFor(orgA, { subject: 'Nowe A', status: 'NEW', ageDays: 2, source: 'OUTLOOK_ADDIN' });
+      const own = await insertFor(orgB, { subject: 'Temat B', status: 'NEW' });
+
+      const all = await get(orgA.adminToken, '/threat-reports/inbox/export?period=90&sort=triage').expect(200);
+      expect(all.headers['cache-control']).toBe('no-store');
+      expect(ids(all.body)).toEqual([fresh.id, reported.id]);
+      expect(all.body).toMatchObject({ total: 2, truncated: false });
+      expect(Object.keys(all.body.items[0]).sort()).toEqual(['createdAt', 'hasContent', 'id', 'senderDomain', 'senderText', 'source', 'status', 'subject']);
+      const text = JSON.stringify(all.body);
+      expect(text).not.toMatch(/TREŚĆ-TAJNA|NAGŁÓWKI-TAJNE|KOMENTARZ-TAJNY/);
+      expect(text).not.toContain(orgA.people.s1.email);
+      expect(text).not.toContain(orgA.people.s1.id);
+      expect(text).not.toContain('Temat B');
+      // Filtry jak na liście; nieznana wartość to 400.
+      expect(ids((await get(orgA.adminToken, '/threat-reports/inbox/export?source=OUTLOOK_ADDIN').expect(200)).body)).toEqual([fresh.id]);
+      expect(ids((await get(orgA.adminToken, `/threat-reports/inbox/export?q=${encodeURIComponent('przez s1')}&status=THREAT`).expect(200)).body)).toEqual([reported.id]);
+      expect((await get(orgA.adminToken, '/threat-reports/inbox/export?period=all').expect(200)).body.total).toBe(3);
+      await get(orgA.adminToken, '/threat-reports/inbox/export?sort=subject').expect(400);
+      // Eksport nie jest wglądem w szczegóły.
+      const views = await tenantPrisma.runInOrgContext(orgA.organizationId, (tx) => tx.threatReportView.count({ where: { organizationId: orgA.organizationId, reportId: reported.id } }));
+      expect(views).toBe(0);
+      // Organizacja B dostaje wyłącznie swoje; pozostałe role i brak tokenu - odmowa. Trasa ma limit 10 żądań na minutę
+      // (liczy też 400, 401 i 403), a ten test robi ich 9 - stąd wyzerowanie licznika w połowie.
+      clearThrottle();
+      const other = await get(orgB.adminToken, '/threat-reports/inbox/export?period=all').expect(200);
+      expect(ids(other.body)).toEqual([own.id]);
+      expect(JSON.stringify(other.body)).not.toMatch(/Nowe A|Stare A|przez s1/);
+      await get(orgA.people['mgr-sales'].token, '/threat-reports/inbox/export').expect(403);
+      await get(orgA.people.s1.token, '/threat-reports/inbox/export').expect(403);
+      await request(app.getHttpServer()).get('/threat-reports/inbox/export').expect(401);
+    });
+
     it('lista v2: izolacja A/B - szukanie, filtry i liczniki widzą wyłącznie zgłoszenia własnej organizacji', async () => {
       await insertFor(orgA, { subject: 'Tajny temat organizacji A', status: 'THREAT', source: 'OUTLOOK_ADDIN' });
       const own = await insertFor(orgB, { subject: 'Temat organizacji B', status: 'NEW' });

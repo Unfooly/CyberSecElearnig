@@ -116,8 +116,8 @@ export function RowList<T>({
   actions?: (row: T) => ReactNode;
   /** Dodatkowa karta pod wierszem na całą szerokość (np. potwierdzenie usunięcia); `null` = brak. */
   below?: (row: T) => ReactNode;
-  /** Klasy wiersza (np. `relative` dla linku na cały wiersz). */
-  rowClassName?: string;
+  /** Klasy wiersza (np. `relative` dla linku na cały wiersz); funkcja, gdy zależą od wiersza (np. wyróżnienie otwartych zgłoszeń). */
+  rowClassName?: string | ((row: T) => string);
   /** `data-testid` wiersza (testy). */
   rowTestId?: string;
   /** Szerokość kolumny akcji (domyślnie na samo „•••”; szerzej, gdy akcje to widoczne przyciski). */
@@ -220,7 +220,7 @@ export function RowList<T>({
           const extra = below?.(row);
           return (
             <Fragment key={rowKey(row)}>
-              <tr className={rowClassName} data-testid={rowTestId}>
+              <tr className={typeof rowClassName === 'function' ? rowClassName(row) : rowClassName} data-testid={rowTestId}>
                 {selection && (
                   <td className={CELL}>
                     <SelectBox label={`Zaznacz: ${selection.rowLabel(row)}`} checked={selection.selected.has(rowKey(row))} onChange={() => toggle(rowKey(row))} />

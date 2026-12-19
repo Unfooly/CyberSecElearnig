@@ -48,6 +48,14 @@ export function adminInboxQuery(request: NextRequest): string {
 // (ORG_ADMIN, DEPARTMENT_MANAGER i jego ograniczony zakres) egzekwuje apps/api - BFF niczego nie filtruje ani nie cache'uje.
 export const threatReportRoutes = {
   list: (request: NextRequest) => proxyAuthenticated('GET', `/threat-reports/inbox${adminInboxQuery(request)}`),
+  /** Eksport listy (D-355): te same filtry z allowlisty; stronicowanie pomijane (API zwraca wszystko do swojego limitu). */
+  export: (request: NextRequest) => {
+    const query = adminInboxQuery(request)
+      .replace(/^\?/, '')
+      .split('&')
+      .filter((part) => part && !part.startsWith('page=') && !part.startsWith('pageSize='));
+    return proxyAuthenticated('GET', `/threat-reports/inbox/export${query.length ? `?${query.join('&')}` : ''}`);
+  },
   department: (request: NextRequest) => proxyAuthenticated('GET', `/threat-reports/department${inboxQuery(request)}`),
   detail: (id: string) => (isSafeId(id) ? proxyAuthenticated('GET', `/threat-reports/inbox/${id}`) : badId()),
   status: async (id: string, request: NextRequest) => {

@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Mail } from '@/components/icons';
+import { ArrowRight, Download, LayoutGrid, Mail } from '@/components/icons';
 import Button, { FOCUS_RING, buttonClasses } from '@/components/ui/Button';
+import { downloadCsv, toCsv } from '@/lib/csv';
 import { SearchInput, SelectField } from '@/components/ui/Fields';
 import { FilterChips, Pagination, type FilterChip } from '@/components/ui/ListControls';
 import PageHeader from '@/components/ui/PageHeader';
@@ -12,7 +13,7 @@ import Pill from '@/components/ui/Pill';
 import { RowList, RowListSkeleton, RowMenu, type RowColumn, type RowMenuItem } from '@/components/ui/RowList';
 import { TableFooter, rangeLabel } from '@/components/ui/Table';
 import Tabs from '@/components/ui/Tabs';
-import { formatDateTime } from '@/lib/datetime';
+import { formatDateTime, zonedDayKey } from '@/lib/datetime';
 import { plural } from '@/lib/plural';
 import {
   INBOX_SEARCH_MAX,
@@ -21,6 +22,7 @@ import {
   STATUS_LABELS,
   STATUS_TONES,
   type AdminInbox as AdminInboxData,
+  type AdminInboxExport,
   type AdminInboxItem,
   type InboxPeriod,
   type InboxSort,
@@ -29,11 +31,12 @@ import {
 } from '@/lib/threat-report-types';
 import {
   DEFAULT_PERIOD,
+  DEFAULT_SORT,
   MAX_PAGE,
-  REPORTS_BREADCRUMBS,
   REPORTS_SUBTITLE,
   hasActiveFilters,
   inboxApiQuery,
+  inboxExportQuery,
   inboxSearch,
   parseInboxState,
   untrustedText,
@@ -46,13 +49,35 @@ const ALL = 'all' as const;
 const PERIOD_LABELS: Record<InboxPeriod, string> = { '30': 'Ostatnie 30 dni', '90': 'Ostatnie 90 dni', '365': 'Ostatni rok', all: 'Cały okres' };
 const SEARCH_DEBOUNCE_MS = 300;
 const PURGED_SUBJECT = '(treść usunięta po 90 dniach)';
+const SEARCH_ID = 'zgloszenia-szukaj';
+const SOURCE_ICONS: Record<ReportSource, typeof Mail> = { WEB: LayoutGrid, OUTLOOK_ADDIN: Mail };
+const isOpen = (item: AdminInboxItem) => item.status === 'NEW' || item.status === 'IN_REVIEW';
+/** Zgłoszenie do weryfikacji (D-355, makieta): pomarańczowe tło i pasek z lewej; stan i tak podaje plakietka statusu. */
+const OPEN_ROW = '[&>td]:bg-warning-soft [&>td:first-child]:shadow-[inset_3px_0_0_var(--warning)]';
+const CLOSED_ROW = 'hover:[&>td]:bg-raised';
+
+/** CSV zgłoszeń (zaznaczonych albo całej listy z eksportu): to, co widać w wierszu - bez treści i bez zgłaszającego. */
+export function reportsCsv(items: readonly AdminInboxItem[], timezone?: string): string {
+  return toCsv(
+    ['Temat', 'Nadawca', 'Domena nadawcy', 'Źródło', 'Zgłoszono', 'Status'],
+    items.map((item) => [
+      item.subject ? untrustedText(item.subject) : PURGED_SUBJECT,
+      item.senderText ? untrustedText(item.senderText) : '',
+      item.senderDomain ? untrustedText(item.senderDomain) : '',
+      SOURCE_LABELS[item.source ?? 'WEB'],
+      formatDateTime(item.createdAt, timezone),
+      STATUS_LABELS[item.status],
+    ]),
+  );
+}
 
 /**
- * Skrzynka zgłoszeń ORG_ADMIN (D-292; wygląd D-301, ramka D-314): jedna ramka listy z paskiem - przełącznik statusu z licznikami
- * (liczby w wybranym okresie), szukanie po temacie i nadawcy, źródło, okres - tabela i stopka z licznikiem i stronicowaniem.
- * Sortowanie i stronicowanie po stronie serwera, stan w adresie; akcje wiersza pod „•••” (otwarcie, zmiana statusu tym samym API co w
- * szczegółach). BEZ zgłaszającego (decyzja właściciela 2026-12-10: tożsamość tylko w audytowanych szczegółach). Treść z cudzych maili
- * wyłącznie jako tekst (React escapuje), bez znaków sterujących i wymuszeń kierunku, w <bdi>; żadnych linków z adresów ani zasobów.
+ * Skrzynka zgłoszeń ORG_ADMIN (D-292; wygląd D-301, ramka D-314, makieta D-355): jedna ramka listy z paskiem - zakładki statusu z
+ * licznikami (liczby w wybranym okresie), szukanie po temacie i nadawcy, źródło, okres - tabela i stopka z licznikiem i stronicowaniem.
+ * Sortowanie i stronicowanie po stronie serwera, stan w adresie; domyślnie zgłoszenia do weryfikacji na górze. W wierszu „Analizuj”
+ * (do weryfikacji) albo „Szczegóły” i „•••” (zmiana statusu tym samym API co w szczegółach); pola wyboru i „Eksportuj raport” dają CSV.
+ * BEZ zgłaszającego (decyzja właściciela 2026-12-10: tożsamość tylko w audytowanych szczegółach - kolumny z makiety nie ma). Treść z
+ * cudzych maili wyłącznie jako tekst (React escapuje), bez znaków sterujących i wymuszeń kierunku, w <bdi>; żadnych linków z adresów.
  */
 export default function AdminInbox({ timezone }: { timezone?: string }) {
   const pathname = usePathname() ?? '/reports';
@@ -77,6 +102,8 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
   const [notice, setNotice] = useState<string | null>(null);
   const noticeRef = useRef<HTMLParagraphElement>(null);
   const router = useRouter();
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [exporting, setExporting] = useState(false);
 
   function cancelPendingSearch() {
     if (searchTimer.current) clearTimeout(searchTimer.current);
@@ -126,6 +153,8 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
+    // Zaznaczenie dotyczy tego, co widać - każde nowe wczytanie listy (filtr, strona, wstecz/dalej, zmiana statusu) zaczyna je od nowa.
+    setSelected((current) => (current.size ? new Set() : current));
     (async () => {
       try {
         const response = await fetch(`/api/threat-reports/inbox?${apiQuery}`, { signal: controller.signal, cache: 'no-store' });
@@ -161,7 +190,8 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
   const clearFilters = () => {
     cancelPendingSearch();
     setSearch('');
-    navigate({ ...state, status: null, q: '', source: null, period: DEFAULT_PERIOD, page: 1 });
+    // Razem z filtrami wraca domyślna kolejność (do weryfikacji na górze) - z nagłówków tabeli nie da się jej wybrać.
+    navigate({ ...state, status: null, q: '', source: null, period: DEFAULT_PERIOD, sort: DEFAULT_SORT, page: 1 });
   };
 
   const chips: FilterChip[] = [];
@@ -218,15 +248,57 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
     }
   }
 
+  // Zaznaczone wiersze tej strony (zaznaczenie nie przeżywa zmiany listy - po zmianie statusu wiersz może zniknąć).
+  const marked = items.filter((item) => selected.has(item.id));
+  const csvName = () => `zgloszenia-${zonedDayKey(new Date(), timezone)}.csv`;
+
+  /** „Eksportuj raport”: wszystkie zgłoszenia pasujące do filtrów (nie tylko bieżąca strona) - osobne zapytanie do API. */
+  async function exportAll() {
+    if (exporting) return;
+    // Wpisane, jeszcze niewysłane szukanie idzie razem z eksportem (jak przy zmianie filtra) - plik zgadza się z tym, co w polu.
+    const current = { ...state, q: search.trim() };
+    if (current.q !== state.q) filter({});
+    setExporting(true);
+    setActionError(null);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/threat-reports/inbox/export?${inboxExportQuery(current)}`, { cache: 'no-store' });
+      const body = (await response.json().catch(() => null)) as (AdminInboxExport & { message?: string }) | null;
+      if (!response.ok || !body || !Array.isArray(body.items)) {
+        setActionError(typeof body?.message === 'string' ? body.message : 'Nie udało się przygotować raportu.');
+        return;
+      }
+      downloadCsv(csvName(), reportsCsv(body.items, timezone));
+      setNotice(
+        body.truncated
+          ? `Pobrano pierwsze ${body.items.length} z ${body.total} zgłoszeń. Zawęź filtry, żeby pobrać pozostałe.`
+          : `Pobrano raport: ${body.items.length} ${reportsWord(body.items.length)}.`,
+      );
+      requestAnimationFrame(() => noticeRef.current?.focus());
+    } catch {
+      setActionError('Nie udało się połączyć z serwerem. Spróbuj ponownie.');
+    } finally {
+      setExporting(false);
+    }
+  }
+
   const columns: RowColumn<AdminInboxItem>[] = [
     { key: 'message', header: 'Wiadomość', cell: (item) => <Subject item={item} timezone={timezone} /> },
     {
       key: 'source',
       header: 'Źródło',
-      hideOnPhone: true,
-      className: 'md:w-[190px]',
-      cellClassName: 'text-muted',
-      cell: (item) => (item.source ? SOURCE_LABELS[item.source] : SOURCE_LABELS.WEB),
+      // Od 1360 px; węziej źródło stoi pod tematem (`Subject`) - inaczej kolumna wiadomości nie miałaby miejsca obok menu bocznego.
+      className: 'hidden [@media(min-width:1360px)]:table-cell w-[210px]',
+      cell: (item) => {
+        const source = item.source ?? 'WEB';
+        const Icon = SOURCE_ICONS[source];
+        return (
+          <span className="flex items-center gap-2">
+            <Icon size={16} aria-hidden="true" className="shrink-0 text-muted" />
+            {SOURCE_LABELS[source]}
+          </span>
+        );
+      },
     },
     {
       key: 'createdAt',
@@ -268,11 +340,11 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
       />
       <div className="grid w-full grid-cols-2 gap-2.5 pb-3 pt-1 sm:w-auto sm:pt-3 lg:flex">
         <div className="col-span-2 lg:w-[240px]">
-          <label htmlFor="zgloszenia-szukaj" className="sr-only">
+          <label htmlFor={SEARCH_ID} className="sr-only">
             Szukaj po temacie lub nadawcy
           </label>
           <SearchInput
-            id="zgloszenia-szukaj"
+            id={SEARCH_ID}
             name="q"
             autoComplete="off"
             spellCheck={false}
@@ -327,21 +399,41 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
       )}
     </div>
   );
+  const selectionBar = marked.length > 0 && (
+    <div role="group" aria-label="Zaznaczone zgłoszenia" className="flex flex-wrap items-center gap-2.5 border-b border-border bg-raised px-4 py-3 sm:px-5">
+      <p className="mr-auto text-sm font-semibold tabular-nums">
+        Zaznaczono: {marked.length} {reportsWord(marked.length)}
+      </p>
+      <Button variant="secondary" onClick={() => downloadCsv(csvName(), reportsCsv(marked, timezone))}>
+        Pobierz CSV
+      </Button>
+      <Button
+        variant="ghost"
+        onClick={() => {
+          setSelected(new Set());
+          document.getElementById(SEARCH_ID)?.focus();
+        }}
+      >
+        Odznacz
+      </Button>
+    </div>
+  );
 
   return (
-    <div>
+    // Karty i ramka listy z promieniem 12 px jak pozostałe strony wg makiet (D-351..D-354).
+    <div className="[--r-card:12px]">
       {/* W dymku „i” tylko to, czego nie widać na ekranie (D-313). */}
       <PageHeader
+        large
         title="Zgłoszenia"
-        breadcrumbs={REPORTS_BREADCRUMBS}
         subtitle={REPORTS_SUBTITLE}
-        info="Zgłoszenia ćwiczebnych symulacji nie trafiają na tę listę."
+        info="Zgłoszenia ćwiczebnych symulacji nie trafiają na tę listę. Raport zawiera wszystkie zgłoszenia pasujące do filtrów - bez treści wiadomości i bez danych zgłaszających."
         actions={
-          // Ten sam formularz co „Zgłoś podejrzany mail” w menu (D-338: jedyny fioletowy przycisk widoku).
-          <Link href="/report" className={buttonClasses('primary')}>
-            <Mail size={16} aria-hidden="true" />
-            Zgłoś podejrzany mail
-          </Link>
+          // Jedyny fioletowy przycisk nagłówka (makieta D-355); „Zgłoś podejrzany mail” jest w menu bocznym.
+          <Button onClick={() => void exportAll()} disabled={exporting || !data || data.total === 0 || Boolean(error)}>
+            <Download size={16} aria-hidden="true" />
+            {exporting ? 'Przygotowuję…' : 'Eksportuj raport'}
+          </Button>
         }
       />
 
@@ -374,11 +466,21 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
             columns={columns}
             rows={error ? [] : items}
             rowKey={(item) => item.id}
-            rowClassName="relative hover:[&>td]:bg-raised"
+            rowClassName={(item) => (isOpen(item) ? OPEN_ROW : CLOSED_ROW)}
             rowTestId="report-row"
-            sort={state.sort}
+            // Domyślna kolejność (do weryfikacji na górze) nie jest sortowaniem po jednej kolumnie - bez strzałki i bez `aria-sort`
+            // (makieta ma strzałkę przy „Zgłoszono”, ale czytnik ogłaszałby nieprawdę).
+            sort={state.sort === 'triage' ? null : state.sort}
             onSort={(next) => navigate({ ...state, sort: next as InboxSort, page: 1 })}
-            toolbar={toolbar}
+            selection={{ selected, onChange: setSelected, rowLabel: (item) => (item.subject ? untrustedText(item.subject) : PURGED_SUBJECT) }}
+            actionsClassName="w-[52px] sm:w-[60px] xl:w-[178px]"
+            actionsHeaderClassName="sr-only xl:not-sr-only xl:block xl:px-3 xl:text-right xl:text-[13px] xl:font-medium xl:text-muted"
+            toolbar={
+              <>
+                {toolbar}
+                {selectionBar}
+              </>
+            }
             empty={
               error ? (
                 <div role="alert" className="flex flex-wrap items-center justify-between gap-3 bg-danger-soft px-5 py-4 text-sm font-semibold text-danger-ink">
@@ -409,7 +511,22 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
                 if (status === item.status || status === 'NEW') continue;
                 menu.push({ label: `Oznacz: ${STATUS_LABELS[status]}`, disabled: busyId !== null, onSelect: () => void changeStatus(item, status) });
               }
-              return <RowMenu label={item.subject ? untrustedText(item.subject) : PURGED_SUBJECT} items={menu} />;
+              const label = item.subject ? untrustedText(item.subject) : PURGED_SUBJECT;
+              const open = isOpen(item);
+              return (
+                <div className="flex items-center justify-end gap-1.5">
+                  {/* Przycisk od 1280 px; węziej to samo daje temat (link) i „Otwórz zgłoszenie” w menu. */}
+                  <Link
+                    href={`/reports/${item.id}`}
+                    aria-label={`${open ? 'Analizuj' : 'Szczegóły'}: ${label}`}
+                    className={`${buttonClasses(open ? 'primary' : 'secondary', 'sm')} hidden xl:inline-flex`}
+                  >
+                    {open ? 'Analizuj' : 'Szczegóły'}
+                    {open && <ArrowRight size={14} aria-hidden="true" />}
+                  </Link>
+                  <RowMenu label={label} items={menu} />
+                </div>
+              );
             }}
           />
         </div>
@@ -428,31 +545,28 @@ function reportsWord(count: number, genitive = false): string {
 }
 
 /**
- * Temat (link na cały wiersz - Ctrl+klik otwiera nową kartę) i nadawca. Kropka przy nowych - stan i tak podaje plakietka statusu.
- * Telefon: źródło i data (kolumny schowane) w trzeciej linii.
+ * Temat (link do szczegółów - Ctrl+klik otwiera nową kartę) i nadawca. Bez linku na cały wiersz (D-355): wiersz ma pole wyboru i
+ * przyciski. Telefon: źródło i data (kolumny schowane) w trzeciej linii.
  */
 function Subject({ item, timezone }: { item: AdminInboxItem; timezone?: string }) {
   const subject = item.subject ? untrustedText(item.subject) : '';
   const sender = item.senderText ? untrustedText(item.senderText) : item.senderDomain ? `domena: ${untrustedText(item.senderDomain)}` : '-';
   return (
     <div className="min-w-0">
-      <div className="flex items-start gap-2">
-        {item.status === 'NEW' && <span aria-hidden="true" className="mt-[7px] h-2 w-2 shrink-0 rounded-full bg-accent" />}
-        <Link
-          href={`/reports/${item.id}`}
-          className={`line-clamp-1 min-w-0 font-semibold text-ink [overflow-wrap:anywhere] after:absolute after:inset-0 after:content-[''] hover:text-accent ${FOCUS_RING}`}
-        >
-          <bdi>{subject || PURGED_SUBJECT}</bdi>
-        </Link>
-      </div>
-      <p className={`mt-0.5 truncate text-[13px] text-muted ${item.status === 'NEW' ? 'pl-4' : ''}`}>
+      <Link href={`/reports/${item.id}`} className={`line-clamp-1 min-w-0 font-semibold text-ink [overflow-wrap:anywhere] hover:text-accent ${FOCUS_RING}`}>
+        <bdi>{subject || PURGED_SUBJECT}</bdi>
+      </Link>
+      <p className="mt-0.5 truncate text-[13px] text-muted">
         <bdi>{sender}</bdi>
       </p>
-      <p className={`mt-0.5 truncate text-[13px] text-muted md:hidden ${item.status === 'NEW' ? 'pl-4' : ''}`}>
-        <time dateTime={item.createdAt} className="tabular-nums">
-          {formatDateTime(item.createdAt, timezone)}
-        </time>
-        {' · '}
+      {/* Data do 768 px, źródło do 1360 px - potem mają własne kolumny. */}
+      <p className="mt-0.5 truncate text-[13px] text-muted [@media(min-width:1360px)]:hidden">
+        <span className="md:hidden">
+          <time dateTime={item.createdAt} className="tabular-nums">
+            {formatDateTime(item.createdAt, timezone)}
+          </time>
+          {' · '}
+        </span>
         {item.source ? SOURCE_LABELS[item.source] : SOURCE_LABELS.WEB}
       </p>
     </div>

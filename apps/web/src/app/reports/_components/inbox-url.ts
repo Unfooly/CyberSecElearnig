@@ -1,21 +1,29 @@
 import { INBOX_SEARCH_MAX, type InboxPeriod, type InboxSort, type ReportSource, type ReportStatus } from '@/lib/threat-report-types';
 
 // Stan listy zgłoszeń w adresie (D-292): `?status=&q=&zrodlo=&okres=&sort=&strona=&ile=`. Wartości po polsku dla czytelnego adresu;
-// wartości domyślne (okres 90 dni, najnowsze, strona 1, 25 na stronę) są pomijane. Nieznane wartości → domyślne.
+// wartości domyślne (okres 90 dni, do weryfikacji na górze, strona 1, 25 na stronę) są pomijane. Nieznane wartości → domyślne.
 
 export const STATUS_PARAM: Record<ReportStatus, string> = { NEW: 'nowe', IN_REVIEW: 'w-analizie', THREAT: 'zagrozenie', SAFE: 'bezpieczne' };
 export const SOURCE_PARAM: Record<ReportSource, string> = { WEB: 'panel', OUTLOOK_ADDIN: 'outlook' };
 export const PERIOD_PARAM: Record<InboxPeriod, string> = { '30': '30', '90': '90', '365': '365', all: 'wszystko' };
-export const SORT_PARAM: Record<InboxSort, string> = { '-createdAt': '-zgloszono', createdAt: 'zgloszono', status: 'status', '-status': '-status' };
+export const SORT_PARAM: Record<InboxSort, string> = { '-createdAt': '-zgloszono', createdAt: 'zgloszono', status: 'status', '-status': '-status', triage: 'do-weryfikacji' };
 /** Nagłówek listy i szczegółów (D-338, makieta „new desig”). Moduł bez 'use client' - stałe czytają też komponenty serwerowe. */
-export const REPORTS_BREADCRUMBS = [{ label: 'Bezpieczeństwo' }, { label: 'Zgłoszenia' }] as const;
 export const REPORTS_SUBTITLE = 'Analiza podejrzanych wiadomości zgłoszonych przez pracowników';
 export const REPORT_DETAIL_BREADCRUMBS = [{ label: 'Bezpieczeństwo' }, { label: 'Zgłoszenia', href: '/reports' }, { label: 'Szczegóły' }] as const;
 export const PAGE_SIZES = [25, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
 
 export const DEFAULT_PERIOD: InboxPeriod = '90';
-export const DEFAULT_SORT: InboxSort = '-createdAt';
+/** Domyślnie zgłoszenia do weryfikacji na górze (D-355, makieta); czyste sortowanie po dacie ma własną wartość w adresie. */
+export const DEFAULT_SORT: InboxSort = 'triage';
+
+/** Eksport: te same filtry co lista, bez stronicowania. */
+export function inboxExportQuery(state: InboxState): string {
+  const params = new URLSearchParams(inboxApiQuery(state));
+  params.delete('page');
+  params.delete('pageSize');
+  return params.toString();
+}
 export const DEFAULT_PAGE_SIZE: PageSize = 25;
 /** Limit API (`InboxQueryDto.page` max 500) - dalszych stron lista nie proponuje. */
 export const MAX_PAGE = 500;

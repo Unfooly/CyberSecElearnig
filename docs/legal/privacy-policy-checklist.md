@@ -163,7 +163,11 @@ i `/bezpieczenstwo` nie mogą mieć placeholderów `[DO UZUPEŁNIENIA]` ani `noi
   pracownikowi; każdy wgląd audytowany), nie na liście; kierownik działu widzi listę własnego działu wyłącznie jako **datę, status, samą DOMENĘ nadawcy i informację, czy zgłoszenie było
   powiązane z symulacją** - **bez tematu i pełnego nadawcy** (dane osób trzecich; decyzja właściciela produktu 2026-09-20: kierownik nie
   obsługuje zgłoszeń), bez zgłaszającego, treści i notatek; z opóźnieniem godziny i tylko dla działów z >= 3 innymi osobami niż on sam
-  (mniej: bez listy); pełny adres nadawcy i temat widzi wyłącznie `ORG_ADMIN`;
+  (mniej: bez listy); pełny adres nadawcy i temat widzi wyłącznie `ORG_ADMIN`; **eksport listy do pliku CSV (D-355)**: tylko `ORG_ADMIN`,
+  do 5000 zgłoszeń naraz (limit 10 żądań na minutę), te same pola co lista - temat, nadawca i jego domena (dane osób trzecich), źródło,
+  data, status - **bez treści, nagłówków, komentarza i bez zgłaszającego**; eksport nie jest zapisywany w dzienniku (ślad eksportu:
+  backlog B-241), a **pobrany plik wychodzi poza naszą 90-dniową retencję tematu i nadawcy** - uwzględnić w informacji dla klienta
+  (administrator danych odpowiada za przechowywanie pobranego pliku);
   (2) dziennik zdarzeń zgłoszenia (`threat_report_events`) zawiera **kopię e-maila admina** (autor zmiany statusu/notatki), która
   przeżywa usunięcie jego konta - do czasu usunięcia organizacji (jak audyty modułu, patrz sekcja 5); **treść notatek jest czyszczona po
   90 dniach** razem z treścią zgłoszenia; (3) powiadomienia mailowe do adminów (zbiorczo, max 1 / 15 min) **nie zawierają treści zgłoszeń ani

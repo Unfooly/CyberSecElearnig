@@ -28,7 +28,8 @@ export const SOURCE_LABELS: Record<ReportSource, string> = {
 /** Parametry listy ORG_ADMIN przyjmowane przez API (D-292). */
 export const INBOX_PERIODS = ['30', '90', '365', 'all'] as const;
 export type InboxPeriod = (typeof INBOX_PERIODS)[number];
-export const INBOX_SORTS = ['-createdAt', 'createdAt', 'status', '-status'] as const;
+/** `triage` (D-355): najpierw zgłoszenia do weryfikacji (nowe i w analizie), potem rozstrzygnięte; w obu grupach od najnowszych. */
+export const INBOX_SORTS = ['-createdAt', 'createdAt', 'status', '-status', 'triage'] as const;
 export type InboxSort = (typeof INBOX_SORTS)[number];
 export const INBOX_SEARCH_MAX = 100;
 
@@ -57,6 +58,13 @@ export interface AdminInboxItem {
 export interface AdminInbox extends Page<AdminInboxItem> {
   counts: Record<ReportStatus, number>;
   hasAny: boolean;
+}
+
+/** Eksport listy (D-355): wszystkie strony naraz, te same pola co wiersz listy; `truncated` = więcej niż limit API. */
+export interface AdminInboxExport {
+  items: AdminInboxItem[];
+  total: number;
+  truncated: boolean;
 }
 
 export interface ReportEvent {

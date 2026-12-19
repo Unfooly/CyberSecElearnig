@@ -5,7 +5,7 @@ import { ACCESS_TOKEN_COOKIE, API_URL } from '@/lib/config';
 import { fetchJson } from '@/lib/fetch-json';
 import { decodeJwtPayload } from '@/lib/jwt';
 import { fetchOrganization, redirectIfPending } from '@/lib/organization';
-import type { Campaign } from '@/lib/phishing-types';
+import { isCampaignDraftList, type Campaign } from '@/lib/phishing-types';
 import AppShell from '@/components/shell/AppShell';
 import PageContainer from '@/components/ui/PageContainer';
 import { buttonClasses } from '@/components/ui/Button';
@@ -22,13 +22,14 @@ export default async function PhishingCampaignsPage() {
   const userEmail = decodeJwtPayload(accessToken)?.email ?? null;
 
   // Strefa organizacji (daty okna wysyłki, D-293) równolegle z listą; bez niej - domyślna strefa z lib/datetime.
-  const [result, organization] = await Promise.all([
-    fetchJson<Campaign[]>(`${API_URL}/phishing/campaigns`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-      cache: 'no-store',
-    }),
+  // Szkice (D-357) równolegle; błąd ich wczytania nie blokuje listy kampanii (zakładka „Szkice” jest wtedy pusta).
+  const init = { headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store' as const };
+  const [result, organization, draftsResult] = await Promise.all([
+    fetchJson<Campaign[]>(`${API_URL}/phishing/campaigns`, init),
     fetchOrganization(accessToken),
+    fetchJson<unknown>(`${API_URL}/phishing/campaign-drafts`, init),
   ]);
+  const drafts = draftsResult.ok && isCampaignDraftList(draftsResult.data) ? draftsResult.data : [];
   if (!result.ok && result.status === 401) {
     redirect('/login');
   }
@@ -42,7 +43,7 @@ export default async function PhishingCampaignsPage() {
       <PageContainer size="full">
         {/* Lista ma własny nagłówek (D-302, układ D-333); przy błędzie - sam nagłówek z jedynym przyciskiem „Nowa kampania”. */}
         {result.ok ? (
-          <CampaignsList campaigns={result.data} timezone={timezone} />
+          <CampaignsList campaigns={result.data} drafts={drafts} timezone={timezone} />
         ) : (
           <>
             <PageHeader

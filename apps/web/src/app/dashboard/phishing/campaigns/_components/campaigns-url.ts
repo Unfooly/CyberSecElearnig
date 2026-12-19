@@ -29,7 +29,14 @@ export const NEW_CAMPAIGN_FIRST_STEP = 'Krok 1 z 4 · Wybierz szablon wiadomośc
 /** Najdłuższa fraza szukania brana z adresu. */
 export const MAX_CAMPAIGN_QUERY_LENGTH = 100;
 
+/** Zakładka „Szkice” (D-357): `?status=szkice` - osobna lista (szkice to nie kampanie i nie mają statusu kampanii). */
+export const DRAFTS_PARAM = 'szkice';
+/** Kreator otwarty na szkicu. */
+export const draftHref = (id: string) => `/dashboard/phishing/campaigns/new?szkic=${encodeURIComponent(id)}`;
+
 export interface CampaignsState {
+  /** Zakładka „Szkice”; wtedy `status` jest null. */
+  drafts: boolean;
   status: FilterStatus | null;
   sort: CampaignSort | null;
   page: number;
@@ -47,6 +54,7 @@ export function parseCampaignsState(params: URLSearchParams | null): CampaignsSt
   const size = Number(get('ile'));
   const sort = get('sort');
   return {
+    drafts: get('status') === DRAFTS_PARAM,
     status,
     sort: (CAMPAIGN_SORTS as readonly string[]).includes(sort ?? '') ? (sort as CampaignSort) : null,
     page: Number.isInteger(page) && page >= 1 ? page : 1,
@@ -59,11 +67,13 @@ export function parseCampaignsState(params: URLSearchParams | null): CampaignsSt
 /** Adres dla stanu (bez wartości domyślnych, stała kolejność parametrów). */
 export function campaignsSearch(state: CampaignsState): string {
   const params = new URLSearchParams();
-  if (state.status) params.set('status', STATUS_PARAM[state.status]);
+  if (state.drafts) params.set('status', DRAFTS_PARAM);
+  else if (state.status) params.set('status', STATUS_PARAM[state.status]);
   const query = state.query.trim();
   if (query) params.set('q', query);
-  if (state.hideTests) params.set('testowe', 'ukryj');
-  if (state.sort) params.set('sort', state.sort);
+  // „Ukryj testowe” i sortowanie dotyczą kampanii - na liście szkiców nie ma ich w adresie.
+  if (state.hideTests && !state.drafts) params.set('testowe', 'ukryj');
+  if (state.sort && !state.drafts) params.set('sort', state.sort);
   if (state.page > 1) params.set('strona', String(state.page));
   if (state.pageSize !== DEFAULT_PAGE_SIZE) params.set('ile', String(state.pageSize));
   const text = params.toString();

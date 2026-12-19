@@ -30,5 +30,7 @@ export async function POST(request: NextRequest) {
     windowStart: body.windowStart,
     windowEnd: body.windowEnd,
     acknowledged: true,
+    // Kampania uruchamiana ze szkicu (D-357): API usuwa ten szkic razem z jej utworzeniem.
+    ...(isSafeId(body.draftId) ? { draftId: body.draftId } : {}),
   });
 }

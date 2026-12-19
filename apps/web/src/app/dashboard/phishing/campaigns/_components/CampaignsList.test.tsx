@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import CampaignsList, { inFilter } from './CampaignsList';
-import { campaignsSearch, MAX_CAMPAIGN_QUERY_LENGTH, parseCampaignsState } from './campaigns-url';
-import type { Campaign, CampaignListResult } from '@/lib/phishing-types';
+import { campaignsSearch, draftHref, MAX_CAMPAIGN_QUERY_LENGTH, parseCampaignsState } from './campaigns-url';
+import type { Campaign, CampaignDraftListItem, CampaignListResult } from '@/lib/phishing-types';
 
 // Jak w AdminInbox.test: stan w adresie, ponowny render po pushState przychodzi asynchronicznie (mikrozadanie), jak w Next 14.2.
 let rerenderApp: () => void = () => undefined;
@@ -491,5 +491,140 @@ describe('Lista kampanii (D-293, wygląd D-302, układ D-333)', () => {
     expect(row.querySelector('b')).toBeNull();
     expect(row.textContent).not.toMatch(/[\u0007‮]/);
     expect(row).toHaveTextContent('Zła nazwa <img src=x onerror=alert(1)>');
+  });
+});
+
+describe('Zakładka „Szkice” (D-357)', () => {
+  const draft = (over: Partial<CampaignDraftListItem> = {}): CampaignDraftListItem => ({
+    id: 's1',
+    name: 'Kampania wiosenna',
+    templateId: 't1',
+    templateName: 'Przesyłka kurierska',
+    audienceType: 'DEPARTMENTS',
+    departmentCount: 2,
+    userCount: 0,
+    windowStart: '2027-03-01T08:00:00.000Z',
+    windowEnd: '2027-03-01T16:00:00.000Z',
+    updatedAt: '2027-02-01T10:00:00.000Z',
+    ...over,
+  });
+  const drafts = [draft(), draft({ id: 's2', name: '', templateId: null, templateName: null, audienceType: 'USERS', departmentCount: 0, userCount: 0, windowStart: null, windowEnd: null })];
+  const fetchMock = vi.fn();
+
+  function renderDrafts(items: CampaignDraftListItem[] = drafts, url = '/dashboard/phishing/campaigns?status=szkice', campaigns: Campaign[] = list) {
+    originalReplace(null, '', url);
+    const view = render(<CampaignsList campaigns={campaigns} drafts={items} timezone="Europe/Warsaw" />);
+    rerenderApp = () => view.rerender(<CampaignsList campaigns={campaigns} drafts={items} timezone="Europe/Warsaw" />);
+    return view;
+  }
+  const draftRows = () => within(screen.getByRole('table', { name: 'Szkice kampanii' })).getAllByTestId('draft-row');
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('adres: ?status=szkice ↔ stan; bez „testowych” i sortowania kampanii w adresie szkiców', () => {
+    const state = parseCampaignsState(new URLSearchParams('status=szkice&testowe=ukryj&sort=name&q=wio'));
+    expect([state.drafts, state.status]).toEqual([true, null]);
+    expect(campaignsSearch(state)).toBe('?status=szkice&q=wio');
+    expect(parseCampaignsState(new URLSearchParams('status=trwajace')).drafts).toBe(false);
+    expect(draftHref('s 1')).toBe('/dashboard/phishing/campaigns/new?szkic=s%201');
+  });
+
+  it('zakładka z licznikiem obok statusów; szkice nie liczą się we „Wszystkich”; przejście zmienia adres i listę', async () => {
+    renderDrafts(drafts, '/dashboard/phishing/campaigns');
+    expect(segment(/^Wszystkie\s*\(4\)$/)).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(segment(/^Szkice\s*\(2\)$/));
+    await flush();
+    expect(window.location.search).toBe('?status=szkice');
+    expect(segment(/^Szkice\s*\(2\)$/)).toHaveAttribute('aria-pressed', 'true');
+    expect(draftRows()).toHaveLength(2);
+    expect(screen.queryByRole('table', { name: 'Kampanie phishingowe' })).toBeNull();
+    // „Ukryj testowe” dotyczy kampanii.
+    expect(screen.queryByRole('checkbox', { name: 'Ukryj testowe' })).toBeNull();
+  });
+
+  it('wiersz: nazwa i „Edytuj” prowadzą do kreatora ze szkicem; wybory jako liczby, bez osób; pusty szkic ma opisy zastępcze', () => {
+    renderDrafts();
+    const [full, empty] = draftRows();
+    expect(within(full).getByRole('link', { name: 'Kampania wiosenna' })).toHaveAttribute('href', '/dashboard/phishing/campaigns/new?szkic=s1');
+    expect(within(full).getByRole('link', { name: 'Edytuj szkic: Kampania wiosenna' })).toHaveAttribute('href', '/dashboard/phishing/campaigns/new?szkic=s1');
+    expect(full).toHaveTextContent('Przesyłka kurierska');
+    expect(full).toHaveTextContent('2 działy');
+    expect(full).toHaveTextContent('Szkic');
+    expect(within(empty).getByRole('link', { name: 'Bez nazwy' })).toHaveAttribute('href', '/dashboard/phishing/campaigns/new?szkic=s2');
+    expect(empty).toHaveTextContent('Szablon do wybrania');
+    expect(empty).toHaveTextContent('Osoby do wskazania');
+    expect(empty).toHaveTextContent('Okno do ustalenia');
+  });
+
+  it('szukanie filtruje szkice po nazwie i szablonie; pusty wynik z „Pokaż wszystkie szkice”', async () => {
+    renderDrafts(drafts, '/dashboard/phishing/campaigns?status=szkice&q=kurier');
+    expect(draftRows()).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText('Szukaj szkicu po nazwie albo szablonie'), { target: { value: 'nic takiego' } });
+    await flush();
+    expect(screen.getByRole('heading', { level: 2, name: 'Brak szkiców pasujących do frazy' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Pokaż wszystkie szkice' }));
+    await flush();
+    expect(draftRows()).toHaveLength(2);
+  });
+
+  it('bez szkiców: zachęta z linkiem do kreatora; same szkice bez kampanii - zakładki zostają', async () => {
+    const { unmount } = renderDrafts([]);
+    expect(screen.getByRole('heading', { level: 2, name: 'Nie masz żadnych szkiców' })).toBeInTheDocument();
+    unmount();
+    renderDrafts([draft()], '/dashboard/phishing/campaigns', []);
+    // „Wszystkie” bez kampanii, ale ze szkicami: zakładki zostają, a pusty stan odsyła do szkiców (nie do „pokaż wszystkie”).
+    expect(segment(/^Szkice\s*\(1\)$/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Nie masz jeszcze żadnej kampanii' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pokaż wszystkie' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Pokaż szkice' }));
+    await flush();
+    expect(window.location.search).toBe('?status=szkice');
+    expect(draftRows()).toHaveLength(1);
+  });
+
+  it('„Usuń szkic”: okno potwierdzenia, DELETE, komunikat i odświeżenie; „Nie, zostaw” niczego nie wysyła', async () => {
+    fetchMock.mockResolvedValue({ ok: true, status: 204, json: async () => null });
+    renderDrafts();
+    const openMenu = () => {
+      fireEvent.click(within(draftRows()[0]).getByRole('button', { name: /Kampania wiosenna/ }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Usuń szkic' }));
+    };
+    openMenu();
+    const dialog = screen.getByRole('dialog', { name: 'Usunąć szkic kampanii?' });
+    expect(dialog).toHaveTextContent('Kampania wiosenna');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Nie, zostaw' }));
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    openMenu();
+    fireEvent.click(screen.getByRole('button', { name: 'Tak, usuń szkic' }));
+    await flush();
+    expect(fetchMock).toHaveBeenCalledWith('/api/phishing/campaign-drafts/s1', { method: 'DELETE' });
+    expect(screen.getByText('Szkic „Kampania wiosenna” usunięty.')).toHaveAttribute('role', 'status');
+    expect(routerRefresh).toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // Wiersz zniknie po odświeżeniu - fokus idzie na pole szukania.
+    await waitFor(() => expect(screen.getByLabelText('Szukaj szkicu po nazwie albo szablonie')).toHaveFocus());
+  });
+
+  it('błąd usuwania: komunikat w oknie, lista bez zmian', async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 429, json: async () => ({ message: 'Błąd serwera' }) });
+    renderDrafts();
+    fireEvent.click(within(draftRows()[0]).getByRole('button', { name: /Kampania wiosenna/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Usuń szkic' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tak, usuń szkic' }));
+    await flush();
+    expect(within(screen.getByRole('dialog')).getByRole('alert')).toHaveTextContent('Błąd serwera');
+    expect(routerRefresh).not.toHaveBeenCalled();
+  });
+
+  it('nazwa szkicu jako tekst (bez interpretacji HTML i znaków sterujących)', () => {
+    renderDrafts([draft({ name: 'Zła‮nazwa <img src=x onerror=alert(1)>' })]);
+    const row = draftRows()[0];
+    expect(row.querySelector('img')).toBeNull();
+    expect(row.textContent).not.toMatch(/‮/);
   });
 });

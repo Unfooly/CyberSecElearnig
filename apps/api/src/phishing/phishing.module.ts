@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JobsModule } from '../jobs/jobs.module';
+import { CampaignDraftsController } from './campaigns/campaign-drafts.controller';
+import { CampaignDraftsService } from './campaigns/campaign-drafts.service';
 import { CampaignReconcileService } from './campaigns/campaign-reconcile.service';
 import { CampaignSenderService } from './campaigns/campaign-sender.service';
 import { PhishingCampaignsController } from './campaigns/phishing-campaigns.controller';
@@ -26,7 +28,7 @@ import { createPhishingTransport } from './transport/transport-config';
 // (osobny transport, osobne tokeny), a maile transakcyjne wyłącznie przez EmailService.
 @Module({
   imports: [JobsModule],
-  controllers: [PhishingTemplatesController, PhishingConfigController, PhishingCampaignsController, PhishingTrackingController, PhishingResultsController],
+  controllers: [PhishingTemplatesController, PhishingConfigController, PhishingCampaignsController, CampaignDraftsController, PhishingTrackingController, PhishingResultsController],
   providers: [
     TrackingService,
     PhishingResultsService,
@@ -37,6 +39,7 @@ import { createPhishingTransport } from './transport/transport-config';
     { provide: PhishingDraftGenerator, useClass: AnthropicDraftGenerator },
     PhishingConfigService,
     PhishingCampaignsService,
+    CampaignDraftsService,
     CampaignSenderService,
     CampaignReconcileService,
     // Kolejka wysyłki za portem: BullMQ w aplikacji, atrapa w testach (bez czekania na realne opóźnienia).

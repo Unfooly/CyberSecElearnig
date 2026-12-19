@@ -324,6 +324,73 @@ describe('Skrzynka zgłoszeń (e2e)', () => {
       await request(app.getHttpServer()).get('/threat-reports/inbox/export').expect(401);
     });
 
+    it('dziennik eksportów (B-241, D-359): każdy udany eksport zostawia wpis (kto, filtry bez szukanej frazy, liczba wierszy); odmowy - nie; role, izolacja A/B, tylko dopisywanie', async () => {
+      const exportRows = (org: Org) =>
+        tenantPrisma.runInOrgContext(org.organizationId, (tx) => tx.threatReportExport.findMany({ where: { organizationId: org.organizationId }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }));
+      await insertFor(orgA, { subject: 'Faktura od Kowalskiego', status: 'THREAT', ageDays: 2 });
+      await insertFor(orgA, { subject: 'Inne zgłoszenie', status: 'NEW', ageDays: 2 });
+      const beforeA = (await exportRows(orgA)).length;
+      const beforeB = (await exportRows(orgB)).length;
+
+      await get(orgA.adminToken, `/threat-reports/inbox/export?period=90&status=THREAT&q=${encodeURIComponent('Kowalskiego')}`).expect(200);
+      await get(orgA.adminToken, '/threat-reports/inbox/export').expect(200);
+      // Odmowy (walidacja, rola, brak tokenu) niczego nie zapisują.
+      await get(orgA.adminToken, '/threat-reports/inbox/export?sort=subject').expect(400);
+      await get(orgA.people.s1.token, '/threat-reports/inbox/export').expect(403);
+      await request(app.getHttpServer()).get('/threat-reports/inbox/export').expect(401);
+
+      const added = (await exportRows(orgA)).slice(beforeA);
+      expect(added).toHaveLength(2);
+      expect(added[0]).toMatchObject({
+        organizationId: orgA.organizationId,
+        actorUserId: orgA.adminId,
+        actorEmail: orgA.adminEmail,
+        status: 'THREAT',
+        source: null,
+        period: '90',
+        searchUsed: true,
+        rowCount: 1,
+        truncated: false,
+      });
+      expect(added[1]).toMatchObject({ status: null, source: null, period: 'all', searchUsed: false, rowCount: 2, truncated: false });
+      // Szukana fraza (bywa nazwiskiem nadawcy) nie trafia do dziennika.
+      expect(JSON.stringify(added)).not.toContain('Kowalskiego');
+      // Eksport organizacji A nie tworzy wpisów w organizacji B.
+      expect((await exportRows(orgB)).length).toBe(beforeB);
+
+      // Odczyt dziennika: od najnowszych, wąski zestaw pól, tylko ORG_ADMIN.
+      const listed = await get(orgA.adminToken, '/threat-reports/inbox/exports').expect(200);
+      expect(listed.headers['cache-control']).toBe('no-store');
+      expect(listed.body.total).toBe(beforeA + 2);
+      expect(listed.body.items.slice(0, 2).map((item: { id: string }) => item.id)).toEqual([added[1].id, added[0].id]);
+      expect(Object.keys(listed.body.items[0]).sort()).toEqual(['actorEmail', 'createdAt', 'id', 'period', 'rowCount', 'searchUsed', 'source', 'status', 'truncated']);
+      await get(orgA.people['mgr-sales'].token, '/threat-reports/inbox/exports').expect(403);
+      await get(orgA.people.s1.token, '/threat-reports/inbox/exports').expect(403);
+      await request(app.getHttpServer()).get('/threat-reports/inbox/exports').expect(401);
+
+      // Izolacja A/B: administrator B nie widzi wpisów A (HTTP i RLS), nie dopisze wpisu do cudzej organizacji.
+      const addedIds = added.map((row) => row.id);
+      const forB = await get(orgB.adminToken, '/threat-reports/inbox/exports').expect(200);
+      expect(forB.body.items.filter((item: { id: string }) => addedIds.includes(item.id))).toEqual([]);
+      expect(JSON.stringify(forB.body)).not.toContain(orgA.adminEmail);
+      const seenByB = await tenantPrisma.runInOrgContext(orgB.organizationId, (tx) => tx.threatReportExport.findMany({ where: { id: { in: addedIds } }, select: { id: true } }));
+      expect(seenByB).toEqual([]);
+      await expect(
+        tenantPrisma.runInOrgContext(orgB.organizationId, (tx) =>
+          tx.threatReportExport.create({ data: { organizationId: orgA.organizationId, actorEmail: 'x@example.test', period: 'all', rowCount: 0 } }),
+        ),
+      ).rejects.toThrow();
+      // Złożone FK: autor wpisu musi należeć do tej samej organizacji.
+      await expect(
+        tenantPrisma.runInOrgContext(orgB.organizationId, (tx) =>
+          tx.threatReportExport.create({ data: { organizationId: orgB.organizationId, actorUserId: orgA.adminId, actorEmail: 'x@example.test', period: 'all', rowCount: 0 } }),
+        ),
+      ).rejects.toThrow();
+      // Tylko dopisywanie: rola aplikacji nie zmieni ani nie usunie wpisu.
+      await expect(tenantPrisma.runInOrgContext(orgA.organizationId, (tx) => tx.threatReportExport.deleteMany({ where: { id: added[0].id } }))).rejects.toThrow();
+      await expect(tenantPrisma.runInOrgContext(orgA.organizationId, (tx) => tx.threatReportExport.updateMany({ where: { id: added[0].id }, data: { rowCount: 0 } }))).rejects.toThrow();
+    });
+
     it('lista v2: izolacja A/B - szukanie, filtry i liczniki widzą wyłącznie zgłoszenia własnej organizacji', async () => {
       await insertFor(orgA, { subject: 'Tajny temat organizacji A', status: 'THREAT', source: 'OUTLOOK_ADDIN' });
       const own = await insertFor(orgB, { subject: 'Temat organizacji B', status: 'NEW' });

@@ -132,6 +132,7 @@ model Organization {
   threatReports              ThreatReport[]
   threatReportEvents         ThreatReportEvent[]
   threatReportViews          ThreatReportView[]
+  threatReportExports        ThreatReportExport[]
   userImportBatches          UserImportBatch[]
   userImportRows             UserImportRow[]
   inviteNotices              InviteNotice[]
@@ -659,6 +660,31 @@ model ThreatReportView {
 
   @@index([organizationId, reportId, createdAt])
   @@map("threat_report_views")
+}
+
+// Dziennik eksportów listy zgłoszeń (B-241, D-359): kto, kiedy, z jakimi filtrami i ile wierszy dostał. Eksport oddaje do 5000 tematów
+// i nadawców naraz, więc zostawia ślad (jak eksport wyników osobowych); to NIE jest wpis wglądu (ten oznacza dostęp do tożsamości
+// zgłaszającego, a eksport jej nie zawiera). Szukanej frazy nie zapisujemy (może być nazwiskiem nadawcy) - tylko to, że była. Wpis
+// powstaje w tej samej transakcji co odczyt. Tylko dopisywanie (REVOKE UPDATE, DELETE); actorUserId zerowane po usunięciu konta
+// (SQL-only złożone FK ON DELETE SET NULL), actorEmail to kopia z chwili eksportu.
+model ThreatReportExport {
+  id             String   @id @default(cuid())
+  organizationId String
+  actorUserId    String?
+  actorEmail     String   @db.VarChar(254)
+  // Filtry listy z chwili eksportu (null = bez filtra); period: 30/90/365/all.
+  status         String?  @db.VarChar(16)
+  source         String?  @db.VarChar(16)
+  period         String   @db.VarChar(8)
+  searchUsed     Boolean  @default(false)
+  rowCount       Int
+  truncated      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@map("threat_report_exports")
 }
 
 // Import pracowników z CSV, krok 1 (podgląd): plik jest w całości rozebrany na wiersze i zwalidowany PRZED jakimkolwiek

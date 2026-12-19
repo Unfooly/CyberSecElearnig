@@ -35,6 +35,14 @@ export class ThreatReportInboxController {
     return this.inbox.exportForAdmin(user, query);
   }
 
+  // Dziennik eksportów listy (B-241, D-359): kto, kiedy, z jakimi filtrami i ile wierszy. Przed `inbox/:id`.
+  @Get('inbox/exports')
+  @Roles(Role.ORG_ADMIN)
+  @Header('Cache-Control', 'no-store')
+  exports(@CurrentUser() user: AuthenticatedUser) {
+    return this.inbox.listExports(user);
+  }
+
   // Każdy wgląd jest audytowany (wpis w dzienniku wglądów) - limit chroni dziennik przed zalaniem odświeżaniem.
   @Get('inbox/:id')
   @Roles(Role.ORG_ADMIN)

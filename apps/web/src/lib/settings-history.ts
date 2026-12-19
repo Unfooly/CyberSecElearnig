@@ -14,7 +14,9 @@ export type SettingsHistoryKind =
   | 'TRAINING_REMINDERS'
   | 'TIMEZONE'
   | 'DEPARTMENT_DIFFICULTY'
-  | 'SSO_ENTRA';
+  | 'SSO_ENTRA'
+  | 'ORGANIZATION_NAME'
+  | 'ORGANIZATION_LOGO';
 
 type AuditValue = Record<string, unknown> | null;
 
@@ -62,6 +64,18 @@ export function describeSettingsChange(entry: SettingsHistoryEntry): { subject: 
       const from = field(before, 'timezone');
       const to = field(after, 'timezone');
       return { subject: 'Strefa czasowa', change: `${typeof from === 'string' ? from : '?'} → ${typeof to === 'string' ? to : '?'}` };
+    }
+    case 'ORGANIZATION_NAME': {
+      // Nazwy to tekst administratora - w historii renderowane wyłącznie jako tekst.
+      const from = field(before, 'name');
+      const to = field(after, 'name');
+      return { subject: 'Nazwa wyświetlana', change: `${quoted(typeof from === 'string' ? from : null, '?')} → ${quoted(typeof to === 'string' ? to : null, '?')}` };
+    }
+    case 'ORGANIZATION_LOGO': {
+      // Wpis ma tylko skrót treści: brak → jest = wgrano, jest → brak = usunięto, inny skrót = zmieniono.
+      const had = typeof field(before, 'logo') === 'string';
+      const has = typeof field(after, 'logo') === 'string';
+      return { subject: 'Logo organizacji', change: has ? (had ? 'zmieniono' : 'wgrano') : 'usunięto' };
     }
     case 'SSO_ENTRA':
       // Podłączenie/odłączenie: { connected }; przełącznik „Wymagaj”: { requireSso } (apps/api EntraSsoService).

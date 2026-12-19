@@ -106,6 +106,9 @@ const PROTECTED: Row[] = [
   // Organizacja
   { route: './organization/domain/check/route.ts', method: 'POST', body: {} },
   { route: './organization/settings/route.ts', method: 'PATCH', body: { selfJoinEnabled: true } },
+  // Logo organizacji (D-358): trasy z własną kontrolą same-origin (multipart), jak avatar.
+  { route: './organization/logo/route.ts', method: 'POST', file: true },
+  { route: './organization/logo/route.ts', method: 'DELETE' },
   // Logowanie kontem Microsoft (D-322): podłączenie dzierżawy, „Wymagaj”, odłączenie; start logowania (bez sesji, ale tylko z naszej strony).
   { route: './organization/sso/connect/start/route.ts', method: 'POST' },
   { route: './organization/sso/route.ts', method: 'PATCH', body: { requireSso: true } },

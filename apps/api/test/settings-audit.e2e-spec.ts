@@ -111,10 +111,12 @@ describe('Dziennik zmian ustawień organizacji (e2e)', () => {
     expect(entries.find((row) => row.kind === 'TIMEZONE')).toMatchObject({ oldValue: { timezone: 'Europe/Warsaw' }, newValue: { timezone: 'Europe/London' } });
     expect(entries.find((row) => row.kind === 'SELF_JOIN')).toMatchObject({ oldValue: { enabled: true }, newValue: { enabled: false } });
 
-    // Ten sam stan jeszcze raz i sama zmiana nazwy organizacji: bez wpisów.
+    // Ten sam stan jeszcze raz: bez wpisów. Zmiana nazwy organizacji ma od D-358 własny rodzaj wpisu (szczegóły: organization-logo.e2e-spec.ts).
     const again = (await auditRows(orgA)).length;
-    await request(server()).patch('/organization/settings').set(auth(orgA.adminToken)).send({ leaderboardEnabled: false, name: `Firma A ${suffix}` }).expect(200);
+    await request(server()).patch('/organization/settings').set(auth(orgA.adminToken)).send({ leaderboardEnabled: false }).expect(200);
     expect(await newEntries(orgA, again)).toEqual([]);
+    await request(server()).patch('/organization/settings').set(auth(orgA.adminToken)).send({ leaderboardEnabled: false, name: `Firma A ${suffix}` }).expect(200);
+    expect((await newEntries(orgA, again)).map((row) => row.kind)).toEqual(['ORGANIZATION_NAME']);
   });
 
   it('przypomnienia: brak wiersza = włączone, więc pierwsze wyłączenie to wpis true -> false', async () => {

@@ -11,12 +11,15 @@ import PageHeader from '@/components/ui/PageHeader';
 import Pill from '@/components/ui/Pill';
 import { NEW_CAMPAIGN_BREADCRUMBS } from './campaigns-url';
 import { DEFAULT_TIMEZONE, formatDateRange, formatDateTime, isoToZonedInput, zonedInputToIso } from '@/lib/datetime';
-import type { Audience, AudienceType, PhishingConfig, PhishingTemplate } from '@/lib/phishing-types';
+import type { Audience, AudienceType, CampaignDraft, CampaignDraftUser, PhishingConfig, PhishingTemplate } from '@/lib/phishing-types';
 import type { DepartmentOption, UserListItem, UsersListResponse } from '@/lib/users-types';
 import { plural } from '@/lib/plural';
 import { difficultyHint, type SimulationDifficulty } from '@/lib/simulation-difficulty';
 import { untrustedText } from '@/lib/untrusted-text';
-import { parseWizardDraft, parseWizardStep, WIZARD_DRAFT_KEY, WIZARD_STEP_PARAM, wizardStepSearch } from './wizard-state';
+import { parseWizardDraft, parseWizardStep, WIZARD_DRAFT_KEY, WIZARD_SERVER_DRAFT_PARAM, WIZARD_STEP_PARAM, wizardStepSearch } from './wizard-state';
+
+/** Indeks kroku „Okno wysyłki”. */
+const WINDOW_STEP = 2;
 
 // `title` - nagłówek karty kroku, `hint` - podtytuł strony „Krok N z 4 · …” (D-336, makieta „nowa kampania”).
 const STEPS = [
@@ -40,7 +43,7 @@ function frameDocument(html: string): string {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light"></head><body style="margin:0;font-family:sans-serif;font-size:14px;line-height:1.5;color:#16111e;background:#f4f1f9">${body}</body></html>`;
 }
 
-function userLabel(user: UserListItem): string {
+function userLabel(user: CampaignDraftUser): string {
   return untrustedText([user.firstName, user.lastName].filter(Boolean).join(' ')) || user.email;
 }
 
@@ -50,7 +53,13 @@ export default function CampaignWizard({
   config,
   timeZone = DEFAULT_TIMEZONE,
   initialTemplateId = null,
+  draft = null,
 }: {
+  /**
+   * Szkic z serwera (D-357, `?szkic=<id>`): kreator startuje z jego danymi, „Zapisz szkic” nadpisuje ten szkic, a uruchomienie
+   * kampanii go usuwa. Szablon i działy spoza bieżących list są pomijane.
+   */
+  draft?: CampaignDraft | null;
   templates: PhishingTemplate[];
   /** Z trudnością symulacji (D-242) - starsze API jej nie zwraca, wtedy linii podpowiedzi nie ma. */
   departments: (DepartmentOption & { simulationDifficulty?: SimulationDifficulty })[];
@@ -62,19 +71,32 @@ export default function CampaignWizard({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const startTemplate = initialTemplateId && templates.some((item) => item.id === initialTemplateId) ? initialTemplateId : null;
+  const known = (id: string | null | undefined) => (id && templates.some((item) => item.id === id) ? id : null);
+  // „Użyj” w galerii ma pierwszeństwo; potem szablon ze szkicu.
+  const startTemplate = known(initialTemplateId) ?? known(draft?.templateId);
   const [templateId, setTemplateId] = useState<string | null>(startTemplate);
-  const [name, setName] = useState('');
-  const [audienceType, setAudienceType] = useState<AudienceType>('ALL');
-  const [departmentIds, setDepartmentIds] = useState<string[]>([]);
-  const [selectedUsers, setSelectedUsers] = useState<UserListItem[]>([]);
+  const [name, setName] = useState(draft?.name ?? '');
+  const [audienceType, setAudienceType] = useState<AudienceType>(draft?.audienceType ?? 'ALL');
+  const [departmentIds, setDepartmentIds] = useState<string[]>(() =>
+    (draft?.departmentIds ?? []).filter((id) => departments.some((department) => department.id === id)),
+  );
+  const [selectedUsers, setSelectedUsers] = useState<CampaignDraftUser[]>(draft?.users ?? []);
+  // Szkic na serwerze: z adresu albo po pierwszym „Zapisz szkic” w tej wizycie.
+  const [draftId, setDraftId] = useState<string | null>(draft?.id ?? null);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [draftNotice, setDraftNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [search, setSearch] = useState('');
   const [found, setFound] = useState<UserListItem[]>([]);
   const [count, setCount] = useState<number | null>(null);
   const [countError, setCountError] = useState<string | null>(null);
   // Pola datetime-local to czas ścienny w strefie ORGANIZACJI (nie przeglądarki) - patrz lib/datetime.ts.
-  const [windowStart, setWindowStart] = useState(() => isoToZonedInput(new Date(Date.now() + 5 * 60_000), timeZone));
-  const [windowEnd, setWindowEnd] = useState(() => isoToZonedInput(new Date(Date.now() + 8 * HOUR), timeZone));
+  // Okno ze szkicu tylko w komplecie (obie daty); inaczej domyślne „od zaraz, 8 godzin”.
+  const draftWindow = draft?.windowStart && draft.windowEnd ? { start: draft.windowStart, end: draft.windowEnd } : null;
+  const [windowStart, setWindowStart] = useState(() => isoToZonedInput(draftWindow?.start ?? new Date(Date.now() + 5 * 60_000), timeZone));
+  const [windowEnd, setWindowEnd] = useState(() => isoToZonedInput(draftWindow?.end ?? new Date(Date.now() + 8 * HOUR), timeZone));
+  // Czy okno jest wyborem administratora (ze szkicu, po dojściu do kroku „Okno wysyłki” albo po zmianie pól) - samo okno domyślne
+  // „od zaraz” nie trafia do szkicu (po kilku godzinach byłoby w przeszłości, a lista nie pokazałaby „Okno do ustalenia”).
+  const [windowChosen, setWindowChosen] = useState(draftWindow !== null);
   const [acknowledged, setAcknowledged] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [launched, setLaunched] = useState(false);
@@ -144,6 +166,7 @@ export default function CampaignWizard({
 
   function goTo(index: number) {
     setReached((current) => Math.max(current, index));
+    if (index >= WINDOW_STEP) setWindowChosen(true);
     window.history.pushState(null, '', `${pathname}${wizardStepSearch(window.location.search, index)}`);
     pushedFrom.current = step;
   }
@@ -187,6 +210,11 @@ export default function CampaignWizard({
   // Szablon z „Użyj” w galerii (`?szablon=`) ma pierwszeństwo przed szkicem.
   useEffect(() => {
     if (draftLoaded) return;
+    // Szkic z serwera (D-357) jest pełniejszy i świeższy niż pamięć karty - sessionStorage go nie nadpisuje.
+    if (draft) {
+      setDraftLoaded(true);
+      return;
+    }
     try {
       const draft = parseWizardDraft(
         window.sessionStorage.getItem(WIZARD_DRAFT_KEY),
@@ -202,17 +230,20 @@ export default function CampaignWizard({
       // brak dostępu do sessionStorage (tryb prywatny, blokada) - kreator działa bez szkicu
     }
     setDraftLoaded(true);
-  }, [departments, draftLoaded, startTemplate, templates]);
+  }, [departments, draft, draftLoaded, startTemplate, templates]);
 
+  // Kreator ze szkicem na serwerze (wczytanym albo właśnie zapisanym, D-357) nie używa pamięci karty i ją czyści: inaczej wybory
+  // szkicu trafiłyby do następnej „Nowej kampanii” (wyjście po zapisie nie pyta o potwierdzenie, więc nic by ich nie usunęło).
   const draftJson = JSON.stringify({ templateId, audienceType, departmentIds });
   useEffect(() => {
     if (!draftLoaded || launched) return;
     try {
-      window.sessionStorage.setItem(WIZARD_DRAFT_KEY, draftJson);
+      if (draftId) window.sessionStorage.removeItem(WIZARD_DRAFT_KEY);
+      else window.sessionStorage.setItem(WIZARD_DRAFT_KEY, draftJson);
     } catch {
       // jw.
     }
-  }, [draftJson, draftLoaded, launched]);
+  }, [draftId, draftJson, draftLoaded, launched]);
 
   // Ostrzeżenie przy wyjściu z niezapisanymi zmianami: zamknięcie/odświeżenie karty (beforeunload) i linki w aplikacji (klik w <a> poza
   // kreatorem). Kroki kreatora to wpisy historii tej samej strony - ich nie blokujemy.
@@ -342,6 +373,8 @@ export default function CampaignWizard({
           windowStart: startDate.toISOString(),
           windowEnd: endDate.toISOString(),
           acknowledged: true,
+          // Uruchomienie ze szkicu usuwa szkic po stronie API (w tej samej transakcji co kampania).
+          ...(draftId ? { draftId } : {}),
         }),
       });
       const data = await response.json().catch(() => null);
@@ -360,6 +393,50 @@ export default function CampaignWizard({
       setError('Nie udało się połączyć z serwerem. Spróbuj ponownie później.');
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  /**
+   * „Zapisz szkic” (D-357): bieżące wybory na serwer - bez walidacji kroków (szkic może być niepełny). Okno tylko, gdy obie daty są
+   * poprawne. Po zapisie wyjście z kreatora nie ostrzega o utracie danych (do następnej zmiany).
+   */
+  async function saveDraft() {
+    if (savingDraft || submitting) return;
+    setSavingDraft(true);
+    setDraftNotice(null);
+    const windowOk = windowChosen && Number.isFinite(startDate.getTime()) && Number.isFinite(endDate.getTime());
+    try {
+      const response = await fetch(draftId ? `/api/phishing/campaign-drafts/${draftId}` : '/api/phishing/campaign-drafts', {
+        method: draftId ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: name.trim(),
+          templateId: template?.id ?? null,
+          audience,
+          windowStart: windowOk ? startDate.toISOString() : null,
+          windowEnd: windowOk ? endDate.toISOString() : null,
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || typeof data?.id !== 'string') {
+        const message = Array.isArray(data?.message) ? data.message.join(' ') : data?.message;
+        setDraftNotice({ kind: 'error', text: typeof message === 'string' && message ? message : 'Nie udało się zapisać szkicu. Spróbuj ponownie za chwilę.' });
+        return;
+      }
+      if (!draftId) {
+        // Pierwszy zapis: szkic trafia do adresu (bez nowego wpisu historii) - odświeżenie wczyta go z serwera, zamiast zgubić
+        // nazwę i okno, a kolejne „Zapisz szkic” nie założy duplikatu.
+        const params = new URLSearchParams(window.location.search);
+        params.set(WIZARD_SERVER_DRAFT_PARAM, data.id);
+        window.history.replaceState(null, '', `${pathname}?${params.toString()}`);
+      }
+      setDraftId(data.id);
+      setDirty(false);
+      setDraftNotice({ kind: 'ok', text: 'Szkic zapisany. Znajdziesz go w zakładce „Szkice” na liście kampanii.' });
+    } catch {
+      setDraftNotice({ kind: 'error', text: 'Nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie.' });
+    } finally {
+      setSavingDraft(false);
     }
   }
 
@@ -383,7 +460,7 @@ export default function CampaignWizard({
       {/* Nagłówek w kreatorze (D-336): podtytuł zależy od kroku. „Wszystkie kampanie” to zwykły link - przy niezapisanych danych łapie
           go ostrzeżenie o wyjściu (nasłuch kliknięć w <a> poniżej). */}
       <PageHeader
-        title="Nowa kampania"
+        title={draftId ? 'Szkic kampanii' : 'Nowa kampania'}
         breadcrumbs={NEW_CAMPAIGN_BREADCRUMBS}
         subtitle={`Krok ${step + 1} z ${STEPS.length} · ${STEPS[step].hint}`}
         actions={
@@ -691,11 +768,11 @@ export default function CampaignWizard({
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className={FIELD_LABEL}>
                   Początek okna
-                  <input type="datetime-local" value={windowStart} onChange={(event) => setWindowStart(event.target.value)} className={FIELD} />
+                  <input type="datetime-local" value={windowStart} onChange={(event) => { setWindowChosen(true); setWindowStart(event.target.value); }} className={FIELD} />
                 </label>
                 <label className={FIELD_LABEL}>
                   Koniec okna
-                  <input type="datetime-local" value={windowEnd} onChange={(event) => setWindowEnd(event.target.value)} className={FIELD} />
+                  <input type="datetime-local" value={windowEnd} onChange={(event) => { setWindowChosen(true); setWindowEnd(event.target.value); }} className={FIELD} />
                 </label>
               </div>
               {!windowValid && <p className="text-sm text-danger">Okno musi trwać od 10 minut do 30 dni i kończyć się w przyszłości.</p>}
@@ -739,7 +816,19 @@ export default function CampaignWizard({
           {/* Przyciski kroku w stopce karty formularza (D-314, decyzja właściciela 2026-12-12; stopka D-336): przed ramkami podglądu
               w kolejności Tab, poza regionem uzupełniającym. Wstecz neutralny, krok dalej / uruchomienie - jedyny pełny fiolet. Na
               telefonie po równo na całą szerokość. */}
+          {/* Wynik „Zapisz szkic” (D-357) nad przyciskami; region zawsze w DOM, żeby czytnik ogłosił zmianę. */}
+          <p
+            role="status"
+            aria-live="polite"
+            className={draftNotice ? `mx-5 mb-4 rounded-btn px-3 py-2 text-sm font-semibold sm:mx-8 ${draftNotice.kind === 'ok' ? 'bg-success-soft text-success-ink' : 'bg-danger-soft text-danger-ink'}` : 'sr-only'}
+          >
+            {draftNotice?.text ?? ''}
+          </p>
           <div className="flex flex-wrap justify-end gap-3 border-t border-border px-5 py-4 sm:px-8 [&>*]:flex-1 sm:[&>*]:flex-none" data-testid="wizard-actions">
+            {/* Po lewej, z dala od głównej akcji kroku; na telefonie w pierwszym rzędzie na całą szerokość. */}
+            <Button variant="ghost" size="lg" onClick={() => void saveDraft()} disabled={savingDraft || submitting} className="max-sm:basis-full sm:mr-auto">
+              {savingDraft ? 'Zapisywanie…' : 'Zapisz szkic'}
+            </Button>
             {step > 0 && (
               <Button variant="secondary" size="lg" onClick={goBack} disabled={submitting}>
                 Wstecz

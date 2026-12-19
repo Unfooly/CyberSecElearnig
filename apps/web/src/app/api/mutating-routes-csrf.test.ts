@@ -122,6 +122,10 @@ const PROTECTED: Row[] = [
   } },
   { route: './phishing/campaigns/audience/route.ts', method: 'POST', body: { audience: { type: 'DEPARTMENTS', departmentIds: ['d1'] } } },
   { route: './phishing/campaigns/[id]/cancel/route.ts', method: 'POST', params: { id: 'k1' } },
+  // Szkice kampanii (D-357).
+  { route: './phishing/campaign-drafts/route.ts', method: 'POST', body: { name: 'Szkic' } },
+  { route: './phishing/campaign-drafts/[id]/route.ts', method: 'PUT', params: { id: 's1' }, body: { name: 'Szkic' } },
+  { route: './phishing/campaign-drafts/[id]/route.ts', method: 'DELETE', params: { id: 's1' } },
   { route: './phishing/results/settings/personal-results/route.ts', method: 'POST', body: { enabled: true } },
   { route: './phishing/templates/preview/route.ts', method: 'POST', body: { subject: 'x', bodyHtml: '<p>x</p>', landingHtml: '<p>x</p>' } },
   { route: './phishing/templates/[id]/clone/route.ts', method: 'POST', params: { id: 't1' }, body: {} },

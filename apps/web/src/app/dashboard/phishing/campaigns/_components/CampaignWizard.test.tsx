@@ -4,7 +4,7 @@ import { cloneElement, Fragment, isValidElement, type ReactElement, type ReactNo
 import CampaignWizard from './CampaignWizard';
 import { parseWizardDraft, parseWizardStep, WIZARD_DRAFT_KEY, wizardStepSearch } from './wizard-state';
 import { NEW_CAMPAIGN_FIRST_STEP } from './campaigns-url';
-import type { PhishingConfig, PhishingTemplate } from '@/lib/phishing-types';
+import type { CampaignDraft, PhishingConfig, PhishingTemplate } from '@/lib/phishing-types';
 
 // Krok w adresie (D-296): useSearchParams czyta window.location, a pushState/replaceState ponownie renderują kreator - jak Next 14.2,
 // który synchronizuje useSearchParams z natywną historią.
@@ -485,6 +485,162 @@ describe('CampaignWizard', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
     expect(screen.getByRole('heading', { name: 'Krok 3 z 4: Okno wysyłki' })).toBeInTheDocument();
     expect(screen.getByText(/od 10 minut do 30 dni/, { selector: 'p.text-danger' })).toBeInTheDocument();
+  });
+
+  describe('szkic na serwerze (D-357)', () => {
+    const draft: CampaignDraft = {
+      id: 'szkic1',
+      name: 'Kampania wiosenna',
+      templateId: 't1',
+      audienceType: 'DEPARTMENTS',
+      departmentIds: ['d2', 'usuniety-dzial'],
+      users: [],
+      windowStart: '2027-03-01T08:00:00.000Z',
+      windowEnd: '2027-03-01T16:00:00.000Z',
+      updatedAt: '2027-02-01T10:00:00.000Z',
+    };
+    const draftCalls = () => fetchMock.mock.calls.filter(([url]) => String(url).startsWith('/api/phishing/campaign-drafts'));
+
+    it('„Zapisz szkic” bez kompletu danych: POST z bieżącymi wyborami, potem PUT na ten sam szkic; komunikat w regionie status', async () => {
+      fetchMock.mockImplementation(async (url: string) => (url === '/api/phishing/campaigns/audience' ? okJson({ count: 5, limit: 5000 }) : okJson({ id: 'szkic9' })));
+      render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
+      fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: '  Robocza  ' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Zapisz szkic' }));
+
+      expect(await screen.findByText(/Szkic zapisany/)).toHaveAttribute('role', 'status');
+      const [url, init] = draftCalls()[0];
+      expect([url, init.method]).toEqual(['/api/phishing/campaign-drafts', 'POST']);
+      // Okno domyślne („od zaraz”) nie jest wyborem administratora - do szkicu nie trafia.
+      expect(JSON.parse(init.body)).toEqual({ name: 'Robocza', templateId: null, audience: { type: 'ALL' }, windowStart: null, windowEnd: null });
+      // Pierwszy zapis: szkic w adresie (odświeżenie go wczyta), tytuł „Szkic kampanii”, pamięć karty wyczyszczona.
+      expect(window.location.search).toBe('?szkic=szkic9');
+      expect(screen.getByRole('heading', { level: 1, name: 'Szkic kampanii' })).toBeInTheDocument();
+      expect(window.sessionStorage.getItem(WIZARD_DRAFT_KEY)).toBeNull();
+
+      fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Zapisz szkic' }));
+      await waitFor(() => expect(draftCalls()).toHaveLength(2));
+      const [secondUrl, secondInit] = draftCalls()[1];
+      expect([secondUrl, secondInit.method]).toEqual(['/api/phishing/campaign-drafts/szkic9', 'PUT']);
+      expect(JSON.parse(secondInit.body)).toMatchObject({ name: 'Robocza', templateId: 't1' });
+    });
+
+    it('po zapisie wyjście nie ostrzega (do następnej zmiany); okno trafia do szkicu po dojściu do kroku 3; adres zachowuje krok', async () => {
+      const leaving = () => {
+        const event = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      fetchMock.mockImplementation(async (url: string) => (url === '/api/phishing/campaigns/audience' ? okJson({ count: 5, limit: 5000 }) : okJson({ id: 'szkic9' })));
+      render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
+      fireEvent.change(screen.getByLabelText('Nazwa kampanii'), { target: { value: 'Jesień' } });
+      fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));
+      expect(leaving()).toBe(true);
+      fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
+      await waitFor(() => expect(screen.getByText('Odbiorców: 5')).toBeInTheDocument());
+      fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
+
+      fireEvent.click(screen.getByRole('button', { name: 'Zapisz szkic' }));
+      await screen.findByText(/Szkic zapisany/);
+      const body = JSON.parse(draftCalls()[0][1].body);
+      expect(body.windowStart).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+      expect(body.windowEnd).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+      expect(window.location.search).toBe('?krok=3&szkic=szkic9');
+      expect(screen.getByRole('heading', { name: 'Krok 3 z 4: Okno wysyłki' })).toBeInTheDocument();
+      expect(leaving()).toBe(false);
+
+      fireEvent.change(screen.getByLabelText('Koniec okna'), { target: { value: '2031-01-01T10:00' } });
+      expect(leaving()).toBe(true);
+    });
+
+    it('wybory szkicu nie przechodzą do następnej „Nowej kampanii” przez pamięć karty', () => {
+      window.sessionStorage.setItem(WIZARD_DRAFT_KEY, JSON.stringify({ templateId: 't1', audienceType: 'DEPARTMENTS', departmentIds: ['d1'] }));
+      const { unmount } = render(<CampaignWizard templates={[template]} departments={departments} config={config} draft={draft} />);
+      expect(window.sessionStorage.getItem(WIZARD_DRAFT_KEY)).toBeNull();
+      unmount();
+
+      originalReplace(null, '', '/dashboard/phishing/campaigns/new');
+      render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
+      expect(screen.getByRole('heading', { level: 1, name: 'Nowa kampania' })).toBeInTheDocument();
+      expect(screen.getByLabelText('Nazwa kampanii')).toHaveValue('');
+      expect(screen.getByRole('radio', { name: /Przesyłka kurierska/ })).not.toBeChecked();
+    });
+
+    it('błąd zapisu szkicu: komunikat z API, kreator zostaje, kolejny zapis znów POST', async () => {
+      fetchMock.mockImplementation(async (url: string) =>
+        url === '/api/phishing/campaigns/audience' ? okJson({ count: 5, limit: 5000 }) : { ok: false, json: async () => ({ message: 'Można mieć najwyżej 20 szkiców kampanii. Usuń niepotrzebny szkic.' }) },
+      );
+      render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Zapisz szkic' }));
+      expect(await screen.findByText(/najwyżej 20 szkiców/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Zapisz szkic' }));
+      await waitFor(() => expect(draftCalls()).toHaveLength(2));
+      expect(draftCalls()[1][1].method).toBe('POST');
+    });
+
+    it('wczytany szkic: pola z serwera (usunięty dział pominięty), tytuł „Szkic kampanii”, pamięć karty go nie nadpisuje', async () => {
+      window.sessionStorage.setItem(WIZARD_DRAFT_KEY, JSON.stringify({ templateId: null, audienceType: 'ALL', departmentIds: ['d1'] }));
+      render(<CampaignWizard templates={[template]} departments={departments} config={config} draft={draft} timeZone="Europe/Warsaw" />);
+      expect(screen.getByRole('heading', { level: 1, name: 'Szkic kampanii' })).toBeInTheDocument();
+      expect(screen.getByLabelText('Nazwa kampanii')).toHaveValue('Kampania wiosenna');
+      expect(screen.getByRole('radio', { name: /Przesyłka kurierska/ })).toBeChecked();
+
+      fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
+      expect(screen.getByRole('radio', { name: 'Wybrane działy' })).toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'IT' })).toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'Sprzedaż' })).not.toBeChecked();
+      await waitFor(() => expect(screen.getByText('Odbiorców: 5')).toBeInTheDocument());
+      fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
+      expect(screen.getByLabelText('Początek okna')).toHaveValue('2027-03-01T09:00');
+      expect(screen.getByLabelText('Koniec okna')).toHaveValue('2027-03-01T17:00');
+
+      // Zapis od razu nadpisuje wczytany szkic.
+      fireEvent.click(screen.getByRole('button', { name: 'Zapisz szkic' }));
+      await waitFor(() => expect(draftCalls()).toHaveLength(1));
+      expect([draftCalls()[0][0], draftCalls()[0][1].method]).toEqual(['/api/phishing/campaign-drafts/szkic1', 'PUT']);
+      expect(JSON.parse(draftCalls()[0][1].body).audience).toEqual({ type: 'DEPARTMENTS', departmentIds: ['d2'] });
+    });
+
+    it('wskazane osoby ze szkicu są wybrane; szablon spoza listy i niepełne okno są pomijane', () => {
+      render(
+        <CampaignWizard
+          templates={[template]}
+          departments={departments}
+          config={config}
+          draft={{ ...draft, templateId: 'usuniety', audienceType: 'USERS', departmentIds: [], users: [{ id: 'u1', email: 'ola@firma-demo.test', firstName: 'Ola', lastName: 'Nowak' }], windowEnd: null }}
+        />,
+      );
+      expect(screen.getByRole('radio', { name: /Przesyłka kurierska/ })).not.toBeChecked();
+      fireEvent.click(screen.getByRole('radio', { name: /Przesyłka kurierska/ }));
+      fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
+      expect(screen.getByRole('radio', { name: 'Wskazane osoby' })).toBeChecked();
+      expect(screen.getByText('Wybrane (1)')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Usuń ola@firma-demo.test' })).toBeInTheDocument();
+    });
+
+    it('uruchomienie kampanii ze szkicu wysyła draftId (API usuwa szkic); bez szkicu pola nie ma', async () => {
+      const { unmount } = render(<CampaignWizard templates={[template]} departments={departments} config={config} draft={{ ...draft, audienceType: 'ALL', departmentIds: [], windowStart: null, windowEnd: null }} />);
+      fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
+      await waitFor(() => expect(screen.getByText('Odbiorców: 5')).toBeInTheDocument());
+      fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
+      fireEvent.click(screen.getByRole('button', { name: /^Dalej/ }));
+      fireEvent.click(screen.getByRole('checkbox', { name: /Rozumiem/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Uruchom kampanię' }));
+      await waitFor(() => expect(pushMock).toHaveBeenCalled());
+      const launchCall = fetchMock.mock.calls.find(([url]) => url === '/api/phishing/campaigns');
+      expect(JSON.parse(launchCall![1].body)).toMatchObject({ name: 'Kampania wiosenna', draftId: 'szkic1' });
+      unmount();
+
+      fetchMock.mockClear();
+      pushMock.mockReset();
+      originalReplace(null, '', '/dashboard/phishing/campaigns/new');
+      render(<CampaignWizard templates={[template]} departments={departments} config={config} />);
+      await goToLaunchStep();
+      fireEvent.click(screen.getByRole('checkbox', { name: /Rozumiem/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Uruchom kampanię' }));
+      await waitFor(() => expect(pushMock).toHaveBeenCalled());
+      expect(JSON.parse(fetchMock.mock.calls.find(([url]) => url === '/api/phishing/campaigns')![1].body)).not.toHaveProperty('draftId');
+    });
   });
 });
 

@@ -6,6 +6,8 @@ import type { AudienceType } from '@/lib/phishing-types';
 
 export const WIZARD_STEP_COUNT = 4;
 export const WIZARD_STEP_PARAM = 'krok';
+/** Szkic z serwera otwarty w kreatorze (D-357): `?szkic=<id>` - czyta go strona kreatora, dopisuje pierwszy „Zapisz szkic”. */
+export const WIZARD_SERVER_DRAFT_PARAM = 'szkic';
 export const WIZARD_DRAFT_KEY = 'unfooly:kreator-kampanii';
 
 /** `?krok=N` (1..4) -> indeks kroku 0..3; wszystko inne -> 0. */

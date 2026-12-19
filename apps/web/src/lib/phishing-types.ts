@@ -68,6 +68,84 @@ export const TEMPLATE_EDITABLE_FIELDS = ['name', 'subject', 'senderName', 'sende
 export type CampaignStatus = 'SCHEDULED' | 'RUNNING' | 'COMPLETED' | 'CANCELLED';
 export type AudienceType = 'ALL' | 'DEPARTMENTS' | 'USERS';
 
+/** Szkic kampanii na liście (D-357, `GET /phishing/campaign-drafts`): bez osób - same liczby. */
+export interface CampaignDraftListItem {
+  id: string;
+  name: string;
+  templateId: string | null;
+  templateName: string | null;
+  audienceType: AudienceType;
+  departmentCount: number;
+  userCount: number;
+  windowStart: string | null;
+  windowEnd: string | null;
+  updatedAt: string;
+}
+
+/** Osoba wskazana w szkicu - tyle, ile kreator pokazuje przy wyborze. */
+export interface CampaignDraftUser {
+  id: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+}
+
+/** Szkic kampanii do wczytania w kreatorze (`GET /phishing/campaign-drafts/:id`). */
+export interface CampaignDraft {
+  id: string;
+  name: string;
+  templateId: string | null;
+  audienceType: AudienceType;
+  departmentIds: string[];
+  users: CampaignDraftUser[];
+  windowStart: string | null;
+  windowEnd: string | null;
+  updatedAt: string;
+}
+
+const DRAFT_AUDIENCES: readonly string[] = ['ALL', 'DEPARTMENTS', 'USERS'];
+const isNullableString = (value: unknown): value is string | null => value === null || typeof value === 'string';
+
+/** Kształt szkicu z API (strona serwerowa kreatora nie ufa odpowiedzi na słowo). */
+export function isCampaignDraft(value: unknown): value is CampaignDraft {
+  const draft = value as CampaignDraft | null;
+  return (
+    typeof draft === 'object' &&
+    draft !== null &&
+    typeof draft.id === 'string' &&
+    typeof draft.name === 'string' &&
+    isNullableString(draft.templateId) &&
+    DRAFT_AUDIENCES.includes(draft.audienceType) &&
+    Array.isArray(draft.departmentIds) &&
+    draft.departmentIds.every((id) => typeof id === 'string') &&
+    Array.isArray(draft.users) &&
+    draft.users.every((user) => typeof user?.id === 'string' && typeof user.email === 'string' && isNullableString(user.firstName) && isNullableString(user.lastName)) &&
+    isNullableString(draft.windowStart) &&
+    isNullableString(draft.windowEnd)
+  );
+}
+
+export function isCampaignDraftList(value: unknown): value is CampaignDraftListItem[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (item: CampaignDraftListItem | null) =>
+        typeof item === 'object' &&
+        item !== null &&
+        typeof item.id === 'string' &&
+        typeof item.name === 'string' &&
+        isNullableString(item.templateId) &&
+        isNullableString(item.templateName) &&
+        DRAFT_AUDIENCES.includes(item.audienceType) &&
+        typeof item.departmentCount === 'number' &&
+        typeof item.userCount === 'number' &&
+        isNullableString(item.windowStart) &&
+        isNullableString(item.windowEnd) &&
+        typeof item.updatedAt === 'string',
+    )
+  );
+}
+
 export interface CampaignCounts {
   total: number;
   pending: number;

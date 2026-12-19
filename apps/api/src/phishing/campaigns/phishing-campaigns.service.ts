@@ -190,6 +190,10 @@ export class PhishingCampaignsService {
         scheduledAt: times[index],
       }));
       await tx.phishingCampaignRecipient.createMany({ data: rows });
+      // Kampania uruchomiona ze szkicu (D-357): szkic znika razem z jej powstaniem. Warunek po organizacji; nieznany szkic = nic.
+      if (dto.draftId) {
+        await tx.phishingCampaignDraft.deleteMany({ where: { id: dto.draftId, organizationId } });
+      }
       return { campaign: created, scheduled: rows.map((row) => ({ recipientId: row.id, scheduledAt: row.scheduledAt })) };
     }, CREATE_TRANSACTION_OPTIONS));
 

@@ -5,6 +5,7 @@ import { API_URL } from '@/lib/config';
 import { adminInboxQuery, inboxQuery } from '@/lib/threat-report-routes';
 import { GET as list } from './route';
 import { GET as exportList } from './export/route';
+import { GET as exportHistory } from './exports/route';
 import { GET as detail } from './[id]/route';
 import { POST as changeStatus } from './[id]/status/route';
 import { POST as addNote } from './[id]/notes/route';
@@ -61,6 +62,17 @@ describe('BFF /api/threat-reports/inbox*', () => {
     expect(adminInboxQuery(getRequest('?source=EMAIL&period=7&sort=subject&reporter=x'))).toBe('');
     // Widok kierownika nie przekazuje nowych parametrów (API by je odrzuciło).
     expect(inboxQuery(getRequest('?q=x&source=WEB&period=30&sort=status'))).toBe('');
+  });
+
+  it('dziennik eksportów (D-359): stała ścieżka bez parametrów, token z cookie; bez cookie 401 bez wołania API', async () => {
+    await exportHistory();
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API_URL}/threat-reports/inbox/exports`);
+    expect(fetchMock.mock.calls[0][1]).toEqual(expect.objectContaining({ headers: expect.objectContaining({ Authorization: 'Bearer tok' }) }));
+
+    fetchMock.mockClear();
+    mockSession(undefined);
+    expect((await exportHistory()).status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('eksport (D-355): stała ścieżka, filtry z allowlisty bez stronicowania; bez cookie 401 bez wołania API', async () => {

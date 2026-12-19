@@ -4,6 +4,7 @@ import { cookies, headers } from 'next/headers';
 import { API_URL } from '@/lib/config';
 import { adminInboxQuery, inboxQuery } from '@/lib/threat-report-routes';
 import { GET as list } from './route';
+import { GET as exportList } from './export/route';
 import { GET as detail } from './[id]/route';
 import { POST as changeStatus } from './[id]/status/route';
 import { POST as addNote } from './[id]/notes/route';
@@ -60,6 +61,21 @@ describe('BFF /api/threat-reports/inbox*', () => {
     expect(adminInboxQuery(getRequest('?source=EMAIL&period=7&sort=subject&reporter=x'))).toBe('');
     // Widok kierownika nie przekazuje nowych parametrów (API by je odrzuciło).
     expect(inboxQuery(getRequest('?q=x&source=WEB&period=30&sort=status'))).toBe('');
+  });
+
+  it('eksport (D-355): stała ścieżka, filtry z allowlisty bez stronicowania; bez cookie 401 bez wołania API', async () => {
+    await exportList(new NextRequest('http://localhost:3000/api/threat-reports/inbox/export?status=SAFE&page=3&pageSize=100&q=faktura&sort=triage&period=90&evil=1'));
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API_URL}/threat-reports/inbox/export?status=SAFE&q=faktura&period=90&sort=triage`);
+    expect(fetchMock.mock.calls[0][1]).toEqual(expect.objectContaining({ headers: expect.objectContaining({ Authorization: 'Bearer tok' }) }));
+
+    fetchMock.mockClear();
+    await exportList(new NextRequest('http://localhost:3000/api/threat-reports/inbox/export'));
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API_URL}/threat-reports/inbox/export`);
+
+    fetchMock.mockClear();
+    mockSession(undefined);
+    expect((await exportList(new NextRequest('http://localhost:3000/api/threat-reports/inbox/export'))).status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('lista przekazuje przefiltrowane zapytanie', async () => {

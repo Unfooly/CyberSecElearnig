@@ -2384,6 +2384,13 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 - Akceptacja: wpis z id administratora, liczbą odbiorców i listą kursów (bez danych pracowników); administrator widzi, że wysyłka się nie
   powiodła, i może ją ponowić.
 
+### B-241 Zgłoszenia: ślad eksportu listy w dzienniku (D-355)
+- Etykiety: `P2`, `security` · Źródło: przegląd bezpieczeństwa D-355
+- Opis: `GET /threat-reports/inbox/export` oddaje do 5000 tematów i nadawców naraz i nie zostawia śladu (eksport wyników kampanii jest
+  zapisywany). Przejęta sesja administratora albo odchodzący administrator wynosi listę bez wiedzy organizacji. Wpis wymaga nowej tabeli
+  albo rodzaju zdarzenia (migracja); nie może to być wpis wglądu, bo ten oznacza dostęp do tożsamości zgłaszającego.
+- Akceptacja: wpis „eksport” (kto, kiedy, filtry, liczba wierszy) widoczny dla administratorów organizacji; test izolacji A/B.
+
 ### B-240 Szablony: kategoria i trudność własnych szablonów oraz szkice kampanii (D-353, D-354)
 - Etykiety: `P3`, `enhancement` · Źródło: makiety właściciela z 2026-12-16
 - Opis: (1) kategorię i trudność mają tylko szablony globalne i ich kopie (stałe w API); szablon napisany od zera albo ze zrzutu maila

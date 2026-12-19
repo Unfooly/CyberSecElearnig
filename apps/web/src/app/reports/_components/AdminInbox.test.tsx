@@ -12,6 +12,8 @@ const pushMock = vi.fn();
 const replaceMock = vi.fn();
 const later = () => void Promise.resolve().then(() => act(() => rerenderApp()));
 const routerPush = vi.fn();
+const downloadCsv = vi.fn();
+vi.mock('@/lib/csv', async (original) => ({ ...(await original<typeof import('@/lib/csv')>()), downloadCsv: (...args: unknown[]) => downloadCsv(...args) }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: routerPush }),
   usePathname: () => '/reports',
@@ -70,15 +72,16 @@ beforeEach(() => {
 afterEach(() => {
   window.history.pushState = originalPush;
   window.history.replaceState = originalReplace;
+  downloadCsv.mockReset();
   vi.unstubAllGlobals();
 });
 
 describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
-  it('domyślnie: okres 90 dni, najnowsze; kafelki z liczbami; tabela bez kolumny zgłaszającego', async () => {
+  it('domyślnie: okres 90 dni, do weryfikacji na górze; kafelki z liczbami; tabela bez kolumny zgłaszającego', async () => {
     renderInbox();
     await screen.findAllByTestId('report-row');
     expect(apiParams().get('period')).toBe('90');
-    expect(apiParams().get('sort')).toBe('-createdAt');
+    expect(apiParams().get('sort')).toBe('triage');
     expect(apiParams().get('page')).toBe('1');
     expect(apiParams().get('pageSize')).toBe('25');
 
@@ -87,8 +90,10 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     expect(within(tiles).getByRole('button', { name: /Wszystkie\s*\(7\)/ })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('heading', { level: 1, name: 'Zgłoszenia' })).toBeInTheDocument();
     const headers = screen.getAllByRole('columnheader').map((header) => header.textContent);
-    expect(headers).toEqual(['Wiadomość', 'Źródło', 'Zgłoszono', 'Status', 'Akcje']);
-    expect(screen.getAllByRole('columnheader')[2]).toHaveAttribute('aria-sort', 'descending');
+    // Pierwsza kolumna to pole „Zaznacz wszystkie”; kolumny „Zgłaszający” z makiety nie ma (tożsamość tylko w audytowanych szczegółach).
+    expect(headers).toEqual(['', 'Wiadomość', 'Źródło', 'Zgłoszono', 'Status', 'Akcje']);
+    // Domyślna kolejność to dwie grupy, nie sortowanie po dacie - czytnik nie dostaje „malejąco”.
+    expect(screen.getAllByRole('columnheader')[3]).toHaveAttribute('aria-sort', 'none');
     const row = screen.getAllByTestId('report-row')[0];
     expect(within(row).getByRole('link', { name: 'Podejrzana faktura' })).toHaveAttribute('href', '/reports/r1');
     expect(row).toHaveTextContent('Przycisk w Outlooku');
@@ -122,12 +127,92 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     await screen.findAllByTestId('report-row');
     expect(Object.fromEntries(apiParams())).toEqual({ page: '2', pageSize: '50', period: 'all', sort: 'status', status: 'THREAT', q: 'faktura', source: 'OUTLOOK_ADDIN' });
     expect(screen.getByLabelText('Szukaj po temacie lub nadawcy')).toHaveValue('faktura');
-    expect(screen.getAllByRole('columnheader')[3]).toHaveAttribute('aria-sort', 'ascending');
+    expect(screen.getAllByRole('columnheader')[4]).toHaveAttribute('aria-sort', 'ascending');
 
     fetchMock.mockClear();
     renderInbox('/reports?status=xyz&okres=7&sort=temat&strona=-1&ile=1000');
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(Object.fromEntries(apiParams())).toEqual({ page: '1', pageSize: '25', period: '90', sort: '-createdAt' });
+    expect(Object.fromEntries(apiParams())).toEqual({ page: '1', pageSize: '25', period: '90', sort: 'triage' });
+    // Stary link z czystym sortowaniem po dacie działa dalej.
+    fetchMock.mockClear();
+    renderInbox('/reports?sort=-zgloszono');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(apiParams().get('sort')).toBe('-createdAt');
+  });
+
+  it('D-355: zgłoszenia do weryfikacji wyróżnione, „Analizuj” fioletowe, rozstrzygnięte ze „Szczegóły”; źródło z ikoną; bez linku na cały wiersz', async () => {
+    fetchMock.mockResolvedValue(ok(inbox([item({ status: 'IN_REVIEW' }), item({ id: 'r2', status: 'SAFE', subject: 'Druga', source: 'WEB' })])));
+    renderInbox();
+    const [open, closed] = await screen.findAllByTestId('report-row');
+    expect(open.className).toContain('bg-warning-soft');
+    expect(closed.className).not.toContain('bg-warning-soft');
+    const analyze = within(open).getByRole('link', { name: 'Analizuj: Podejrzana faktura' });
+    expect(analyze).toHaveAttribute('href', '/reports/r1');
+    expect(analyze.className).toContain('bg-accent-solid');
+    const details = within(closed).getByRole('link', { name: 'Szczegóły: Druga' });
+    expect(details).toHaveAttribute('href', '/reports/r2');
+    expect(details.className).not.toContain('bg-accent-solid');
+    // Źródło dwa razy w drzewie: kolumna z ikoną (od 1360 px) i linia pod tematem (węziej) - widoczność przełącza CSS.
+    expect(within(open).getAllByText('Przycisk w Outlooku').some((node) => node.querySelector('svg'))).toBe(true);
+    expect(within(open).getByRole('link', { name: 'Podejrzana faktura' }).className).not.toContain('after:absolute');
+  });
+
+  it('D-355: zaznaczenie wierszy daje pasek z „Pobierz CSV” (bez zapytania do API); zmiana filtra czyści zaznaczenie', async () => {
+    renderInbox();
+    await screen.findAllByTestId('report-row');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Zaznacz: Druga' }));
+    const bar = screen.getByRole('group', { name: 'Zaznaczone zgłoszenia' });
+    expect(bar).toHaveTextContent('Zaznaczono: 1 zgłoszenie');
+    fetchMock.mockClear();
+    fireEvent.click(within(bar).getByRole('button', { name: 'Pobierz CSV' }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    const [filename, csv] = downloadCsv.mock.calls[0] as [string, string];
+    expect(filename).toMatch(/^zgloszenia-\d{4}-\d{2}-\d{2}\.csv$/);
+    const lines = csv.trim().split('\r\n');
+    expect(lines[0].replace(/^\uFEFF/, '')).toBe('Temat,Nadawca,Domena nadawcy,Źródło,Zgłoszono,Status');
+    expect(lines.slice(1)).toEqual(['Druga,ksiegowosc@obcadomena.example,obcadomena.example,Formularz w panelu,"1 sty 2027, 11:00",Zagrożenie']);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Zaznacz wszystkie na tej stronie' }));
+    expect(screen.getByRole('group', { name: 'Zaznaczone zgłoszenia' })).toHaveTextContent('Zaznaczono: 2 zgłoszenia');
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Filtr statusu' })).getByRole('button', { name: /Zagrożenie/ }));
+    await flush();
+    expect(screen.queryByRole('group', { name: 'Zaznaczone zgłoszenia' })).toBeNull();
+  });
+
+  it('D-355: „Eksportuj raport” pobiera z API wszystkie zgłoszenia pasujące do filtrów (bez stronicowania) i zapisuje CSV', async () => {
+    renderInbox('/reports?status=zagrozenie&q=faktura&strona=2&ile=50');
+    await screen.findAllByTestId('report-row');
+    const exported = [item({ id: 'e1', subject: '=HYPERLINK("http://x")', status: 'THREAT' }), item({ id: 'e2', subject: null, senderText: null, status: 'THREAT', source: undefined })];
+    fetchMock.mockResolvedValueOnce(ok({ items: exported, total: 2, truncated: false }));
+    fireEvent.click(screen.getByRole('button', { name: 'Eksportuj raport' }));
+    await waitFor(() => expect(downloadCsv).toHaveBeenCalled());
+    const [url] = fetchMock.mock.calls.find(([called]) => String(called).includes('/inbox/export')) as [string];
+    expect(Object.fromEntries(new URLSearchParams(url.split('?')[1]))).toEqual({ period: '90', sort: 'triage', status: 'THREAT', q: 'faktura' });
+    const lines = (downloadCsv.mock.calls[0][1] as string).trim().split('\r\n');
+    expect(lines).toHaveLength(3);
+    // Temat z cudzego maila nie wykona się w arkuszu jako formuła; usunięta treść i brak nadawcy nie psują wiersza.
+    expect(lines[1].startsWith(`"'=HYPERLINK(""http://x"")"`)).toBe(true);
+    expect(lines[2]).toBe('(treść usunięta po 90 dniach),,obcadomena.example,Formularz w panelu,"1 sty 2027, 11:00",Zagrożenie');
+    expect(await screen.findByText('Pobrano raport: 2 zgłoszenia.')).toBeInTheDocument();
+  });
+
+  it('D-355: eksport obcięty limitem mówi, ile pobrano; błąd API i pusta lista nie zapisują pliku', async () => {
+    renderInbox();
+    await screen.findAllByTestId('report-row');
+    fetchMock.mockResolvedValueOnce(ok({ items: [item()], total: 6000, truncated: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Eksportuj raport' }));
+    expect(await screen.findByText('Pobrano pierwsze 1 z 6000 zgłoszeń. Zawęź filtry, żeby pobrać pozostałe.')).toBeInTheDocument();
+    downloadCsv.mockReset();
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 429, json: async () => ({ message: 'Za dużo żądań.' }) });
+    fireEvent.click(screen.getByRole('button', { name: 'Eksportuj raport' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Za dużo żądań.');
+    expect(downloadCsv).not.toHaveBeenCalled();
+
+    cleanup();
+    fetchMock.mockResolvedValue(ok(inbox([], { total: 0 })));
+    renderInbox();
+    await screen.findByRole('heading', { name: 'Brak zgłoszeń w tym okresie' });
+    expect(screen.getByRole('button', { name: 'Eksportuj raport' })).toBeDisabled();
   });
 
   it('szukanie z opóźnieniem ~300 ms: jedno żądanie po przerwie w pisaniu, strona wraca na 1', async () => {
@@ -253,7 +338,7 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     await flush();
 
     fireEvent.click(screen.getByRole('button', { name: 'Wyczyść filtry' }));
-    expect(window.location.search).toBe('?sort=zgloszono'); // sortowanie zostaje
+    expect(window.location.search).toBe(''); // razem z filtrami wraca domyślna kolejność (D-355: do weryfikacji na górze)
   });
 
   it('sortowanie z nagłówków: Zgłoszono malejąco ↔ rosnąco, Status rosnąco ↔ malejąco', async () => {
@@ -310,15 +395,13 @@ describe('AdminInbox v2 (zgłoszenia, D-292)', () => {
     expect(cards.getAllByText('brak danych')).toHaveLength(4);
   });
 
-  it('D-338: nagłówek (ścieżka, podtytuł, jedyne fioletowe „Zgłoś podejrzany mail”) i karty z liczników okresu', async () => {
+  it('D-355: nagłówek bez ścieżki (podtytuł, fioletowe „Eksportuj raport”) i karty z liczników okresu', async () => {
     renderInbox();
     await screen.findAllByTestId('report-row');
-    const crumbs = screen.getByRole('navigation', { name: 'Ścieżka nawigacji' });
-    expect(crumbs).toHaveTextContent('Bezpieczeństwo/Zgłoszenia');
+    expect(screen.queryByRole('navigation', { name: 'Ścieżka nawigacji' })).toBeNull();
     expect(screen.getByText('Analiza podejrzanych wiadomości zgłoszonych przez pracowników')).toBeInTheDocument();
-    const cta = screen.getByRole('link', { name: 'Zgłoś podejrzany mail' });
-    expect(cta).toHaveAttribute('href', '/report');
-    expect(cta.className).toContain('bg-accent-solid');
+    expect(screen.queryByRole('link', { name: 'Zgłoś podejrzany mail' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Eksportuj raport' }).className).toContain('bg-accent-solid');
 
     // Liczniki: NEW 2, IN_REVIEW 1, THREAT 2, SAFE 2 (7 w okresie).
     const all = screen.getByRole('group', { name: 'Wszystkie zgłoszenia' });

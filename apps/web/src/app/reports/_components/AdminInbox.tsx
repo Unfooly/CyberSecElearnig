@@ -42,6 +42,7 @@ import {
   untrustedText,
   type InboxState,
 } from './inbox-url';
+import ExportHistory from './ExportHistory';
 import ReportStats from './ReportStats';
 
 /** Zakładka „Wszystkie” w `Tabs` (klucz musi być tekstem; w adresie brak `?status=`). */
@@ -429,11 +430,15 @@ export default function AdminInbox({ timezone }: { timezone?: string }) {
         subtitle={REPORTS_SUBTITLE}
         info="Zgłoszenia ćwiczebnych symulacji nie trafiają na tę listę. Raport zawiera wszystkie zgłoszenia pasujące do filtrów - bez treści wiadomości i bez danych zgłaszających."
         actions={
-          // Jedyny fioletowy przycisk nagłówka (makieta D-355); „Zgłoś podejrzany mail” jest w menu bocznym.
-          <Button onClick={() => void exportAll()} disabled={exporting || !data || data.total === 0 || Boolean(error)}>
-            <Download size={16} aria-hidden="true" />
-            {exporting ? 'Przygotowuję…' : 'Eksportuj raport'}
-          </Button>
+          <>
+            {/* Dziennik eksportów (D-359) - neutralny przycisk obok głównej akcji. */}
+            <ExportHistory timezone={timezone} />
+            {/* Jedyny fioletowy przycisk nagłówka (makieta D-355); „Zgłoś podejrzany mail” jest w menu bocznym. */}
+            <Button onClick={() => void exportAll()} disabled={exporting || !data || data.total === 0 || Boolean(error)}>
+              <Download size={16} aria-hidden="true" />
+              {exporting ? 'Przygotowuję…' : 'Eksportuj raport'}
+            </Button>
+          </>
         }
       />
 

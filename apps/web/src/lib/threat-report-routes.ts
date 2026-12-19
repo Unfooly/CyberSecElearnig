@@ -56,6 +56,8 @@ export const threatReportRoutes = {
       .filter((part) => part && !part.startsWith('page=') && !part.startsWith('pageSize='));
     return proxyAuthenticated('GET', `/threat-reports/inbox/export${query.length ? `?${query.join('&')}` : ''}`);
   },
+  /** Dziennik eksportów listy (B-241, D-359): stała ścieżka, bez parametrów. */
+  exports: () => proxyAuthenticated('GET', '/threat-reports/inbox/exports'),
   department: (request: NextRequest) => proxyAuthenticated('GET', `/threat-reports/department${inboxQuery(request)}`),
   detail: (id: string) => (isSafeId(id) ? proxyAuthenticated('GET', `/threat-reports/inbox/${id}`) : badId()),
   status: async (id: string, request: NextRequest) => {

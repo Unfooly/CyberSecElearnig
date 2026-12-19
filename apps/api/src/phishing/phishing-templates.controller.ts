@@ -40,7 +40,7 @@ export class PhishingTemplatesController {
 
   @Get()
   list(@CurrentUser() user: AuthenticatedUser) {
-    return this.templates.list(user.organizationId);
+    return this.templates.listWithUsage(user);
   }
 
   // Nowy szablon organizacji (D-284: zapis szkicu z generatora po poprawkach). Ta sama walidacja i sanityzacja co edycja.

@@ -141,6 +141,70 @@ describe('Szablony symulacji phishingowych (e2e)', () => {
       await get(b.token, `/phishing/templates/${cloneA.id}`).expect(404);
     });
 
+    it('opis i użycie (D-354): kategoria i trudność globalnych, klon dziedziczy; kampanie A nie liczą się w B, mała kampania bez skuteczności', async () => {
+      const a = await newAdmin('usage-a');
+      const b = await newAdmin('usage-b');
+      const cloneA = await cloneOf(a.token, 'faktura', 'Faktura A - klon');
+      const globals = await prisma.phishingTemplate.findMany({ where: { organizationId: null } });
+      const kurier = globals.find((t) => t.key === 'kurier')!;
+
+      // Organizacja A: kurier w dwóch kampaniach (4 dostarczone, 1 klik oraz 2 dostarczone, 2 kliki - poniżej progu), klon w jednej bez odbiorców.
+      const campaign = (templateId: string, name: string) =>
+        tenantPrisma.runInOrgContext(a.organizationId, (tx) =>
+          tx.phishingCampaign.create({
+            data: {
+              organizationId: a.organizationId,
+              name,
+              status: 'COMPLETED',
+              audienceType: 'ALL',
+              templateId,
+              templateName: 'Szablon',
+              subject: 'Temat',
+              bodyHtml: '<p><a href="{{trackingLink}}">x</a></p>',
+              lessonHtml: '<p>l</p>',
+              senderName: 'Nadawca',
+              senderLocalPart: 'nadawca',
+              windowStart: new Date(Date.now() - 2 * 3_600_000),
+              windowEnd: new Date(Date.now() - 3_600_000),
+              createdByEmail: a.email,
+            },
+          }),
+        );
+      const recipients = (campaignId: string, clicked: boolean[]) =>
+        tenantPrisma.runInOrgContext(a.organizationId, (tx) =>
+          tx.phishingCampaignRecipient.createMany({
+            data: clicked.map((click, index) => ({
+              organizationId: a.organizationId,
+              campaignId,
+              scheduledAt: new Date(Date.now() - 2 * 3_600_000),
+              claimedAt: new Date(Date.now() - 2 * 3_600_000),
+              tokenHash: `usage-${suffix}-${campaignId}-${index}`,
+              sentAt: new Date(Date.now() - 2 * 3_600_000),
+              clickedAt: click ? new Date(Date.now() - 3_600_000) : null,
+            })),
+          }),
+        );
+      const big = await campaign(kurier.id, 'Kurier - duża');
+      const small = await campaign(kurier.id, 'Kurier - mała');
+      await campaign(cloneA.id, 'Klon - bez odbiorców');
+      await recipients(big.id, [true, false, false, false]);
+      await recipients(small.id, [true, true]);
+
+      const listA = (await get(a.token, '/phishing/templates').expect(200)).body as { id: string; key: string | null; category: string | null; difficulty: string | null; usedCount: number; clickRate: number | null }[];
+      const listB = (await get(b.token, '/phishing/templates').expect(200)).body as typeof listA;
+      const inA = (id: string) => listA.find((t) => t.id === id)!;
+
+      expect(inA(kurier.id)).toMatchObject({ category: 'Logistyka / Kurier', difficulty: 'EASY', usedCount: 2, clickRate: 25 });
+      expect(inA(cloneA.id)).toMatchObject({ category: 'Finanse / Rozliczenia', difficulty: 'MEDIUM', usedCount: 1, clickRate: null });
+      for (const template of listA.filter((t) => t.key !== null)) {
+        expect(template.category).toBeTruthy();
+        expect(['EASY', 'MEDIUM', 'HARD']).toContain(template.difficulty);
+      }
+      // Organizacja B widzi te same szablony globalne bez użycia i wyników organizacji A.
+      expect(listB.map((t) => [t.usedCount, t.clickRate])).toEqual(listB.map(() => [0, null]));
+      expect(listB.map((t) => t.id)).not.toContain(cloneA.id);
+    });
+
     it('miniatura (bodyPreview, D-295): sam tekst bez HTML i adresów, obcięty; treść A nie trafia do listy B', async () => {
       const a = await newAdmin('preview-a');
       const b = await newAdmin('preview-b');

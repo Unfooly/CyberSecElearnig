@@ -1,9 +1,11 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PhishingTemplate } from '@prisma/client';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import { CloneTemplateDto, CreateTemplateDto, PreviewTemplateDto, UpdateTemplateDto } from './dto/template.dto';
+import { PhishingResultsService } from './results/phishing-results.service';
+import { NO_TEMPLATE_USAGE, TemplateMeta, TemplateUsage, templateMeta, templateUsage } from './template-catalog';
 import { hasTrackingLink, sanitizeLessonHtml, sanitizeTemplateBody, templateBodyPreview } from './template-sanitizer';
 
 /** Maksymalna liczba własnych szablonów organizacji (ochrona przed zaśmiecaniem bazy). */
@@ -36,6 +38,12 @@ export interface TemplateView {
   updatedAt: Date;
 }
 
+/** Wiersz listy szablonów (D-354): szablon z opisem i użyciem w kampaniach organizacji. */
+export type TemplateListView = TemplateView & TemplateMeta & TemplateUsage;
+
+/** Bezpiecznik zapytania o kampanie do policzenia użycia (najnowsze). */
+const MAX_USAGE_CAMPAIGNS = 5000;
+
 export interface TemplateEditView {
   id: string;
   templateId: string | null;
@@ -56,9 +64,12 @@ const EDITABLE_FIELDS = ['name', 'subject', 'senderName', 'senderLocalPart', 'bo
  */
 @Injectable()
 export class PhishingTemplatesService {
+  private readonly logger = new Logger(PhishingTemplatesService.name);
+
   constructor(
     private readonly tenantPrisma: TenantPrismaService,
     private readonly configService: ConfigService,
+    private readonly results: PhishingResultsService,
   ) {}
 
   private senderDomain(): string | null {
@@ -85,15 +96,37 @@ export class PhishingTemplatesService {
     };
   }
 
-  /** Globalne i własne szablony organizacji (globalne pierwsze). */
-  async list(organizationId: string): Promise<TemplateView[]> {
-    const templates = await this.tenantPrisma.runInOrgContext(organizationId, (tx) =>
-      tx.phishingTemplate.findMany({
+  /**
+   * Globalne i własne szablony organizacji (globalne pierwsze) z kategorią, trudnością i użyciem w kampaniach TEJ organizacji. Najpierw wyniki (rola
+   * z bazy - zdegradowany administrator dostaje 403, zanim cokolwiek przeczytamy); awaria samych wyników (Redis, agregacja) nie zabiera
+   * listy - zostaje liczba użyć bez skuteczności. Skuteczność liczona tylko z kampanii z widocznym wynikiem (`templateUsage`).
+   */
+  async listWithUsage(user: AuthenticatedUser, now: Date = new Date()): Promise<TemplateListView[]> {
+    const organizationId = user.organizationId;
+    let results: ReadonlyMap<string, { delivered: number | null; clicked: number | null }>;
+    try {
+      results = (await this.results.campaignListResults(user, now)).results;
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      // Sama nazwa błędu - komunikat Prisma niesie fragmenty zapytania z identyfikatorami.
+      this.logger.warn(`Nie policzono skuteczności szablonów: ${(error as Error).name}`);
+      results = new Map();
+    }
+    const { templates, campaigns } = await this.tenantPrisma.runInOrgContext(organizationId, async (tx) => ({
+      templates: await tx.phishingTemplate.findMany({
         where: { OR: [{ organizationId: null }, { organizationId }] },
         orderBy: [{ organizationId: { sort: 'asc', nulls: 'first' } }, { name: 'asc' }],
       }),
-    );
-    return templates.map((template) => this.toView(template));
+      campaigns: await tx.phishingCampaign.findMany({
+        where: { organizationId, templateId: { not: null } },
+        select: { id: true, templateId: true },
+        orderBy: { createdAt: 'desc' },
+        take: MAX_USAGE_CAMPAIGNS,
+      }),
+    }));
+    const visible = new Map(templates.map((template) => [template.id, template]));
+    const usage = templateUsage(campaigns, results);
+    return templates.map((template) => ({ ...this.toView(template), ...templateMeta(template, visible), ...(usage.get(template.id) ?? NO_TEMPLATE_USAGE) }));
   }
 
   async get(organizationId: string, id: string): Promise<TemplateView> {

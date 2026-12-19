@@ -7,6 +7,7 @@ import { formatDateLong, formatDateShort } from '@/lib/datetime';
 import { plural } from '@/lib/plural';
 import { formatPercent, visibilityDelayNote } from '@/lib/dashboard-format';
 import type { DashboardEvidence, EvidenceCampaign } from '@/lib/dashboard-standing-types';
+import EvidenceLogo from './EvidenceLogo';
 import PeriodSwitch from './PeriodSwitch';
 import PrintButton from './PrintButton';
 import { EVIDENCE_DISCLAIMER, MANAGEMENT_EVIDENCE_NOTE, SAME_SCOPE_NOTE } from './compliance-copy';
@@ -83,7 +84,7 @@ function CampaignRow({ campaign, timezone, minDelivered }: { campaign: EvidenceC
   );
 }
 
-export default function EvidenceView({ evidence }: { evidence: DashboardEvidence }) {
+export default function EvidenceView({ evidence, logoHash = null }: { evidence: DashboardEvidence; /** Własne logo organizacji (D-358); null = sama nazwa. */ logoHash?: string | null }) {
   const tz = evidence.timezone;
   const { coverage, completions, campaigns, paths } = evidence;
   const delay = visibilityDelayNote(evidence.visibilityDelayMinutes);
@@ -104,9 +105,12 @@ export default function EvidenceView({ evidence }: { evidence: DashboardEvidence
 
       <div className="flex flex-col gap-4 sm:gap-5">
         <Card role="region" aria-labelledby="evidence-org" className="flex min-w-0 flex-col gap-3 p-5 sm:p-6 print:shadow-none">
-          <h2 id="evidence-org" className="break-words text-xl font-extrabold">
-            {evidence.organizationName}
-          </h2>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+            {logoHash && <EvidenceLogo hash={logoHash} />}
+            <h2 id="evidence-org" className="min-w-0 break-words text-xl font-extrabold">
+              {evidence.organizationName}
+            </h2>
+          </div>
           <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_minmax(0,1fr)]">
             <dt className="text-muted">Data sporządzenia</dt>
             <dd className="font-semibold">{formatDateLong(evidence.generatedAt, tz)}</dd>

@@ -9,7 +9,8 @@ import { DEFAULT_TIMEZONE } from '@/lib/datetime';
 import type { OrganizationOverview } from '@/lib/organization';
 import type { PersonalResultsSettings, VisibilityAuditEntry } from '@/lib/phishing-types';
 import type { SettingsHistoryPage } from '@/lib/settings-history';
-import { Bell, Building2, CalendarClock, KeyRound, Lock, LogOut, Mail, MonitorSmartphone, ShieldCheck, Upload, UserRound, Users } from '@/components/icons';
+import { Bell, Building2, CalendarClock, KeyRound, Lock, LogOut, Mail, MonitorSmartphone, ShieldCheck, UserRound, Users } from '@/components/icons';
+import OrganizationLogoField from './OrganizationLogoField';
 import Pill from '@/components/ui/Pill';
 import { Role } from '@cyberszkolo/shared';
 import { ROLE_LABELS } from '@/lib/users-types';
@@ -36,8 +37,14 @@ const TIMEZONE_CHOICES = ['Europe/Warsaw', 'Europe/Berlin', 'Europe/London', 'Eu
 /** Stały harmonogram przypomnień (D-233; zadanie w API, bez ustawienia). */
 const REMINDER_SCHEDULE = ['Tydzień przed terminem', 'Dzień przed', 'Dzień po terminie'];
 
+/** Granice nazwy wyświetlanej - jak w API (`UpdateOrganizationSettingsDto.name`). */
+const ORGANIZATION_NAME_MIN = 2;
+const ORGANIZATION_NAME_MAX = 255;
+
 /** Wartości zapisywane przyciskiem „Zapisz” (sekcje ze stopką). `reminders` = null - ustawienie niedostępne (błąd API albo PENDING). */
 interface Values {
+  /** Nazwa wyświetlana organizacji (D-358). */
+  name: string;
   timezone: string;
   selfJoin: boolean;
   leaderboard: boolean;
@@ -47,7 +54,7 @@ interface Values {
 type Field = keyof Values;
 
 const SECTION_FIELDS: Partial<Record<SectionId, Field[]>> = {
-  organizacja: ['timezone'],
+  organizacja: ['name', 'timezone'],
   pracownicy: ['selfJoin', 'leaderboard'],
   powiadomienia: ['reminders'],
   // Ocena maila przez AI jest przełącznikiem w karcie dodatku Outlooka (D-356: zakładka „Bezpieczeństwo i integracje”).
@@ -55,6 +62,7 @@ const SECTION_FIELDS: Partial<Record<SectionId, Field[]>> = {
 };
 /** Pola zapisywane jednym PATCH /organization/settings (API przyjmuje kilka naraz). Przypomnienia mają osobny PUT. */
 const ORG_API_FIELD: Partial<Record<Field, string>> = {
+  name: 'name',
   timezone: 'timezone',
   selfJoin: 'selfJoinEnabled',
   leaderboard: 'leaderboardEnabled',
@@ -62,6 +70,7 @@ const ORG_API_FIELD: Partial<Record<Field, string>> = {
 };
 /** Id kontrolek - fokus na pierwszy błąd po „Zapisz”. */
 const FIELD_INPUT_ID: Record<Field, string> = {
+  name: 'ustawienia-nazwa',
   timezone: 'ustawienia-strefa',
   selfJoin: 'ustawienia-samodzielne-dolaczanie',
   leaderboard: 'ustawienia-ranking',
@@ -121,6 +130,7 @@ export default function SettingsClient({
   const timezoneForDates = organization.timezone ?? DEFAULT_TIMEZONE;
 
   const initialValues: Values = {
+    name: organization.name,
     timezone: organization.timezone ?? DEFAULT_TIMEZONE,
     selfJoin: organization.selfJoinEnabled,
     // Ranking organizacji (D-112): domyślnie włączony; starsze odpowiedzi API bez pola = włączony.
@@ -284,6 +294,16 @@ export default function SettingsClient({
       setMessage({ kind: 'info', text: 'Brak zmian do zapisania' });
       return;
     }
+    // Nazwa: sprawdzenie przed wysłaniem (API i tak waliduje) - komunikat przy polu zamiast ogólnego błędu serwera.
+    if (fields.includes('name')) {
+      const length = draft.name.trim().length;
+      if (length < ORGANIZATION_NAME_MIN || length > ORGANIZATION_NAME_MAX) {
+        setErrors({ name: `Nazwa musi mieć od ${ORGANIZATION_NAME_MIN} do ${ORGANIZATION_NAME_MAX} znaków.` });
+        setMessage({ kind: 'error', text: 'Popraw zaznaczone pole i kliknij „Zapisz zmiany” ponownie.' });
+        setFocusField('name');
+        return;
+      }
+    }
     const sent = draft;
     savingRef.current = true;
     setSaving(true);
@@ -298,12 +318,15 @@ export default function SettingsClient({
         const response = await fetch('/api/organization/settings', {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(Object.fromEntries(orgFields.map((field) => [ORG_API_FIELD[field], draft[field]]))),
+          body: JSON.stringify(Object.fromEntries(orgFields.map((field) => [ORG_API_FIELD[field], field === 'name' ? draft.name.trim() : draft[field]]))),
         });
         const data = await response.json().catch(() => null);
         if (!response.ok) {
           const text = apiError(data, 'Nie udało się zapisać. Spróbuj ponownie za chwilę.');
-          for (const field of orgFields) nextErrors[field] = text;
+          // Odmowa walidacji przy zapisie nazwy razem z innym polem dotyczy nazwy (pozostałe pola to wybór z listy) - komunikat
+          // API trafia tylko pod nazwę, a reszta dostaje informację, że nic nie zapisano (jedno żądanie = wszystko albo nic).
+          const nameRejected = response.status === 400 && orgFields.includes('name') && orgFields.length > 1;
+          for (const field of orgFields) nextErrors[field] = nameRejected && field !== 'name' ? 'Nie zapisano. Popraw nazwę wyświetlaną i zapisz ponownie.' : text;
         } else {
           for (const field of orgFields) {
             // Wartość z API; przy nieoczekiwanym ciele zostaje to, o co poproszono (API odpowiedziało sukcesem).
@@ -374,36 +397,31 @@ export default function SettingsClient({
         footer={section === 'organizacja' ? footer : undefined}
       >
         <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
-          {/* Makieta D-356: nazwa i logo w jednym wierszu. Nazwa tylko do odczytu, a własne logo jeszcze niedostępne (B-242) - na jego
-              miejscu inicjały z nazwy, tak jak pokazujemy organizację dziś. */}
-          <ReadOnlyField
-            id="ustawienia-nazwa"
-            name="nazwaWyswietlana"
-            label="Nazwa wyświetlana"
-            value={organization.name}
-            // D-318: bez danych firmy jedno zdanie pod polem zamiast samotnego tekstu obok i osobnej linii „napisz do nas”.
-            hint={billing ? undefined : 'Brak danych rejestrowych. Aby je uzupełnić, napisz do nas.'}
-          />
-          <div className="min-w-0" role="group" aria-labelledby="ustawienia-logo-tytul">
-            {/* Etykieta bez znacznika - ta sama wysokość co etykieta pola obok (pola w jednej linii). */}
-            <p id="ustawienia-logo-tytul" className="mb-1.5 text-[13px] font-medium text-ink-2">
-              Logo organizacji
+          {/* Makieta D-356: nazwa i logo w jednym wierszu. Nazwa wyświetlana jest edytowalna i zapisywana stopką „Zapisz zmiany”
+              (D-358; dane rejestrowe niżej - nie); logo to akcja natychmiastowa (jak avatar). */}
+          <div className="min-w-0">
+            <label htmlFor={FIELD_INPUT_ID.name} className="mb-1.5 block text-[13px] font-medium text-ink-2">
+              Nazwa wyświetlana
+            </label>
+            <input
+              id={FIELD_INPUT_ID.name}
+              name="nazwaWyswietlana"
+              type="text"
+              autoComplete="off"
+              maxLength={ORGANIZATION_NAME_MAX}
+              value={draft.name}
+              onChange={(event) => setField('name', event.target.value)}
+              aria-invalid={errors.name ? true : undefined}
+              aria-describedby={errors.name ? 'ustawienia-nazwa-opis ustawienia-nazwa-blad' : 'ustawienia-nazwa-opis'}
+              className={FIELD_CLASS}
+            />
+            <p id="ustawienia-nazwa-opis" className="mt-1.5 text-[13px] leading-relaxed text-muted">
+              {/* D-318: bez danych firmy jedno zdanie pod polem zamiast samotnego tekstu obok i osobnej linii „napisz do nas”. */}
+              Widoczna w panelu, zaproszeniach i na nowych certyfikatach.{billing ? '' : ' Brak danych rejestrowych. Aby je uzupełnić, napisz do nas.'}
             </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-btn border border-border bg-raised text-sm font-bold">
-                {organizationInitials(organization.name)}
-              </span>
-              {/* Opis czytnika to zdanie pod spodem - znacznik „Wkrótce” mówi to samo, więc nie jest drugim opisem. */}
-              <Button variant="secondary" disabled aria-describedby="ustawienia-logo-opis">
-                <Upload className="h-4 w-4" aria-hidden="true" />
-                Prześlij logo
-              </Button>
-              <Pill tone="off">Wkrótce</Pill>
-            </div>
-            <p id="ustawienia-logo-opis" className="mt-1.5 text-[13px] leading-relaxed text-muted">
-              Własne logo w raportach PDF dodamy wkrótce.
-            </p>
+            <FieldError id="ustawienia-nazwa-blad" message={errors.name} />
           </div>
+          <OrganizationLogoField organizationName={saved.name} initialHash={organization.logo?.hash ?? null} />
           {billing && (
             <>
               <ReadOnlyField id="ustawienia-pelna-nazwa" name="pelnaNazwa" label="Pełna nazwa firmy" value={billing.legalName} />
@@ -625,7 +643,7 @@ export default function SettingsClient({
         </p>
       </SettingsSection>
     ),
-    konto: <AccountSection userEmail={userEmail ?? null} roleName={userRole ? (ROLE_NAMES[userRole] ?? null) : null} organizationName={organization.name} />,
+    konto: <AccountSection userEmail={userEmail ?? null} roleName={userRole ? (ROLE_NAMES[userRole] ?? null) : null} organizationName={saved.name} />,
   };
 
   // „Historia zmian” (D-246) dotyczy ustawień organizacji - osobna karta pod sekcjami organizacji (nie pod „Twoje konto” ani „Prywatność
@@ -724,12 +742,6 @@ export default function SettingsClient({
   );
 }
 
-/** Inicjały organizacji z nazwy wyświetlanej (do dwóch liter: pierwsze litery dwóch pierwszych słów). */
-export function organizationInitials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const letters = words.length > 1 ? `${[...words[0]][0]}${[...words[1]][0]}` : [...(words[0] ?? '')].slice(0, 2).join('');
-  return letters.toLocaleUpperCase('pl');
-}
 
 function ReadOnlyField({
   id,

@@ -293,6 +293,21 @@ const evidence = (overrides: Partial<DashboardEvidence> = {}): DashboardEvidence
 });
 
 describe('Pakiet dowodów (D-240)', () => {
+  it('logo organizacji (D-358): obraz z naszego originu obok nazwy, dekoracyjny (nazwa stoi obok); bez logo - sama nazwa', () => {
+    const { container, unmount } = render(<EvidenceView evidence={evidence()} logoHash="0123456789abcdef" />);
+    const image = container.querySelector('section[aria-labelledby="evidence-org"] img, [aria-labelledby="evidence-org"] img');
+    expect(image).toHaveAttribute('src', '/api/organization/logo?v=0123456789abcdef');
+    expect(image).toHaveAttribute('alt', '');
+    // Obraz, który się nie wczytał, znika (na wydruku nie zostaje ikona zepsutego obrazka).
+    fireEvent.error(image as Element);
+    expect(container.querySelector('img')).toBeNull();
+    unmount();
+
+    const plain = render(<EvidenceView evidence={evidence()} />);
+    expect(plain.container.querySelector('img')).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'Firma Testowa' })).toBeInTheDocument();
+  });
+
   it('nagłówek: organizacja, data, okres, zakres, zastrzeżenie; przycisk druku i przełącznik okresu pakietu', () => {
     render(<EvidenceView evidence={evidence()} />);
     expect(screen.getByRole('heading', { level: 1, name: 'Pakiet dowodów szkoleń' })).toBeInTheDocument();

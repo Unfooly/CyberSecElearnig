@@ -65,6 +65,26 @@ describe('Strona pakietu dowodów /dashboard/evidence (D-240)', () => {
     expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/dashboard\/evidence\?days=365$/);
   });
 
+  it('logo organizacji (D-358): skrót z /organization/me trafia do adresu obrazu; błąd odczytu organizacji nie psuje pakietu', async () => {
+    mockCookieValue('token');
+    const fetchMock = vi.fn(async (url: string): Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }> =>
+      String(url).endsWith('/organization/me')
+        ? { ok: true, status: 200, json: async () => ({ id: 'o1', name: 'Firma Testowa', status: 'ACTIVE', logo: { hash: '0123456789abcdef' } }) }
+        : { ok: true, status: 200, json: async () => evidence },
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const withLogo = render(await EvidencePage({}));
+    expect(withLogo.container.querySelector('img')).toHaveAttribute('src', '/api/organization/logo?v=0123456789abcdef');
+
+    cleanup();
+    fetchMock.mockImplementation(async (url: string) =>
+      String(url).endsWith('/organization/me') ? { ok: false, status: 500, json: async () => ({}) } : { ok: true, status: 200, json: async () => evidence },
+    );
+    const without = render(await EvidencePage({}));
+    expect(without.container.querySelector('img')).toBeNull();
+    expect(screen.getByRole('region', { name: 'Firma Testowa' })).toBeInTheDocument();
+  });
+
   it('401 => /login; 429 i błąd - komunikat', async () => {
     mockCookieValue('token');
     api({ ok: false, status: 401 });

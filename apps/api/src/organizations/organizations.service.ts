@@ -21,6 +21,8 @@ export interface OrganizationOverview {
   mailAnalysisAiEnabled: boolean;
   // Strefa czasowa organizacji (IANA) - wg niej UI formatuje daty.
   timezone: string;
+  // Własne logo (D-358): skrót treści do adresu obrazka; null = brak logo (UI pokazuje inicjały).
+  logo: { hash: string } | null;
   // Dane firmy z rejestracji (tylko do odczytu w ustawieniach); null dla organizacji sprzed modelu samoobsługowego.
   billing: {
     legalName: string;
@@ -59,8 +61,10 @@ export class OrganizationsService {
         where: { organizationId },
         select: { legalName: true, taxId: true, addressLine: true, postalCode: true, city: true, country: true },
       });
+      const logo = await tx.organizationLogo.findUnique({ where: { organizationId }, select: { hash: true } });
       return {
         ...organization,
+        logo,
         billing,
         domain: domain
           ? {
@@ -76,8 +80,8 @@ export class OrganizationsService {
   }
 
   /**
-   * Zmiana ustawień organizacji. organizationId i aktor WYŁĄCZNIE z JWT. Zmiany samodzielnego dołączania, rankingu i strefy czasowej trafiają
-   * do dziennika `organization_settings_audit` w tej samej transakcji (B-199, D-246); nazwa organizacji - nie (to nie ustawienie).
+   * Zmiana ustawień organizacji. organizationId i aktor WYŁĄCZNIE z JWT. Zmiany nazwy wyświetlanej (D-358), samodzielnego dołączania,
+   * rankingu i strefy czasowej trafiają do dziennika `organization_settings_audit` w tej samej transakcji (B-199, D-246).
    */
   async updateSettings(actor: SettingsAuditActor & { organizationId: string }, dto: UpdateOrganizationSettingsDto): Promise<OrganizationOverview> {
     const organizationId = actor.organizationId;
@@ -85,8 +89,8 @@ export class OrganizationsService {
       // Blokada wiersza organizacji: równoległe zapisy ustawień idą po kolei, więc pary „przed/po” w dzienniku są spójne. FOR NO KEY UPDATE
       // (jak zwykły UPDATE), nie FOR UPDATE: nie koliduje z FOR KEY SHARE, które trzymają na organizacji długie transakcje z kluczami obcymi
       // (import CSV, przypisanie ścieżki) - inaczej zmiana ustawień czekałaby na nie do przekroczenia czasu (500).
-      const [before] = await tx.$queryRaw<{ selfJoinEnabled: boolean; leaderboardEnabled: boolean; mailAnalysisAiEnabled: boolean; timezone: string }[]>`
-        SELECT "selfJoinEnabled", "leaderboardEnabled", "mailAnalysisAiEnabled", "timezone" FROM "organizations" WHERE "id" = ${organizationId} FOR NO KEY UPDATE`;
+      const [before] = await tx.$queryRaw<{ name: string; selfJoinEnabled: boolean; leaderboardEnabled: boolean; mailAnalysisAiEnabled: boolean; timezone: string }[]>`
+        SELECT "name", "selfJoinEnabled", "leaderboardEnabled", "mailAnalysisAiEnabled", "timezone" FROM "organizations" WHERE "id" = ${organizationId} FOR NO KEY UPDATE`;
       if (dto.selfJoinEnabled === true) {
         // Włączenie tylko przy zweryfikowanej domenie (status ACTIVE i wiersz z verifiedAt).
         const verified = await tx.organizationDomain.findFirst({
@@ -108,10 +112,16 @@ export class OrganizationsService {
           // Nazwa kanoniczna (walidator już potwierdził, że strefa istnieje).
           ...(dto.timezone !== undefined ? { timezone: canonicalTimeZone(dto.timezone) ?? undefined } : {}),
         },
-        select: { selfJoinEnabled: true, leaderboardEnabled: true, mailAnalysisAiEnabled: true, timezone: true },
+        select: { name: true, selfJoinEnabled: true, leaderboardEnabled: true, mailAnalysisAiEnabled: true, timezone: true },
       });
       if (before) {
         const auditActor = { userId: actor.userId, email: actor.email };
+        // Nazwa wyświetlana (B-242, D-358): poprzednia i nowa nazwa zostają w historii do usunięcia organizacji.
+        await recordSettingChange(tx, organizationId, auditActor, {
+          kind: 'ORGANIZATION_NAME',
+          oldValue: { name: before.name },
+          newValue: { name: after.name },
+        });
         await recordSettingChange(tx, organizationId, auditActor, {
           kind: 'SELF_JOIN',
           oldValue: { enabled: before.selfJoinEnabled },

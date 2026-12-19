@@ -20,6 +20,9 @@ export const SETTINGS_AUDIT_KINDS = [
   'MAIL_ANALYSIS_AI',
   // Logowanie kontem Microsoft (D-322): podłączenie/odłączenie dzierżawy (bez identyfikatora dzierżawy w wartości) i „Wymagaj SSO”.
   'SSO_ENTRA',
+  // Nazwa wyświetlana organizacji i własne logo (B-242, D-358); logo we wpisie to tylko skrót treści (albo null), nigdy plik.
+  'ORGANIZATION_NAME',
+  'ORGANIZATION_LOGO',
 ] as const;
 export type SettingsAuditKind = (typeof SETTINGS_AUDIT_KINDS)[number];
 

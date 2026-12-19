@@ -1,4 +1,4 @@
-import { IsBoolean, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
 import { Trim } from '../../common/transforms/trim';
 import { IsIanaTimeZone } from '../../common/validators/iana-time-zone.validator';
 
@@ -6,8 +6,9 @@ import { IsIanaTimeZone } from '../../common/validators/iana-time-zone.validator
 const NO_CONTROL_CHARS = /^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]*$/u;
 
 export class UpdateOrganizationSettingsDto {
-  // Nazwa wyświetlana organizacji (dane do faktury zmienia się osobno).
-  @IsOptional()
+  // Nazwa wyświetlana organizacji (dane do faktury zmienia się osobno). Pomijana tylko, gdy pola nie ma: `@IsOptional()` przepuściłby
+  // null bez walidacji, a kolumna jest NOT NULL (błąd 500 zamiast 400).
+  @ValidateIf((_, value) => value !== undefined)
   @Trim()
   @IsString()
   @MinLength(2)

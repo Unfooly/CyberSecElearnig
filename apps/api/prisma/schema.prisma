@@ -125,6 +125,7 @@ model Organization {
   phishingTemplates          PhishingTemplate[]
   phishingTemplateEdits      PhishingTemplateEdit[]
   phishingCampaigns          PhishingCampaign[]
+  phishingCampaignDrafts     PhishingCampaignDraft[]
   phishingCampaignRecipients PhishingCampaignRecipient[]
   phishingResultSettings     PhishingResultSettings?
   phishingResultAudit        PhishingResultVisibilityAudit[]
@@ -391,6 +392,29 @@ model PhishingCampaign {
   @@index([organizationId, createdAt])
   @@index([status, windowEnd])
   @@map("phishing_campaigns")
+}
+
+// Szkic kampanii (D-357): niedokończony kreator zapisany na serwerze - nic nie wysyła i nie ma odbiorców. Trzyma wybory
+// administratora (nazwa, szablon, grono, okno); wszystko poza organizacją jest opcjonalne. Identyfikatory szablonu, działów i osób
+// to luźne powiązania bez FK (jak templateId kampanii): usunięty szablon, dział albo konto znika ze szkicu przy odczycie.
+// Uruchomienie kampanii ze szkicu usuwa szkic w tej samej transakcji. Bez autora - nikt go nie czyta (minimalizacja danych).
+model PhishingCampaignDraft {
+  id             String               @id @default(cuid())
+  organizationId String
+  name           String               @default("") @db.VarChar(120)
+  templateId     String?
+  audienceType   PhishingAudienceType @default(ALL)
+  departmentIds  String[]             @default([])
+  userIds        String[]             @default([])
+  windowStart    DateTime?
+  windowEnd      DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, updatedAt])
+  @@map("phishing_campaign_drafts")
 }
 
 // Odbiorca kampanii = jedna zaplanowana wiadomość. Stan wysyłki (at-most-once):

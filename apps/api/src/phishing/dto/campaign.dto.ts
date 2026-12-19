@@ -1,6 +1,6 @@
 import { PhishingAudienceType } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayUnique, Equals, IsArray, IsEnum, IsISO8601, IsOptional, IsString, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayUnique, Equals, IsArray, IsEnum, IsISO8601, IsObject, IsOptional, IsString, Matches, MaxLength, MinLength, ValidateIf, ValidateNested } from 'class-validator';
 import { Trim } from '../../common/transforms/trim';
 
 // Nazwy: bez znaków sterujących/formatujących (jak w szablonach).
@@ -64,4 +64,44 @@ export class CreateCampaignDto {
   // Potwierdzenie ostrzeżenia z kreatora (liczba odbiorców, okno, nadawca) - bez niego kampania nie startuje.
   @Equals(true, { message: 'Potwierdź uruchomienie kampanii.' })
   acknowledged!: boolean;
+
+  // Szkic, z którego uruchamiana jest kampania (D-357): usuwany w transakcji tworzenia. Nieznany albo cudzy = nic się nie dzieje.
+  @IsOptional()
+  @IsString()
+  @Matches(SAFE_ID, { message: 'Nieprawidłowy identyfikator.' })
+  draftId?: string;
+}
+
+/**
+ * Zapis szkicu kampanii (D-357): każde pole opcjonalne - szkic to niedokończony kreator. `null` czyści pole. Spójność grona
+ * (identyfikatory z tej organizacji) i szablon sprawdza serwis; okno nie jest tu oceniane (robi to uruchomienie kampanii).
+ */
+export class SaveCampaignDraftDto {
+  // Nazwa i grono nie mają wartości „pustej” jako null (kolumna NOT NULL, typ grona wymagany): `@IsOptional()` przepuściłby null
+  // bez walidacji i skończyłoby się to błędem 500 zamiast 400, stąd pominięcie tylko dla braku pola.
+  @ValidateIf((_, value) => value !== undefined)
+  @Trim()
+  @IsString()
+  @MaxLength(CAMPAIGN_LIMITS.name)
+  @Matches(NO_CONTROL_CHARS, { message: 'Pole zawiera niedozwolone znaki.' })
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(SAFE_ID, { message: 'Nieprawidłowy identyfikator.' })
+  templateId?: string | null;
+
+  @ValidateIf((_, value) => value !== undefined)
+  @IsObject()
+  @ValidateNested()
+  @Type(() => AudienceDto)
+  audience?: AudienceDto;
+
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  windowStart?: string | null;
+
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  windowEnd?: string | null;
 }

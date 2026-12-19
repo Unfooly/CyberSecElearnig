@@ -2384,15 +2384,16 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
 - Akceptacja: wpis z id administratora, liczbą odbiorców i listą kursów (bez danych pracowników); administrator widzi, że wysyłka się nie
   powiodła, i może ją ponowić.
 
-### B-242 Ustawienia: własne logo organizacji i zmiana nazwy wyświetlanej (D-356)
-- Etykiety: `P3`, `enhancement` · Źródło: makieta właściciela z 2026-12-16
-- Opis: makieta Ustawień ma przycisk „Prześlij logo” („Widoczne w raportach PDF”) i pole nazwy wyglądające na edytowalne. Dziś (1) logo
-  nie istnieje w API ani w raportach - przycisk jest nieaktywny z etykietą „Wkrótce”, a na jego miejscu są inicjały z nazwy; (2) API
-  przyjmuje `name` w `PATCH /organization/settings`, ale BFF celowo go nie przepuszcza, a zmiana nazwy nie ma rodzaju wpisu w „Historii
-  zmian” (CHECK w bazie). Obie rzeczy wymagają migracji (logo: przechowywanie pliku z kontrolą typu i rozmiaru, tylko obraz rastrowy;
-  nazwa: nowy rodzaj wpisu), więc PR scala człowiek.
-- Akceptacja: administrator wgrywa i usuwa logo (PNG/JPEG do ustalonego rozmiaru, bez SVG), logo widać w raportach PDF; zmiana nazwy
-  wyświetlanej z wpisem w „Historii zmian”; testy izolacji A/B.
+### B-242 Ustawienia: własne logo organizacji i zmiana nazwy wyświetlanej (D-356) - ZROBIONE (D-358)
+- Zrobione w D-358: wgrywanie i usuwanie logo (PNG/JPEG/WebP do 2 MB, bez SVG), logo w pakiecie dowodów szkoleń (wydruk/PDF), edytowalna
+  nazwa wyświetlana, oba z wpisem w „Historii zmian”, testy izolacji A/B.
+
+### B-243 Logo organizacji na certyfikatach i w mailach (D-358)
+- Etykiety: `P3`, `enhancement` · Źródło: D-358 (zakres świadomie zawężony)
+- Opis: logo z D-358 widać w Ustawieniach i w pakiecie dowodów. Certyfikat PDF, publiczna strona weryfikacji certyfikatu i maile
+  (zaproszenia, przypomnienia) pokazują samą nazwę. Publiczna strona pokazywałaby plik wgrany przez klienta bez logowania, a maile
+  wymagają publicznego adresu obrazu - to decyzja właściciela (gdzie logo ma być widoczne i czy publicznie).
+- Akceptacja: decyzja o zakresie; logo na certyfikacie PDF osadzone w pliku (bez publicznego adresu); testy izolacji A/B.
 
 ### B-241 Zgłoszenia: ślad eksportu listy w dzienniku (D-355)
 - Etykiety: `P2`, `security` · Źródło: przegląd bezpieczeństwa D-355

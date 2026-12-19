@@ -13,6 +13,23 @@ const entry = (overrides: Partial<SettingsHistoryEntry>): SettingsHistoryEntry =
   ...overrides,
 });
 
+describe('describeSettingsChange: nazwa i logo organizacji (D-358)', () => {
+  it('nazwa wyświetlana: stara → nowa w cudzysłowach; brak wartości nie wywraca opisu', () => {
+    expect(describeSettingsChange(entry({ kind: 'ORGANIZATION_NAME', oldValue: { name: 'Acme' }, newValue: { name: 'Acme Polska' } }))).toEqual({
+      subject: 'Nazwa wyświetlana',
+      change: '„Acme” → „Acme Polska”',
+    });
+    expect(describeSettingsChange(entry({ kind: 'ORGANIZATION_NAME', oldValue: null, newValue: { name: 5 } })).subject).toBe('Nazwa wyświetlana');
+  });
+
+  it('logo: wgrano, zmieniono, usunięto - po obecności skrótu przed i po', () => {
+    const logo = (oldValue: SettingsHistoryEntry['oldValue'], newValue: SettingsHistoryEntry['newValue']) => describeSettingsChange(entry({ kind: 'ORGANIZATION_LOGO', oldValue, newValue }));
+    expect(logo({ logo: null }, { logo: 'aaaaaaaaaaaaaaaa' })).toEqual({ subject: 'Logo organizacji', change: 'wgrano' });
+    expect(logo({ logo: 'aaaaaaaaaaaaaaaa' }, { logo: 'bbbbbbbbbbbbbbbb' }).change).toBe('zmieniono');
+    expect(logo({ logo: 'aaaaaaaaaaaaaaaa' }, { logo: null }).change).toBe('usunięto');
+  });
+});
+
 describe('describeSettingsChange: logowanie kontem Microsoft (SSO_ENTRA, D-322)', () => {
   it('podłączenie i odłączenie', () => {
     expect(describeSettingsChange(entry({ oldValue: { connected: false }, newValue: { connected: true } }))).toEqual({

@@ -16,6 +16,8 @@ export interface OrganizationOverview {
   mailAnalysisAiEnabled?: boolean;
   // Strefa czasowa organizacji (IANA); opcjonalna w typie dla zgodności ze starszymi odpowiedziami/testami.
   timezone?: string;
+  // Własne logo (D-358): skrót treści do adresu obrazu (`organizationLogoSrc`); brak pola albo null = bez logo (inicjały).
+  logo?: { hash: string } | null;
   billing: {
     legalName: string;
     taxId: string;

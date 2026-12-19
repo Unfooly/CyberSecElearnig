@@ -186,15 +186,33 @@ describe('BFF /api/organization/*', () => {
   });
 
   describe('PATCH /settings - allowlista pól', () => {
-    it('przekazuje TYLKO selfJoinEnabled: status, name i inne klucze z żądania nie docierają do API', async () => {
+    it('przekazuje TYLKO selfJoinEnabled: status, plan i inne klucze z żądania nie docierają do API', async () => {
       mockCookie('tok');
       const fetchMock = vi.fn().mockResolvedValue({ status: 200, json: async () => ({ selfJoinEnabled: true }) });
       vi.stubGlobal('fetch', fetchMock);
 
-      await patchSettings(patchRequest({ selfJoinEnabled: true, status: 'ACTIVE', name: 'X', organizationId: 'inna' }));
+      await patchSettings(patchRequest({ selfJoinEnabled: true, status: 'ACTIVE', plan: 'ENTERPRISE', seatsLimit: 9999, organizationId: 'inna' }));
 
       expect(fetchMock.mock.calls[0][0]).toBe(`${API_URL}/organization/settings`);
       expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ selfJoinEnabled: true });
+    });
+
+    it('name (D-358): przekazywana jako tekst (samodzielnie albo z innymi polami); nie-tekst i ponad 255 znaków = 400 bez wołania API', async () => {
+      mockCookie('tok');
+      const fetchMock = vi.fn().mockResolvedValue({ status: 200, json: async () => ({ name: 'Nowa Nazwa' }) });
+      vi.stubGlobal('fetch', fetchMock);
+
+      await patchSettings(patchRequest({ name: 'Nowa Nazwa', status: 'ACTIVE' }));
+      await patchSettings(patchRequest({ name: 'Nowa Nazwa', timezone: 'UTC' }));
+      expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ name: 'Nowa Nazwa' });
+      expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ name: 'Nowa Nazwa', timezone: 'UTC' });
+
+      for (const name of [5, null, ['X'], { a: 1 }, 'x'.repeat(256)]) {
+        expect((await patchSettings(patchRequest({ name }))).status).toBe(400);
+        // Także obok poprawnego pola: odmowa całości zamiast cichego pominięcia nazwy.
+        expect((await patchSettings(patchRequest({ name, timezone: 'UTC' }))).status).toBe(400);
+      }
+      expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
     it('mailAnalysisAiEnabled (D-288): przekazywany tylko jako boolean, obce pola odrzucane; napis zamiast boolean = 400', async () => {
@@ -215,7 +233,7 @@ describe('BFF /api/organization/*', () => {
       vi.stubGlobal('fetch', fetchMock);
 
       await patchSettings(patchRequest({ timezone: 'Asia/Tokyo', status: 'ACTIVE' }));
-      await patchSettings(patchRequest({ timezone: 'UTC', selfJoinEnabled: false, name: 'X' }));
+      await patchSettings(patchRequest({ timezone: 'UTC', selfJoinEnabled: false, plan: 'X' }));
 
       expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ timezone: 'Asia/Tokyo' });
       expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ selfJoinEnabled: false, timezone: 'UTC' });

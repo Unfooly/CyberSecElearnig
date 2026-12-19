@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
-import SettingsClient, { organizationInitials, type SettingsClientProps } from './SettingsClient';
+import { organizationInitials } from '@/lib/organization-logo';
+import SettingsClient, { type SettingsClientProps } from './SettingsClient';
 import type { OrganizationOverview } from '@/lib/organization';
 import { Role } from '@cyberszkolo/shared';
 
@@ -486,18 +487,193 @@ describe('SettingsClient v3: treść sekcji', () => {
     renderSettings({ organization: { ...BASE, billing: null } });
     // D-318: jedno zdanie jako opis pola „Nazwa wyświetlana”, bez osobnej linii „Zmiana danych firmy”.
     expect(screen.getByLabelText('Nazwa wyświetlana')).toHaveValue('Acme');
-    expect(screen.getByLabelText('Nazwa wyświetlana')).toHaveAccessibleDescription('Brak danych rejestrowych. Aby je uzupełnić, napisz do nas.');
+    expect(screen.getByLabelText('Nazwa wyświetlana')).toHaveAccessibleDescription(/Brak danych rejestrowych\. Aby je uzupełnić, napisz do nas\.$/);
     expect(screen.queryByText('Zmiana danych firmy: napisz do nas.')).toBeNull();
   });
 
-  it('Organizacja (D-356): nazwa tylko do odczytu, logo - inicjały i nieaktywne „Prześlij logo” z „Wkrótce”', () => {
-    renderSettings({ organization: { ...BASE, name: 'Firma Demo' } });
-    expect(screen.getByLabelText('Nazwa wyświetlana')).toHaveAttribute('readonly');
-    expect(screen.getByText('FD')).toHaveAttribute('aria-hidden', 'true');
-    const upload = screen.getByRole('button', { name: 'Prześlij logo' });
-    expect(upload).toBeDisabled();
-    expect(upload).toHaveAccessibleDescription('Własne logo w raportach PDF dodamy wkrótce.');
-    expect(within(screen.getByRole('group', { name: 'Logo organizacji' })).getByText('Wkrótce')).toBeInTheDocument();
+  describe('nazwa wyświetlana i logo (B-242, D-358)', () => {
+    const logoGroup = () => screen.getByRole('group', { name: 'Logo organizacji' });
+    const fileInput = () => screen.getByTestId('logo-plik') as HTMLInputElement;
+    const pick = (file: File) => fireEvent.change(fileInput(), { target: { files: [file] } });
+    const png = (size = 10) => new File([new Uint8Array(size)], 'logo.png', { type: 'image/png' });
+    const logoCalls = (fetchMock: ReturnType<typeof vi.fn>) => fetchMock.mock.calls.filter(([url]) => url === '/api/organization/logo');
+
+    it('nazwa: edytowalna, zapis stopką „Zapisz zmiany” (przycięta), wartość z API; dane rejestrowe dalej tylko do odczytu', async () => {
+      const fetchMock = vi.fn().mockResolvedValue(ok({ ...BASE, name: 'Acme Polska' }));
+      vi.stubGlobal('fetch', fetchMock);
+      renderSettings();
+      const name = screen.getByLabelText('Nazwa wyświetlana');
+      expect(name).not.toHaveAttribute('readonly');
+      expect(name).toHaveAccessibleDescription('Widoczna w panelu, zaproszeniach i na nowych certyfikatach.');
+      expect(screen.getByLabelText('Pełna nazwa firmy')).toHaveAttribute('readonly');
+
+      fireEvent.change(name, { target: { value: '  Acme Polska  ' } });
+      expect(screen.getByRole('button', { name: 'Anuluj' })).toBeInTheDocument();
+      save();
+      await screen.findByText('Zapisano');
+      expect(fetchMock).toHaveBeenCalledWith('/api/organization/settings', expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ name: 'Acme Polska' }) }));
+      expect(name).toHaveValue('Acme Polska');
+      expect(screen.queryByRole('button', { name: 'Anuluj' })).toBeNull();
+      expect(refreshMock).toHaveBeenCalled();
+    });
+
+    it('nazwa za krótka: błąd przy polu z fokusem, bez żądania; „Anuluj” przywraca zapisaną', async () => {
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      renderSettings();
+      const name = screen.getByLabelText('Nazwa wyświetlana');
+      fireEvent.change(name, { target: { value: ' A ' } });
+      save();
+      expect(await screen.findByText('Nazwa musi mieć od 2 do 255 znaków.')).toBeInTheDocument();
+      expect(name).toHaveAttribute('aria-invalid', 'true');
+      await waitFor(() => expect(name).toHaveFocus());
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Anuluj' }));
+      expect(name).toHaveValue('Acme');
+    });
+
+    it('nazwa: błąd API trafia pod pole, wartość zostaje do poprawy', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(fail({ message: ['Pole zawiera niedozwolone znaki.'] })));
+      renderSettings();
+      fireEvent.change(screen.getByLabelText('Nazwa wyświetlana'), { target: { value: 'Nowa nazwa' } });
+      save();
+      expect(await screen.findByText('Pole zawiera niedozwolone znaki.')).toBeInTheDocument();
+      expect(screen.getByLabelText('Nazwa wyświetlana')).toHaveValue('Nowa nazwa');
+    });
+
+    it('bez logo: inicjały z nazwy i „Prześlij logo” z opisem formatów; bez „Usuń” i bez „Wkrótce”', () => {
+      renderSettings({ organization: { ...BASE, name: 'Firma Demo' } });
+      expect(screen.getByText('FD')).toHaveAttribute('aria-hidden', 'true');
+      const upload = within(logoGroup()).getByRole('button', { name: 'Prześlij logo' });
+      expect(upload).toBeEnabled();
+      expect(upload).toHaveAccessibleDescription('PNG, JPEG lub WebP do 2 MB. Widoczne w pakiecie dowodów szkoleń (wydruk i PDF).');
+      expect(within(logoGroup()).queryByRole('button', { name: 'Usuń' })).toBeNull();
+      expect(within(logoGroup()).queryByText('Wkrótce')).toBeNull();
+      expect(fileInput()).toHaveAttribute('accept', 'image/png,image/jpeg,image/webp');
+    });
+
+    it('wgranie: POST z samym plikiem, potem obraz z adresem ze skrótem, „Zmień logo”, komunikat i odświeżenie historii', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ hash: '0123456789abcdef' }) });
+      vi.stubGlobal('fetch', fetchMock);
+      renderSettings();
+      pick(png());
+
+      const image = await within(logoGroup()).findByRole('img', { name: 'Logo organizacji Acme' });
+      expect(image).toHaveAttribute('src', '/api/organization/logo?v=0123456789abcdef');
+      const [, init] = logoCalls(fetchMock)[0];
+      expect(init.method).toBe('POST');
+      expect([...(init.body as FormData).keys()]).toEqual(['file']);
+      expect(within(logoGroup()).getByRole('button', { name: 'Zmień logo' })).toBeInTheDocument();
+      expect(within(logoGroup()).getByRole('status')).toHaveTextContent('Logo zapisane');
+      expect(refreshMock).toHaveBeenCalled();
+      // Logo to akcja natychmiastowa - stopka „Zapisz zmiany” nie ma niezapisanych zmian.
+      expect(screen.queryByRole('button', { name: 'Anuluj' })).toBeNull();
+    });
+
+    it('zły plik (typ albo rozmiar) nie jest wysyłany; odmowa API pokazuje jego komunikat, awaria serwera - własny', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 400, json: async () => ({ message: 'Dozwolone są pliki PNG, JPEG lub WebP o rozmiarze do 2 MB.' }) });
+      vi.stubGlobal('fetch', fetchMock);
+      renderSettings();
+      pick(new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' }));
+      expect(within(logoGroup()).getByRole('status')).toHaveTextContent('Dozwolone są pliki PNG, JPEG lub WebP');
+      pick(png(2 * 1024 * 1024 + 1));
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      pick(png());
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+      expect(within(logoGroup()).getByRole('status')).toHaveTextContent('Dozwolone są pliki PNG, JPEG lub WebP');
+      expect(within(logoGroup()).queryByRole('img')).toBeNull();
+
+      fetchMock.mockResolvedValue({ ok: false, status: 500, json: async () => ({ message: 'Internal server error' }) });
+      pick(png());
+      await waitFor(() => expect(within(logoGroup()).getByRole('status')).toHaveTextContent('Nie udało się wgrać logo. Spróbuj ponownie za chwilę.'));
+    });
+
+    it('istniejące logo: obraz, „Usuń” z potwierdzeniem; „Anuluj” niczego nie wysyła, potwierdzenie robi DELETE i wraca do inicjałów', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 204, json: async () => null });
+      vi.stubGlobal('fetch', fetchMock);
+      renderSettings({ organization: { ...BASE, logo: { hash: 'aaaaaaaaaaaaaaaa' } } });
+      expect(within(logoGroup()).getByRole('img', { name: 'Logo organizacji Acme' })).toHaveAttribute('src', '/api/organization/logo?v=aaaaaaaaaaaaaaaa');
+
+      fireEvent.click(within(logoGroup()).getByRole('button', { name: 'Usuń' }));
+      const dialog = screen.getByRole('dialog', { name: 'Usunąć logo organizacji?' });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Anuluj' }));
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      fireEvent.click(within(logoGroup()).getByRole('button', { name: 'Usuń' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Usuń logo' }));
+      await waitFor(() => expect(within(logoGroup()).getByRole('status')).toHaveTextContent('Logo usunięte'));
+      expect(fetchMock).toHaveBeenCalledWith('/api/organization/logo', { method: 'DELETE' });
+      expect(within(logoGroup()).queryByRole('img')).toBeNull();
+      expect(within(logoGroup()).getByRole('button', { name: 'Prześlij logo' })).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(refreshMock).toHaveBeenCalled();
+    });
+
+    it('w trakcie wgrywania: przycisk zajęty, drugi plik i „Usuń” niczego nie wysyłają; po usunięciu fokus na „Prześlij logo”', async () => {
+      let finish: (value: unknown) => void = () => {};
+      const fetchMock = vi.fn().mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+      vi.stubGlobal('fetch', fetchMock);
+      renderSettings({ organization: { ...BASE, logo: { hash: 'aaaaaaaaaaaaaaaa' } } });
+      pick(png());
+      const busy = await within(logoGroup()).findByRole('button', { name: 'Wgrywanie…' });
+      expect(busy).toHaveAttribute('aria-busy', 'true');
+      expect(busy).toHaveAttribute('aria-disabled', 'true');
+      pick(png());
+      fireEvent.click(within(logoGroup()).getByRole('button', { name: 'Usuń' }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      await act(async () => finish({ ok: true, status: 200, json: async () => ({ hash: 'bbbbbbbbbbbbbbbb' }) }));
+      expect(await within(logoGroup()).findByRole('button', { name: 'Zmień logo' })).toBeInTheDocument();
+
+      fetchMock.mockResolvedValue({ ok: true, status: 204, json: async () => null });
+      fireEvent.click(within(logoGroup()).getByRole('button', { name: 'Usuń' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Usuń logo' }));
+      await waitFor(() => expect(within(logoGroup()).getByRole('button', { name: 'Prześlij logo' })).toHaveFocus());
+    });
+
+    it('limit żądań i błąd sieci: własne komunikaty po polsku (nie tekst z API), logo bez zmian', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 429, json: async () => ({ message: 'ThrottlerException: Too Many Requests' }) });
+      vi.stubGlobal('fetch', fetchMock);
+      renderSettings({ organization: { ...BASE, logo: { hash: 'aaaaaaaaaaaaaaaa' } } });
+      pick(png());
+      await waitFor(() => expect(within(logoGroup()).getByRole('status')).toHaveTextContent('Zbyt wiele prób. Spróbuj ponownie za minutę.'));
+
+      fetchMock.mockRejectedValue(new Error('offline'));
+      pick(png());
+      await waitFor(() => expect(within(logoGroup()).getByRole('status')).toHaveTextContent('Nie udało się połączyć z serwerem.'));
+      fireEvent.click(within(logoGroup()).getByRole('button', { name: 'Usuń' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Usuń logo' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(within(logoGroup()).getByRole('status')).toHaveTextContent('Nie udało się połączyć z serwerem.');
+      expect(within(logoGroup()).getByRole('img')).toHaveAttribute('src', '/api/organization/logo?v=aaaaaaaaaaaaaaaa');
+    });
+
+    it('nazwa razem ze strefą: jedno żądanie; odmowa walidacji trafia pod nazwę, strefa dostaje „nie zapisano”; po zapisie alt logo ma nową nazwę', async () => {
+      const fetchMock = vi.fn().mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ message: ['Pole zawiera niedozwolone znaki.'] }) });
+      vi.stubGlobal('fetch', fetchMock);
+      renderSettings({ organization: { ...BASE, logo: { hash: 'aaaaaaaaaaaaaaaa' } } });
+      fireEvent.change(screen.getByLabelText('Nazwa wyświetlana'), { target: { value: 'Acme Polska' } });
+      fireEvent.change(screen.getByLabelText('Strefa czasowa'), { target: { value: 'Europe/London' } });
+      save();
+      expect(await screen.findByText('Pole zawiera niedozwolone znaki.')).toBeInTheDocument();
+      expect(screen.getByText('Nie zapisano. Popraw nazwę wyświetlaną i zapisz ponownie.')).toBeInTheDocument();
+      expect(fetchMock).toHaveBeenCalledWith('/api/organization/settings', expect.objectContaining({ body: JSON.stringify({ name: 'Acme Polska', timezone: 'Europe/London' }) }));
+
+      fetchMock.mockResolvedValueOnce(ok({ ...BASE, name: 'Acme Polska', timezone: 'Europe/London' }));
+      save();
+      expect(await within(logoGroup()).findByRole('img', { name: 'Logo organizacji Acme Polska' })).toBeInTheDocument();
+      expect(screen.queryByText('Pole zawiera niedozwolone znaki.')).toBeNull();
+    });
+
+    it('obraz, który się nie wczytał, ustępuje inicjałom', () => {
+      renderSettings({ organization: { ...BASE, logo: { hash: 'aaaaaaaaaaaaaaaa' } } });
+      fireEvent.error(within(logoGroup()).getByRole('img'));
+      expect(within(logoGroup()).queryByRole('img')).toBeNull();
+      expect(screen.getByText('AC')).toBeInTheDocument();
+    });
   });
 
   it('Pracownicy (D-356): „Zapisz zmiany” w karcie „Dołączanie i widoczność”', () => {

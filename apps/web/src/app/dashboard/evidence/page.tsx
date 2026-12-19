@@ -6,7 +6,8 @@ import { decodeJwtPayload } from '@/lib/jwt';
 import AppShell from '@/components/shell/AppShell';
 import PageHeader from '@/components/ui/PageHeader';
 import PageContainer from '@/components/ui/PageContainer';
-import { redirectIfPending } from '@/lib/organization';
+import { ONBOARDING_PATH } from '@/lib/home-path';
+import { fetchOrganization, redirectIfPending } from '@/lib/organization';
 import { parsePeriod } from '@/lib/dashboard-format';
 import type { DashboardEvidence } from '@/lib/dashboard-standing-types';
 import EvidenceView from '../_components/EvidenceView';
@@ -22,15 +23,25 @@ export default async function EvidencePage({ searchParams = {} }: { searchParams
   const userEmail = decodeJwtPayload(accessToken)?.email ?? null;
   const days = parsePeriod(searchParams.days, 365);
 
-  const result = await fetchJson<DashboardEvidence>(`${API_URL}/dashboard/evidence?days=${days}`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-    cache: 'no-store',
-  });
+  // Logo organizacji (D-358) równolegle; bez niego (brak logo, błąd odczytu) pakiet pokazuje samą nazwę.
+  const [result, organization] = await Promise.all([
+    fetchJson<DashboardEvidence>(`${API_URL}/dashboard/evidence?days=${days}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: 'no-store',
+    }),
+    fetchOrganization(accessToken),
+  ]);
+  const logoHash = organization.ok && typeof organization.data.logo?.hash === 'string' ? organization.data.logo.hash : null;
   if (!result.ok && result.status === 401) {
     redirect('/login');
   }
   if (!result.ok && result.status === 403) {
-    await redirectIfPending(accessToken);
+    // Organizację mamy już z żądania wyżej - drugi odczyt (redirectIfPending) tylko wtedy, gdy tamten się nie udał.
+    if (organization.ok) {
+      if (organization.data.status === 'PENDING_DOMAIN_VERIFICATION') redirect(ONBOARDING_PATH);
+    } else {
+      await redirectIfPending(accessToken);
+    }
   }
 
   return (
@@ -38,7 +49,7 @@ export default async function EvidencePage({ searchParams = {} }: { searchParams
       {/* Pełna szerokość jak strona główna Dashboardu (D-344). */}
       <PageContainer size="full">
         {result.ok ? (
-          <EvidenceView evidence={result.data} />
+          <EvidenceView evidence={result.data} logoHash={logoHash} />
         ) : (
           <>
             <PageHeader title="Pakiet dowodów szkoleń" />

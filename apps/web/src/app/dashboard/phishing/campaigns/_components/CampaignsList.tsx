@@ -21,7 +21,8 @@ import { FALLBACK_MIN_GROUP, isTestCampaign, nothingSent, percentOf, shownResult
 import { downloadCsv, toCsv } from '@/lib/csv';
 import { formatDateRange, formatDateTime, zonedDayKey } from '@/lib/datetime';
 import { plural } from '@/lib/plural';
-import { CAMPAIGN_STATUS_LABELS, type Campaign, type CampaignStatus } from '@/lib/phishing-types';
+import { CAMPAIGN_STATUS_LABELS, type Campaign, type CampaignDraftListItem, type CampaignStatus } from '@/lib/phishing-types';
+import CampaignDrafts from './CampaignDrafts';
 import { untrustedText } from '@/lib/untrusted-text';
 import { CAMPAIGNS_SUBTITLE, FILTER_STATUSES, MAX_CAMPAIGN_QUERY_LENGTH, campaignsSearch, parseCampaignsState, type CampaignSort, type CampaignsState, type FilterStatus } from './campaigns-url';
 
@@ -64,6 +65,8 @@ export function inFilter(campaign: Campaign, filter: FilterStatus): boolean {
 const FILTER_LABELS: Record<FilterStatus, string> = { RUNNING: 'Trwające', SCHEDULED: 'Zaplanowane', COMPLETED: 'Zakończone', NOT_SENT: 'Nie wysłano' };
 /** Zakładka „Wszystkie” w komponencie `Tabs` (klucz musi być tekstem; w adresie brak `?status=`). */
 const ALL = 'all' as const;
+/** Zakładka „Szkice” (D-357; w adresie `?status=szkice`). */
+const DRAFTS = 'drafts' as const;
 const SEARCH_ID = 'campaign-search';
 /** Limit listy w API (`MAX_LISTED_CAMPAIGNS` w phishing-campaigns.service.ts). */
 const MAX_LISTED_CAMPAIGNS = 500;
@@ -105,7 +108,16 @@ export function campaignsCsv(campaigns: readonly Campaign[], timezone?: string):
  * WYŁĄCZNIE sumy całej kampanii z progiem minimalnej liczebności (bez osób); poniżej progu „–” z wyjaśnieniem. Stan w adresie
  * (?status=&sort=&strona=&ile=). Nazwy kampanii i szablonów to dane użytkownika: tylko tekst, obcinane.
  */
-export default function CampaignsList({ campaigns, timezone }: { campaigns: Campaign[]; timezone?: string }) {
+export default function CampaignsList({
+  campaigns,
+  drafts = [],
+  timezone,
+}: {
+  campaigns: Campaign[];
+  /** Szkice kampanii (D-357) - zakładka „Szkice”; pusta lista także, gdy nie udało się ich wczytać. */
+  drafts?: CampaignDraftListItem[];
+  timezone?: string;
+}) {
   const router = useRouter();
   const pathname = usePathname() ?? '/dashboard/phishing/campaigns';
   const params = useSearchParams();
@@ -151,14 +163,18 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
       <Tabs
         label="Status kampanii"
         inline
-        value={state.status ?? ALL}
-        onChange={(key) => navigate({ ...state, status: key === ALL ? null : key, page: 1 })}
+        value={state.drafts ? DRAFTS : (state.status ?? ALL)}
+        onChange={(key) => navigate({ ...state, drafts: key === DRAFTS, status: key === ALL || key === DRAFTS ? null : key, page: 1 })}
         items={[
           { key: ALL, label: 'Wszystkie', count: listed.length },
           ...FILTER_STATUSES.map((status) => ({ key: status, label: FILTER_LABELS[status], count: counts[status] })),
+          // Szkice (D-357) to nie kampanie: nie liczą się we „Wszystkich” ani w kartach z sumami.
+          { key: DRAFTS, label: 'Szkice', count: drafts.length },
         ]}
       />
       <div className="flex w-full flex-wrap items-center gap-x-5 gap-y-1 pb-3 sm:w-auto sm:pt-3">
+        {/* „Testowe” to cecha kampanii z odbiorcami - na liście szkiców przełącznika nie ma. */}
+        {!state.drafts && (
         <label
           title={`Kampanie, które mają mniej niż ${minGroup} odbiorców`}
           className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-sm sm:min-h-10"
@@ -170,18 +186,19 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
           />
           Ukryj testowe
         </label>
+        )}
         <span id="hide-tests-hint" className="sr-only">
           Kampanie, które mają mniej niż {minGroup} odbiorców
         </span>
         <form role="search" className="w-full sm:w-60 2xl:w-80" onSubmit={(event) => event.preventDefault()}>
           <label htmlFor={SEARCH_ID} className="sr-only">
-            Szukaj kampanii po nazwie albo szablonie
+            {state.drafts ? 'Szukaj szkicu po nazwie albo szablonie' : 'Szukaj kampanii po nazwie albo szablonie'}
           </label>
           <SearchInput
             id={SEARCH_ID}
             value={query}
             maxLength={MAX_CAMPAIGN_QUERY_LENGTH}
-            placeholder="Szukaj kampanii…"
+            placeholder={state.drafts ? 'Szukaj szkicu…' : 'Szukaj kampanii…'}
             autoComplete="off"
             spellCheck={false}
             onChange={(event) => {
@@ -202,6 +219,9 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
       (!needle || normalizeForSearch(campaign.name).includes(needle) || normalizeForSearch(campaign.templateName).includes(needle)),
   );
   const isFiltered = state.status !== null || needle !== '' || state.hideTests;
+  const shownDrafts = needle
+    ? drafts.filter((draft) => normalizeForSearch(draft.name).includes(needle) || normalizeForSearch(draft.templateName ?? '').includes(needle))
+    : drafts;
   const sorted = state.sort ? sortCampaigns(filtered, state.sort) : filtered;
   const pages = Math.max(1, Math.ceil(sorted.length / state.pageSize));
   const page = Math.min(state.page, pages);
@@ -277,7 +297,25 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
         </p>
       )}
 
-      {campaigns.length === 0 ? (
+      {state.drafts ? (
+        <CampaignDrafts
+          drafts={shownDrafts}
+          total={drafts.length}
+          timezone={timezone}
+          toolbar={toolbar}
+          onDeleted={(name) => {
+            setNotice(`Szkic „${name}” usunięty.`);
+            router.refresh();
+            // Wiersz (i jego „•••”, na które okno oddało fokus) zaraz zniknie - fokus na pole szukania, nie na <body>.
+            window.requestAnimationFrame(() => document.getElementById(SEARCH_ID)?.focus());
+          }}
+          onClearSearch={() => {
+            setQuery('');
+            navigate({ ...state, query: '', page: 1 });
+            document.getElementById(SEARCH_ID)?.focus();
+          }}
+        />
+      ) : campaigns.length === 0 && drafts.length === 0 ? (
         <div className="rounded-card bg-surface">
           <EmptyState
             icon={Mail}
@@ -329,6 +367,16 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
           }
           // Pusty wynik filtra w tej samej ramce pod tym samym paskiem - pole szukania nie traci fokusu, frazę da się poprawić.
           empty={
+          campaigns.length === 0 ? (
+            // Są tylko szkice (D-357): nic nie jest filtrowane, więc zamiast „pokaż wszystkie” odsyłamy do szkiców.
+            <div className="px-5 py-12 text-center">
+              <h2 className="text-base font-bold text-ink">Nie masz jeszcze żadnej kampanii</h2>
+              <p className="mx-auto mt-1.5 max-w-xl text-sm text-muted">Masz zapisane szkice - dokończ jeden z nich albo zacznij nową kampanię.</p>
+              <button type="button" className={`${buttonClasses('secondary')} mt-4`} onClick={() => { navigate({ ...state, drafts: true, status: null, page: 1 }); document.getElementById(SEARCH_ID)?.focus(); }}>
+                Pokaż szkice
+              </button>
+            </div>
+          ) : (
           <div className="px-5 py-12 text-center">
             <h2 className="text-base font-bold text-ink">{needle || state.hideTests ? 'Brak kampanii pasujących do filtrów' : 'Brak kampanii o tym statusie'}</h2>
             <p className="mx-auto mt-1.5 max-w-xl text-sm text-muted">{needle || state.hideTests ? 'Zmień frazę, status albo pokaż testowe.' : 'Wybierz inny status albo pokaż wszystkie kampanie.'}</p>
@@ -345,6 +393,7 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
               Pokaż wszystkie
             </button>
           </div>
+          )
           }
           footer={
             <TableFooter
@@ -409,7 +458,13 @@ export default function CampaignsList({ campaigns, timezone }: { campaigns: Camp
       )}
       {/* Liczba wyników dla czytnika ekranu po zmianie filtra (na ekranie liczby są w zakładkach statusu). */}
       <p role="status" aria-live="polite" className="sr-only">
-        {campaigns.length > 0 ? (isFiltered ? `${filtered.length} z ${campaigns.length} kampanii` : `${campaigns.length} kampanii`) : ''}
+        {state.drafts
+          ? `${shownDrafts.length} ${plural(shownDrafts.length, 'szkic', 'szkice', 'szkiców')}`
+          : campaigns.length > 0
+            ? isFiltered
+              ? `${filtered.length} z ${campaigns.length} kampanii`
+              : `${campaigns.length} kampanii`
+            : ''}
       </p>
     </div>
   );

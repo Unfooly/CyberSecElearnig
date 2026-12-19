@@ -2401,10 +2401,9 @@ bezpieczeństwa i kodu tej serii prac. Wpisy oznaczone **(zweryfikuj)** pochodz�
   albo rodzaju zdarzenia (migracja); nie może to być wpis wglądu, bo ten oznacza dostęp do tożsamości zgłaszającego.
 - Akceptacja: wpis „eksport” (kto, kiedy, filtry, liczba wierszy) widoczny dla administratorów organizacji; test izolacji A/B.
 
-### B-240 Szablony: kategoria i trudność własnych szablonów oraz szkice kampanii (D-353, D-354)
+### B-240 Szablony: kategoria i trudność własnych szablonów (D-354)
 - Etykiety: `P3`, `enhancement` · Źródło: makiety właściciela z 2026-12-16
-- Opis: (1) kategorię i trudność mają tylko szablony globalne i ich kopie (stałe w API); szablon napisany od zera albo ze zrzutu maila
-  pokazuje „Bez kategorii” i kreskę. (2) Makieta Kampanii ma zakładkę „Szkice” i akcję „Edytuj →” - dziś kreator trzyma stan tylko
-  w przeglądarce. Obie rzeczy wymagają migracji (kolumny w `phishing_templates`, tabela szkiców kampanii z RLS), więc PR scala człowiek.
-- Akceptacja: administrator ustawia kategorię i trudność własnego szablonu w edytorze; szkic kampanii zapisuje się na serwerze, jest
-  widoczny na liście kampanii i da się go dokończyć albo usunąć; testy izolacji A/B.
+- Opis: kategorię i trudność mają tylko szablony globalne i ich kopie (stałe w API); szablon napisany od zera albo ze zrzutu maila
+  pokazuje „Bez kategorii” i kreskę. Wymaga migracji (kolumny w `phishing_templates`), więc PR scala człowiek. Druga część zgłoszenia -
+  szkice kampanii - zrobiona w D-357.
+- Akceptacja: administrator ustawia kategorię i trudność własnego szablonu w edytorze.

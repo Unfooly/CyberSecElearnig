@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import AppShell from '@/components/shell/AppShell';
 import { HARNESS_ADMIN } from '../harness-org';
 import PageContainer from '@/components/ui/PageContainer';
-import type { Campaign, CampaignListResult } from '@/lib/phishing-types';
+import type { Campaign, CampaignDraftListItem, CampaignListResult } from '@/lib/phishing-types';
 import CampaignsList from '../../dashboard/phishing/campaigns/_components/CampaignsList';
 
 // Podgląd listy kampanii (D-293) bez logowania i backendu - WYŁĄCZNIE do zrzutów i ręcznego przeglądu (plik `.dev.tsx` istnieje tylko
@@ -57,13 +57,19 @@ const CAMPAIGNS: Campaign[] = [
   campaign('Dział finansów – próba', 'Dyrektor prosi o pilny przelew', 'COMPLETED', '2026-09-20T08:33:00.000Z', '2026-09-20T08:43:00.000Z', 2, 2, hidden),
 ];
 
+// Szkice (D-357): zakładka „Szkice” (`?status=szkice`) - pełny i ledwo zaczęty.
+const DRAFTS: CampaignDraftListItem[] = [
+  { id: 's1', name: 'Faktura do zapłaty – test zimowy', templateId: 't1', templateName: 'Faktura do zapłaty – przeterminowana', audienceType: 'DEPARTMENTS', departmentCount: 3, userCount: 0, windowStart: '2027-01-11T08:00:00.000Z', windowEnd: '2027-01-14T15:00:00.000Z', updatedAt: '2026-12-18T14:20:00.000Z' },
+  { id: 's2', name: '', templateId: null, templateName: null, audienceType: 'ALL', departmentCount: 0, userCount: 0, windowStart: null, windowEnd: null, updatedAt: '2026-12-17T09:05:00.000Z' },
+];
+
 export default function CampaignsHarnessPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
   if (process.env.NEXT_PUBLIC_DEV_HARNESS !== '1') notFound();
   const campaigns = searchParams.zestaw === 'pusty' ? [] : CAMPAIGNS;
   return (
     <AppShell userEmail={HARNESS_ADMIN.email} navPreview={HARNESS_ADMIN.nav} currentPath="/dashboard/phishing/campaigns">
       <PageContainer size="full">
-        <CampaignsList campaigns={campaigns} timezone="Europe/Warsaw" />
+        <CampaignsList campaigns={campaigns} drafts={searchParams.zestaw === 'pusty' ? [] : DRAFTS} timezone="Europe/Warsaw" />
       </PageContainer>
     </AppShell>
   );
